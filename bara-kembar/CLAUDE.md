@@ -86,9 +86,12 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
   ditahan karakter berhenti dan hanya menghadap penunjuk. Tanpa itu, menangkis sambil menjaga jarak mustahil.
   Tombol mouse dibaca dari `e.buttons` (Pointer Events tak memicu pointerdown untuk tombol kedua); scroll dijeda 0,35 dtk.
 - **Sentuh mendatar (`touchL`, solo):** HP dipegang seperti konsol. Bingkai tegak memakai kerangka yang sama dengan
-  layar komputer (`uprightView()`), tetapi tombol sentuh tetap ada: joystick kiri bawah, tombol kanan bawah
-  (`layoutControls`), label petunjuk di atas tombol (`calloutBase`). Menu diperkecil lebih sedikit (`FRAME_UNITS_HP`)
-  karena layar pendek. Arah dikunci `landscape`; bila HP tetap tegak, layar hanya menampilkan "Putar HP".
+  layar komputer (`uprightView()`). Kontrolnya = **susunan yang sama dengan HP sebagai stik** (`PAD_SUSUNAN`, area relatif
+  layar): separuh kiri joystick mengambang, separuh kanan zona berarah TAMENG/SERANG + pita GANTI/RAMUAN (`TL`,
+  `tlDown/tlMove/tlUp` di `pad.js`), dipetakan oleh `padMap` yang sama → kunci arah saat ditahan & bidik dengan geser.
+  Uji pemilik 30-11-2026: tombol bulat di HP mendatar terasa jauh lebih lemah daripada Layar + HP. Zona digambar samar
+  saat bermain (`drawTLZones`), jelas di Cara main/jeda. Menu diperkecil lebih sedikit (`FRAME_UNITS_HP`).
+  Arah dikunci `landscape`; bila HP tetap tegak, layar hanya menampilkan "Putar HP".
 - **Layar + HP (`pad.js`):** HP bernomor 1 = P1, 2 = P2 (solo: hanya 1), HP lain diabaikan. Susunan sendiri
   `PAD_SUSUNAN` (bukan `TATA.aksi`): kiri gerak; kanan = TAMENG (dalam) & SERANG (tepi) BERDAMPINGAN, setinggi layar;
   pita atas GANTI & RAMUAN. Uji pemilik 27-11-2026: serang/tameng bertumpuk atas-bawah tidak nyaman. Selama SERANG/TAMENG

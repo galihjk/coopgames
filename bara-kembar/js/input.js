@@ -105,13 +105,18 @@ cv.addEventListener('pointerdown', e => {
   if (G.mode !== 'play') { uiTap(q); if (G.mode === 'play') MOUSE.wait = true; return; } // klik OK/LANJUT/MULAI bukan serangan
   if (Math.hypot(q.x - W / 2, q.y - 20 * U) < 26 * U) { MOUSE.b = 0; togglePause(); return; }
   if (sharedScreen()) return; // layar komputer: tidak ada tombol sentuh
+  if (touchLand() && q.x >= W / 2) { // HP mendatar: separuh kanan = zona berarah & tombol (pad.js)
+    if (tlDown(e.pointerId, q)) { ptrs.set(e.pointerId, { kind: 'tl' }); try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
+    return;
+  }
   const a = assignTouch(q);
   if (a) { ptrs.set(e.pointerId, a); try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
 }, { passive: false });
 cv.addEventListener('pointermove', e => {
   trackMouse(e);
   const tp = TT.pts.get(e.pointerId); if (tp) { tp.x = e.clientX; tp.y = e.clientY; return; }
-  const a = ptrs.get(e.pointerId); if (!a || a.kind !== 'joy') return;
+  const a = ptrs.get(e.pointerId); if (a && a.kind === 'tl') { tlMove(e.pointerId, toL(e.clientX, e.clientY)); return; }
+  if (!a || a.kind !== 'joy') return;
   const q = toL(e.clientX, e.clientY), j = IN[a.i].joy; if (!j) return;
   j.x = q.x; j.y = q.y;
   const r = ctrls[a.i].joy.r;
@@ -131,20 +136,20 @@ function endPtr(e) {
     return;
   }
   const a = ptrs.get(e.pointerId); if (!a) return; ptrs.delete(e.pointerId);
-  if (a.kind === 'joy') IN[a.i].joy = null; else IN[a.i].tb[a.k] = 0;
+  if (a.kind === 'tl') tlUp(e.pointerId); else if (a.kind === 'joy') IN[a.i].joy = null; else IN[a.i].tb[a.k] = 0;
 }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('contextmenu', e => e.preventDefault());
 function assignTouch(q) {
   let best = null, bd = 1e9;
-  for (const i of frames()) for (let k = 0; k < 3; k++) {
+  if (!touchLand()) for (const i of frames()) for (let k = 0; k < 3; k++) { // HP mendatar: tanpa tombol bulat
     const b = ctrls[i].b[k], d = Math.hypot(q.x - b.x, q.y - b.y);
     if (d < b.r * 1.45 && d / b.r < bd) { bd = d / b.r; best = { i, kind: 'b', k }; }
   }
   if (best) { IN[best.i].tb[best.k] = 1; return best; }
   for (const i of frames()) {
     // mode solo: area joystick P1 lebih lega karena tidak berbagi layar
-    const inZone = touchLand() ? q.x < W * .45 && q.y > H * .3 : i === 0 ? (G.solo ? q.x < W * .45 && q.y < H * .6 : q.x < W * .33 && q.y < H * .58) : (q.x > W * .67 && q.y > H * .42);
+    const inZone = touchLand() ? q.x < W / 2 : i === 0 ? (G.solo ? q.x < W * .45 && q.y < H * .6 : q.x < W * .33 && q.y < H * .58) : (q.x > W * .67 && q.y > H * .42);
     if (inZone && !IN[i].joy) { IN[i].joy = { bx: q.x, by: q.y, x: q.x, y: q.y, dx: 0, dy: 0 }; return { i, kind: 'joy' }; }
   }
   return null;
@@ -158,7 +163,7 @@ function pollInput() {
     if (n.joy) { mx = n.joy.dx; my = n.joy.dy; }
     n.mx = mx; n.my = my;
   }
-  pollMouse(); pollPad();
+  pollMouse(); pollPad(); pollTouchL();
 }
 // mouse → IN[0]: klik kiri/kanan/tengah = tombol 1/2/3, arah hadap = ke penunjuk.
 // Kontroler "Mouse" (tanpa WASD): berjalan ke arah penunjuk (diam bila penunjuk dekat karakter);

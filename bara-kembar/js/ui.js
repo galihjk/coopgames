@@ -20,6 +20,7 @@ function drawControls() {
     ctx.beginPath(); ctx.arc(bx, by, c.joy.r, 0, TAU); ctx.fill(); ctx.stroke();
     const kx = bx + (j ? j.dx : 0) * c.joy.r * .7, ky = by + (j ? j.dy : 0) * c.joy.r * .7;
     ctx.fillStyle = `rgba(${p.glow},${j ? .55 : .25})`; ctx.beginPath(); ctx.arc(kx, ky, c.joy.r * .42, 0, TAU); ctx.fill();
+    if (touchLand()) { drawTLZones(false); continue; } // HP mendatar: zona berarah, bukan tombol bulat
     // tombol
     const sword = p.weapon === 'sword';
     const busy = !p.alive;
@@ -338,10 +339,10 @@ function uiTap(q) {
 }
 function introOk(i) {
   G.introOk[i] = true;
-  if (G.introOk.every(Boolean)) { G.mode = 'play'; G.introSeen[SAVE.ctrl] = true; for (const n of IN) { n.tb = [0, 0, 0]; n.joy = null; n.buf = [-1, -1, -1]; } ptrs.clear(); }
+  if (G.introOk.every(Boolean)) { G.mode = 'play'; G.introSeen[SAVE.ctrl] = true; for (const n of IN) { n.tb = [0, 0, 0]; n.joy = null; n.buf = [-1, -1, -1]; } ptrs.clear(); tlReset(); }
 }
 function togglePause() {
-  if (G.mode === 'play') { saveGame(); G.mode = 'pause'; for (const n of IN) { n.tb = [0, 0, 0]; n.joy = null; n.buf = [-1, -1, -1]; } ptrs.clear(); }
+  if (G.mode === 'play') { saveGame(); G.mode = 'pause'; for (const n of IN) { n.tb = [0, 0, 0]; n.joy = null; n.buf = [-1, -1, -1]; } ptrs.clear(); tlReset(); }
   else if (G.mode === 'pause') { G.mode = 'play'; G.gestureWarn = false; }
 }
 function drawTitle() {
@@ -390,10 +391,11 @@ function drawPause() {
       if (col) noteLines(players[i], LW / 2, LH * .3 + 132 * U + gy, 'center', false, false);
       else noteLines(players[i], 124 * U, LH / 2 + (i === 0 ? 1 : 16) * U, 'left', false, false); // P1: di atas statistik
       if (sharedScreen()) drawKeyHelp(players[i], LW / 2, LH * .3 + 165 * U + gy);
-      else drawCallouts(players[i], LW, calloutBase(i, LH), 1, G.solo); // petunjuk tombol tetap terbaca saat jeda
+      else if (!touchLand()) drawCallouts(players[i], LW, calloutBase(i, LH), 1, G.solo); // petunjuk tombol tetap terbaca saat jeda
     }
     if (i === 1) waitP1(LW, LH, col); // tombol LANJUT/KE JUDUL hanya di P1
   });
+  if (touchLand() && !G.gestureWarn) { baseT(); drawTLZones(true); }
   drawMenuButtons();
 }
 // ---------- layar tamat: epilog muncul baris demi baris ----------
@@ -556,8 +558,9 @@ function drawIntro() {
     }
     if (done) { ctx.globalAlpha = .6 + Math.sin(G.t * 3) * .3; txt('Menunggu rekanmu…', col ? LW / 2 : 12 * U + 48 * U, col ? LH * .3 + 52 * U : LH / 2 + 64 * U, 13 * U, '#e8d9b0', 'center', SERIF, 'italic 400'); ctx.globalAlpha = 1; }
     if (sharedScreen()) drawKeyHelp(players[i], LW / 2, LH * .3 + 135 * U);
-    else drawCallouts(players[i], LW, calloutBase(i, LH), 1, G.solo); // mode 2 pemain: ruang sempit, joystick dijelaskan lewat teks
+    else if (!touchLand()) drawCallouts(players[i], LW, calloutBase(i, LH), 1, G.solo); // mode 2 pemain: ruang sempit, joystick dijelaskan lewat teks
   });
+  if (touchLand()) { baseT(); drawTLZones(true); }
   drawMenuButtons();
 }
 // fungsi tombol untuk senjata yang sedang TIDAK dipegang + pengingat layar jeda
@@ -602,4 +605,29 @@ function drawKeyHelp(p, cx, y) {
     txt(title + (sub ? '  ·  ' : ''), dx, ry, 11 * U, '#fff1d0', 'left', 'sans-serif', '700');
     if (sub) txt(sub, dx + wOf(title + '  ·  ', 11, 700), ry, 10 * U, '#cfc3a8', 'left', 'sans-serif', '500');
   });
+}
+
+// ---------- HP mendatar: zona kanan (susunan sama dengan HP sebagai stik) ----------
+// strong = layar Cara main / jeda: garis & label jelas + petunjuk; saat bermain dibuat samar agar arena tetap terlihat.
+function drawTLZones(strong) {
+  const p = players[0], sword = p.weapon === 'sword', u = U;
+  const LABEL = { serang: sword ? 'TEBAS' : 'PANAH', tameng: sword ? 'TAMENG' : 'GULING', ganti: 'GANTI', ramuan: 'RAMUAN' };
+  const HINT = { serang: sword ? 'ketuk · geser = arah tebas' : 'tahan & lepas · geser = bidik', tameng: sword ? 'tahan · geser = arah tameng' : 'ketuk', ganti: 'ganti senjata', ramuan: 'minum' };
+  ctx.save();
+  for (const z of tlItems()) {
+    const k = tlArea(z.area), held = z.jenis === 'arah' ? TL.input[z.id].tahan : G.t - PAD_PULSE[0][z.id] < .15;
+    const cx = (k.x0 + k.x1) / 2, cy = z.jenis === 'arah' ? k.y0 + (k.y1 - k.y0) * .62 : (k.y0 + k.y1) / 2;
+    ctx.globalAlpha = held ? .28 : strong ? .1 : .035; ctx.fillStyle = z.warna; ctx.fillRect(k.x0 + 3, k.y0 + 3, k.x1 - k.x0 - 6, k.y1 - k.y0 - 6);
+    if (z.id === 'ramuan' && p.b3T > 0) { ctx.globalAlpha = .4; ctx.fillRect(k.x0 + 3, k.y0 + 3, (k.x1 - k.x0 - 6) * clamp(p.b3T / .38, 0, 1), k.y1 - k.y0 - 6); }
+    ctx.globalAlpha = strong ? .8 : .22; ctx.strokeStyle = z.warna; ctx.lineWidth = strong ? 2 : 1.5; ctx.strokeRect(k.x0 + 3, k.y0 + 3, k.x1 - k.x0 - 6, k.y1 - k.y0 - 6);
+    ctx.globalAlpha = strong ? 1 : .5; txt(LABEL[z.id], cx, cy, (z.jenis === 'arah' ? 14 : 11) * u, z.warna, 'center', 'sans-serif', '700');
+    if (strong) txt(HINT[z.id], cx, cy + 16 * u, 9.5 * u, '#e8dcc0', 'center', 'sans-serif', '500');
+  }
+  for (const t of TL.ptr.values()) { // jempol di zona berarah: titik awal & arah geser
+    const z = PAD_SUSUNAN.zona.find(z => z.id === t.id), r = TL_DRAG * u;
+    ctx.globalAlpha = .5; ctx.strokeStyle = z.warna; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(t.ox, t.oy, r, 0, TAU); ctx.stroke();
+    const inp = TL.input[t.id]; ctx.globalAlpha = .8; ctx.fillStyle = z.warna; ctx.beginPath(); ctx.arc(t.ox + inp.x * r, t.oy + inp.y * r, 9 * u, 0, TAU); ctx.fill();
+  }
+  if (strong) { ctx.globalAlpha = 1; txt('GERAK', W * .25, H * .5, 14 * u, `rgb(${p.glow})`, 'center', 'sans-serif', '700'); txt('sentuh & geser di separuh kiri', W * .25, H * .5 + 16 * u, 9.5 * u, '#e8dcc0', 'center', 'sans-serif', '500'); }
+  ctx.restore();
 }

@@ -81,27 +81,58 @@ function padHost(onUpdate) {
 // HP → IN[i]. Dipanggil di akhir pollInput (setiap frame).
 function pollPad() {
   if (!padOn()) return;
-  for (const p of PADS.host.pemain.values()) {
-    const i = padSlot(p); if (i < 0) continue;
-    const n = IN[i], g = p.input.gerak, s = p.input.serang, t = p.input.tameng, q = PAD_PULSE[i], since = k => G.t - q[k];
-    n.mx = g.x; n.my = g.y;
-    if (PAD_WAIT[i] && !s.tahan) PAD_WAIT[i] = false;
-    n.h[0] = !PAD_WAIT[i] && (s.tahan || since('serang') < .07) ? 1 : 0;
-    n.h[1] = t.tahan || since('tameng') < .07 ? 1 : 0;
-    // tombol 3 di game: ketuk = ganti, tahan ≥0,38 dtk = ramuan. Di HP keduanya tombol terpisah,
-    // jadi GANTI = denyut singkat, RAMUAN = denyut cukup panjang untuk memicu minum.
-    n.h[2] = since('ganti') < .1 || since('ramuan') < .45 ? 1 : 0;
-    // Zona berarah yang digeser = arah bidik/arah tameng (terpisah dari arah gerak). Ditahan tanpa digeser:
-    // arah hadap TERKUNCI ke arah saat mulai ditahan (uji pemilik 27-11-2026: dulu ikut joystick gerak, membingungkan),
-    // jadi joystick gerak hanya menggeser pelan sambil tetap menghadap musuh.
-    const hold = s.tahan || t.tahan;
-    if (!hold) PAD_LOCK[i] = null;
-    else if (PAD_LOCK[i] == null) PAD_LOCK[i] = players[i].face;
-    n.aim = s.tahan && (s.x || s.y) ? Math.atan2(s.y, s.x) : t.tahan && (t.x || t.y) ? Math.atan2(t.y, t.x) : hold ? PAD_LOCK[i] : null;
-    const last = PAD_LAST[i];
-    if (n.aim != null) { last.aim = n.aim; last.t = G.t; }
-    else if (G.t - last.t < PAD_AIM_KEEP) n.aim = last.aim; // uji pemilik: panah dulu melesat ke arah gerak saat dilepas
-  }
+  for (const p of PADS.host.pemain.values()) { const i = padSlot(p); if (i >= 0) padMap(i, p.input); }
+}
+// Susunan "zona berarah" → IN[i]. Dipakai HP sebagai stik (input dari kontrol.js) DAN layar sentuh mendatar
+// (input dari jari di layar yang sama, lihat TL di bawah), supaya rasanya sama persis.
+function padMap(i, inp) {
+  const n = IN[i], g = inp.gerak, s = inp.serang, t = inp.tameng, q = PAD_PULSE[i], since = k => G.t - q[k];
+  n.mx = g.x; n.my = g.y;
+  if (PAD_WAIT[i] && !s.tahan) PAD_WAIT[i] = false;
+  n.h[0] = !PAD_WAIT[i] && (s.tahan || since('serang') < .07) ? 1 : 0;
+  n.h[1] = t.tahan || since('tameng') < .07 ? 1 : 0;
+  // tombol 3 di game: ketuk = ganti, tahan ≥0,38 dtk = ramuan. Di sini keduanya tombol terpisah,
+  // jadi GANTI = denyut singkat, RAMUAN = denyut cukup panjang untuk memicu minum.
+  n.h[2] = since('ganti') < .1 || since('ramuan') < .45 ? 1 : 0;
+  // Zona berarah yang digeser = arah bidik/arah tameng (terpisah dari arah gerak). Ditahan tanpa digeser:
+  // arah hadap TERKUNCI ke arah saat mulai ditahan (uji pemilik 27-11-2026: dulu ikut joystick gerak, membingungkan),
+  // jadi joystick gerak hanya menggeser pelan sambil tetap menghadap musuh.
+  const hold = s.tahan || t.tahan;
+  if (!hold) PAD_LOCK[i] = null;
+  else if (PAD_LOCK[i] == null) PAD_LOCK[i] = players[i].face;
+  n.aim = s.tahan && (s.x || s.y) ? Math.atan2(s.y, s.x) : t.tahan && (t.x || t.y) ? Math.atan2(t.y, t.x) : hold ? PAD_LOCK[i] : null;
+  const last = PAD_LAST[i];
+  if (n.aim != null) { last.aim = n.aim; last.t = G.t; }
+  else if (G.t - last.t < PAD_AIM_KEEP) n.aim = last.aim; // uji pemilik: panah dulu melesat ke arah gerak saat dilepas
+}
+
+// ---------- layar sentuh mendatar (solo): susunan zona yang sama, langsung di layar game ----------
+// Uji pemilik (30-11-2026): main Layar + HP terasa jauh lebih enak karena jempol kanan bisa mengarahkan;
+// tombol bulat di HP mendatar membuatnya "cupu". Separuh kiri tetap joystick mengambang (IN[0].joy).
+const TL = { input: { gerak: { x: 0, y: 0 }, serang: { tahan: false, x: 0, y: 0 }, tameng: { tahan: false, x: 0, y: 0 } }, ptr: new Map() };
+const TL_DRAG = 34; // jarak geser (satuan U) untuk arah penuh; di bawah seperempatnya dianggap belum digeser
+const tlArea = a => ({ x0: a[0] * W, y0: a[1] * H, x1: a[2] * W, y1: a[3] * H });
+const tlItems = () => PAD_SUSUNAN.zona.filter(z => z.jenis === 'arah').concat(PAD_SUSUNAN.tombol);
+function tlAt(q) { return tlItems().find(z => { const k = tlArea(z.area); return q.x >= k.x0 && q.x < k.x1 && q.y >= k.y0 && q.y < k.y1; }); }
+// sentuhan baru di separuh kanan: zona/tombol yang terkena, atau null
+function tlDown(pid, q) {
+  const z = tlAt(q); if (!z) return null;
+  PAD_PULSE[0][z.id] = G.t;
+  if (z.jenis === 'arah') { TL.ptr.set(pid, { id: z.id, ox: q.x, oy: q.y }); Object.assign(TL.input[z.id], { tahan: true, x: 0, y: 0 }); }
+  return z;
+}
+function tlMove(pid, q) {
+  const p = TL.ptr.get(pid); if (!p) return;
+  const dx = q.x - p.ox, dy = q.y - p.oy, l = Math.hypot(dx, dy), r = TL_DRAG * U;
+  Object.assign(TL.input[p.id], l < r * .25 ? { x: 0, y: 0 } : { x: dx / l, y: dy / l });
+  p.qx = q.x; p.qy = q.y;
+}
+function tlUp(pid) { const p = TL.ptr.get(pid); if (!p) return; TL.ptr.delete(pid); Object.assign(TL.input[p.id], { tahan: false, x: 0, y: 0 }); }
+function tlReset() { TL.ptr.clear(); for (const k of ['serang', 'tameng']) Object.assign(TL.input[k], { tahan: false, x: 0, y: 0 }); }
+function pollTouchL() {
+  if (!touchLand()) return;
+  const j = IN[0].joy; TL.input.gerak = j ? { x: j.dx, y: j.dy } : { x: 0, y: 0 };
+  padMap(0, TL.input);
 }
 function padVib(i, ms) { const p = padPlayer(i); if (p && p.tersambung) PADS.host.getar(p, ms); }
 // status sambungan per slot, untuk lobi & layar jeda
