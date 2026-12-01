@@ -106,33 +106,37 @@ function padMap(i, inp) {
   else if (G.t - last.t < PAD_AIM_KEEP) n.aim = last.aim; // uji pemilik: panah dulu melesat ke arah gerak saat dilepas
 }
 
-// ---------- layar sentuh mendatar (solo): susunan zona yang sama, langsung di layar game ----------
-// Uji pemilik (30-11-2026): main Layar + HP terasa jauh lebih enak karena jempol kanan bisa mengarahkan;
-// tombol bulat di HP mendatar membuatnya "cupu". Separuh kiri tetap joystick mengambang (IN[0].joy).
+// ---------- layar sentuh mendatar (solo): tombol bulat yang bisa DIGESER ----------
+// Uji pemilik: tombol bulat biasa = jempol kanan tak bisa mengarahkan (kalah jauh dari Layar + HP), tetapi zona
+// berarah setinggi layar menghalangi pandangan & jempol menutupi arena (01-12-2026). Jadi tombol serang & tameng
+// tetap bulat di kanan bawah, namun berperilaku seperti zona berarah: tahan = arah hadap terkunci, geser = bidik.
+// Tombol ganti/ramuan tetap seperti biasa (ketuk = ganti, tahan = minum) lewat IN[0].tb[2].
 const TL = { input: { gerak: { x: 0, y: 0 }, serang: { tahan: false, x: 0, y: 0 }, tameng: { tahan: false, x: 0, y: 0 } }, ptr: new Map() };
 const TL_DRAG = 34; // jarak geser (satuan U) untuk arah penuh; di bawah seperempatnya dianggap belum digeser
-const tlArea = a => ({ x0: a[0] * W, y0: a[1] * H, x1: a[2] * W, y1: a[3] * H });
-const tlItems = () => PAD_SUSUNAN.zona.filter(z => z.jenis === 'arah').concat(PAD_SUSUNAN.tombol);
-function tlAt(q) { return tlItems().find(z => { const k = tlArea(z.area); return q.x >= k.x0 && q.x < k.x1 && q.y >= k.y0 && q.y < k.y1; }); }
-// sentuhan baru di separuh kanan: zona/tombol yang terkena, atau null
-function tlDown(pid, q) {
-  const z = tlAt(q); if (!z) return null;
-  PAD_PULSE[0][z.id] = G.t;
-  if (z.jenis === 'arah') { TL.ptr.set(pid, { id: z.id, ox: q.x, oy: q.y }); Object.assign(TL.input[z.id], { tahan: true, x: 0, y: 0 }); }
-  return z;
+const TL_BTN = ['serang', 'tameng'];
+// tombol bulat 0/1 yang tersentuh (indeks), atau -1
+function tlButtonAt(q) {
+  let best = -1, bd = 1e9;
+  for (let k = 0; k < 2; k++) { const b = ctrls[0].b[k], d = Math.hypot(q.x - b.x, q.y - b.y) / b.r; if (d < 1.45 && d < bd) { bd = d; best = k; } }
+  return best;
+}
+function tlDown(pid, q, k) {
+  const id = TL_BTN[k]; PAD_PULSE[0][id] = G.t;
+  TL.ptr.set(pid, { id, k, ox: q.x, oy: q.y }); Object.assign(TL.input[id], { tahan: true, x: 0, y: 0 });
 }
 function tlMove(pid, q) {
   const p = TL.ptr.get(pid); if (!p) return;
   const dx = q.x - p.ox, dy = q.y - p.oy, l = Math.hypot(dx, dy), r = TL_DRAG * U;
   Object.assign(TL.input[p.id], l < r * .25 ? { x: 0, y: 0 } : { x: dx / l, y: dy / l });
-  p.qx = q.x; p.qy = q.y;
 }
 function tlUp(pid) { const p = TL.ptr.get(pid); if (!p) return; TL.ptr.delete(pid); Object.assign(TL.input[p.id], { tahan: false, x: 0, y: 0 }); }
-function tlReset() { TL.ptr.clear(); for (const k of ['serang', 'tameng']) Object.assign(TL.input[k], { tahan: false, x: 0, y: 0 }); }
+function tlReset() { TL.ptr.clear(); for (const k of TL_BTN) Object.assign(TL.input[k], { tahan: false, x: 0, y: 0 }); }
 function pollTouchL() {
   if (!touchLand()) return;
-  const j = IN[0].joy; TL.input.gerak = j ? { x: j.dx, y: j.dy } : { x: 0, y: 0 };
+  const n = IN[0], j = n.joy, h2 = n.tb[2];
+  TL.input.gerak = j ? { x: j.dx, y: j.dy } : { x: 0, y: 0 };
   padMap(0, TL.input);
+  n.h[2] = h2 ? 1 : 0; // tombol ganti/ramuan bulat: logika ketuk/tahan bawaan game
 }
 function padVib(i, ms) { const p = padPlayer(i); if (p && p.tersambung) PADS.host.getar(p, ms); }
 // status sambungan per slot, untuk lobi & layar jeda

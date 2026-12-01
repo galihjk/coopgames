@@ -86,11 +86,11 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
   ditahan karakter berhenti dan hanya menghadap penunjuk. Tanpa itu, menangkis sambil menjaga jarak mustahil.
   Tombol mouse dibaca dari `e.buttons` (Pointer Events tak memicu pointerdown untuk tombol kedua); scroll dijeda 0,35 dtk.
 - **Sentuh mendatar (`touchL`, solo):** HP dipegang seperti konsol. Bingkai tegak memakai kerangka yang sama dengan
-  layar komputer (`uprightView()`). Kontrolnya = **susunan yang sama dengan HP sebagai stik** (`PAD_SUSUNAN`, area relatif
-  layar): separuh kiri joystick mengambang, separuh kanan zona berarah TAMENG/SERANG + pita GANTI/RAMUAN (`TL`,
-  `tlDown/tlMove/tlUp` di `pad.js`), dipetakan oleh `padMap` yang sama → kunci arah saat ditahan & bidik dengan geser.
-  Uji pemilik 30-11-2026: tombol bulat di HP mendatar terasa jauh lebih lemah daripada Layar + HP. Zona digambar samar
-  saat bermain (`drawTLZones`), jelas di Cara main/jeda. Menu diperkecil lebih sedikit (`FRAME_UNITS_HP`).
+  layar komputer (`uprightView()`), joystick kiri, tombol bulat kanan bawah (`layoutControls`), label petunjuk di atas
+  tombol (`calloutBase`, teks `CALLOUTS_TL`). Tombol serang & tameng **bisa digeser** seperti zona berarah Layar + HP
+  (`TL`, `tlButtonAt/tlDown/tlMove/tlUp` di `pad.js`, dipetakan `padMap`): tahan = arah hadap terkunci, geser = bidik.
+  Riwayat uji pemilik: tombol bulat biasa terasa lemah dibanding Layar + HP (30-11-2026); zona setinggi layar menghalangi
+  pandangan & jempol menutupi arena (01-12-2026). Menu diperkecil lebih sedikit (`FRAME_UNITS_HP`).
   Arah dikunci `landscape`; bila HP tetap tegak, layar hanya menampilkan "Putar HP".
 - **Layar + HP (`pad.js`):** HP bernomor 1 = P1, 2 = P2 (solo: hanya 1), HP lain diabaikan. Susunan sendiri
   `PAD_SUSUNAN` (bukan `TATA.aksi`): kiri gerak; kanan = TAMENG (dalam) & SERANG (tepi) BERDAMPINGAN, setinggi layar;

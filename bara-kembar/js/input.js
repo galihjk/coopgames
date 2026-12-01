@@ -105,9 +105,9 @@ cv.addEventListener('pointerdown', e => {
   if (G.mode !== 'play') { uiTap(q); if (G.mode === 'play') MOUSE.wait = true; return; } // klik OK/LANJUT/MULAI bukan serangan
   if (Math.hypot(q.x - W / 2, q.y - 20 * U) < 26 * U) { MOUSE.b = 0; togglePause(); return; }
   if (sharedScreen()) return; // layar komputer: tidak ada tombol sentuh
-  if (touchLand() && q.x >= W / 2) { // HP mendatar: separuh kanan = zona berarah & tombol (pad.js)
-    if (tlDown(e.pointerId, q)) { ptrs.set(e.pointerId, { kind: 'tl' }); try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
-    return;
+  if (touchLand()) { // HP mendatar: tombol serang/tameng bisa digeser untuk membidik (pad.js)
+    const k = tlButtonAt(q);
+    if (k >= 0) { tlDown(e.pointerId, q, k); ptrs.set(e.pointerId, { kind: 'tl' }); try { cv.setPointerCapture(e.pointerId); } catch (er) { } return; }
   }
   const a = assignTouch(q);
   if (a) { ptrs.set(e.pointerId, a); try { cv.setPointerCapture(e.pointerId); } catch (er) { } }
@@ -142,7 +142,7 @@ cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', e
 cv.addEventListener('contextmenu', e => e.preventDefault());
 function assignTouch(q) {
   let best = null, bd = 1e9;
-  if (!touchLand()) for (const i of frames()) for (let k = 0; k < 3; k++) { // HP mendatar: tanpa tombol bulat
+  for (const i of frames()) for (let k = 0; k < 3; k++) {
     const b = ctrls[i].b[k], d = Math.hypot(q.x - b.x, q.y - b.y);
     if (d < b.r * 1.45 && d / b.r < bd) { bd = d / b.r; best = { i, kind: 'b', k }; }
   }
