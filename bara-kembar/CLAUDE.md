@@ -99,7 +99,8 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
   bertahan `PAD_AIM_KEEP` setelah dilepas (panah lepas di frame yang sama, dulu melesat ke arah gerak). Zona berarah
   yang digeser = `IN[i].aim`. Tiap tekanan dijadikan denyut tombol singkat (`PAD_PULSE`) agar ketukan yang selesai di
   antara dua paket tetap terbaca; RAMUAN = denyut 0,45 dtk karena game memakai "tahan tombol 3" untuk minum.
-  HP terputus/diam saat bermain → jeda; status tiap HP tampil di layar jeda. Warna di HP = warna karakter (`p.warna`).
+  HP terputus/diam saat bermain → karakter berhenti + pesan di HUD; baru jeda bila belum kembali setelah `PAD_GRACE`
+  (`PAD_LOST`; uji pemilik: sinyal WiFi sering hilang sekejap). Status tiap HP tampil di layar jeda. Warna di HP = warna karakter (`p.warna`).
   Uji ujung-ke-ujung: resep `../pad/CLAUDE.md` (iframe game + iframe `/pad/?id=hp1#KODE`); variabel game (let/const)
   hanya terbaca lewat `Runtime.evaluate` dengan `contextId` iframe game, dan perlu `Emulation.setDeviceMetricsOverride`.
 - **Petunjuk tombol hanya di layar Cara main (`intro`) & layar jeda**, tidak lagi muncul di awal level atau tiap

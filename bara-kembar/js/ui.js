@@ -88,6 +88,7 @@ function drawHUD(p, LW, LH) {
   // pesan & tutorial
   let my = base - (bosses.length ? 80 + (bosses.length - 1) * 28 : 34) * u;
   if (p.msg) { const a = clamp(Math.min(p.msg.t * 6, (p.msg.dur - p.msg.t) * 3), 0, 1); ctx.globalAlpha = a; txt(p.msg.text, LW / 2, my, 13 * u, '#fff1d0'); ctx.globalAlpha = 1; my -= 20 * u; }
+  if (typeof padLost === 'function' && padLost(p.i)) { ctx.globalAlpha = .6 + Math.sin(G.t * 6) * .4; txt('Sinyal HP terputus — menunggu…', LW / 2, my, 13 * u, '#ff9a80'); ctx.globalAlpha = 1; my -= 20 * u; }
   if (p.state === 'down') { txt('TUMBANG — tunggu rekanmu (' + Math.ceil(p.downT) + ')', LW / 2, my, 13 * u, '#ff8a70'); my -= 20 * u; }
   if (p.dead) {
     txt('Gugur — rekanmu bisa membangkitkanmu di api unggun', LW / 2, my, 12 * u, '#c8b8a8'); my -= 18 * u;

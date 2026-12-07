@@ -37,6 +37,7 @@ const PADS = { host: null, kode: null, url: null, galat: null, memuat: false };
 // jadi tiap tekanan dijadikan "denyut" tombol beberapa saat agar pressed()/released() di game melihatnya.
 const PAD_PULSE = [0, 1].map(() => ({ serang: -9, tameng: -9, ganti: -9, ramuan: -9 }));
 const PAD_WAIT = [false, false];
+const PAD_LOST = new Map(), PAD_GRACE = 2500; // id HP → saat mulai hilang (ms); jeda bila lebih lama dari PAD_GRACE
 const PAD_LOCK = [null, null]; // arah hadap yang dikunci selama SERANG/TAMENG ditahan tanpa digeser
 // arah bidik terakhir tetap dipakai sebentar setelah dilepas: anak panah lepas di frame yang sama dengan jempol diangkat
 const PAD_LAST = [0, 1].map(() => ({ aim: null, t: -9 })), PAD_AIM_KEEP = .2;
@@ -58,17 +59,17 @@ function padStart(onUpdate) {
 }
 function padHost(onUpdate) {
   const warnai = p => { const i = padSlot(p); if (i >= 0) p.warna = PALETTE[SAVE.colors[i] % PALETTE.length][0]; }; // HP menampilkan warna karakternya
-  const putus = p => { // HP pemain aktif terputus/diam di tengah permainan → jeda
-    if (padSlot(p) >= 0 && G.mode === 'play') togglePause(); // status tiap HP tampil di layar jeda
-    onUpdate();
-  };
+  // HP diam/terputus: jangan langsung jeda (uji pemilik 07-12-2026: sinyal WiFi sering hilang sekejap).
+  // Waktunya dicatat; pollPad baru menjeda kalau HP belum kembali setelah PAD_GRACE.
+  const putus = p => { if (!PAD_LOST.has(p.id)) PAD_LOST.set(p.id, performance.now()); onUpdate(); };
+  const pulih = p => { PAD_LOST.delete(p.id); onUpdate(); };
   PADS.host = CoopPad.host({
     susunan: PAD_SUSUNAN,
     onSiap(kode, url) { PADS.kode = kode; PADS.url = url; onUpdate(); },
     onMasuk(p) { warnai(p); onUpdate(); },
-    onKembali(p) { warnai(p); onUpdate(); },
+    onKembali(p) { warnai(p); pulih(p); },
     onKeluar: putus, onDiam: putus,
-    onAktif: onUpdate,
+    onAktif: pulih,
     onTekan(p, id) {
       const i = padSlot(p); if (i < 0 || !(id in PAD_PULSE[i])) return;
       // serang = OK di layar Cara main; sentuhan itu bukan serangan, jadi diabaikan sampai jempol diangkat
@@ -81,8 +82,14 @@ function padHost(onUpdate) {
 // HP → IN[i]. Dipanggil di akhir pollInput (setiap frame).
 function pollPad() {
   if (!padOn()) return;
-  for (const p of PADS.host.pemain.values()) { const i = padSlot(p); if (i >= 0) padMap(i, p.input); }
+  for (const p of PADS.host.pemain.values()) {
+    const i = padSlot(p); if (i < 0) continue;
+    padMap(i, p.input); // HP yang diam: input sudah dinetralkan kontrol.js → karakter berhenti
+    const t0 = PAD_LOST.get(p.id);
+    if (t0 != null && G.mode === 'play' && performance.now() - t0 > PAD_GRACE) { PAD_LOST.set(p.id, performance.now()); togglePause(); } // status tampil di layar jeda; bila dilanjutkan sementara HP masih hilang, jeda lagi setelah PAD_GRACE
+  }
 }
+const padLost = i => { const p = SAVE.ctrl === 'pad' && padPlayer(i); return !!p && PAD_LOST.has(p.id); };
 // Susunan "zona berarah" → IN[i]. Dipakai HP sebagai stik (input dari kontrol.js) DAN layar sentuh mendatar
 // (input dari jari di layar yang sama, lihat TL di bawah), supaya rasanya sama persis.
 function padMap(i, inp) {
