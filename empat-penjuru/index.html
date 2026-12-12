@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#8ccc66">
+<title>Empat Penjuru — co-op 1–4 pemain</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccc66; font-family: "Segoe UI", system-ui, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { display: block; position: fixed; inset: 0; touch-action: none; }
+  .lapis { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 5;
+    background: rgba(50, 90, 40, 0.35); overflow: auto; padding: 16px; box-sizing: border-box; touch-action: pan-y; }
+  .lapis[hidden] { display: none; }
+  .kotak { background: #fffaf0; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); padding: 22px 20px;
+    max-width: 440px; width: 100%; color: #3a3226; text-align: center; margin: auto; }
+  .ikon { font-size: 2.6rem; line-height: 1; }
+  h1 { margin: 6px 0 2px; font-size: 2rem; color: #4a8a2a; }
+  h2 { margin: 6px 0 10px; color: #4a8a2a; }
+  .sub { margin: 0 0 18px; color: #7a6c55; }
+  .label { font-size: .85rem; color: #7a6c55; margin: 6px 0; }
+  .pilihan { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
+  .pilihan button { font: inherit; font-size: 1.3rem; font-weight: 700; width: 58px; height: 58px; border-radius: 16px;
+    border: 3px solid #e3d3b0; background: #fff; color: #6b5536; cursor: pointer; }
+  .pilihan button[aria-pressed="true"] { background: #ffd65a; border-color: #e0a92a; color: #3a3226; }
+  .cek { display: flex; gap: 8px; justify-content: center; align-items: center; font-size: .9rem; margin: 6px 0 16px; }
+  .cek input { width: 20px; height: 20px; }
+  .btn { font: inherit; font-weight: 700; font-size: 1.05rem; border: 0; border-radius: 14px; padding: 13px 18px;
+    background: #f1e3c4; color: #5a4630; cursor: pointer; width: 100%; margin-top: 8px; }
+  .btn.utama { background: #5cbf4a; color: #fff; font-size: 1.25rem; box-shadow: 0 4px 0 #3f8f33; }
+  details.cara { text-align: left; margin-top: 16px; font-size: .9rem; color: #5a4c38; }
+  details.cara summary { cursor: pointer; font-weight: 600; color: #4a8a2a; }
+  details.cara ul { padding-left: 20px; line-height: 1.5; }
+  .kembali { display: inline-block; margin-top: 14px; color: #7a6c55; font-size: .85rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
+  th, td { padding: 5px 4px; border-bottom: 1px solid #eee2c8; }
+  th { color: #7a6c55; font-weight: 600; }
+</style>
+</head>
+<body>
+<canvas id="layar"></canvas>
+
+<div id="menu" class="lapis">
+  <div class="kotak">
+    <div class="ikon">🌼</div>
+    <h1>Empat Penjuru</h1>
+    <p class="sub">Petualangan fantasi co-op, 1–4 pemain di satu layar</p>
+    <div class="label">Berapa orang yang main?</div>
+    <div class="pilihan" id="pilihJumlah">
+      <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
+    </div>
+    <label class="cek"><input type="checkbox" id="pakaiBot" checked> Bot mengisi tempat kosong (tim selalu 4)</label>
+    <button class="btn utama" id="tombolMulai">MULAI</button>
+    <details class="cara">
+      <summary>Cara main</summary>
+      <ul>
+        <li>Taruh HP/tablet di meja. Tiap pemain duduk di satu sisi: P1 bawah, P2 atas, P3 kiri, P4 kanan.</li>
+        <li><b>Seret</b> jari di dekat sisimu untuk berjalan.</li>
+        <li><b>Diam</b> (lepas jari) = menyerang otomatis musuh yang ada <b>di depanmu</b>. Segitiga berwarna menunjukkan arah depanmu.</li>
+        <li>Lingkaran merah di tanah = serangan musuh. Keluar sebelum penuh!</li>
+        <li>Teman tumbang? Berdiri di dekatnya untuk membangkitkan.</li>
+        <li>Komputer: P1 WASD, P2 panah, P3 IJKL, P4 numpad. Esc = jeda.</li>
+        <li>Main bertiga/berempat di HP Android? Matikan gestur "usap 3 jari" (tangkapan layar) agar sentuhan tidak terputus.</li>
+      </ul>
+    </details>
+    <a class="kembali" href="../index.html">← Kembali ke galeri</a>
+  </div>
+</div>
+
+<div id="jeda" class="lapis" hidden>
+  <div class="kotak">
+    <h2>Jeda</h2>
+    <button class="btn utama" id="tLanjut">LANJUT</button>
+    <button class="btn" id="tUlangPos">Ulangi dari pos terakhir</button>
+    <button class="btn" id="tMenu">Ke menu awal</button>
+  </div>
+</div>
+
+<div id="akhir" class="lapis" hidden>
+  <div class="kotak">
+    <div class="ikon">🏆</div>
+    <h2 id="akhirJudul">Menang!</h2>
+    <div id="akhirIsi"></div>
+    <button class="btn utama" id="tMainLagi">MAIN LAGI</button>
+    <button class="btn" id="tGantiPeran">Ganti peran</button>
+    <button class="btn" id="tMenu2">Ke menu awal</button>
+  </div>
+</div>
+
+<!-- Urutan muat penting: inti dulu, main terakhir. -->
+<script src="js/inti.js"></script>
+<script src="js/data-peran.js"></script>
+<script src="js/data-musuh.js"></script>
+<script src="js/data-level.js"></script>
+<script src="js/suara.js"></script>
+<script src="js/dunia.js"></script>
+<script src="js/entitas.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/input.js"></script>
+<script src="js/gambar.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

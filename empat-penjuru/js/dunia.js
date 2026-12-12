@@ -1,0 +1,195 @@
+'use strict';
+// =====================================================================
+// dunia.js — memuat level, petak & tabrakan, gerbang, gambar dasar peta.
+// =====================================================================
+
+const T = 32; // ukuran petak (px dunia)
+let L = null;  // level yang sedang dimainkan
+
+// Daftar isi dunia (dikosongkan tiap level dimuat / diulang).
+let tim = [];       // pemain (manusia + bot)
+let musuh = [];
+let peluru = [];    // proyektil tim & musuh
+let bahaya = [];    // telegraf serangan musuh (lingkaran merah)
+let partikel = [];
+let efek = [];      // tebasan, aura, ledakan
+let teksApung = [];
+let barang = [];    // hati pemulih
+
+function muatLevel(idx) {
+  const d = LEVEL[idx];
+  const peta = d.peta.map(r => r.split(''));
+  L = {
+    idx, def: d, peta, w: peta[0].length, h: peta.length,
+    zona: d.zona.map(z => ({ ...z, status: 'tunggu' })), // tunggu | aktif | beres
+    zonaAktif: -1, gel: 0, gelT: 0,
+    pos: null, // titik bangkit tim (checkpoint)
+    mulai: { x: 0, y: 0 }, bosXY: null, gerbang: {},
+    pengaliJumlah: 1, pengaliNyawa: 1,
+  };
+  let sx = 0, sy = 0, sn = 0;
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    const c = peta[y][x];
+    if (c === 'S') { sx += x; sy += y; sn++; }
+    if (c === 'X') L.bosXY = { x: (x + 0.5) * T, y: (y + 0.5) * T };
+    if (c >= '1' && c <= '9') (L.gerbang[c] = L.gerbang[c] || []).push({ x, y });
+  }
+  L.mulai = { x: (sx / sn + 0.5) * T, y: (sy / sn + 0.5) * T };
+  L.pos = { ...L.mulai };
+  tim = []; musuh = []; peluru = []; bahaya = []; partikel = []; efek = []; teksApung = []; barang = [];
+  L.kanvas = gambarDasarPeta();
+}
+
+function petak(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= L.w || ty >= L.h) return '#';
+  return L.peta[ty][tx];
+}
+function gerbangTutup(c) {
+  const z = L.zona[+c - 1];
+  return !!z && z.status !== 'beres';
+}
+function padat(tx, ty) {
+  const c = petak(tx, ty);
+  if (c === '#' || c === '~') return true;
+  if (c >= '1' && c <= '9') return gerbangTutup(c);
+  return false;
+}
+// Penghalang pandangan / proyektil: pohon & gerbang tertutup (air tidak).
+function halangiTembak(tx, ty) {
+  const c = petak(tx, ty);
+  if (c === '#') return true;
+  if (c >= '1' && c <= '9') return gerbangTutup(c);
+  return false;
+}
+function lantai(tx, ty) { return !padat(tx, ty); }
+
+// Apakah lingkaran (x, y, r) menabrak petak padat?
+function tabrak(x, y, r) {
+  const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
+  const y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (!padat(tx, ty)) continue;
+    const nx = clamp(x, tx * T, tx * T + T), ny = clamp(y, ty * T, ty * T + T);
+    if ((x - nx) ** 2 + (y - ny) ** 2 < r * r) return true;
+  }
+  return false;
+}
+// Gerak dengan tabrakan, sumbu dipisah agar bisa meluncur di sepanjang dinding.
+function gerakkan(e, dx, dy) {
+  if (dx) {
+    if (!tabrak(e.x + dx, e.y, e.r)) e.x += dx;
+    else if (!tabrak(e.x + dx * 0.5, e.y, e.r)) e.x += dx * 0.5;
+  }
+  if (dy) {
+    if (!tabrak(e.x, e.y + dy, e.r)) e.y += dy;
+    else if (!tabrak(e.x, e.y + dy * 0.5, e.r)) e.y += dy * 0.5;
+  }
+}
+// Garis pandang bebas pohon (dicek per 12 px).
+function pandangBebas(a, b) {
+  const d = jarak(a, b), n = Math.ceil(d / 12);
+  for (let i = 1; i < n; i++) {
+    const x = lerp(a.x, b.x, i / n), y = lerp(a.y, b.y, i / n);
+    if (halangiTembak(Math.floor(x / T), Math.floor(y / T))) return false;
+  }
+  return true;
+}
+// Titik lantai acak di dalam kotak zona, jauh dari pemain.
+function titikMuncul(z, jauhMin) {
+  let cadangan = null;
+  for (let i = 0; i < 80; i++) {
+    const tx = z.x + Math.floor(Math.random() * z.w), ty = z.y + Math.floor(Math.random() * z.h);
+    if (petak(tx, ty) === '~' || padat(tx, ty)) continue;
+    const p = { x: (tx + 0.5) * T, y: (ty + 0.5) * T };
+    if (tabrak(p.x, p.y, 14)) continue;
+    cadangan = cadangan || p;
+    if (tim.every(q => jarak(p, q) > jauhMin)) return p;
+  }
+  return cadangan || { x: (z.x + z.w / 2) * T, y: (z.y + z.h / 2) * T };
+}
+// Titik bebas di dekat (x, y): untuk menaruh pemain saat bangkit / mulai.
+function titikBebasDekat(x, y, r) {
+  if (!tabrak(x, y, r)) return { x, y };
+  for (let rad = 8; rad < 120; rad += 8) for (let s = 0; s < TAU; s += 0.5) {
+    const px = x + Math.cos(s) * rad, py = y + Math.sin(s) * rad;
+    if (!tabrak(px, py, r)) return { x: px, y: py };
+  }
+  return { x, y };
+}
+
+// ---------- gambar dasar peta (sekali per level) ----------
+function gambarDasarPeta() {
+  const c = document.createElement('canvas');
+  c.width = L.w * T; c.height = L.h * T;
+  const g = c.getContext('2d');
+  const r = acakBenih(L.idx * 977 + 13);
+  // rumput
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    g.fillStyle = (x + y) % 2 ? '#94d36c' : '#8ccc66';
+    g.fillRect(x * T, y * T, T, T);
+    for (let i = 0; i < 3; i++) {
+      g.fillStyle = r() < 0.5 ? '#a6de7c' : '#7fbf5b';
+      const px = x * T + r() * T, py = y * T + r() * T;
+      g.fillRect(px, py, 2, 4);
+    }
+  }
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    const ch = L.peta[y][x], px = x * T, py = y * T;
+    if (ch === ':' || ch === 'S' || (ch >= '1' && ch <= '9')) {
+      g.fillStyle = '#e3c58e';
+      g.fillRect(px, py, T, T);
+      g.fillStyle = '#d6b47a';
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + r() * T, py + r() * T, 1.5 + r() * 1.5, 0, TAU); g.fill(); }
+    } else if (ch === ',') {
+      const warna = ['#ff8fb8', '#fff27a', '#ffffff', '#c89bff'];
+      for (let i = 0; i < 4; i++) {
+        const fx = px + 5 + r() * (T - 10), fy = py + 5 + r() * (T - 10);
+        g.fillStyle = warna[Math.floor(r() * warna.length)];
+        for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(fx + Math.cos(k * 1.26) * 2.6, fy + Math.sin(k * 1.26) * 2.6, 2, 0, TAU); g.fill(); }
+        g.fillStyle = '#ffcf3f'; g.beginPath(); g.arc(fx, fy, 1.6, 0, TAU); g.fill();
+      }
+    } else if (ch === '~') {
+      g.fillStyle = '#5cc3ea'; g.fillRect(px, py, T, T);
+      if (petak(x, y - 1) !== '~' && petak(x, y - 1) !== '=') { g.fillStyle = '#c8f0ff'; g.fillRect(px, py, T, 4); }
+      if (petak(x, y + 1) !== '~' && petak(x, y + 1) !== '=') { g.fillStyle = '#3a9cc4'; g.fillRect(px, py + T - 4, T, 4); }
+    } else if (ch === '=') {
+      g.fillStyle = '#5cc3ea'; g.fillRect(px, py, T, T);
+      g.fillStyle = '#c08a55'; g.fillRect(px, py, T, T);
+      g.strokeStyle = '#8f5f33'; g.lineWidth = 2;
+      for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(px, py + i * 8 + 1); g.lineTo(px + T, py + i * 8 + 1); g.stroke(); }
+      g.fillStyle = '#7a4f2a';
+      if (petak(x - 1, y) !== '=') g.fillRect(px, py, 4, T);
+      if (petak(x + 1, y) !== '=') g.fillRect(px + T - 4, py, 4, T);
+    }
+  }
+  // lingkaran batu arena bos
+  if (L.bosXY) {
+    g.strokeStyle = 'rgba(120,110,90,0.35)'; g.lineWidth = 10;
+    g.beginPath(); g.arc(L.bosXY.x, L.bosXY.y, 4.2 * T, 0, TAU); g.stroke();
+    for (let i = 0; i < 14; i++) {
+      const s = i / 14 * TAU;
+      g.fillStyle = '#b9b2a3';
+      g.beginPath(); g.ellipse(L.bosXY.x + Math.cos(s) * 4.2 * T, L.bosXY.y + Math.sin(s) * 4.2 * T, 9, 7, s, 0, TAU); g.fill();
+    }
+  }
+  // pohon: digambar dari atas ke bawah agar mahkota bawah menimpa yang atas
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    if (L.peta[y][x] !== '#') continue;
+    const cx = (x + 0.5) * T + (r() - 0.5) * 6, cy = (y + 0.5) * T + (r() - 0.5) * 6;
+    const terbuka = petak(x, y + 1) !== '#';
+    if (terbuka) { g.fillStyle = '#8a5a35'; g.fillRect(cx - 4, cy + 4, 8, 14); }
+    g.fillStyle = 'rgba(30,60,20,0.25)'; g.beginPath(); g.ellipse(cx, cy + 14, 16, 6, 0, 0, TAU); g.fill();
+    const warna = r() < 0.15 ? ['#d98ab3', '#efb3d2'] : ['#3f9a3d', '#5cba50'];
+    g.fillStyle = warna[0]; g.beginPath(); g.arc(cx, cy - 2, 19, 0, TAU); g.fill();
+    g.fillStyle = warna[1]; g.beginPath(); g.arc(cx - 5, cy - 7, 11, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(cx - 8, cy - 10, 5, 0, TAU); g.fill();
+  }
+  return c;
+}
+function kotakBulatG(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}

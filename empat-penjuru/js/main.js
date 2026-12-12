@@ -1,0 +1,320 @@
+'use strict';
+// =====================================================================
+// main.js — keadaan game (G), alur zona & gelombang, kamera, loop,
+// dan penghubung menu HTML (#menu, #jeda, #akhir). Dimuat terakhir.
+//
+// G.mode: menu → pilih → main ⇄ jeda → akhir
+// =====================================================================
+
+const SIMPAN = 'empatpenjuru';
+const G = {
+  mode: 'menu',
+  manusia: 1,          // jumlah pemain manusia (= jumlah kursi aktif)
+  pakaiBot: true,      // bot mengisi slot kosong sampai tim berisi 4
+  pilih: [],           // per kursi: { i (indeks URUT_PERAN), siap }
+  peranManusia: [],    // peran terakhir yang dipilih tiap kursi
+  banner: null, mulaiT: 0, waktu: 0, kalahT: 0, menangT: 0, goyang: 0,
+  levelIdx: 0,
+};
+let simpanan = {};
+try { simpanan = JSON.parse(localStorage.getItem(SIMPAN)) || {}; } catch (e) { simpanan = {}; }
+function tulisSimpanan() { try { localStorage.setItem(SIMPAN, JSON.stringify(simpanan)); } catch (e) { /* abaikan */ } }
+
+// ---------------------------------------------------------------------
+// Mulai
+// ---------------------------------------------------------------------
+function mulaiPilih() {
+  G.mode = 'pilih';
+  const lama = simpanan.peran || [];
+  G.pilih = [];
+  for (let k = 0; k < G.manusia; k++) {
+    const i = URUT_PERAN.indexOf(lama[k]);
+    G.pilih.push({ i: i >= 0 ? i : k % URUT_PERAN.length, siap: false });
+  }
+  muatLevel(G.levelIdx);
+  aturKamera(true);
+  tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
+}
+
+function mulaiMain() {
+  const peran = G.pilih.map(s => URUT_PERAN[s.i]);
+  simpanan.peran = peran; tulisSimpanan();
+  G.peranManusia = peran;
+  mulaiLevel();
+}
+
+function mulaiLevel() {
+  muatLevel(G.levelIdx);
+  const ukuran = G.pakaiBot ? 4 : Math.max(1, G.manusia);
+  // Bot mengambil peran yang belum dipakai manusia lebih dulu.
+  const sisa = URUT_PERAN.filter(r => !G.peranManusia.includes(r));
+  for (let s = 0; s < ukuran; s++) {
+    const manusia = s < G.manusia;
+    const id = manusia ? G.peranManusia[s] : (sisa.shift() || acak(URUT_PERAN));
+    tim.push(buatPemain(s, id, !manusia));
+  }
+  // Musuh disesuaikan dengan ukuran tim (tim 4 = nilai dasar).
+  L.pengaliJumlah = 0.5 + 0.125 * tim.length;
+  L.pengaliNyawa = 0.5 + 0.125 * tim.length;
+  taruhTim(L.mulai);
+  G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0;
+  G.mulaiT = 3;
+  G.banner = null;
+  pasangBanner('Seret = jalan · Diam = serang', 3);
+  lepasSemuaJari();
+  aturKamera(true);
+  tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
+}
+
+function taruhTim(titik) {
+  const off = [[-20, 8], [20, 8], [-20, -26], [20, -26]];
+  tim.forEach((p, i) => {
+    const q = titikBebasDekat(titik.x + off[i][0], titik.y + off[i][1], p.r);
+    p.x = q.x; p.y = q.y; p.vx = p.vy = 0;
+    p.hadap = -Math.PI / 2;
+  });
+}
+
+// ---------------------------------------------------------------------
+// Alur level: zona → gelombang → gerbang terbuka → zona berikutnya.
+// ---------------------------------------------------------------------
+function didalamZona(p, z) {
+  // Baris paling bawah kotak (lorong di depan gerbang) belum dihitung masuk.
+  return p.x > z.x * T && p.x < (z.x + z.w) * T && p.y > z.y * T && p.y < (z.y + z.h - 1) * T;
+}
+
+// Tujuan bot bila tak ada manusia yang bisa diikuti.
+function tujuanTim() {
+  const k = L.zonaAktif >= 0 ? L.zonaAktif : L.zona.findIndex(z => z.status !== 'beres');
+  if (k < 0) return null;
+  const z = L.zona[k];
+  return { x: (z.x + z.w / 2) * T, y: (z.y + z.h / 2) * T };
+}
+
+function aktifkanZona(k) {
+  const z = L.zona[k];
+  z.status = 'aktif';
+  L.zonaAktif = k; L.gel = 0; L.gelT = 1.2;
+  const hidup = tim.filter(p => !p.tumbang);
+  L.pos = { x: hidup.reduce((s, p) => s + p.x, 0) / hidup.length, y: hidup.reduce((s, p) => s + p.y, 0) / hidup.length };
+  pasangBanner(z.judul || 'Awas!');
+  Snd.main('tanda');
+}
+
+function panggilGelombang() {
+  const z = L.zona[L.zonaAktif];
+  for (const [jenis, n0] of z.gelombang[L.gel]) {
+    const bos = MUSUH[jenis].bos;
+    const n = bos ? n0 : Math.max(1, Math.round(n0 * L.pengaliJumlah));
+    for (let i = 0; i < n; i++) {
+      const q = bos && L.bosXY ? L.bosXY : titikMuncul(z, 150);
+      musuh.push(buatMusuh(jenis, q.x, q.y, bos ? L.pengaliNyawa : L.pengaliNyawa));
+    }
+  }
+  if (L.gel > 0) pasangBanner('Gelombang ' + (L.gel + 1) + '!', 1.6);
+}
+
+function updateAlur(dt) {
+  if (G.mulaiT > 0) { G.mulaiT -= dt; }
+
+  // Tim tumbang semua → bangkit lagi di pos terakhir (zona diulang).
+  if (G.kalahT > 0) {
+    G.kalahT -= dt;
+    if (G.kalahT <= 0) ulangDariPos();
+    return;
+  }
+  if (tim.length && tim.every(p => p.tumbang)) {
+    G.kalahT = 2.8;
+    pasangBanner('Semua tumbang… bangkit lagi!', 2.6);
+    return;
+  }
+  if (G.menangT > 0) {
+    G.menangT -= dt;
+    if (G.menangT <= 0) selesaiLevel();
+    return;
+  }
+
+  if (L.zonaAktif < 0) {
+    if (G.mulaiT > 0) return;
+    const k = L.zona.findIndex(z => z.status !== 'beres');
+    if (k >= 0 && tim.some(p => !p.tumbang && didalamZona(p, L.zona[k]))) aktifkanZona(k);
+    return;
+  }
+  const z = L.zona[L.zonaAktif];
+  if (L.gelT > 0) {
+    L.gelT -= dt;
+    if (L.gelT <= 0) panggilGelombang();
+    return;
+  }
+  if (musuh.some(e => e.hidup)) return;
+  if (L.gel < z.gelombang.length - 1) { L.gel++; L.gelT = 1.0; return; }
+  // zona beres
+  z.status = 'beres';
+  L.zonaAktif = -1;
+  bahaya = [];
+  // Yang tumbang ikut bangkit saat zona aman (tidak perlu dijemput).
+  for (const p of tim) if (p.tumbang) { p.tumbang = false; p.hp = Math.round(p.hpMax * 0.5); p.kebal = 1; }
+  if (L.zona.every(q => q.status === 'beres')) {
+    G.menangT = 2.5;
+    pasangBanner('Menang! Lembah aman kembali!', 2.5);
+    Snd.main('menang');
+  } else {
+    pasangBanner('Jalan terbuka! Ikuti panah kuning');
+    Snd.main('buka');
+  }
+}
+
+function ulangDariPos() {
+  musuh = []; peluru = []; bahaya = []; barang = [];
+  if (L.zonaAktif >= 0) L.zona[L.zonaAktif].status = 'tunggu';
+  L.zonaAktif = -1;
+  for (const p of tim) {
+    p.tumbang = false; p.hp = p.hpMax; p.kebal = 2; p.bangkit = 0; p.cd = 0.5;
+  }
+  taruhTim(L.pos);
+  G.mulaiT = 1.5;
+  aturKamera(true);
+}
+
+function selesaiLevel() {
+  G.mode = 'akhir';
+  const isi = document.getElementById('akhirIsi');
+  const m = Math.floor(G.waktu / 60), d = Math.floor(G.waktu % 60);
+  let html = '<p>Waktu: <b>' + m + ':' + String(d).padStart(2, '0') + '</b></p><table>';
+  html += '<tr><th></th><th>Peran</th><th>Serangan</th><th>Bangkitkan</th><th>Pulihkan</th></tr>';
+  for (const p of tim) {
+    html += '<tr><td style="color:' + WARNA_SLOT[p.slot] + '"><b>' + (p.bot ? 'bot' : 'P' + (p.slot + 1)) + '</b></td><td>' + p.d.nama +
+      '</td><td>' + Math.round(p.stat.dmg) + '</td><td>' + p.stat.bangkit + '×</td><td>' + Math.round(p.stat.pulih) + '</td></tr>';
+  }
+  html += '</table>';
+  isi.innerHTML = html;
+  document.getElementById('akhirJudul').textContent = L.def.nama + ' aman!';
+  tampil('akhir', true);
+}
+
+// ---------------------------------------------------------------------
+// Kamera bersama: membingkai seluruh tim. Pemain tidak bisa keluar dari
+// bingkai terjauh (zoom minimum), jadi tim tetap berdekatan.
+// ---------------------------------------------------------------------
+function batasZoom() {
+  const m = Math.min(W, H);
+  return { min: m / 520, max: m / 300 };
+}
+function aturKamera(langsung, dt) {
+  if (!L) return;
+  const bz = batasZoom();
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  const isi = tim.length ? tim : [L.mulai];
+  for (const p of isi) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  const tepi = 110;
+  const z = clamp(Math.min(W / (x1 - x0 + tepi * 2), H / (y1 - y0 + tepi * 2)), bz.min, bz.max);
+  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const k = langsung ? 1 : 1 - Math.pow(0.02, dt);
+  cam.z = lerp(cam.z, z, k);
+  // jangan memperlihatkan terlalu banyak di luar peta
+  const pw = L.w * T, ph = L.h * T, vw = W / cam.z, vh = H / cam.z;
+  cx = vw >= pw ? pw / 2 : clamp(cx, vw / 2, pw - vw / 2);
+  cy = vh >= ph ? ph / 2 : clamp(cy, vh / 2, ph - vh / 2);
+  cam.x = lerp(cam.x, cx, k); cam.y = lerp(cam.y, cy, k);
+}
+function ikatTim() {
+  const bz = batasZoom();
+  const hw = W / (2 * bz.min) - 30, hh = H / (2 * bz.min) - 40;
+  // pusat = titik tengah tim (bukan kamera, yang dibatasi tepi peta)
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of tim) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  if (x1 - x0 <= hw * 2 && y1 - y0 <= hh * 2) return;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  for (const p of tim) {
+    if (p.tumbang) continue;
+    const tx = clamp(p.x, cx - hw, cx + hw), ty = clamp(p.y, cy - hh, cy + hh);
+    if (tx !== p.x || ty !== p.y) gerakkan(p, tx - p.x, ty - p.y);
+  }
+}
+
+// ---------------------------------------------------------------------
+// Loop
+// ---------------------------------------------------------------------
+function update(dt) {
+  G.waktu += dt;
+  if (G.goyang > 0) G.goyang -= dt;
+  if (G.banner) { G.banner.t += dt; if (G.banner.t > G.banner.lama) G.banner = null; }
+  bacaInput();
+  for (const p of tim) if (p.bot) botUpdate(p, dt);
+  for (const p of tim) updatePemain(p, dt);
+  updateBangkit(dt);
+  for (const e of musuh) updateMusuh(e, dt);
+  musuh = musuh.filter(e => e.hidup);
+  pisahkanBadan();
+  updatePeluru(dt);
+  updateBahaya(dt);
+  updateBarang(dt);
+  updateEfek(dt);
+  ikatTim();
+  updateAlur(dt);
+  aturKamera(false, dt);
+}
+
+function render() {
+  gambarDunia();
+  if (G.mode === 'pilih') gambarPilih();
+  else if (G.mode === 'main' || G.mode === 'jeda') gambarHUD();
+}
+
+let waktuLalu = 0;
+function langkah(kini) {
+  const dt = Math.min(0.05, (kini - waktuLalu) / 1000 || 0);
+  waktuLalu = kini;
+  if (G.mode === 'main') update(dt);
+  else if (G.mode === 'akhir') { updateEfek(dt); }
+  render();
+  requestAnimationFrame(langkah);
+}
+
+// ---------------------------------------------------------------------
+// Menu HTML
+// ---------------------------------------------------------------------
+function tampil(id, ya) { const el = document.getElementById(id); if (el) el.hidden = !ya; }
+function jeda() {
+  if (G.mode !== 'main') return;
+  G.mode = 'jeda'; lepasSemuaJari(); tampil('jeda', true);
+}
+function lanjut() {
+  if (G.mode !== 'jeda') return;
+  G.mode = 'main'; tampil('jeda', false);
+}
+function keMenu() {
+  G.mode = 'menu'; L = null; tim = []; musuh = [];
+  tampil('jeda', false); tampil('akhir', false); tampil('menu', true);
+}
+function layarPenuh() {
+  const el = document.documentElement;
+  try { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) { /* abaikan */ }
+}
+
+function pasangMenu() {
+  G.manusia = clamp(simpanan.manusia || 1, 1, 4);
+  G.pakaiBot = simpanan.pakaiBot !== false;
+  const tombolN = document.querySelectorAll('#pilihJumlah button');
+  const segarkan = () => tombolN.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === G.manusia)));
+  tombolN.forEach(b => b.addEventListener('click', () => { G.manusia = +b.dataset.n; segarkan(); }));
+  segarkan();
+  const cek = document.getElementById('pakaiBot');
+  cek.checked = G.pakaiBot;
+  cek.addEventListener('change', () => { G.pakaiBot = cek.checked; });
+  document.getElementById('tombolMulai').addEventListener('click', () => {
+    Snd.siap(); layarPenuh();
+    simpanan.manusia = G.manusia; simpanan.pakaiBot = G.pakaiBot; tulisSimpanan();
+    mulaiPilih();
+  });
+  document.getElementById('tLanjut').addEventListener('click', lanjut);
+  document.getElementById('tUlangPos').addEventListener('click', () => { lanjut(); ulangDariPos(); });
+  document.getElementById('tMenu').addEventListener('click', keMenu);
+  document.getElementById('tMainLagi').addEventListener('click', () => { Snd.siap(); mulaiLevel(); });
+  document.getElementById('tGantiPeran').addEventListener('click', mulaiPilih);
+  document.getElementById('tMenu2').addEventListener('click', keMenu);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) jeda(); });
+}
+
+pasangMenu();
+requestAnimationFrame(langkah);
