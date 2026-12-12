@@ -36,7 +36,7 @@ function muatLevel(idx) {
   }
   L.mulai = { x: (sx / sn + 0.5) * T, y: (sy / sn + 0.5) * T };
   L.pos = { ...L.mulai };
-  tim = []; musuh = []; peluru = []; bahaya = []; partikel = []; efek = []; teksApung = []; barang = [];
+  tim = []; musuh = []; peluru = []; bahaya = []; partikel = []; efek = []; teksApung = []; barang = []; jadwal = [];
   L.kanvas = gambarDasarPeta();
 }
 
@@ -63,12 +63,13 @@ function halangiTembak(tx, ty) {
 }
 function lantai(tx, ty) { return !padat(tx, ty); }
 
-// Apakah lingkaran (x, y, r) menabrak petak padat?
-function tabrak(x, y, r) {
+// Apakah lingkaran (x, y, r) menabrak petak padat? terbang = air bukan halangan.
+function tabrak(x, y, r, terbang) {
+  const halang = terbang ? halangiTembak : padat;
   const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
   const y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-    if (!padat(tx, ty)) continue;
+    if (!halang(tx, ty)) continue;
     const nx = clamp(x, tx * T, tx * T + T), ny = clamp(y, ty * T, ty * T + T);
     if ((x - nx) ** 2 + (y - ny) ** 2 < r * r) return true;
   }
@@ -76,13 +77,14 @@ function tabrak(x, y, r) {
 }
 // Gerak dengan tabrakan, sumbu dipisah agar bisa meluncur di sepanjang dinding.
 function gerakkan(e, dx, dy) {
+  const tb = e.d && e.d.terbang;
   if (dx) {
-    if (!tabrak(e.x + dx, e.y, e.r)) e.x += dx;
-    else if (!tabrak(e.x + dx * 0.5, e.y, e.r)) e.x += dx * 0.5;
+    if (!tabrak(e.x + dx, e.y, e.r, tb)) e.x += dx;
+    else if (!tabrak(e.x + dx * 0.5, e.y, e.r, tb)) e.x += dx * 0.5;
   }
   if (dy) {
-    if (!tabrak(e.x, e.y + dy, e.r)) e.y += dy;
-    else if (!tabrak(e.x, e.y + dy * 0.5, e.r)) e.y += dy * 0.5;
+    if (!tabrak(e.x, e.y + dy, e.r, tb)) e.y += dy;
+    else if (!tabrak(e.x, e.y + dy * 0.5, e.r, tb)) e.y += dy * 0.5;
   }
 }
 // Garis pandang bebas pohon (dicek per 12 px).
@@ -123,12 +125,13 @@ function gambarDasarPeta() {
   c.width = L.w * T; c.height = L.h * T;
   const g = c.getContext('2d');
   const r = acakBenih(L.idx * 977 + 13);
+  const gy = { ...GAYA_BAKU, ...(L.def.gaya || {}) };
   // rumput
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
-    g.fillStyle = (x + y) % 2 ? '#94d36c' : '#8ccc66';
+    g.fillStyle = gy.rumput[(x + y) % 2];
     g.fillRect(x * T, y * T, T, T);
     for (let i = 0; i < 3; i++) {
-      g.fillStyle = r() < 0.5 ? '#a6de7c' : '#7fbf5b';
+      g.fillStyle = gy.helai[r() < 0.5 ? 0 : 1];
       const px = x * T + r() * T, py = y * T + r() * T;
       g.fillRect(px, py, 2, 4);
     }
@@ -136,9 +139,9 @@ function gambarDasarPeta() {
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x], px = x * T, py = y * T;
     if (ch === ':' || ch === 'S' || (ch >= '1' && ch <= '9')) {
-      g.fillStyle = '#e3c58e';
+      g.fillStyle = gy.jalan[0];
       g.fillRect(px, py, T, T);
-      g.fillStyle = '#d6b47a';
+      g.fillStyle = gy.jalan[1];
       for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + r() * T, py + r() * T, 1.5 + r() * 1.5, 0, TAU); g.fill(); }
     } else if (ch === ',') {
       const warna = ['#ff8fb8', '#fff27a', '#ffffff', '#c89bff'];
@@ -179,13 +182,19 @@ function gambarDasarPeta() {
     const terbuka = petak(x, y + 1) !== '#';
     if (terbuka) { g.fillStyle = '#8a5a35'; g.fillRect(cx - 4, cy + 4, 8, 14); }
     g.fillStyle = 'rgba(30,60,20,0.25)'; g.beginPath(); g.ellipse(cx, cy + 14, 16, 6, 0, 0, TAU); g.fill();
-    const warna = r() < 0.15 ? ['#d98ab3', '#efb3d2'] : ['#3f9a3d', '#5cba50'];
+    const warna = r() < gy.pohonLangka[1] ? gy.pohonLangka[0] : gy.pohon[Math.floor(r() * gy.pohon.length)];
     g.fillStyle = warna[0]; g.beginPath(); g.arc(cx, cy - 2, 19, 0, TAU); g.fill();
     g.fillStyle = warna[1]; g.beginPath(); g.arc(cx - 5, cy - 7, 11, 0, TAU); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(cx - 8, cy - 10, 5, 0, TAU); g.fill();
   }
   return c;
 }
+// Palet bawaan peta; level bisa menimpanya lewat LEVEL[i].gaya.
+const GAYA_BAKU = {
+  rumput: ['#8ccc66', '#94d36c'], helai: ['#a6de7c', '#7fbf5b'], jalan: ['#e3c58e', '#d6b47a'],
+  pohon: [['#3f9a3d', '#5cba50']], pohonLangka: [['#d98ab3', '#efb3d2'], 0.15], hutan: '#3f8a3a',
+};
+
 function kotakBulatG(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);

@@ -58,6 +58,10 @@ const Snd = (() => {
     sembur()  { desis(0.15, 0.1, 1200); },
     tanda()   { nada(440, 0.15, 'square', 0.05); nada(660, 0.22, 'square', 0.05, 1, 0.12); },
     buka()    { [392, 523].forEach((f, i) => nada(f, 0.2, 'triangle', 0.1, 1, i * 0.1)); },
+    putar()   { desis(0.3, 0.3, 1800); nada(300, 0.25, 'triangle', 0.08, 2); },
+    hujan()   { for (let i = 0; i < 4; i++) nada(900 + i * 80, 0.07, 'triangle', 0.07, 0.5, i * 0.04); },
+    meteor()  { nada(700, 0.5, 'sine', 0.08, 0.3); },
+    pilih()   { nada(700, 0.08, 'triangle', 0.1, 1.3); },
     menang()  { [523, 659, 784, 1047].forEach((f, i) => nada(f, 0.35, 'triangle', 0.14, 1, i * 0.14)); },
   };
   const terakhir = {};

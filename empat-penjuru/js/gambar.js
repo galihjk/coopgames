@@ -8,7 +8,7 @@ const cam = { x: 0, y: 0, z: 1 };
 
 function gambarDunia() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.fillStyle = '#3f8a3a';
+  ctx.fillStyle = L ? ((L.def.gaya && L.def.gaya.hutan) || GAYA_BAKU.hutan) : GAYA_BAKU.hutan;
   ctx.fillRect(0, 0, W, H);
   if (!L) return;
   const gx = G.goyang > 0 ? rnd(-1, 1) * G.goyang * 14 : 0, gy = G.goyang > 0 ? rnd(-1, 1) * G.goyang * 14 : 0;
@@ -22,7 +22,7 @@ function gambarDunia() {
   gambarPetunjukJalan(wkt);
   for (const z2 of bahaya) gambarBahaya(z2);
   for (const h of barang) gambarHati(h, wkt);
-  for (const f of efek) if (f.jenis === 'aura') gambarEfek(f);
+  for (const f of efek) if (f.jenis === 'aura' || f.jenis === 'meteor') gambarEfek(f);
 
   // bayangan, lalu badan diurut dari atas ke bawah
   const semua = [];
@@ -39,7 +39,7 @@ function gambarDunia() {
     else gambarMusuh(o, wkt);
   }
   for (const b of peluru) gambarPeluru(b);
-  for (const f of efek) if (f.jenis !== 'aura') gambarEfek(f);
+  for (const f of efek) if (f.jenis !== 'aura' && f.jenis !== 'meteor') gambarEfek(f);
   for (const q of partikel) {
     const a = 1 - q.t / q.tMax;
     ctx.globalAlpha = Math.min(1, a * 1.5);
@@ -129,6 +129,16 @@ function gambarHati(h, wkt) {
   const y = h.y - 6 + Math.sin(wkt * 4 + h.x) * 3;
   gambarBentukHati(h.x, y, 8, '#ff5a7a');
 }
+function gambarBintang(x, y, r, warna) {
+  ctx.fillStyle = warna;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,80,0,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+}
 function gambarBentukHati(x, y, s, warna) {
   ctx.fillStyle = warna;
   ctx.beginPath();
@@ -195,6 +205,11 @@ function gambarPemain(p, wkt) {
   const lompat = p.bergerak ? Math.abs(Math.sin(p.jalanT)) * 2.5 : 0;
   gambarPahlawan(p.peranId, p.x, p.y - lompat, 1, p.hadap, p.ayun > 0 ? p.ayun / 0.2 : 0, p.kilat > 0 ? 1 : 0);
   ctx.globalAlpha = 1;
+  // skill siap: bintang kecil berkelip di samping kepala
+  if (p.skillCd <= 0) {
+    const s = 3.5 + Math.sin(wkt * 6) * 1;
+    gambarBintang(p.x + 13, p.y - 18 - lompat, s, '#ffe04a');
+  }
 }
 
 // Tokoh chibi. Juga dipakai di layar pilih peran (s = skala).
@@ -340,7 +355,7 @@ function gambarMusuh(e, wkt) {
     return;
   }
   const siap = e.aksi && !e.aksi.lepas ? e.aksi.t / SERANGAN_M[e.aksi.nama].siap : 0;
-  ctx.save(); ctx.translate(e.x, e.y);
+  ctx.save(); ctx.translate(e.x, e.y - (e.lompatTinggi || 0));
   GAMBAR_MUSUH[e.jenis](e, wkt, siap);
   ctx.restore();
   if (e.kilat > 0) {
@@ -359,6 +374,46 @@ function mata(x, y, ox, uk) {
   ctx.beginPath(); ctx.arc(x - 4 + ox, y, uk * 0.55, 0, TAU); ctx.arc(x + 4 + ox, y, uk * 0.55, 0, TAU); ctx.fill();
 }
 const GAMBAR_MUSUH = {
+  tawon(e, wkt, siap) {
+    const kepak = Math.sin(wkt * 40 + e.animT) * 0.5;
+    const naik = -6 + Math.sin(e.animT * 4) * 2;
+    ctx.translate(0, naik);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.ellipse(-5, -8, 6, 3.5 + kepak, -0.6, 0, TAU); ctx.ellipse(5, -8, 6, 3.5 - kepak, 0.6, 0, TAU); ctx.fill();
+    ctx.save(); ctx.rotate(e.hadap);
+    ctx.fillStyle = '#ffcf2a';
+    ctx.beginPath(); ctx.ellipse(0, 0, 11, 7.5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#3a2a20';
+    ctx.fillRect(-5, -7, 3, 14); ctx.fillRect(1, -7, 3, 14);
+    ctx.beginPath(); ctx.moveTo(-11, -2); ctx.lineTo(-17 - siap * 4, 0); ctx.lineTo(-11, 2); ctx.fill();
+    ctx.restore();
+    mata(Math.cos(e.hadap) * 5, -3 + Math.sin(e.hadap) * 3, Math.cos(e.hadap), 2);
+  },
+  rajaGoblin(e, wkt, siap) {
+    const ka = Math.cos(e.hadap) >= 0 ? 1 : -1;
+    ctx.scale(1.9, 1.9);
+    // jubah
+    ctx.fillStyle = '#b8323f';
+    ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(10, -3); ctx.lineTo(13, 12); ctx.lineTo(-13, 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#9a6a3a';
+    ctx.beginPath(); ctx.ellipse(0, 5, 9, 8, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7fb84a';
+    ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-18, -14); ctx.lineTo(-7, -4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(8, -9); ctx.lineTo(18, -14); ctx.lineTo(7, -4); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -7, 9, 0, TAU); ctx.fill();
+    mata(ka * 1.5, -8, ka * 1.2, 2.2);
+    ctx.fillStyle = '#fff'; ctx.fillRect(-3 + ka * 1.5, -2, 2, 2); ctx.fillRect(1 + ka * 1.5, -2, 2, 2);
+    // mahkota
+    ctx.fillStyle = '#ffd24a';
+    ctx.beginPath(); ctx.moveTo(-7, -13); ctx.lineTo(-7, -20); ctx.lineTo(-3.5, -16); ctx.lineTo(0, -21); ctx.lineTo(3.5, -16); ctx.lineTo(7, -20); ctx.lineTo(7, -13); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ff5a7a'; ctx.beginPath(); ctx.arc(0, -15, 1.5, 0, TAU); ctx.fill();
+    // gada besar (berputar saat ancang-ancang putar)
+    const putar = e.aksi && e.aksi.nama === 'putar' ? e.aksi.t * 14 : 0;
+    ctx.save(); ctx.rotate(e.hadap - siap * 1.5 + putar);
+    ctx.fillStyle = '#7a4f2a'; ctx.fillRect(6, -2, 15, 4);
+    ctx.fillStyle = '#8d8579'; ctx.beginPath(); ctx.arc(22, 0, 6, 0, TAU); ctx.fill();
+    ctx.restore();
+  },
   lendir(e, wkt, siap) {
     const lonjong = siap ? 1 + siap * 0.35 : 1 + Math.max(0, Math.sin(e.lompatT * TAU)) * -0.15;
     const sx = lonjong, sy = 1 / lonjong;
@@ -468,6 +523,26 @@ function gambarEfek(f) {
     const p = f.ikut;
     ctx.strokeStyle = 'rgba(120,230,140,' + (0.7 * (1 - k)) + ')'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.3 + k * 0.7), 0, TAU); ctx.stroke();
+  } else if (f.jenis === 'putar') {
+    const p = f.ikut;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 8 * (1 - k) + 2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.5 + k * 0.5), k * 8, k * 8 + 5); ctx.stroke();
+  } else if (f.jenis === 'berkah') {
+    const p = f.ikut;
+    ctx.fillStyle = 'rgba(140,255,150,' + (0.3 * (1 - k)) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(80,220,110,' + (1 - k) + ')'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.stroke();
+  } else if (f.jenis === 'meteor') {
+    // tanda biru di tanah + meteor yang jatuh
+    ctx.fillStyle = 'rgba(90,150,255,0.18)';
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,150,255,0.8)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k, 0, TAU); ctx.stroke();
+    const h = (1 - k) * 260;
+    ctx.fillStyle = 'rgba(255,150,40,0.5)'; ctx.beginPath(); ctx.arc(f.x + h * 0.4, f.y - h, 16, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.arc(f.x + h * 0.4, f.y - h, 11, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(f.x + h * 0.4, f.y - h, 5, 0, TAU); ctx.fill();
   } else if (f.jenis === 'ledak') {
     ctx.fillStyle = 'rgba(255,170,60,' + (0.5 * (1 - k)) + ')';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.fill();

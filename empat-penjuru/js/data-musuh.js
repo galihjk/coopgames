@@ -8,6 +8,7 @@
 //   dekat   : jarak berhenti mendekat (gerak 'jalan')
 //   tiap    : (opsional) fungsi per frame, mis. bos memanggil anak buah
 //   bos     : true = bar nyawa besar, tak terdorong, tak ikut pengali jumlah
+//   terbang : true = bisa melintas di atas air
 //
 // Serangan musuh SELALU ditandai dulu (telegraf): lingkaran merah di tanah
 // (buatBahaya) yang mengisi penuh lalu baru melukai. Pemain cukup keluar
@@ -17,6 +18,8 @@
 //   jeda  : waktu tunggu sebelum boleh menyerang lagi
 //   mulai(e, a) : dipanggil saat ancang-ancang dimulai
 //   lepas(e, a) : dipanggil saat ancang-ancang selesai
+//   tiap(e, a, dt, siap) : (opsional) tiap frame selama serangan berlangsung
+// Lama ancang-ancang selalu dibaca lewat siapM(sd) agar ikut tingkat kesulitan.
 // =====================================================================
 
 const MUSUH = {
@@ -25,17 +28,20 @@ const MUSUH = {
   jamur:  { nama: 'Jamur Sembur', hp: 34, cepat: 30, r: 14, gerak: 'jaga', jarakJaga: 170, serang: ['sembur'] },
   golem:  { nama: 'Golem Lumut', hp: 1000, cepat: 34, r: 34, bos: true, gerak: 'jalan', dekat: 50,
             serang: ['hantam', 'lempar'], tiap: 'golem' },
+  tawon:  { nama: 'Tawon', hp: 22, cepat: 80, r: 11, gerak: 'terbang', terbang: true, serang: ['sengat'] },
+  rajaGoblin: { nama: 'Raja Goblin', hp: 1100, cepat: 46, r: 26, bos: true, gerak: 'jalan', dekat: 40,
+            serang: ['putar', 'terjang'], tiap: 'rajaGoblin' },
 };
 
 const SERANGAN_M = {
   loncat: {
     jarak: 46, siap: 0.6, pulih: 0.55, jeda: 1.0,
-    mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 26; a.zy = e.y + Math.sin(a.a) * 26; buatBahaya(a.zx, a.zy, 26, this.siap, 8, e); },
+    mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 26; a.zy = e.y + Math.sin(a.a) * 26; buatBahaya(a.zx, a.zy, 26, siapM(this), 8, e); },
     lepas(e, a) { e.vx += Math.cos(a.a) * 200; e.vy += Math.sin(a.a) * 200; },
   },
   ayun: {
     jarak: 42, siap: 0.65, pulih: 0.45, jeda: 0.9,
-    mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 24, e.y + Math.sin(a.a) * 24, 30, this.siap, 10, e); },
+    mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 24, e.y + Math.sin(a.a) * 24, 30, siapM(this), 10, e); },
     lepas() { Snd.main('tebas'); },
   },
   sembur: {
@@ -50,7 +56,7 @@ const SERANGAN_M = {
   // ---- bos: Golem Lumut ----
   hantam: {
     jarak: 85, siap: 1.1, pulih: 0.7, jeda: 0.8,
-    mulai(e) { buatBahaya(e.x, e.y, 92, this.siap, 16, e, { dorong: 240 }); },
+    mulai(e) { buatBahaya(e.x, e.y, 92, siapM(this), 16, e, { dorong: 240 }); },
     lepas(e) {
       G.goyang = 0.35; Snd.main('dentum');
       for (let i = 0; i < 18; i++) {
@@ -66,14 +72,53 @@ const SERANGAN_M = {
       // Makin terdesak, makin banyak batu (1 → 2 → 3 sasaran).
       const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
       const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
-      for (const p of hidup) buatBahaya(p.x, p.y, 40, 1.5, 14, e, { batu: true });
+      for (const p of hidup) buatBahaya(p.x, p.y, 40, 1.5 * KES().siap, 14, e, { batu: true });
       Snd.main('lempar');
     },
   },
 };
 
+// ---- Tawon: lingkaran di posisi sasaran, lalu menukik ke sana ----
+SERANGAN_M.sengat = {
+  jarak: 130, siap: 0.75, pulih: 0.5, jeda: 1.7,
+  mulai(e, a) { a.zx = a.sasaran.x; a.zy = a.sasaran.y; buatBahaya(a.zx, a.zy, 24, siapM(this), 7, e); },
+  lepas(e, a) { e.vx += (a.zx - e.x) * 5.5; e.vy += (a.zy - e.y) * 5.5; Snd.main('sembur'); },
+};
+// ---- bos: Raja Goblin ----
+SERANGAN_M.putar = {
+  jarak: 70, siap: 0.95, pulih: 0.6, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 80, siapM(this), 15, e, { dorong: 220 }); },
+  lepas(e) { Snd.main('putar'); efek.push({ jenis: 'putar', ikut: e, r: 80, t: 0, tMax: 0.35 }); },
+};
+SERANGAN_M.terjang = {
+  jarak: 380, siap: 1.1, pulih: 0.8, jeda: 1.3,
+  boleh: (e, t, d) => d > 110,
+  mulai(e, a) {
+    a.zx = a.sasaran.x; a.zy = a.sasaran.y;
+    buatBahaya(a.zx, a.zy, 58, siapM(this), 18, e, { dorong: 200 });
+    Snd.main('tanda');
+  },
+  // 40% terakhir ancang-ancang: melompat menuju titik sasaran, mendarat tepat saat lingkaran penuh.
+  tiap(e, a, dt, siap) {
+    if (a.t < siap * 0.6 || a.t > siap) return;
+    const sisa = Math.max(dt, siap - a.t), f = Math.min(1, dt / sisa);
+    const nx = lerp(e.x, a.zx, f), ny = lerp(e.y, a.zy, f);
+    if (!tabrak(nx, ny, e.r * 0.6)) { e.x = nx; e.y = ny; }
+    e.lompatTinggi = Math.sin(clamp((a.t - siap * 0.6) / (siap * 0.4), 0, 1) * Math.PI) * 40;
+  },
+  lepas(e) { e.lompatTinggi = 0; G.goyang = 0.3; Snd.main('dentum'); },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
+  // Terbang mengitari sasaran sambil sesekali mendekat.
+  terbang(e, t, ux, uy, d, dt) {
+    e.putarArah = e.putarArah || (Math.random() < 0.5 ? -1 : 1);
+    const mendekat = d > 100 ? 1 : d < 70 ? -0.5 : 0.15;
+    const vx = ux * mendekat - uy * e.putarArah * 0.8, vy = uy * mendekat + ux * e.putarArah * 0.8;
+    const m = Math.hypot(vx, vy) || 1;
+    gerakkan(e, vx / m * e.d.cepat * dt, vy / m * e.d.cepat * dt);
+  },
   jalan(e, t, ux, uy, d, dt) {
     if (d > (e.d.dekat || 30) + t.r) gerakkan(e, ux * e.d.cepat * dt, uy * e.d.cepat * dt);
   },
@@ -90,7 +135,24 @@ const GERAK = {
 };
 
 // Perilaku tambahan per frame.
+// Memanggil anak buah saat nyawa bos turun melewati batas (sekali per batas).
+function panggilBantuan(e, batas, daftar, pesan) {
+  e.panggil = e.panggil || 0;
+  if (e.panggil >= batas.length || e.hp >= e.hpMax * batas[e.panggil]) return;
+  e.panggil++;
+  const isi = [];
+  for (const [jenis, n0] of daftar) for (let i = 0; i < Math.max(1, Math.round(n0 * L.pengaliJumlah)); i++) isi.push(jenis);
+  isi.forEach((jenis, i) => {
+    const s = i / isi.length * TAU;
+    const x = e.x + Math.cos(s) * 75, y = e.y + Math.sin(s) * 75;
+    if (!tabrak(x, y, 13)) musuh.push(buatMusuh(jenis, x, y, L.pengaliNyawa));
+  });
+  pasangBanner(pesan);
+  Snd.main('tanda');
+}
+
 const TIAP = {
+  rajaGoblin(e) { panggilBantuan(e, [0.66, 0.33], [['goblin', 2], ['tawon', 1]], 'Raja Goblin memanggil pasukan!'); },
   // Golem memanggil lendir saat nyawanya turun ke 66% dan 33%.
   golem(e) {
     e.panggil = e.panggil || 0;

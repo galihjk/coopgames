@@ -8,6 +8,16 @@
 
 const BOT_JARAK_IKUT = 60;
 
+// Kapan bot "mengetuk 2×" (memakai skill), per jenis skill.
+const hitungMusuhDekat = (x, y, r) => musuh.filter(e => e.hidup && e.muncul <= 0 && Math.hypot(e.x - x, e.y - y) < r + e.r).length;
+const BOT_SKILL = {
+  putar: (p, s) => hitungMusuhDekat(p.x, p.y, s.jarak) >= 2 || musuh.some(e => e.hidup && e.d.bos && jarak(e, p) < s.jarak + e.r),
+  hujanPanah: p => { const t = cariTarget(p); return !!t && (t.d.bos || hitungMusuhDekat(t.x, t.y, 90) >= 2); },
+  meteor: p => { const t = cariTarget(p); return !!t && (t.d.bos || hitungMusuhDekat(t.x, t.y, 80) >= 2); },
+  berkah: (p, s) => tim.some(q => q.tumbang && jarak(p, q) < s.jarak) ||
+    tim.filter(q => !q.tumbang && q.hp < q.hpMax * 0.6 && jarak(p, q) < s.jarak).length >= 2,
+};
+
 function botArah(v, dx, dy, kuat) {
   const d = Math.hypot(dx, dy) || 1;
   v.mx = dx / d * (kuat || 1); v.my = dy / d * (kuat || 1);
@@ -24,6 +34,8 @@ function botUpdate(p, dt) {
   const v = IN[p.slot];
   v.mx = 0; v.my = 0;
   if (p.tumbang) return;
+  const sk = p.d.skill;
+  if (sk && p.skillCd <= 0 && BOT_SKILL[sk.jenis] && BOT_SKILL[sk.jenis](p, sk)) v.skill = true;
   p.botMacet = p.botMacet || { x: p.x, y: p.y, t: 0, sisi: 1 };
 
   // 1. hindari telegraf

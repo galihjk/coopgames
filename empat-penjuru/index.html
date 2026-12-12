@@ -23,6 +23,14 @@
   .pilihan button { font: inherit; font-size: 1.3rem; font-weight: 700; width: 58px; height: 58px; border-radius: 16px;
     border: 3px solid #e3d3b0; background: #fff; color: #6b5536; cursor: pointer; }
   .pilihan button[aria-pressed="true"] { background: #ffd65a; border-color: #e0a92a; color: #3a3226; }
+  .daftar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .daftar button { font: inherit; text-align: left; padding: 10px 14px; border-radius: 14px; border: 3px solid #e3d3b0;
+    background: #fff; color: #3a3226; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .daftar button small { color: #3f8f33; font-size: .75rem; }
+  .daftar button[aria-pressed="true"] { background: #ffd65a; border-color: #e0a92a; }
+  .daftar button:disabled { opacity: .5; cursor: default; }
+  .pilihan.kecil button { width: auto; height: 44px; padding: 0 14px; font-size: 1rem; }
+  .catatan { font-size: .8rem; color: #8a6a2a; min-height: 1em; margin: -4px 0 8px; }
   .cek { display: flex; gap: 8px; justify-content: center; align-items: center; font-size: .9rem; margin: 6px 0 16px; }
   .cek input { width: 20px; height: 20px; }
   .btn { font: inherit; font-weight: 700; font-size: 1.05rem; border: 0; border-radius: 14px; padding: 13px 18px;
@@ -49,6 +57,13 @@
     <div class="pilihan" id="pilihJumlah">
       <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
     </div>
+    <div class="label">Level</div>
+    <div class="daftar" id="pilihLevel"></div>
+    <div class="catatan" id="catatanUpgrade"></div>
+    <div class="label">Tingkat kesulitan</div>
+    <div class="pilihan kecil" id="pilihKesulitan">
+      <button data-k="mudah">Mudah</button><button data-k="normal">Normal</button><button data-k="sulit">Sulit</button>
+    </div>
     <label class="cek"><input type="checkbox" id="pakaiBot" checked> Bot mengisi tempat kosong (tim selalu 4)</label>
     <button class="btn utama" id="tombolMulai">MULAI</button>
     <details class="cara">
@@ -57,9 +72,11 @@
         <li>Taruh HP/tablet di meja. Tiap pemain duduk di satu sisi: P1 bawah, P2 atas, P3 kiri, P4 kanan.</li>
         <li><b>Seret</b> jari di dekat sisimu untuk berjalan.</li>
         <li><b>Diam</b> (lepas jari) = menyerang otomatis musuh yang ada <b>di depanmu</b>. Segitiga berwarna menunjukkan arah depanmu.</li>
+        <li><b>Ketuk 2×</b> di wilayahmu = <b>skill</b> peranmu (bisa dengan jari lain sambil menyeret). Bintang kuning = skill siap.</li>
+        <li>Sebelum bos, tiap pemain memilih upgrade: Ofensif, Defensif, atau Skill. Upgrade terbawa ke level berikutnya.</li>
         <li>Lingkaran merah di tanah = serangan musuh. Keluar sebelum penuh!</li>
         <li>Teman tumbang? Berdiri di dekatnya untuk membangkitkan.</li>
-        <li>Komputer: P1 WASD, P2 panah, P3 IJKL, P4 numpad. Esc = jeda.</li>
+        <li>Komputer: P1 WASD (skill E), P2 panah (skill Shift kanan), P3 IJKL (skill O), P4 numpad 8456 (skill 0). Esc = jeda.</li>
         <li>Main bertiga/berempat di HP Android? Matikan gestur "usap 3 jari" (tangkapan layar) agar sentuhan tidak terputus.</li>
       </ul>
     </details>
@@ -81,6 +98,7 @@
     <div class="ikon">🏆</div>
     <h2 id="akhirJudul">Menang!</h2>
     <div id="akhirIsi"></div>
+    <button class="btn utama" id="tLanjutLevel">LANJUT →</button>
     <button class="btn utama" id="tMainLagi">MAIN LAGI</button>
     <button class="btn" id="tGantiPeran">Ganti peran</button>
     <button class="btn" id="tMenu2">Ke menu awal</button>
@@ -90,6 +108,7 @@
 <!-- Urutan muat penting: inti dulu, main terakhir. -->
 <script src="js/inti.js"></script>
 <script src="js/data-peran.js"></script>
+<script src="js/data-aturan.js"></script>
 <script src="js/data-musuh.js"></script>
 <script src="js/data-level.js"></script>
 <script src="js/suara.js"></script>
