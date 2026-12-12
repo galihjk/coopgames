@@ -67,6 +67,8 @@ di kesulitan apa pun.
   `siapM(sd)`; kerusakan ke pemain dikali di `lukaiPemain`. "Mudah" = nilai versi pertama (permintaan pemilik).
 - Upgrade berupa pengali `p.kuat = { dmg, hp, skill }`; kode serangan/skill wajib mengalikan `p.kuat.dmg`
   (skill juga `p.kuat.skill`). Bot memilih upgrade acak.
+- **Aura pulih Penyembuh hanya saat diam** (`pasif.saatDiam`), waktunya juga berhenti berhitung selama bergerak
+  (permintaan pemilik 13-12-2026: penyembuh tidak memulihkan sambil jalan). Skill Berkah tetap bisa sambil jalan.
 - Bangkitkan teman = berdiri di dekatnya (`WAKTU_BANGKIT`), Penyembuh lebih cepat (`PERAN.bangkit`).
   Zona beres → yang tumbang ikut bangkit.
 - Musuh dikali ukuran tim (`pengaliJumlah`, `pengaliNyawa`, tim 4 = nilai dasar). Bos tidak dikali jumlahnya.

@@ -11,6 +11,7 @@
 //   serang    : serangan otomatis saat diam. jenis = kunci SERANG.
 //               jarak, kerucut (setengah sudut "di depan", radian), dmg, jeda (dtk)
 //   pasif     : kemampuan yang jalan sendiri. jenis = kunci PASIF.
+//               saatDiam: true = hanya jalan (dan waktunya hanya berhitung) saat tidak bergerak
 //   skill     : dipakai dengan KETUK 2×. jenis = kunci SKILL (entitas.js),
 //               aturan kapan bot memakainya ada di BOT_SKILL (bot.js).
 //               jeda = waktu tunggu (dtk), nama = tampil di layar pilih peran
@@ -43,7 +44,7 @@ const PERAN = {
     nama: 'Penyembuh', ket: 'Memulihkan teman di dekatnya, cepat membangkitkan',
     hp: 110, cepat: 100, r: 13, ancaman: 0.8, bangkit: 2.2,
     serang: { jenis: 'sinar', jarak: 180, kerucut: 0.9, dmg: 6, jeda: 0.7, laju: 380 },
-    pasif: { jenis: 'auraPulih', jarak: 100, pulih: 9, jeda: 1.6 },
+    pasif: { jenis: 'auraPulih', jarak: 100, pulih: 9, jeda: 1.6, saatDiam: true },
     skill: { jenis: 'berkah', nama: 'Berkah', jeda: 14, jarak: 170, pulih: 40 },
     warna: '#f2ede0',
   },

@@ -81,7 +81,8 @@ function updatePemain(p, dt) {
       }
     }
   }
-  if (p.d.pasif) PASIF[p.d.pasif.jenis](p, dt, p.d.pasif);
+  const ps = p.d.pasif;
+  if (ps && !(ps.saatDiam && p.bergerak)) PASIF[ps.jenis](p, dt, ps);
 }
 
 // Jenis serangan pemain. (p = pemain, t = sasaran, s = data serang peran)
