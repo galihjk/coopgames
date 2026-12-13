@@ -50,6 +50,12 @@ function gambarDunia() {
     if (q.jenis === 'kotak') {
       ctx.save(); ctx.translate(q.x, q.y); ctx.rotate((q.putar || 0) + q.t * 8);
       ctx.fillRect(-q.uk / 2, -q.uk / 4, q.uk, q.uk / 2); ctx.restore();
+    } else if (q.jenis === 'kelopak') { // kelopak bunga: lonjong bertepi, bergoyang ke kiri-kanan
+      ctx.save(); ctx.translate(q.x + Math.sin(q.t * 5 + q.putar) * 5, q.y); ctx.rotate(q.putar + Math.sin(q.t * 4) * 0.9);
+      ctx.beginPath(); ctx.ellipse(0, 0, q.uk, q.uk * 0.55, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,60,110,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.ellipse(-q.uk * 0.3, -q.uk * 0.1, q.uk * 0.35, q.uk * 0.18, 0, 0, TAU); ctx.fill();
+      ctx.restore();
     } else { ctx.beginPath(); ctx.arc(q.x, q.y, q.uk * (0.5 + a * 0.5), 0, TAU); ctx.fill(); }
   }
   ctx.globalAlpha = 1;

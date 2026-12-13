@@ -469,3 +469,4 @@ Semua topik diskusi tahap ini sudah disetujui (13-12-2026). Coding dimulai dari 
     ±0,1 tumbang/level, tanpa Penyembuh (diganti Pemanah/Ksatria/Penyihir) 6–8 tumbang/level & kadang semua tumbang.
     **Diputuskan pemilik:** aura pulih 9 → 6; Sinar Kasih saat semua penuh & musuh tunggal tetap 1× tusukan ulang.
     Hasil: tim + Penyembuh Sulit tanpa menghindar masih ±0,25 tumbang/level (sasaran 2–3 belum tercapai) → dibahas lagi.
+    Lalu (disetujui): Berkah jeda 14 → 20 dtk, pulih 40 → 30 (sim: ±1–2 tumbang/level). **Balancing tahap ini selesai.**

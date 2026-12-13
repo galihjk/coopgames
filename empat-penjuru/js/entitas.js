@@ -253,7 +253,12 @@ const SKILL = {
       // Berkah Perisai: perisai sementara yang menyerap kerusakan
       if (p.fitur.has('berkahPerisai')) { q.perisai = Math.round(30 * k * (q === p ? 0.5 : 1)); q.perisaiT = 5; }
       for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y, '#b9ffb0', 90));
-      if (p.lv.skill >= 1) for (let i = 0; i < 6; i++) partikel.push({ ...percikan(q.x, q.y - 10, acak(['#ffb3d1', '#ff8fb8', '#fff0f6']), 70), jenis: 'kotak', putar: rnd(0, 6), g: 40 });
+      // Berkah Melimpah: kelopak bunga melayang turun pelan di atas tiap yang diberkahi
+      if (p.lv.skill >= 1) for (let i = 0; i < 9; i++) {
+        const sd = Math.random() * TAU, v = rnd(20, 60);
+        partikel.push({ x: q.x + rnd(-10, 10), y: q.y - rnd(18, 32), vx: Math.cos(sd) * v, vy: -rnd(10, 40), g: 30,
+          t: 0, tMax: rnd(1.2, 1.7), warna: acak(['#ff9cc4', '#ff7fb0', '#ffc2db']), uk: rnd(4.5, 6.5), jenis: 'kelopak', putar: rnd(0, 6) });
+      }
     }
     efek.push({ jenis: 'berkah', ikut: p, r, t: 0, tMax: 0.6 });
     Snd.main('bangkit');
