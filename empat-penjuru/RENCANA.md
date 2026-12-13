@@ -473,3 +473,6 @@ Semua topik diskusi tahap ini sudah disetujui (13-12-2026). Coding dimulai dari 
 - **Uji pemilik 13-12-2026:** tim lengkap L2 Sulit terasa seperti L1 Mudah (skill banyak sasaran menghabisi musuh).
   Diputuskan & dikodekan: pengali nyawa tim dipisah dari jumlah: nyawa 0,55/0,85/1,3/1,6, jumlah tetap 0,55/0,8/1,0/1,2;
   hati maksimal 2 per gelombang (gelombang bos termasuk, dari anak buahnya). Perlu dicoba pemilik, angka bisa dinaikkan.
+- **Uji pemilik berikutnya 13-12-2026:** masih mudah → hati maks 1 per gelombang; nyawa tim 0,55/0,95/1,5/1,9;
+  Normal nyawa 1,45; Sulit nyawa 2,0, kerusakan 2,2, ancang-ancang 0,75. Sim tim 4 bot Sulit: menghindar ±2 tumbang/level,
+  tanpa menghindar ±15.

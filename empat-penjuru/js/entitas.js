@@ -6,7 +6,7 @@
 const WAKTU_BANGKIT = 2.5;  // dtk berdiri di dekat teman yang tumbang
 const JARAK_BANGKIT = 24;   // celah antar-badan agar dihitung "di dekat"
 const PELUANG_HATI = 0.12;  // musuh biasa menjatuhkan hati pemulih
-const HATI_PER_GELOMBANG = 2; // batas hati per gelombang (gelombang bos: dari anak buahnya), agar tim besar/Sulit tak hujan hati
+const HATI_PER_GELOMBANG = 1; // batas hati per gelombang (gelombang bos: dari anak buahnya), agar tim besar/Sulit tak hujan hati
 
 // ---------------------------------------------------------------------
 // Pemain

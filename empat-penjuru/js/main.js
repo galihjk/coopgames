@@ -102,7 +102,7 @@ function mulaiLevel(ulang) {
 // Pengali jumlah & nyawa musuh menurut jumlah pemain (indeks = jumlah tokoh di tim).
 // Uji pemilik 13-12-2026: tim lengkap di Level 2 Sulit terasa seperti Level 1 Mudah → nyawa tim 3–4 dinaikkan.
 const PENGALI_JUMLAH_TIM = [1, 0.55, 0.8, 1.0, 1.2];
-const PENGALI_NYAWA_TIM = [1, 0.55, 0.85, 1.3, 1.6];
+const PENGALI_NYAWA_TIM = [1, 0.55, 0.95, 1.5, 1.9]; // dinaikkan lagi setelah uji pemilik (tim masih mudah)
 
 function taruhTim(titik) {
   const off = [[-20, 8], [20, 8], [-20, -26], [20, -26]];
