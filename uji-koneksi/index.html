@@ -129,6 +129,10 @@ const pad = CoopPad.host({
   },
   onTekan(p, id) { const k = kar(p); k.ditekan = (k.ditekan || 0) + 1; }, // mis. mulai animasi isi tenaga
   onLepas(p, id, info) { const k = kar(p); k.terakhir = `${id} dilepas · ditahan ${info.durasi} ms`; },
+  onPerantara(ok) {
+    $('status').textContent = ok ? 'Server perantara pulih. HP baru bisa masuk lagi.'
+      : 'Server perantara terputus sebentar. HP yang sudah masuk tetap jalan; menyambung ulang…';
+  },
   onGalat(err) { $('status').textContent = 'Galat koneksi: ' + (err.type || err) + '. Muat ulang halaman.'; },
 });
 $('getar').onclick = () => pad.getarSemua([60, 40, 60]);

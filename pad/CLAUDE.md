@@ -58,6 +58,16 @@ Contoh pemakaian lengkap: `../uji-koneksi/index.html` (±200 baris).
   slot yang sama. **Kode ruang disimpan per tab** (sessionStorage layar): layar yang dimuat ulang
   memakai kode yang sama dan HP tersambung ulang sendiri (±2 dtk).
 - **Tanpa registrasi:** server perantara publik PeerJS + STUN Google.
+- **Putus dari server perantara BUKAN galat** (perbaikan 13-12-2026). PeerJS melapor `network`
+  ("Lost connection to server.") setiap kali WebSocket ke perantara putus, misalnya saat layar HP
+  sempat redup. Jalur langsung yang sudah terbuka tidak terpengaruh. Dulu:
+  - HP menampilkan "Galat koneksi" yang menempel di atas kontrol selamanya, karena `sambung()`
+    tidak melapor ulang selama sambungan masih terbuka;
+  - layar melapor "Galat koneksi… Muat ulang halaman" tanpa kabar pulih (Bara Kembar menampilkan ⚠
+    menggantikan QR).
+
+  Sekarang: HP mengabaikan galat itu selama jalur langsung terbuka. Layar memanggil
+  `onPerantara(false/true)` dan menyambung ulang sendiri. `onGalat` hanya untuk galat yang tidak pulih.
 
 ## Batasan jaringan (diuji di HP sungguhan, 24-11-2026)
 - **WiFi router yang sama: jalan, ping ±15 ms.** Cukup untuk game aksi.
@@ -81,6 +91,9 @@ Skrip uji disimpan di scratchpad, bukan di repo.
    `st` di iframe HP. Untuk meniru HP mendadak diam: `net.kirim=()=>false` di iframe HP.
    Untuk meniru jalur langsung gagal: ganti `window.Peer` di iframe HP dengan subclass yang
    memakai `config:{iceServers:[], iceTransportPolicy:'relay'}`.
+   Untuk meniru putus dari server perantara: simpan setiap instance lewat subclass `Peer`
+   (`window.__peers.push(this)`), lalu `__peers[0].socket._socket.close()`. Di halaman layar, subclass
+   harus disisipkan sebelum `koneksi.js` dimuat (salin HTML ke scratchpad + `<base href>`).
 
 ## Hasil uji di HP sungguhan
 - 25-11-2026: tata letak `aksi` versi dua zona berarah (contoh RANGED/SHIELD + MELEE/DASH) dinyatakan

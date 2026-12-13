@@ -14,7 +14,11 @@
 //
 //  Pemakaian:
 //    const h = CoopNet.host({ onSiap(kode){}, onMencoba(id,iceState){}, onMasuk(id,meta){}, onKeluar(id){},
-//                             onData(id,pesan){}, onPing(id,ms){}, onGalat(err){} });
+//                             onData(id,pesan){}, onPing(id,ms){}, onPerantara(ok){}, onGalat(err){} });
+//  onPerantara(false/true): sambungan ke server perantara putus / pulih. Selama putus, HP yang sudah
+//    tergabung TETAP jalan (data lewat jalur langsung); hanya HP baru yang belum bisa masuk.
+//    Pustaka menyambung ulang sendiri. onSiap dipanggil lagi saat pulih.
+//  onGalat: hanya galat yang tidak pulih sendiri (perlu muat ulang halaman).
 //    h.kirim(id, pesan); h.kirimSemua(pesan);
 //    const p = CoopNet.pad(kode, { onStatus(status,info,diag){}, onData(pesan){}, idPaksa });  // idPaksa: hanya untuk uji
 //    p.kirim(pesan);
@@ -39,6 +43,11 @@ const CoopNet = (() => {
   const kodeSah = s => rapikanKode(s).length === PANJANG_KODE;
   const idPeer = kode => AWALAN + kode.toLowerCase();
 
+  // Galat PeerJS yang hanya berarti "sambungan ke server perantara terganggu". Pustaka menyambung ulang
+  // sendiri, dan jalur langsung yang sudah terbuka tidak terpengaruh, jadi ini BUKAN galat fatal.
+  // (Bug lama: galat ini ditampilkan sebagai "Galat koneksi" dan tidak pernah hilang setelah pulih.)
+  const GALAT_PERANTARA = new Set(['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected']);
+
   const acak = () => Math.random().toString(36).slice(2, 10);
   const simpan = (tempat, k, v) => { try { tempat[k] = v; } catch (e) { /* penyimpanan diblokir */ } };
   const baca = (tempat, k) => { try { return tempat[k] || ''; } catch (e) { return ''; } };
@@ -57,13 +66,17 @@ const CoopNet = (() => {
   // Kode ruang disimpan per tab (sessionStorage): memuat ulang halaman layar memakai kode yang sama,
   // sehingga HP yang sudah tergabung tersambung ulang sendiri tanpa memindai QR baru.
   function host(cb = {}) {
-    let kode = '', peer = null, coba = 0, nPing = 0;
+    let kode = '', peer = null, coba = 0, nPing = 0, perantaraPutus = false, timerUlang = null;
     const sambungan = new Map(); // idPerangkat -> DataConnection
 
     function mulai(kodePakai) {
       kode = kodePakai || buatKode();
       peer = new Peer(idPeer(kode), { debug: 1 });
-      peer.on('open', () => { coba = 0; simpan(sessionStorage, 'coopRuang', kode); cb.onSiap && cb.onSiap(kode); });
+      peer.on('open', () => {
+        coba = 0; simpan(sessionStorage, 'coopRuang', kode);
+        cb.onSiap && cb.onSiap(kode);
+        if (perantaraPutus) { perantaraPutus = false; cb.onPerantara && cb.onPerantara(true); }
+      });
       peer.on('connection', conn => {
         // diagnosis: HP sudah mengetuk lewat perantara, jalur langsung sedang dibangun
         const pc = conn.peerConnection, idCoba = (conn.metadata && conn.metadata.id) || conn.peer;
@@ -88,9 +101,20 @@ const CoopNet = (() => {
           conn.on('error', () => { /* ditangani lewat 'close' */ });
         });
       });
-      // putus dari server perantara: sambungan yang sudah ada tetap jalan, tapi HP baru tak bisa masuk
-      peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => { try { peer.reconnect(); } catch (e) { /* coba lagi nanti */ } }, 1500); });
+      // putus dari server perantara: sambungan yang sudah ada tetap jalan, tapi HP baru tak bisa masuk.
+      // Coba sambung ulang berkala sampai pulih (peer 'open' lagi).
+      const putusPerantara = () => {
+        if (!perantaraPutus) { perantaraPutus = true; cb.onPerantara && cb.onPerantara(false); }
+        clearTimeout(timerUlang);
+        timerUlang = setTimeout(function ulang() {
+          if (peer.destroyed || !peer.disconnected) return;
+          try { peer.reconnect(); } catch (e) { /* coba lagi nanti */ }
+          timerUlang = setTimeout(ulang, 5000);
+        }, 1500);
+      };
+      peer.on('disconnected', putusPerantara);
       peer.on('error', err => {
+        if (GALAT_PERANTARA.has(err.type)) { putusPerantara(); return; }
         if (err.type === 'unavailable-id') {
           // Kode masih dipegang: bisa sisa halaman ini sebelum dimuat ulang (server perantara butuh
           // beberapa detik untuk melepasnya) atau bentrok dengan ruang orang lain.
@@ -130,6 +154,11 @@ const CoopNet = (() => {
       peer.on('open', sambung);
       peer.on('disconnected', () => { if (!berhenti) setTimeout(() => { try { peer.reconnect(); } catch (e) { /* abaikan */ } }, 1500); });
       peer.on('error', err => {
+        // Jalur langsung ke layar masih terbuka: galat ini hanya dari server perantara (mis. layar HP
+        // sempat redup) dan kontrol tetap jalan. Jangan ubah status (bug lama: "Galat koneksi"
+        // menempel di atas kontrol untuk seterusnya, karena sambung() tidak melapor ulang selama
+        // sambungan masih terbuka).
+        if (conn && conn.open) return;
         if (err.type === 'peer-unavailable') status('tidak-ada', `Ruang ${kode} tidak ditemukan. Pastikan halaman layar masih terbuka dan kodenya benar.`);
         else status('galat', err.type || String(err));
         jadwal(3000);

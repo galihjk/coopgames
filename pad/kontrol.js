@@ -13,7 +13,10 @@
 //      onTekan(p, id) {},                    // zona 'arah' atau tombol MULAI ditekan (mis. animasi isi tenaga)
 //      onAksi(p, id, arah, info) {},         // tombol DITEKAN, atau zona 'arah' DILEPAS
 //      onLepas(p, id, info) {},              // tombol dilepas (mis. akhir tahan)
-//      onMencoba(idPerangkat, iceState) {},  onGalat(err) {},
+//      onMencoba(idPerangkat, iceState) {},
+//      onPerantara(ok) {},                   // server perantara putus (false) / pulih (true); HP yang sudah
+//                                            // tergabung tetap jalan, hanya HP baru yang belum bisa masuk
+//      onGalat(err) {},                      // hanya galat yang tidak pulih sendiri (perlu muat ulang)
 //    });
 //    // tiap frame: baca p.input untuk setiap p di pad.pemain (Map)
 //    //   zona 'stik' → p.input[id] = {x, y}                  (panjang 0..1)
@@ -117,6 +120,7 @@ const CoopPad = (() => {
         panggil('onSiap', kode, url);
       },
       onMencoba: (id, ice) => panggil('onMencoba', id, ice),
+      onPerantara: ok => panggil('onPerantara', ok),
       onGalat: err => panggil('onGalat', err),
       onMasuk(id) {
         let p = pemain.get(id), lama = !!p;
