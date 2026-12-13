@@ -84,9 +84,11 @@ function mulaiLevel(ulang) {
   }
   G.jumlahUpgrade = Math.max(G.jumlahUpgrade, G.levelIdx);
   if (!ulang) G.snapUpgrade = { daftar: salinUpgrade(G.upgrade), jumlah: G.jumlahUpgrade };
-  // Musuh disesuaikan dengan ukuran tim (tim 4 = nilai dasar) dan kesulitan.
-  L.pengaliJumlah = (0.5 + 0.125 * tim.length) * KES().jumlah;
-  L.pengaliNyawa = (0.5 + 0.125 * tim.length) * KES().nyawa;
+  // Musuh disesuaikan dengan ukuran tim dan kesulitan. Solo lebih ringan, tim 3–4 lebih berat
+  // (analisa balancing 13-12-2026: tim 4 hampir tak pernah tumbang, solo hanya Ksatria yang andal).
+  const ukur = PENGALI_TIM[tim.length] || 1;
+  L.pengaliJumlah = ukur * KES().jumlah;
+  L.pengaliNyawa = ukur * KES().nyawa;
   taruhTim(L.mulai);
   G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0;
   G.mulaiT = 3;
@@ -96,6 +98,9 @@ function mulaiLevel(ulang) {
   aturKamera(true);
   tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
 }
+
+// Pengali jumlah & nyawa musuh menurut jumlah pemain (indeks = jumlah tokoh di tim).
+const PENGALI_TIM = [1, 0.55, 0.8, 1.0, 1.2];
 
 function taruhTim(titik) {
   const off = [[-20, 8], [20, 8], [-20, -26], [20, -26]];

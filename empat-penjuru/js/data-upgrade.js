@@ -55,7 +55,7 @@ const UPGRADE = {
   },
   penyihir: {
     ofensif: [
-      { nama: 'Api Besar', ket: 'Ledakan lebih luas, ujung topi menyala', serang: { ledak: 18 } },
+      { nama: 'Api Besar', ket: 'Bola api lebih kuat & ledakan lebih luas, ujung topi menyala', serang: { ledak: 18, dmg: 4 } },
       { nama: 'Api Beruntun', ket: 'Tiap serangan ke-3 jadi 3 bola api', fitur: 'apiBeruntun' },
     ],
     defensif: [
@@ -70,14 +70,14 @@ const UPGRADE = {
   penyembuh: {
     ofensif: [
       { nama: 'Sinar Terang', ket: 'Sinar memantul ke 1 musuh lagi', fitur: 'sinarPantul' },
-      { nama: 'Sinar Kasih', ket: 'Sinar juga memulihkan teman yang dilewati', fitur: 'sinarKasih' },
+      { nama: 'Sinar Kasih', ket: 'Memantul 1× lagi, juga ke teman (memulihkan)', fitur: 'sinarKasih' },
     ],
     defensif: [
       { nama: 'Tudung Bunga', ket: 'Tudung berbunga, aura pulih lebih luas', pasif: { jarak: 35 } },
       { nama: 'Aura Teduh', ket: 'Teman di dalam aura menerima kerusakan lebih kecil', fitur: 'auraTeduh' },
     ],
     skill: [
-      { nama: 'Berkah Melimpah', ket: 'Pemulihan lebih besar, kelopak bunga beterbangan', skill: { pulih: 16 } },
+      { nama: 'Berkah Melimpah', ket: 'Berkah lebih sering & lebih luas, kelopak bunga beterbangan', skill: { jeda: -3, jarak: 40 } },
       { nama: 'Berkah Perisai', ket: 'Yang dipulihkan juga mendapat perisai', fitur: 'berkahPerisai' },
     ],
   },

@@ -43,8 +43,8 @@ const PERAN = {
   penyembuh: {
     nama: 'Penyembuh', ket: 'Memulihkan teman di dekatnya, cepat membangkitkan',
     hp: 110, cepat: 100, r: 13, ancaman: 0.8, bangkit: 2.2,
-    serang: { jenis: 'sinar', jarak: 180, kerucut: 0.9, dmg: 6, jeda: 0.7, laju: 380 },
-    pasif: { jenis: 'auraPulih', jarak: 100, pulih: 9, jeda: 1.6, saatDiam: true },
+    serang: { jenis: 'sinar', jarak: 180, kerucut: 0.9, dmg: 8, jeda: 0.7, laju: 380 },
+    pasif: { jenis: 'auraPulih', jarak: 100, pulih: 6, jeda: 1.6, saatDiam: true },
     skill: { jenis: 'berkah', nama: 'Berkah', jeda: 14, jarak: 170, pulih: 40 },
     warna: '#f2ede0',
   },

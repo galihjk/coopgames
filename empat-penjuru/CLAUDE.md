@@ -121,7 +121,20 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   bermakna. Angka biru-kelabu `WARNA_TERTAHAN`; terserap habis = ikon saja.
 - Bangkitkan teman = berdiri di dekatnya (`WAKTU_BANGKIT`), Penyembuh lebih cepat (`PERAN.bangkit`).
   Zona beres → yang tumbang ikut bangkit.
-- Musuh dikali ukuran tim (`pengaliJumlah`, `pengaliNyawa`, tim 4 = nilai dasar). Bos tidak dikali jumlahnya.
+- Musuh dikali ukuran tim lewat `PENGALI_TIM[jumlah tokoh]` (main.js) → `pengaliJumlah`, `pengaliNyawa`; bos tidak
+  dikali jumlahnya. Angkanya dari analisa balancing 13-12-2026 (RENCANA §10): solo lebih ringan, tim 3–4 lebih berat.
+- **Bot mencari jalan** (`arahJalan`, BFS petak 4 arah, dihitung ulang tiap 0,5 dtk) bila musuh tak terlihat atau
+  jauh; selama zona aktif musuh sejauh apa pun didatangi. Dulu bot solo macet karena Jamur di balik penghalang.
+- Aura Teduh hanya untuk teman (bukan Penyembuh sendiri), sesuai prinsip PULIH_DIRI.
+- **Sinar Kasih** (`pantulkan` dengan `b.kasih`): total 2 pantulan, tujuan = musuh ATAU teman yang belum penuh
+  (Penyembuh sendiri pulih × PULIH_DIRI), yang terdekat; hanya sasaran yang baru saja terkena (`b.terakhir`) yang
+  dikecualikan. Sinar menuju teman terus mengarah ke teman itu (`b.kePemain`) dan tidak mengenai musuh di jalan.
+  Tanpa tujuan → menusuk musuh yang sama lagi (aturan pantul lama), jadi kerusakan tidak terbuang.
+- **`pandangBebas` menelusuri semua petak** yang dilewati garis (`garisBebas`, 3 garis sejajar ±3 px), bukan sampel
+  per n px. Dulu sudut pohon yang terpotong tipis lolos dari cek, padahal proyektil menabraknya: penembak (bot maupun
+  manusia) diam membidik sasaran yang tak bisa dikenai, dan bot solo macet selamanya.
+- Bot yang musuhnya sudah terlihat & dalam jangkauan serang berhenti untuk menyerang, walau belum di jarak nyamannya
+  (mis. tawon di atas air: dulu bot terus mendekat, tertahan air, dan tidak pernah menyerang).
 - Kamera membingkai seluruh tim (termasuk yang tumbang) dalam batas zoom. `ikatTim` mencegah tim melebar melampaui
   bingkai zoom terjauh, jadi tidak ada pemain yang keluar layar.
 - Tema cerah: monster kalah jadi konfeti, bukan mati.

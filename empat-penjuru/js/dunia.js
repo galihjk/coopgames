@@ -87,14 +87,26 @@ function gerakkan(e, dx, dy) {
     else if (!tabrak(e.x, e.y + dy * 0.5, e.r, tb)) e.y += dy * 0.5;
   }
 }
-// Garis pandang bebas pohon (dicek per 12 px).
-function pandangBebas(a, b) {
-  const d = jarak(a, b), n = Math.ceil(d / 12);
-  for (let i = 1; i < n; i++) {
-    const x = lerp(a.x, b.x, i / n), y = lerp(a.y, b.y, i / n);
-    if (halangiTembak(Math.floor(x / T), Math.floor(y / T))) return false;
+// Garis pandang bebas pohon. Menelusuri SEMUA petak yang dilewati garis (bukan sampel per n px: sudut pohon yang
+// terpotong tipis bisa terlewat, padahal proyektil menabraknya → penembak diam membidik sasaran yang tak bisa dikenai).
+// Dicek 3 garis sejajar (tengah, ±3 px) karena proyektil punya ketebalan.
+function garisBebas(x0, y0, x1, y1) {
+  let tx = Math.floor(x0 / T), ty = Math.floor(y0 / T);
+  const ex = Math.floor(x1 / T), ey = Math.floor(y1 / T);
+  const dx = x1 - x0, dy = y1 - y0, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+  const lx = dx ? Math.abs(T / dx) : Infinity, ly = dy ? Math.abs(T / dy) : Infinity;
+  let mx = dx ? ((sx > 0 ? (tx + 1) * T - x0 : x0 - tx * T) / Math.abs(dx)) : Infinity;
+  let my = dy ? ((sy > 0 ? (ty + 1) * T - y0 : y0 - ty * T) / Math.abs(dy)) : Infinity;
+  for (let n = 0; n < 200 && (tx !== ex || ty !== ey); n++) {
+    if (mx < my) { tx += sx; mx += lx; } else { ty += sy; my += ly; }
+    if ((tx !== ex || ty !== ey) && halangiTembak(tx, ty)) return false;
   }
   return true;
+}
+function pandangBebas(a, b) {
+  const d = jarak(a, b) || 1, nx = -(b.y - a.y) / d * 3, ny = (b.x - a.x) / d * 3;
+  return garisBebas(a.x, a.y, b.x, b.y) && garisBebas(a.x + nx, a.y + ny, b.x + nx, b.y + ny) &&
+    garisBebas(a.x - nx, a.y - ny, b.x - nx, b.y - ny);
 }
 // Titik lantai acak di dalam kotak zona, jauh dari pemain.
 function titikMuncul(z, jauhMin) {

@@ -102,7 +102,8 @@ const SERANG = {
     Snd.main('tebas');
   },
   panah(p, t, s) {
-    if (p.fitur.has('ganda')) { tembak(p, t, s, { jenis: 'panah', r: 4 }, -0.07); tembak(p, t, s, { jenis: 'panah', r: 4 }, 0.07); }
+    // Tembakan Ganda: 2 panah, masing-masing 65% (keduanya biasanya kena sasaran yang sama)
+    if (p.fitur.has('ganda')) { const s2 = { ...s, dmg: s.dmg * 0.65 }; tembak(p, t, s2, { jenis: 'panah', r: 4 }, -0.07); tembak(p, t, s2, { jenis: 'panah', r: 4 }, 0.07); }
     else tembak(p, t, s, { jenis: 'panah', r: 4 });
     Snd.main('panah');
   },
@@ -114,7 +115,9 @@ const SERANG = {
     Snd.main('api');
   },
   sinar(p, t, s) {
-    tembak(p, t, s, { jenis: 'sinar', r: 5, pantul: p.fitur.has('sinarPantul') ? 1 : 0, kasih: p.fitur.has('sinarKasih') });
+    // Sinar Terang: 1 pantulan ke musuh lain. Sinar Kasih: +1 pantulan, boleh ke teman (memulihkan).
+    const kasih = p.fitur.has('sinarKasih');
+    tembak(p, t, s, { jenis: 'sinar', r: 5, pantul: (p.fitur.has('sinarPantul') ? 1 : 0) + (kasih ? 1 : 0), kasih });
     Snd.main('sinar');
   },
 };
@@ -289,8 +292,8 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong) {
       efek.push({ jenis: 'tangkis', ikut: p, a: p.hadap, t: 0, tMax: 0.25 });
     }
   }
-  // Aura Teduh: di dalam aura Penyembuh yang sedang diam, kerusakan lebih kecil
-  if (tim.some(q => q.fitur.has('auraTeduh') && !q.tumbang && !q.bergerak && jarak(q, p) <= q.ps.jarak)) { dmg *= 0.75; tertahan = true; }
+  // Aura Teduh: TEMAN di dalam aura Penyembuh yang sedang diam menerima kerusakan lebih kecil (bukan Penyembuh sendiri)
+  if (tim.some(q => q !== p && q.fitur.has('auraTeduh') && !q.tumbang && !q.bergerak && jarak(q, p) <= q.ps.jarak)) { dmg *= 0.75; tertahan = true; }
   dmg = Math.max(1, Math.round(dmg));
   if (p.perisai > 0) {
     const serap = Math.min(p.perisai, dmg);
@@ -444,14 +447,20 @@ function updateBahaya(dt) {
 
 function updatePeluru(dt) {
   for (const b of peluru) {
+    if (b.kePemain) { // Sinar Kasih menuju teman: terus mengarah ke teman itu (teman bisa bergerak)
+      const q = b.kePemain, v = Math.hypot(b.vx, b.vy), dx = q.x - b.x, dy = q.y - b.y, d = Math.hypot(dx, dy) || 1;
+      b.vx = dx / d * v; b.vy = dy / d * v; b.umur = Math.max(b.umur, d / v + 0.1);
+    }
     b.x += b.vx * dt; b.y += b.vy * dt; b.umur -= dt;
     if (b.umur <= 0) { b.mati = true; if (b.ledak) ledakkan(b); continue; }
     if (halangiTembak(Math.floor(b.x / T), Math.floor(b.y / T))) { b.mati = true; if (b.ledak) ledakkan(b); continue; }
     if (b.pihak === 'tim') {
       for (const e of musuh) {
         if (!e.hidup || e.muncul > 0) continue;
+        if (b.kePemain) break; // Sinar Kasih sedang menuju teman: tidak mengenai musuh di jalan
         if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
           if (b.kena && b.kena.includes(e)) continue;
+          if (b.terakhir === e) continue;
           if (b.ledak) { b.mati = true; ledakkan(b); break; }
           lukaiMusuh(e, b.dmg, b.dari, b.vx * 0.12, b.vy * 0.12);
           if (b.pantul > 0) {
@@ -471,13 +480,16 @@ function updatePeluru(dt) {
           break;
         }
       }
-      // Sinar Kasih: memulihkan teman yang dilewati (sekali per teman)
-      if (b.kasih && !b.mati) for (const q of tim) {
-        if (q === b.dari || q.tumbang || q.hp >= q.hpMax || (b.sembuh && b.sembuh.includes(q))) continue;
-        if (Math.hypot(q.x - b.x, q.y - b.y) > q.r + b.r + 6) continue;
-        const n = Math.min(6, q.hpMax - q.hp);
-        q.hp += n; b.dari.stat.pulih += n; (b.sembuh = b.sembuh || []).push(q);
-        tambahTeks(q.x, q.y - 22, '+' + n, '#2fae55');
+      // Sinar Kasih yang memantul ke teman: memulihkan, lalu memantul lagi bila masih bisa
+      const q = b.kePemain;
+      if (q && !b.mati && Math.hypot(q.x - b.x, q.y - b.y) < q.r + b.r + 4) {
+        b.kePemain = null;
+        if (!q.tumbang) {
+          const n = Math.min(SINAR_PULIH * (q === b.dari ? PULIH_DIRI : 1), q.hpMax - q.hp);
+          if (n > 0) { q.hp += n; b.dari.stat.pulih += n; tambahTeks(q.x, q.y - 22, '+' + Math.round(n), '#2fae55'); }
+          for (let i = 0; i < 5; i++) partikel.push(percikan(q.x, q.y - 4, '#b9ffb0', 80));
+        }
+        if (!(b.pantul > 0 && pantulkan(b, q))) b.mati = true;
       }
     } else {
       for (const p of tim) {
@@ -489,13 +501,31 @@ function updatePeluru(dt) {
   peluru = peluru.filter(b => !b.mati);
 }
 // Proyektil memantul ke musuh terdekat lain (Panah Pantul, Sinar Terang).
+// Sinar Kasih (b.kasih): tujuan = musuh ATAU teman yang belum penuh (termasuk Penyembuh sendiri), yang terdekat;
+// hanya sasaran yang BARU SAJA terkena yang dikecualikan (yang lebih dulu boleh kena lagi).
+const SINAR_PULIH = 6;
 function pantulkan(b, e) {
-  (b.kena = b.kena || []).push(e);
   let f = null, bd = 170;
-  for (const m of musuh) {
-    if (!m.hidup || m.muncul > 0 || b.kena.includes(m)) continue;
-    const d = Math.hypot(m.x - b.x, m.y - b.y);
-    if (d < bd) { bd = d; f = m; }
+  if (b.kasih) {
+    b.terakhir = e;
+    for (const m of musuh) {
+      if (!m.hidup || m.muncul > 0 || m === e) continue;
+      const d = Math.hypot(m.x - b.x, m.y - b.y);
+      if (d < bd) { bd = d; f = m; }
+    }
+    for (const q of tim) {
+      if (q === e || q.tumbang || q.hp >= q.hpMax) continue;
+      const d = Math.hypot(q.x - b.x, q.y - b.y);
+      if (d < bd) { bd = d; f = q; }
+    }
+    b.kePemain = f && f.slot != null ? f : null;
+  } else {
+    (b.kena = b.kena || []).push(e);
+    for (const m of musuh) {
+      if (!m.hidup || m.muncul > 0 || b.kena.includes(m)) continue;
+      const d = Math.hypot(m.x - b.x, m.y - b.y);
+      if (d < bd) { bd = d; f = m; }
+    }
   }
   if (!f) return false;
   const v = Math.hypot(b.vx, b.vy), d = bd || 1;

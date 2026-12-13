@@ -437,3 +437,35 @@ Semua topik diskusi tahap ini sudah disetujui (13-12-2026). Coding dimulai dari 
   Gelembung Mana), bukan untuk potongan tetap (`tahan` peran/Zirah Perak), supaya ikonnya bermakna. Terserap
   habis = ikon perisai saja tanpa angka (menggantikan teks "perisai"/"Plop!"). Ikon digambar dengan canvas, bukan
   emoji, agar sama di semua HP. Status: disetujui & dikodekan 13-12-2026.
+- **Analisa balancing 13-12-2026** (sim bot `sim15`; bot menghindar & memakai skill lebih baik dari manusia, angka
+  untuk perbandingan). Status: dicatat, **belum diputuskan**.
+  - Kerusakan per detik ke 1 sasaran (dasar → Ofensif Lv2): Ksatria 26 → 31, Pemanah 22 → **52**, Penyihir 20 → **22**,
+    Penyembuh 9 → 17. Gerombolan 6: Ksatria & Penyihir ±110, Pemanah ±37 (sesuai peran).
+  - Tim 4 bot: kerusakan Penyihir ±35%, Pemanah ±32%, Ksatria ±20–27%, Penyembuh ±10% + pulih 45–500/level.
+  - **Tim terlalu mudah, solo terlalu sulit:** tim 4 bot (tanpa menghindar pun) tamat ±1 menit dan hampir 0 tumbang
+    sampai Sulit; solo hanya Ksatria yang andal, Pemanah/Penyihir (nyawa 85–90) & Penyembuh sering gagal di
+    Normal+. Sebab: total nyawa musuh solo ±0,39× tim 4 padahal tenaga ¼ dan semua serangan ke satu orang.
+  - Usul: (A) Tembakan Ganda tiap panah 65%; (B) Api Besar juga +kerusakan (14 → 18); (C) ubah pengali jumlah
+    pemain: solo lebih ringan, tim 3–4 lebih berat. **C menunggu pendapat pemilik** (rasa main bareng manusia,
+    target kesulitan); (D) bot mendekati musuh yang tak terlihat (Jamur di balik penghalang membuat bot solo macet).
+  - Jalur Defensif & dukungan Penyembuh (perisai/aura ke teman): lihat analisa defensif di bawah.
+- **Analisa defensif 13-12-2026** (`sim16`). Status: dicatat, belum diputuskan.
+  - Solo diam di depan Golem (L1 Normal), detik sampai tumbang, Defensif Lv0/Lv1/Lv2: Ksatria 26/34/**69**,
+    Pemanah 12/14/17, Penyihir 12/14/22, Penyembuh 19/22/36. Uji diam menguntungkan Perisai Tangkis dan
+    meremehkan Jubah Daun/Langkah Angin (bernilai saat bergerak). Aura Teduh ikut melindungi Penyembuh sendiri.
+  - Perlindungan tim (tim 4 bot tanpa menghindar, nyawa tim hilang per level): Berkah Perisai **dipakai tiap siap**
+    menyerap ±100 (Normal) – ±180 (Sulit) dan menurunkan nyawa hilang ±25–30%; dengan aturan bot sekarang (Berkah
+    hanya bila ≥2 teman <60% / ada yang tumbang) hampir tak pernah terpakai (serap 0–36). Aura Teduh −10…35%.
+    Berkah Melimpah (Lv1) hampir tak berguna: pemulihan lebihnya terbuang karena teman sering masih penuh.
+  - **A–H disetujui pemilik 13-12-2026 dan dikodekan** (F = Tangkis tetap ×0,5; C = `PENGALI_TIM` 0,55/0,8/1,0/1,2;
+    G = Berkah Melimpah jeda −3 dtk & jangkauan +40). Hasil ukur ulang: lihat laporan sesi.
+  - Usul: (E) aturan bot Berkah lebih sering, terutama bila punya Berkah Perisai & ada musuh dekat; (F) Perisai
+    Tangkis ×0,5 → ×0,6 atau tetap (Ksatria = tameng tim, tapi sudah terkuat solo); (G) Berkah Melimpah diganti
+    jangkauan lebih luas / pemulihan lebih yang menjadi perisai kecil; (H) putuskan Aura Teduh ikut diri sendiri atau tidak.
+- **Lanjutan 13-12-2026** (disetujui & dikodekan, belum commit): serangan sinar Penyembuh 6 → 8; Sinar Kasih = 2 pantulan
+  ke musuh/teman terdekat (teman dipulihkan 6, diri sendiri ⅓, yang baru kena dikecualikan). Perbaikan bug dari uji:
+  `pandangBebas` vs proyektil, bot berhenti bila sudah dalam jangkauan.
+  - **Temuan:** Penyembuh-lah yang membuat tim tak pernah tumbang. Tim 4 bot tanpa menghindar, Sulit: dengan Penyembuh
+    ±0,1 tumbang/level, tanpa Penyembuh (diganti Pemanah/Ksatria/Penyihir) 6–8 tumbang/level & kadang semua tumbang.
+    **Diputuskan pemilik:** aura pulih 9 → 6; Sinar Kasih saat semua penuh & musuh tunggal tetap 1× tusukan ulang.
+    Hasil: tim + Penyembuh Sulit tanpa menghindar masih ±0,25 tumbang/level (sasaran 2–3 belum tercapai) → dibahas lagi.

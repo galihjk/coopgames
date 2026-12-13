@@ -14,9 +14,47 @@ const BOT_SKILL = {
   putar: (p, s) => hitungMusuhDekat(p.x, p.y, s.jarak) >= 2 || musuh.some(e => e.hidup && e.d.bos && jarak(e, p) < s.jarak + e.r),
   hujanPanah: p => { const t = cariTarget(p); return !!t && (t.d.bos || hitungMusuhDekat(t.x, t.y, 90) >= 2); },
   meteor: p => { const t = cariTarget(p); return !!t && (t.d.bos || hitungMusuhDekat(t.x, t.y, 80) >= 2); },
-  berkah: (p, s) => tim.some(q => q.tumbang && jarak(p, q) < s.jarak) ||
-    tim.filter(q => !q.tumbang && q.hp < q.hpMax * 0.6 && jarak(p, q) < s.jarak).length >= 2,
+  // Berkah: ada yang tumbang / ada teman (bukan diri sendiri) di bawah 65%; dengan Berkah Perisai juga saat
+  // musuh mendekati teman (perisai dipasang sebelum pukulan datang).
+  berkah: (p, s) => {
+    const dekat = tim.filter(q => jarak(p, q) < s.jarak);
+    if (dekat.some(q => q.tumbang)) return true;
+    if (dekat.some(q => q !== p && !q.tumbang && q.hp < q.hpMax * 0.65)) return true;
+    return p.fitur.has('berkahPerisai') && dekat.some(q => q !== p && !q.tumbang && hitungMusuhDekat(q.x, q.y, 70) >= 1);
+  },
 };
+
+// Jalan memutari penghalang: peta jarak BFS (4 arah) dari petak sasaran, dihitung ulang tiap 0,5 dtk per bot.
+// Hasil: arah ke tengah petak tetangga yang lebih dekat ke sasaran (null = tak ada jalan / sudah sepetak).
+function arahJalan(p, tx, ty, dt) {
+  const j = p.botJalan = p.botJalan || { t: 0, peta: null, kx: -1, ky: -1 };
+  const kx = Math.floor(tx / T), ky = Math.floor(ty / T);
+  j.t -= dt;
+  if (j.t <= 0 || kx !== j.kx || ky !== j.ky) {
+    j.t = 0.5; j.kx = kx; j.ky = ky;
+    const w = L.w, h = L.h, peta = j.peta = new Int16Array(w * h).fill(-1);
+    if (kx < 0 || ky < 0 || kx >= w || ky >= h) return null;
+    const antre = [kx + ky * w]; peta[antre[0]] = 0;
+    for (let i = 0; i < antre.length; i++) {
+      const c = antre[i], cx = c % w, cy = (c - cx) / w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const n = nx + ny * w;
+        if (peta[n] >= 0 || padat(nx, ny)) continue;
+        peta[n] = peta[c] + 1; antre.push(n);
+      }
+    }
+  }
+  const w = L.w, px = Math.floor(p.x / T), py = Math.floor(p.y / T), d0 = j.peta[px + py * w];
+  if (d0 <= 0) return null;
+  let tuju = null, bd = d0;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = px + dx, ny = py + dy, d = j.peta[nx + ny * w];
+    if (nx >= 0 && ny >= 0 && nx < w && ny < L.h && d >= 0 && d < bd) { bd = d; tuju = [nx, ny]; }
+  }
+  return tuju && [(tuju[0] + 0.5) * T - p.x, (tuju[1] + 0.5) * T - p.y];
+}
 
 function botArah(v, dx, dy, kuat) {
   const d = Math.hypot(dx, dy) || 1;
@@ -60,11 +98,18 @@ function botUpdate(p, dt) {
     const d = jarak(p, e);
     if (d < sd) { sd = d; sasaran = e; }
   }
-  if (sasaran && sd < 420) {
+  // musuh jauh tetap didatangi selama zona aktif (mis. Jamur yang berjaga di pojok)
+  if (sasaran && (sd < 420 || L.zonaAktif >= 0)) {
     const s = p.sr;
     const ingin = s.jarak > 100 ? s.jarak * 0.7 : sasaran.r + p.r + 8;
     const dx = sasaran.x - p.x, dy = sasaran.y - p.y;
-    if (sd > ingin + 12 || !pandangBebas(p, sasaran)) botArah(v, dx, dy);
+    const lihat = pandangBebas(p, sasaran);
+    if (!lihat || sd > 420) {
+      // tak terlihat (di balik penghalang) / jauh: ikuti jalan memutar
+      const a = arahJalan(p, sasaran.x, sasaran.y, dt);
+      if (a) botArah(v, a[0], a[1]); else botArah(v, dx, dy);
+    } else if (sd > ingin + 12 && sd > s.jarak + sasaran.r - 8) botArah(v, dx, dy);
+    // (sudah dalam jangkauan serang → berhenti & menyerang, walau belum di jarak nyaman: mis. tawon di atas air)
     else if (s.jarak > 100 && sd < ingin * 0.45) botArah(v, -dx, -dy);
     else if (Math.abs(sudutBeda(p.hadap, Math.atan2(dy, dx))) > s.kerucut * 0.8) {
       // seretan sangat pendek = hanya berbalik badan, lalu diam lagi untuk menyerang
