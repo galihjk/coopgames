@@ -1,49 +1,94 @@
 'use strict';
 // =====================================================================
-// input.js — sentuhan & keyboard → IN[slot].
+// input.js — kontroler → IN[slot].
 //
-// Logika pemain HANYA membaca IN[i] = { mx, my } (vektor gerak -1..1).
-// Bot menulis IN[i] seperti jempol manusia. Kontroler baru (mis. HP sebagai
-// stik lewat ../pad/) cukup mengisi IN[i] juga.
+// Logika pemain HANYA membaca IN[i] = { mx, my, skill } (vektor gerak -1..1).
+// Bot menulis IN[i] seperti jempol manusia. HP sebagai kontroler (kontroler.js)
+// juga mengisi IN[i].
 //
-// Sentuh: layar dibagi ke kursi manusia yang aktif (sisi terdekat).
-// Jari pertama yang menempel di wilayah sebuah kursi menjadi joystick
-// mengambang milik pemain itu: seret = jalan, diam/lepas = menyerang.
-// KETUK 2× di wilayah sendiri = skill (IN[i].skill, dibaca sekali lalu dihapus).
-// Jari lain di wilayah yang sama tidak menggerakkan, tapi ketukannya tetap
-// dihitung, jadi skill bisa dipakai sambil tetap menyeret.
+// Tiap slot (= kuadran) memakai satu kontroler: G.kontrol[s] ∈ URUT_KONTROLER.
+// - Layar sentuh: wilayah sentuh = kuadran sendiri + kuadran tetangga yang tidak
+//   dipakai pemain sentuh lain (tetangga sebaris dulu, lalu sekolom, lalu diagonal).
+//   Jari pertama di wilayah itu = joystick mengambang: seret = jalan, diam = serang.
+//   KETUK 2× di wilayah sendiri = skill. Jari lain di wilayah yang sama tidak
+//   menggerakkan, tapi ketukannya dihitung (skill sambil menyeret).
+// - Mouse: semua kejadian mouse (pointerType 'mouse') milik pemain Mouse, di mana pun
+//   kursornya; seret = jalan, klik 2× = skill. Tanpa pemain Mouse, mouse bertingkah
+//   seperti satu jari layar sentuh.
+// - Keyboard 1/2/3: lihat KONTROLER[kbN].tombol.
 // =====================================================================
+
+const KONTROLER = {
+  sentuh: { nama: 'Layar sentuh', ikon: '👆', manusia: true, skill: '2×' },
+  mouse:  { nama: 'Mouse', ikon: '🖱️', manusia: true, tunggal: true, skill: '2×' },
+  hp:     { nama: 'HP', ikon: '📱', manusia: true, skill: '2×' },
+  kb1:    { nama: 'Keyboard 1 · WASD + Spasi', ikon: '⌨️1', manusia: true, tunggal: true, skill: 'Spasi',
+            tombol: { atas: ['KeyW'], bawah: ['KeyS'], kiri: ['KeyA'], kanan: ['KeyD'], skill: ['Space'] } },
+  kb2:    { nama: 'Keyboard 2 · Panah + Enter', ikon: '⌨️2', manusia: true, tunggal: true, skill: 'Enter',
+            tombol: { atas: ['ArrowUp'], bawah: ['ArrowDown'], kiri: ['ArrowLeft'], kanan: ['ArrowRight'], skill: ['Enter', 'NumpadEnter'] } },
+  kb3:    { nama: 'Keyboard 3 · IJKL + O', ikon: '⌨️3', manusia: true, tunggal: true, skill: 'O',
+            tombol: { atas: ['KeyI'], bawah: ['KeyK'], kiri: ['KeyJ'], kanan: ['KeyL'], skill: ['KeyO'] } },
+  bot:    { nama: 'Bot', ikon: '🤖' },
+  kosong: { nama: 'Kosong', ikon: '' },
+};
+const URUT_KONTROLER = ['sentuh', 'mouse', 'hp', 'kb1', 'kb2', 'kb3', 'bot', 'kosong'];
+const slotManusia = s => !!KONTROLER[G.kontrol[s]].manusia;
+const slotAktif = s => G.kontrol[s] !== 'kosong';
 
 const IN = [0, 1, 2, 3].map(() => ({ mx: 0, my: 0, skill: false }));
 const KETUK_MAKS = 260;    // ms: sentuhan sesingkat ini dihitung "ketuk"
 const KETUK_JEDA = 340;    // ms: batas jarak waktu dua ketukan
 const KETUK_GESER = 18;    // px: ketukan tidak boleh bergeser lebih dari ini
-const KETUK = [null, null, null, null]; // ketukan terakhir per kursi { t, x, y }
+const KETUK = [null, null, null, null]; // ketukan terakhir per slot { t, x, y }
 const MINTA_SKILL = [false, false, false, false];
 const JOY_R = 48;          // jari-jari joystick (px layar)
 const ZONA_MATI = 0.2;     // seretan kecil dianggap diam
-const JARI = new Map();    // pointerId → { k, ox, oy, x, y }
-const JOY = [null, null, null, null]; // pointerId pemegang joystick tiap kursi
-const TOMBOL_JEDA = { x: 26, y: 26, r: 20 };
+const JARI = new Map();    // pointerId → { k, ox, oy, x, y, ... }
+const JOY = [null, null, null, null]; // pointerId pemegang joystick tiap slot
+const TOMBOL_JEDA = { x: 0, y: 20, r: 17 }; // x diisi W/2 (tengah atas)
+const PEMILIK = [-1, -1, -1, -1]; // kuadran → slot pemilik sentuhan di kuadran itu
+let KODE_KB = {};                 // kode tombol → [slot, aksi]
 
-function kursiTerdekat(x, y) {
-  let terbaik = -1, bd = 1e9;
-  for (let k = 0; k < G.manusia; k++) {
-    const d = KURSI[k].jauh(x, y);
-    if (d < bd) { bd = d; terbaik = k; }
+// Dipanggil setiap susunan kontroler berubah.
+function segarkanSlot() {
+  G.manusia = [0, 1, 2, 3].filter(slotManusia).length;
+  const sentuh = s => G.kontrol[s] === 'sentuh';
+  for (let q = 0; q < 4; q++) {
+    if (sentuh(q)) { PEMILIK[q] = q; continue; }
+    const t = [q ^ 1, q ^ 2, q ^ 3].find(sentuh);
+    PEMILIK[q] = t == null ? -1 : t;
   }
-  return terbaik;
+  KODE_KB = {};
+  for (let s = 0; s < 4; s++) {
+    const tb = KONTROLER[G.kontrol[s]].tombol;
+    if (!tb) continue;
+    for (const aksi in tb) for (const kode of tb[aksi]) KODE_KB[kode] = [s, aksi];
+  }
+  lepasSemuaJari();
+}
+
+// Slot pemilik sebuah sentuhan/klik saat bermain (-1 = tidak ada).
+function slotPointer(e, x, y) {
+  if (e.pointerType === 'mouse') {
+    const m = G.kontrol.indexOf('mouse');
+    if (m >= 0) return m;
+  }
+  return PEMILIK[kuadranDi(x, y)];
 }
 
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   Snd.siap();
   const x = e.clientX, y = e.clientY;
-  if (G.mode === 'pilih') { ketukPilih(x, y); return; }
-  if (G.mode === 'upgrade') { ketukUpgrade(x, y); return; }
+  if (layarTegak()) return;
+  if (G.mode === 'pilih') {
+    if (Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 8) { keMenu(); return; }
+    ketukPilih(x, y, e); return;
+  }
+  if (G.mode === 'upgrade') { ketukUpgrade(x, y, e); return; }
   if (G.mode !== 'main') return;
-  if (Math.hypot(x - TOMBOL_JEDA.x, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 10) { jeda(); return; }
-  const k = kursiTerdekat(x, y);
+  if (Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 10) { jeda(); return; }
+  const k = slotPointer(e, x, y);
   if (k < 0) return;
   const kini = performance.now(), kt = KETUK[k];
   if (kt && kini - kt.t < KETUK_JEDA && Math.hypot(x - kt.x, y - kt.y) < 60) { MINTA_SKILL[k] = true; KETUK[k] = null; }
@@ -72,27 +117,28 @@ function lepasJari(e) {
 // pointercancel WAJIB ditangani (gestur 3 jari Android memutus semua sentuhan).
 cv.addEventListener('pointerup', lepasJari);
 cv.addEventListener('pointercancel', lepasJari);
+cv.addEventListener('contextmenu', e => e.preventDefault());
 function lepasSemuaJari() { JARI.clear(); JOY.fill(null); KETUK.fill(null); MINTA_SKILL.fill(false); }
 
-// ---------- keyboard (untuk uji di komputer) ----------
-// P1 WASD, P2 panah, P3 IJKL, P4 numpad 8456.
-const TOMBOL_KB = {
-  KeyW: [0, 0, -1], KeyS: [0, 0, 1], KeyA: [0, -1, 0], KeyD: [0, 1, 0],
-  ArrowUp: [1, 0, -1], ArrowDown: [1, 0, 1], ArrowLeft: [1, -1, 0], ArrowRight: [1, 1, 0],
-  KeyI: [2, 0, -1], KeyK: [2, 0, 1], KeyJ: [2, -1, 0], KeyL: [2, 1, 0],
-  Numpad8: [3, 0, -1], Numpad5: [3, 0, 1], Numpad4: [3, -1, 0], Numpad6: [3, 1, 0],
-};
-// Skill: P1 E, P2 Shift kanan, P3 O, P4 numpad 0.
-const TOMBOL_SKILL = { KeyE: 0, ShiftRight: 1, KeyO: 2, Numpad0: 3 };
+// ---------- keyboard ----------
 const KB = new Set();
+const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade';
 window.addEventListener('keydown', e => {
-  if (TOMBOL_KB[e.code]) { KB.add(e.code); e.preventDefault(); }
-  if (TOMBOL_SKILL[e.code] != null && !e.repeat) MINTA_SKILL[TOMBOL_SKILL[e.code]] = true;
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (G.mode === 'main') jeda(); else if (G.mode === 'jeda') lanjut();
+    else if (G.mode === 'pilih' && e.code === 'Escape') keMenu();
+    return;
   }
-  if (G.mode === 'pilih') tombolPilih(e.code);
-  if (G.mode === 'upgrade') tombolUpgrade(e.code);
+  if (!modeKanvas()) return; // menu HTML: biarkan tombol bekerja seperti biasa
+  const t = KODE_KB[e.code];
+  if (!t) return;
+  e.preventDefault();
+  KB.add(e.code);
+  if (e.repeat) return;
+  const [s, aksi] = t;
+  if (G.mode === 'main' && aksi === 'skill') MINTA_SKILL[s] = true;
+  if (G.mode === 'pilih') tombolPilih(s, aksi);
+  if (G.mode === 'upgrade') tombolUpgrade(s, aksi);
 });
 window.addEventListener('keyup', e => KB.delete(e.code));
 window.addEventListener('blur', () => KB.clear());
@@ -111,11 +157,16 @@ function bacaInput() {
         v.mx = dx * s; v.my = dy * s;
       }
     }
-  }
-  const kb = [[0, 0], [0, 0], [0, 0], [0, 0]];
-  for (const c of KB) { const t = TOMBOL_KB[c]; kb[t[0]][0] += t[1]; kb[t[0]][1] += t[2]; }
-  for (let k = 0; k < 4; k++) {
-    const m = Math.hypot(kb[k][0], kb[k][1]);
-    if (m) { IN[k].mx = kb[k][0] / m; IN[k].my = kb[k][1] / m; }
+    const tb = KONTROLER[G.kontrol[k]].tombol;
+    if (tb) {
+      const tahan = a => tb[a].some(c => KB.has(c)) ? 1 : 0;
+      const x = tahan('kanan') - tahan('kiri'), y = tahan('bawah') - tahan('atas'), m = Math.hypot(x, y);
+      if (m) { v.mx = x / m; v.my = y / m; }
+    }
+    if (G.kontrol[k] === 'hp') bacaHP(k, v);
   }
 }
+
+// HP Android tegak: game ini butuh layar mendatar.
+const layarKasar = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+const layarTegak = () => layarKasar && H > W;

@@ -1,105 +1,175 @@
 'use strict';
 // =====================================================================
-// ui.js — layar pilih peran (kanvas, per kursi), HUD, banner, joystick.
-// Semua yang dibaca seorang pemain digambar di bingkai kursinya (diKursi).
+// ui.js — layar pilih peran & layar upgrade (kanvas, satu panel per kuadran),
+// HUD termometer di pojok kuadran, banner.
+// Semua milik seorang pemain digambar di bingkai kuadrannya (diKursi): panel
+// pemain layar sentuh di kuadran atas otomatis dibalik 180°.
 // =====================================================================
 
-// ---------- banner (pesan singkat untuk semua) ----------
+// ---------- banner (pesan singkat bersama, cukup satu) ----------
 function pasangBanner(teks, lama) { G.banner = { teks, t: 0, lama: lama || 2.2 }; }
+const adaBalik = () => dibalik(2) || dibalik(3);
 
-// Lokasi panel pilih peran di bingkai lokal kursi k.
-function tataPanel(k) {
-  const K = KURSI[k], lw = K.lw(), lh = K.lh();
-  const sisi = G.manusia >= 3;
-  const dalam = Math.min(150, H * 0.2, (sisi ? W * 0.3 : W * 0.6));
-  let pw = lw;
-  if (k >= 2) pw = H - 2 * dalam - 16; // panel samping di antara panel atas & bawah
-  else if (sisi) pw = lw;
-  pw = Math.min(pw, 460);
-  const x = (lw - pw) / 2, y = lh - dalam;
-  const t = dalam - 12;
-  const tb = Math.min(48, pw * 0.13);
+// Nama tombol keyboard untuk petunjuk di layar.
+const NAMA_TOMBOL = { Space: 'Spasi', Enter: 'Enter', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+const namaTombol = kode => NAMA_TOMBOL[kode] || kode.replace(/^Key/, '');
+
+// Lokasi panel & tombol di bingkai lokal kuadran s.
+function tataPanel(s) {
+  const q = kuadran(s), m = 8;
+  const x = m, y = m, w = q.w - 2 * m, h = q.h - 2 * m;
+  const bh = clamp(h * 0.26, 34, 54), by = y + h - bh - 8;
+  const bw = clamp(w * 0.14, 40, 64), sw = clamp(w * 0.3, 80, 150);
   return {
-    x, y, w: pw, h: dalam,
-    kiri:  { x: x + 6, y: y + 6, w: tb, h: t },
-    kanan: { x: x + pw - 6 - tb - Math.min(100, pw * 0.26) - 6, y: y + 6, w: tb, h: t },
-    siap:  { x: x + pw - 6 - Math.min(100, pw * 0.26), y: y + 6, w: Math.min(100, pw * 0.26), h: t },
-    tengah: { x: x + 6 + tb, w: pw - 12 - 2 * tb - Math.min(100, pw * 0.26) - 6 },
+    x, y, w, h, by,
+    kiri:  { x: x + 8, y: by, w: bw, h: bh },
+    kanan: { x: x + 14 + bw, y: by, w: bw, h: bh },
+    siap:  { x: x + w - 8 - sw, y: by, w: sw, h: bh },
+    tengah: { x: x + 8, y: y + 8, w: w - 16, h: by - y - 14 },
   };
 }
 const dalamKotak = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 
-function ketukPilih(sx, sy) {
-  for (let k = 0; k < G.manusia; k++) {
-    const [x, y] = KURSI[k].keLokal(sx, sy);
-    const P = tataPanel(k), s = G.pilih[k];
-    if (!dalamKotak(P, x, y)) continue;
-    if (dalamKotak(P.siap, x, y)) s.siap = !s.siap;
-    else if (!s.siap && dalamKotak(P.kiri, x, y)) gantiPeran(k, -1);
-    else if (!s.siap && (dalamKotak(P.kanan, x, y) || x > P.tengah.x && x < P.tengah.x + P.tengah.w)) gantiPeran(k, 1);
-    Snd.main('ambil');
-    cekSemuaSiap();
-    return;
+// Bolehkah sentuhan/klik ini mengatur panel slot s?
+// Panel layar sentuh: jari (atau mouse bila tak ada pemain Mouse). Panel mouse: mouse.
+// Panel bot: siapa saja yang memakai jari/mouse. Panel keyboard/HP: lewat kontrolernya sendiri.
+function bolehKetuk(s, e) {
+  const k = G.kontrol[s], mouse = e.pointerType === 'mouse' && G.kontrol.includes('mouse');
+  if (k === 'bot') return true;
+  if (k === 'sentuh') return !mouse;
+  if (k === 'mouse') return mouse;
+  return false;
+}
+
+// ---------- layar pilih peran ----------
+// G.pilih[s] = { i (indeks URUT_PERAN), siap }; G.atur[s] = slot bot yang sedang diatur
+// pemain keyboard/HP s setelah SIAP (-1 = tidak).
+function ketukPilih(sx, sy, e) {
+  const s = kuadranDi(sx, sy);
+  if (!slotAktif(s) || !bolehKetuk(s, e)) return;
+  const [x, y] = keLokal(s, sx, sy);
+  const P = tataPanel(s), ps = G.pilih[s], bot = !slotManusia(s);
+  if (!bot && dalamKotak(P.siap, x, y)) { ps.siap = !ps.siap; G.atur[s] = -1; }
+  else if (bot || !ps.siap) {
+    if (dalamKotak(P.kiri, x, y)) gantiPeran(s, -1);
+    else if (dalamKotak(P.kanan, x, y) || dalamKotak(P.tengah, x, y)) gantiPeran(s, 1);
+    else return;
+  } else return;
+  Snd.main('ambil');
+  cekSemuaSiap();
+}
+function gantiPeran(s, arah) {
+  const ps = G.pilih[s];
+  ps.i = (ps.i + arah + URUT_PERAN.length) % URUT_PERAN.length;
+}
+const slotBot = () => [0, 1, 2, 3].filter(s => G.kontrol[s] === 'bot');
+// Kontroler tanpa layar sentuh (keyboard, HP): kiri/kanan = ganti, skill = SIAP.
+// Setelah SIAP: atas = atur panel bot berikutnya (kiri/kanan mengganti perannya),
+// skill = selesai mengatur / batal SIAP.
+function tombolPilih(s, aksi) {
+  const ps = G.pilih[s];
+  if (!ps) return;
+  if (!ps.siap) {
+    if (aksi === 'kiri') gantiPeran(s, -1);
+    else if (aksi === 'kanan') gantiPeran(s, 1);
+    else if (aksi === 'skill') ps.siap = true;
+    else return;
+  } else {
+    const bots = slotBot(), t = G.atur[s];
+    if (aksi === 'skill') { if (t >= 0) G.atur[s] = -1; else ps.siap = false; }
+    else if (aksi === 'atas') {
+      if (!bots.length) return;
+      const i = bots.indexOf(t);
+      G.atur[s] = i < 0 ? bots[0] : i + 1 < bots.length ? bots[i + 1] : -1;
+    } else if ((aksi === 'kiri' || aksi === 'kanan') && t >= 0) gantiPeran(t, aksi === 'kiri' ? -1 : 1);
+    else return;
   }
+  Snd.main('ambil');
+  cekSemuaSiap();
 }
-function gantiPeran(k, arah) {
-  const s = G.pilih[k];
-  s.i = (s.i + arah + URUT_PERAN.length) % URUT_PERAN.length;
-}
-// Keyboard: P1 A/D ganti, Enter = semua siap (untuk uji di komputer).
-function tombolPilih(kode) {
-  if (kode === 'KeyA' || kode === 'ArrowLeft') gantiPeran(0, -1);
-  if (kode === 'KeyD' || kode === 'ArrowRight') gantiPeran(0, 1);
-  if (kode === 'Enter' || kode === 'Space') { for (const s of G.pilih) s.siap = true; cekSemuaSiap(); }
-}
+// Semua pemain SIAP dan tak ada yang sedang mengatur bot → mulai sebentar lagi.
 function cekSemuaSiap() {
-  if (G.pilih.length && G.pilih.every(s => s.siap)) mulaiMain();
+  const siap = [0, 1, 2, 3].every(s => !slotManusia(s) || (G.pilih[s].siap && G.atur[s] < 0));
+  G.pilihT = siap && G.manusia > 0 ? 0.8 : 0;
+}
+function updatePilih(dt) {
+  if (G.pilihT > 0) { G.pilihT -= dt; if (G.pilihT <= 0) mulaiMain(); }
+}
+
+function petunjukPilih(s) {
+  const k = G.kontrol[s], K = KONTROLER[k], ps = G.pilih[s];
+  if (k === 'bot') return 'Peran bot bisa diganti teman';
+  if (ps.siap) {
+    if (G.atur[s] >= 0) return 'Mengatur bot P' + (G.atur[s] + 1) + ' · ' + (K.tombol ? namaTombol(K.tombol.skill[0]) : 'SIAP') + ' = selesai';
+    if (!slotBot().length || !(K.tombol || k === 'hp')) return 'Menunggu teman…';
+    return (K.tombol ? namaTombol(K.tombol.atas[0]) : 'ATUR BOT') + ' = atur bot';
+  }
+  if (K.tombol) return namaTombol(K.tombol.kiri[0]) + '/' + namaTombol(K.tombol.kanan[0]) + ' ganti · ' + namaTombol(K.tombol.skill[0]) + ' = SIAP';
+  if (k === 'hp') return 'Pakai tombol di HP';
+  return 'Pilih peran, lalu SIAP';
+}
+
+function kartuPanel(P, warna, sorot) {
+  ctx.fillStyle = 'rgba(255,250,235,0.94)';
+  kotakBulat(P.x, P.y, P.w, P.h, 16); ctx.fill();
+  ctx.strokeStyle = sorot || warna; ctx.lineWidth = sorot ? 6 : 4; ctx.stroke();
+}
+function tombolPanel(b, teks, isi, warnaTeks, uk) {
+  ctx.fillStyle = isi;
+  kotakBulat(b.x, b.y, b.w, b.h, 10); ctx.fill();
+  ctx.fillStyle = warnaTeks;
+  ctx.font = 'bold ' + (uk || 18) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(teks, b.x + b.w / 2, b.y + b.h / 2 + 1);
 }
 
 function gambarPilih() {
-  // latar: area mulai level dengan tim belum ada
   const wkt = performance.now() / 1000;
-  for (let k = 0; k < G.manusia; k++) {
-    diKursi(k, (lw, lh) => {
-      const P = tataPanel(k), s = G.pilih[k], id = URUT_PERAN[s.i], d = PERAN[id];
-      const w = WARNA_SLOT[k];
-      ctx.fillStyle = 'rgba(255,250,235,0.94)';
-      kotakBulat(P.x, P.y, P.w, P.h + 20, 18); ctx.fill();
-      ctx.strokeStyle = w; ctx.lineWidth = 4; ctx.stroke();
-      // tombol panah
-      for (const [b, t] of [[P.kiri, '◀'], [P.kanan, '▶']]) {
-        ctx.fillStyle = s.siap ? '#ddd' : '#f1e3c4';
-        kotakBulat(b.x, b.y, b.w, b.h, 10); ctx.fill();
-        ctx.fillStyle = s.siap ? '#aaa' : '#6b5536';
-        ctx.font = 'bold 20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(t, b.x + b.w / 2, b.y + b.h / 2);
+  for (let s = 0; s < 4; s++) {
+    diKursi(s, (lw, lh) => {
+      const P = tataPanel(s);
+      if (!slotAktif(s)) {
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; kotakBulat(P.x, P.y, P.w, P.h, 16); ctx.fill();
+        ctx.font = 'bold 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        teksTepi('P' + (s + 1) + ' kosong', lw / 2, lh / 2, '#fff', 'rgba(50,70,30,0.7)', 3);
+        return;
       }
-      // tombol siap
-      const b = P.siap;
-      ctx.fillStyle = s.siap ? '#3fbf5f' : w;
-      kotakBulat(b.x, b.y, b.w, b.h, 12); ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold ' + Math.min(18, b.w * 0.2) + 'px system-ui, sans-serif';
-      ctx.fillText(s.siap ? '✔ SIAP' : 'SIAP', b.x + b.w / 2, b.y + b.h / 2);
-      // tokoh + nama
-      const c = P.tengah, uk = Math.min(2.6, P.h / 38);
-      const tx = c.x + Math.min(c.w * 0.22, 50);
-      gambarPahlawan(id, tx, P.y + P.h * 0.55, uk, Math.PI / 2 + Math.sin(wkt * 2) * 0.3, 0, 0);
-      const ax = tx + 18 * uk + 8, aw = c.x + c.w - ax;
+      const ps = G.pilih[s], id = URUT_PERAN[ps.i], d = PERAN[id], w = WARNA_SLOT[s];
+      const bot = !slotManusia(s), K = KONTROLER[G.kontrol[s]];
+      const pengatur = [0, 1, 2, 3].find(t => G.atur[t] === s);
+      kartuPanel(P, w, pengatur != null ? WARNA_SLOT[pengatur] : null);
+      const kunci = !bot && ps.siap;
+      tombolPanel(P.kiri, '◀', kunci ? '#ddd' : '#f1e3c4', kunci ? '#aaa' : '#6b5536');
+      tombolPanel(P.kanan, '▶', kunci ? '#ddd' : '#f1e3c4', kunci ? '#aaa' : '#6b5536');
+      if (bot) tombolPanel(P.siap, '🤖 BOT', '#e6dcc6', '#6b5f4c', Math.min(16, P.siap.w * 0.16));
+      else tombolPanel(P.siap, ps.siap ? '✔ SIAP' : 'SIAP', ps.siap ? '#3fbf5f' : w, '#fff', Math.min(18, P.siap.w * 0.17));
+      // tokoh + nama + keterangan
+      const c = P.tengah, uk = clamp(c.h / 40, 1.1, 2.4);
+      const tx = c.x + 18 * uk + 4;
+      gambarPahlawan(id, tx, c.y + c.h * 0.58, uk, Math.PI / 2 + Math.sin(wkt * 2 + s) * 0.3, 0, 0);
+      const ax = tx + 18 * uk + 10, aw = c.x + c.w - ax;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = w; ctx.font = 'bold 12px system-ui, sans-serif';
-      ctx.fillText('P' + (k + 1), ax, P.y + 22);
-      ctx.fillStyle = '#3a3226'; ctx.font = 'bold ' + Math.min(20, aw * 0.16) + 'px system-ui, sans-serif';
-      ctx.fillText(d.nama, ax, P.y + 44);
-      ctx.fillStyle = '#6b5f4c'; ctx.font = Math.min(13, aw * 0.1) + 'px system-ui, sans-serif';
-      tulisBaris(d.ket, ax, P.y + 62, aw, 15, 3);
-      // petunjuk di atas panel
-      ctx.textAlign = 'center';
-      ctx.font = 'bold 14px system-ui, sans-serif';
-      teksTepi(s.siap ? 'Menunggu teman…' : 'Pilih peranmu, lalu SIAP', lw / 2, P.y - 14, '#fff', 'rgba(50,70,30,0.85)', 4);
+      ctx.fillText('P' + (s + 1) + '  ' + K.ikon + ' ' + K.nama.split(' · ')[0], ax, c.y + 12);
+      ctx.fillStyle = '#3a3226'; ctx.font = 'bold ' + clamp(aw * 0.13, 14, 20) + 'px system-ui, sans-serif';
+      ctx.fillText(d.nama, ax, c.y + 34);
+      ctx.fillStyle = '#6b5f4c'; ctx.font = clamp(aw * 0.075, 11, 13) + 'px system-ui, sans-serif';
+      tulisBaris(d.ket, ax, c.y + 52, aw, 15, Math.max(1, Math.floor((c.h - 48) / 15)));
+      // petunjuk di sela tombol
+      const gx = P.kanan.x + P.kanan.w + 6, gw = P.siap.x - 6 - gx;
+      if (gw > 40) {
+        ctx.fillStyle = '#7a6c55'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        tulisBaris(petunjukPilih(s), gx + gw / 2, P.by + P.kiri.h / 2 - 6, gw, 13, 2);
+      }
     });
   }
+  // judul bersama di tengah layar
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const judul = 'Level ' + (G.levelIdx + 1) + ' · ' + LEVEL[G.levelIdx].nama + ' · ' + KES().nama;
+  ctx.font = 'bold 14px system-ui, sans-serif';
+  const tw = ctx.measureText(judul).width + 28;
+  ctx.fillStyle = 'rgba(60,90,40,0.92)'; kotakBulat(W / 2 - tw / 2, H / 2 - 14, tw, 28, 14); ctx.fill();
+  ctx.fillStyle = '#fff8d8'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(G.pilihT > 0 ? 'Mulai!' : judul, W / 2, H / 2 + 1);
 }
 // Teks terbungkus sederhana.
 function tulisBaris(teks, x, y, lebar, tinggi, maks) {
@@ -117,35 +187,37 @@ function tulisBaris(teks, x, y, lebar, tinggi, maks) {
 }
 
 // ---------- layar upgrade (sebelum bos / awal level) ----------
-// G.up = { ke, total, pilih: [id|null per kursi], tunggu, lanjut() }
+// G.up = { ke, total, judul, pilih: [id|null per slot], kursor: [indeks per slot], tunggu, lanjut() }
 function bukaUpgrade(total, judul, lanjut) {
   if (total <= 0) { lanjut(); return; }
-  G.up = { ke: 1, total, judul, pilih: Array(G.manusia).fill(null), tunggu: 0, lanjut };
+  G.up = { ke: 1, total, judul, pilih: [null, null, null, null], kursor: [0, 0, 0, 0], tunggu: 0, lanjut };
   G.modeSebelum = G.mode;
   G.mode = 'upgrade';
   lepasSemuaJari();
   Snd.main('tanda');
   while (G.manusia === 0 && G.up) pilihanUpgradeLengkap(); // uji tanpa manusia: bot memilih semua
 }
-function pilihUpgrade(k, id) {
-  if (!G.up) return;
-  G.up.pilih[k] = id;
+const upgradeLengkap = () => G.up && [0, 1, 2, 3].every(s => !slotManusia(s) || G.up.pilih[s]);
+function pilihUpgrade(s, id) {
+  if (!G.up || !slotManusia(s)) return;
+  G.up.pilih[s] = id;
+  G.up.kursor[s] = URUT_UPGRADE.indexOf(id);
   Snd.main('pilih');
-  if (G.up.pilih.every(x => x)) G.up.tunggu = 0.7; // jeda singkat: masih boleh berubah pikiran
+  if (upgradeLengkap()) G.up.tunggu = 0.7; // jeda singkat: masih boleh berubah pikiran
 }
 // Dipanggil tiap frame dari loop selama mode 'upgrade'.
 function updateUpgrade(dt) {
   const u = G.up;
   if (!u || u.tunggu <= 0) return;
   u.tunggu -= dt;
-  if (u.tunggu <= 0) pilihanUpgradeLengkap();
+  if (u.tunggu <= 0 && upgradeLengkap()) pilihanUpgradeLengkap();
 }
 function pilihanUpgradeLengkap() {
   const u = G.up;
   for (let s = 0; s < 4; s++) {
-    const id = s < G.manusia ? u.pilih[s] : acak(URUT_UPGRADE); // bot memilih acak
+    const id = slotManusia(s) ? u.pilih[s] : acak(URUT_UPGRADE); // bot (dan slot kosong) memilih acak
     G.upgrade[s].push(id);
-    const p = tim[s];
+    const p = pemainSlot(s);
     if (p) pasangKuat(p, G.upgrade[s]);
   }
   G.jumlahUpgrade++;
@@ -156,65 +228,76 @@ function pilihanUpgradeLengkap() {
   G.up = null;
   u.lanjut();
 }
-function ketukUpgrade(sx, sy) {
+function kartuUpgrade(P, i) {
+  const n = URUT_UPGRADE.length, top = P.y + 30, cw = (P.w - 12) / n;
+  return { x: P.x + 6 + i * cw + 3, y: top, w: cw - 6, h: P.y + P.h - 8 - top };
+}
+function ketukUpgrade(sx, sy, e) {
   if (!G.up) return;
-  for (let k = 0; k < G.manusia; k++) {
-    const [x, y] = KURSI[k].keLokal(sx, sy);
-    const P = tataPanel(k);
-    if (!dalamKotak(P, x, y)) continue;
-    const cw = (P.w - 12) / URUT_UPGRADE.length;
-    const i = clamp(Math.floor((x - P.x - 6) / cw), 0, URUT_UPGRADE.length - 1);
-    pilihUpgrade(k, URUT_UPGRADE[i]);
-    return;
+  const s = kuadranDi(sx, sy);
+  if (!slotManusia(s) || !bolehKetuk(s, e)) return;
+  const [x, y] = keLokal(s, sx, sy), P = tataPanel(s);
+  for (let i = 0; i < URUT_UPGRADE.length; i++) {
+    if (dalamKotak(kartuUpgrade(P, i), x, y)) { pilihUpgrade(s, URUT_UPGRADE[i]); return; }
   }
 }
-// Keyboard: 1/2/3 = pilihan P1, Enter = pemain lain memilih acak.
-function tombolUpgrade(kode) {
-  const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(kode);
-  if (i >= 0) pilihUpgrade(0, URUT_UPGRADE[i]);
-  if (kode === 'Enter' && G.up) G.up.pilih.forEach((x, k) => { if (!x) pilihUpgrade(k, acak(URUT_UPGRADE)); });
+// Keyboard: kiri/kanan memindah sorotan, skill = pilih.
+function tombolUpgrade(s, aksi) {
+  const u = G.up;
+  if (!u) return;
+  const n = URUT_UPGRADE.length;
+  if (aksi === 'kiri') u.kursor[s] = (u.kursor[s] + n - 1) % n;
+  else if (aksi === 'kanan') u.kursor[s] = (u.kursor[s] + 1) % n;
+  else if (aksi === 'skill') pilihUpgrade(s, URUT_UPGRADE[u.kursor[s]]);
 }
 function gambarUpgrade() {
   const u = G.up;
   if (!u) return;
-  for (let k = 0; k < G.manusia; k++) {
-    diKursi(k, (lw, lh) => {
-      const P = tataPanel(k), w = WARNA_SLOT[k];
-      ctx.fillStyle = 'rgba(255,250,235,0.94)';
-      kotakBulat(P.x, P.y, P.w, P.h + 20, 18); ctx.fill();
-      ctx.strokeStyle = w; ctx.lineWidth = 4; ctx.stroke();
-      const cw = (P.w - 12) / URUT_UPGRADE.length;
+  for (let s = 0; s < 4; s++) {
+    if (!slotManusia(s)) continue;
+    diKursi(s, () => {
+      const P = tataPanel(s), w = WARNA_SLOT[s], K = KONTROLER[G.kontrol[s]];
+      kartuPanel(P, w);
       URUT_UPGRADE.forEach((id, i) => {
-        const U = UPGRADE[id], x = P.x + 6 + i * cw, y = P.y + 6, h = P.h - 12;
-        const dipilih = u.pilih[k] === id;
+        const U = UPGRADE[id], b = kartuUpgrade(P, i);
+        const dipilih = u.pilih[s] === id, sorot = !!K.tombol && u.kursor[s] === i && !u.pilih[s];
         ctx.fillStyle = dipilih ? U.warna : '#f1e3c4';
-        kotakBulat(x + 3, y, cw - 6, h, 12); ctx.fill();
-        if (dipilih) { ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 3; ctx.stroke(); }
+        kotakBulat(b.x, b.y, b.w, b.h, 12); ctx.fill();
+        if (dipilih || sorot) { ctx.strokeStyle = sorot ? w : '#3a3226'; ctx.lineWidth = 3; ctx.stroke(); }
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = Math.min(30, h * 0.26) + 'px system-ui, sans-serif';
+        ctx.font = Math.min(28, b.h * 0.26) + 'px system-ui, sans-serif';
         ctx.fillStyle = '#000';
-        ctx.fillText(U.ikon, x + cw / 2, y + h * 0.24);
+        ctx.fillText(U.ikon, b.x + b.w / 2, b.y + b.h * 0.24);
         ctx.fillStyle = dipilih ? '#fff' : '#3a3226';
-        ctx.font = 'bold ' + Math.min(16, cw * 0.14) + 'px system-ui, sans-serif';
-        ctx.fillText(U.nama, x + cw / 2, y + h * 0.52);
+        ctx.font = 'bold ' + Math.min(16, b.w * 0.14) + 'px system-ui, sans-serif';
+        ctx.fillText(U.nama, b.x + b.w / 2, b.y + b.h * 0.52);
         ctx.fillStyle = dipilih ? '#fff' : '#6b5f4c';
-        ctx.font = Math.min(12, cw * 0.1) + 'px system-ui, sans-serif';
-        tulisBaris(U.ket, x + cw / 2, y + h * 0.72, cw - 14, 13, 2);
+        ctx.font = Math.min(12, b.w * 0.1) + 'px system-ui, sans-serif';
+        tulisBaris(U.ket, b.x + b.w / 2, b.y + b.h * 0.72, b.w - 12, 13, 2);
       });
       // judul + upgrade yang sudah dimiliki
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = 'bold 15px system-ui, sans-serif';
       const judul = u.judul + (u.total > 1 ? ' (' + u.ke + '/' + u.total + ')' : '');
-      teksTepi(u.pilih[k] ? (u.pilih.every(x => x) ? 'Siap!' : 'Menunggu teman…') : judul, lw / 2, P.y - 34, '#fff', 'rgba(50,70,30,0.85)', 4);
-      const punya = G.upgrade[k].map(id => UPGRADE[id].ikon).join(' ');
-      ctx.font = '13px system-ui, sans-serif';
-      teksTepi(punya ? 'Upgrade-mu: ' + punya : 'Pilih satu', lw / 2, P.y - 14, '#fff', 'rgba(50,70,30,0.85)', 4);
+      const punya = G.upgrade[s].map(id => UPGRADE[id].ikon).join('');
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = w; ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.fillText('P' + (s + 1) + ' · ' + (u.pilih[s] ? (upgradeLengkap() ? 'Siap!' : 'Menunggu teman…') : judul), P.x + 10, P.y + 16);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#6b5f4c'; ctx.font = '12px system-ui, sans-serif';
+      if (punya) ctx.fillText('punya: ' + punya, P.x + P.w - 10, P.y + 16);
     });
   }
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 
 // ---------- HUD saat bermain ----------
+// Tiap slot aktif: "termometer" di pojok luar kuadrannya. Bola di pojok = potret peran,
+// batang nyawa memanjang ke arah tengah, lalu lingkaran skill + ikon kontroler.
+function tataHUD(s) {
+  const q = kuadran(s);
+  const [cx, cy] = keLokal(s, s % 2 ? W : 0, s < 2 ? H : 0); // pojok luar dalam koordinat lokal
+  const sx = cx === 0 ? 1 : -1, sy = cy === 0 ? 1 : -1;
+  const R = 20, bx = cx + sx * (R + 8), by = cy + sy * (R + 8);
+  const pj = clamp(q.h * 0.42, 50, 140);
+  return { sx, sy, R, bx, by, pj };
+}
 function gambarHUD() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // joystick
@@ -228,61 +311,113 @@ function gambarHUD() {
     ctx.beginPath(); ctx.arc(j.x, j.y, 20, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  // tombol jeda
-  const b = TOMBOL_JEDA;
+  // tombol jeda (tengah atas)
+  const b = TOMBOL_JEDA, jx = W / 2;
   ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(jx, b.y, b.r, 0, TAU); ctx.fill();
   ctx.fillStyle = '#4a5a3a';
-  ctx.fillRect(b.x - 6, b.y - 7, 4, 14); ctx.fillRect(b.x + 2, b.y - 7, 4, 14);
+  ctx.fillRect(jx - 6, b.y - 7, 4, 14); ctx.fillRect(jx + 2, b.y - 7, 4, 14);
 
-  // strip tiap kursi: siapa duduk di sini + nyawanya
-  for (let k = 0; k < G.manusia; k++) {
-    const p = tim[k];
-    if (!p) continue;
-    diKursi(k, (lw, lh) => {
-      const w = Math.min(170, lw * 0.42), x = (lw - w) / 2 - 16, y = lh - 16;
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
-      kotakBulat(x - 6, y - 20, w + 44, 30, 10); ctx.fill();
-      // skill: lingkaran waktu tunggu, kuning berkilau saat siap (ketuk 2×)
-      const sx = x + w + 20, sy = y - 5, siap = p.skillCd <= 0 && !p.tumbang;
-      ctx.fillStyle = siap ? '#ffd23a' : 'rgba(120,120,120,0.35)';
-      ctx.beginPath(); ctx.arc(sx, sy, 12, 0, TAU); ctx.fill();
-      if (!siap && !p.tumbang) {
-        const f = 1 - Math.max(0, p.skillCd) / (p.d.skill.jeda / p.kuat.skill);
-        ctx.fillStyle = 'rgba(255,210,58,0.7)';
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, 12, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.closePath(); ctx.fill();
-      }
-      ctx.fillStyle = siap ? '#6b3a00' : '#fff';
-      ctx.font = 'bold 10px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('2×', sx, sy + 0.5);
-      ctx.fillStyle = WARNA_SLOT[k];
-      ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText('P' + (k + 1) + ' · ' + p.d.nama, x, y - 10);
-      ctx.fillStyle = 'rgba(60,60,60,0.35)'; ctx.fillRect(x, y - 2, w, 7);
-      ctx.fillStyle = p.tumbang ? '#aaa' : p.hp / p.hpMax > 0.35 ? '#3fbf5f' : '#ff5a4a';
-      ctx.fillRect(x, y - 2, w * p.hp / p.hpMax, 7);
-      if (p.tumbang) {
-        ctx.fillStyle = '#c0392b'; ctx.textAlign = 'right';
-        ctx.fillText('TUMBANG', x + w, y - 10);
-      }
-    });
+  const wkt = performance.now() / 1000;
+  for (let s = 0; s < 4; s++) {
+    const p = pemainSlot(s);
+    if (p) diKursi(s, () => gambarTermometer(s, p, wkt));
   }
-  // banner
+  // 2 detik pertama: garis dari HUD ke tokohnya + ikon kontroler di atas kepala
+  if (G.waktu < 2.5) {
+    const a = clamp(2.5 - G.waktu, 0, 1);
+    for (let s = 0; s < 4; s++) {
+      const p = pemainSlot(s);
+      if (!p) continue;
+      const h = tataHUD(s), [hx, hy] = keLayar(s, h.bx, h.by);
+      const px = W / 2 + (p.x - cam.x) * cam.z, py = H / 2 + (p.y - cam.y) * cam.z;
+      ctx.globalAlpha = a * 0.8;
+      ctx.strokeStyle = WARNA_SLOT[s]; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(px, py - 10); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.globalAlpha = a;
+      ctx.font = '16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(KONTROLER[G.kontrol[s]].ikon, px, py - p.r * cam.z - 34);
+      ctx.globalAlpha = 1;
+    }
+  }
+  // banner: satu, menghadap normal; salinan terbalik bila ada pemain sentuh di kuadran atas
   if (G.banner) {
     const bn = G.banner, a = Math.min(1, (bn.lama - bn.t) / 0.4, bn.t / 0.2);
     ctx.globalAlpha = clamp(a, 0, 1);
-    const n = Math.max(1, G.manusia);
-    for (let k = 0; k < n; k++) {
-      diKursi(k, (lw, lh) => {
-        const y = lh - Math.min(lh * 0.32, 160);
-        const maks = k >= 2 ? H - 2 * 180 : lw * 0.9;
-        let uk = 20;
+    const balik = adaBalik();
+    for (const bl of balik ? [false, true] : [false]) {
+      diLayar(bl, (lw, lh) => {
+        const y = balik ? lh * 0.62 : lh * 0.3;
+        let uk = 18;
         ctx.font = 'bold ' + uk + 'px system-ui, sans-serif';
-        while (uk > 12 && ctx.measureText(bn.teks).width > maks) { uk--; ctx.font = 'bold ' + uk + 'px system-ui, sans-serif'; }
+        while (uk > 12 && ctx.measureText(bn.teks).width > lw * 0.5) { uk--; ctx.font = 'bold ' + uk + 'px system-ui, sans-serif'; }
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         teksTepi(bn.teks, lw / 2, y, '#fff8d8', 'rgba(70,50,20,0.9)', 5);
       });
     }
     ctx.globalAlpha = 1;
   }
+}
+
+function gambarTermometer(s, p, wkt) {
+  const h = tataHUD(s), { sx, sy, R, bx, by, pj } = h, w = WARNA_SLOT[s];
+  const f = p.tumbang ? 0 : p.hp / p.hpMax, rendah = !p.tumbang && f <= 0.35;
+  const warnaIsi = p.tumbang ? '#9a9a9a' : rendah ? '#ff4a3a' : w;
+  // batang
+  const lb = 14, y0 = by + sy * (R - 4), y1 = by + sy * (R + pj);
+  const atas = Math.min(y0, y1), tinggi = Math.abs(y1 - y0);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  kotakBulat(bx - lb / 2 - 3, atas - 3, lb + 6, tinggi + 6, (lb + 6) / 2); ctx.fill();
+  ctx.fillStyle = 'rgba(60,60,60,0.25)';
+  kotakBulat(bx - lb / 2, atas, lb, tinggi, lb / 2); ctx.fill();
+  if (f > 0) {
+    const pi = tinggi * f;
+    ctx.globalAlpha = rendah ? 0.65 + 0.35 * Math.sin(wkt * 10) : 1;
+    ctx.fillStyle = warnaIsi;
+    kotakBulat(bx - lb / 2, sy > 0 ? atas : atas + tinggi - pi, lb, pi, Math.min(lb / 2, pi / 2)); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // bola = potret peran
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.beginPath(); ctx.arc(bx, by, R + 3, 0, TAU); ctx.fill();
+  ctx.fillStyle = warnaIsi;
+  ctx.beginPath(); ctx.arc(bx, by, R, 0, TAU); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(bx, by, R - 2, 0, TAU); ctx.clip();
+  ctx.fillStyle = '#fff8e8'; ctx.fillRect(bx - R, by - R, R * 2, R * 2);
+  if (p.tumbang) ctx.globalAlpha = 0.45;
+  gambarPahlawan(p.peranId, bx, by + 8, 0.95, Math.PI / 2, 0, 0);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+  if (p.tumbang && p.bangkit > 0) {
+    ctx.strokeStyle = '#3fbf5f'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(bx, by, R + 2, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(p.bangkit / WAKTU_BANGKIT, 0, 1)); ctx.stroke();
+  }
+  // label pemain + lencana upgrade di samping bola
+  ctx.textAlign = sx > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  teksTepi(p.tumbang ? 'P' + (s + 1) + ' tumbang' : 'P' + (s + 1), bx + sx * (R + 8), by - sy * 6, p.tumbang ? '#ffd0c8' : '#fff', 'rgba(40,40,40,0.8)', 3);
+  const ups = G.upgrade[s].map(id => UPGRADE[id].ikon).join('');
+  if (ups) { ctx.font = '11px system-ui, sans-serif'; ctx.fillText(ups, bx + sx * (R + 8), by + sy * 12); }
+  // lingkaran skill di ujung batang + ikon kontroler
+  const K = KONTROLER[G.kontrol[s]];
+  const kx = bx, ky = y1 + sy * 18, siap = p.skillCd <= 0 && !p.tumbang;
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.beginPath(); ctx.arc(kx, ky, 16, 0, TAU); ctx.fill();
+  ctx.fillStyle = siap ? '#ffd23a' : 'rgba(120,120,120,0.35)';
+  ctx.beginPath(); ctx.arc(kx, ky, 14, 0, TAU); ctx.fill();
+  if (!siap && !p.tumbang) {
+    const fs = 1 - Math.max(0, p.skillCd) / (p.d.skill.jeda / p.kuat.skill);
+    ctx.fillStyle = 'rgba(255,210,58,0.7)';
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.arc(kx, ky, 14, -Math.PI / 2, -Math.PI / 2 + TAU * fs); ctx.closePath(); ctx.fill();
+  }
+  const lab = K.skill || '2×';
+  ctx.fillStyle = siap ? '#6b3a00' : '#fff';
+  ctx.font = 'bold ' + (lab.length > 2 ? 8 : 11) + 'px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(lab, kx, ky + 0.5);
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.globalAlpha = G.kontrol[s] === 'hp' && !(hpDiSlot(s) && hpDiSlot(s).aktif) ? 0.35 : 1;
+  ctx.fillText(K.ikon, kx + sx * 30, ky);
+  ctx.globalAlpha = 1;
 }

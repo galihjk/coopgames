@@ -43,6 +43,19 @@
   table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 6px; }
   th, td { padding: 5px 4px; border-bottom: 1px solid #eee2c8; }
   th { color: #7a6c55; font-weight: 600; }
+  .kotak.lebar { max-width: 620px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  #barisKontroler { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 10px; }
+  .barisK { display: flex; flex-direction: column; gap: 4px; text-align: left; background: #fff; border: 3px solid #e3d3b0;
+    border-radius: 14px; padding: 8px 10px; }
+  .barisK select { font: inherit; font-size: .95rem; padding: 6px; border-radius: 10px; border: 2px solid #e3d3b0; background: #fffaf0; color: #3a3226; }
+  .namaK small { color: #7a6c55; font-weight: 400; }
+  .dua { display: flex; gap: 8px; } .dua .btn { flex: 1; }
+  .koneksiIsi { display: flex; gap: 16px; align-items: center; text-align: left; margin-bottom: 8px; }
+  #qr { width: 150px; height: 150px; flex: none; background: #fff; padding: 6px; border-radius: 10px; }
+  #qr svg { width: 100%; height: 100%; }
+  #kodePad { font: 700 1.6rem ui-monospace, monospace; letter-spacing: .2em; color: #4a8a2a; }
+  #daftarHP div { margin: 4px 0; }
 </style>
 </head>
 <body>
@@ -53,10 +66,6 @@
     <div class="ikon">🌼</div>
     <h1>Empat Penjuru</h1>
     <p class="sub">Petualangan fantasi co-op, 1–4 pemain di satu layar</p>
-    <div class="label">Berapa orang yang main?</div>
-    <div class="pilihan" id="pilihJumlah">
-      <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button>
-    </div>
     <div class="label">Level</div>
     <div class="daftar" id="pilihLevel"></div>
     <div class="catatan" id="catatanUpgrade"></div>
@@ -64,19 +73,19 @@
     <div class="pilihan kecil" id="pilihKesulitan">
       <button data-k="mudah">Mudah</button><button data-k="normal">Normal</button><button data-k="sulit">Sulit</button>
     </div>
-    <label class="cek"><input type="checkbox" id="pakaiBot" checked> Bot mengisi tempat kosong (tim selalu 4)</label>
     <button class="btn utama" id="tombolMulai">MULAI</button>
     <details class="cara">
       <summary>Cara main</summary>
       <ul>
-        <li>Taruh HP/tablet di meja. Tiap pemain duduk di satu sisi: P1 bawah, P2 atas, P3 kiri, P4 kanan.</li>
-        <li><b>Seret</b> jari di dekat sisimu untuk berjalan.</li>
+        <li>Layar dipakai <b>mendatar</b> dan dibagi 4 pojok: P1 kiri bawah, P2 kanan bawah, P3 kiri atas, P4 kanan atas. Pemain layar sentuh di pojok atas duduk di seberang meja.</li>
+        <li>Setelah MULAI, pilih kontroler tiap pemain: layar sentuh, mouse, HP (sebagai stik, WiFi yang sama), Keyboard 1–3, bot, atau kosong.</li>
+        <li><b>Seret</b> jari di pojokmu untuk berjalan.</li>
         <li><b>Diam</b> (lepas jari) = menyerang otomatis musuh yang ada <b>di depanmu</b>. Segitiga berwarna menunjukkan arah depanmu.</li>
         <li><b>Ketuk 2×</b> di wilayahmu = <b>skill</b> peranmu (bisa dengan jari lain sambil menyeret). Bintang kuning = skill siap.</li>
         <li>Sebelum bos, tiap pemain memilih upgrade: Ofensif, Defensif, atau Skill. Upgrade terbawa ke level berikutnya.</li>
         <li>Lingkaran merah di tanah = serangan musuh. Keluar sebelum penuh!</li>
         <li>Teman tumbang? Berdiri di dekatnya untuk membangkitkan.</li>
-        <li>Komputer: P1 WASD (skill E), P2 panah (skill Shift kanan), P3 IJKL (skill O), P4 numpad 8456 (skill 0). Esc = jeda.</li>
+        <li>Keyboard 1: WASD + Spasi (skill). Keyboard 2: panah + Enter. Keyboard 3: IJKL + O. Esc = jeda.</li>
         <li>Main bertiga/berempat di HP Android? Matikan gestur "usap 3 jari" (tangkapan layar) agar sentuhan tidak terputus.</li>
       </ul>
     </details>
@@ -89,7 +98,39 @@
     <h2>Jeda</h2>
     <button class="btn utama" id="tLanjut">LANJUT</button>
     <button class="btn" id="tUlangPos">Ulangi dari pos terakhir</button>
+    <button class="btn" id="tGantiKontroler">Ganti kontroler</button>
     <button class="btn" id="tMenu">Ke menu awal</button>
+  </div>
+</div>
+
+<div id="kontroler" class="lapis" hidden>
+  <div class="kotak lebar">
+    <h2>Pilih kontroler</h2>
+    <div id="barisKontroler"></div>
+    <div class="catatan" id="catatanKontroler"></div>
+    <div class="dua">
+      <button class="btn" id="tKontrolerKembali">← Kembali</button>
+      <button class="btn utama" id="tKontrolerOK">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="koneksi" class="lapis" hidden>
+  <div class="kotak lebar">
+    <h2>Sambungkan HP</h2>
+    <div class="koneksiIsi">
+      <div id="qr"></div>
+      <div>
+        <p>Pindai QR dengan HP, atau buka <b id="urlPad">…</b> lalu masukkan kode:</p>
+        <div id="kodePad">····</div>
+        <div id="daftarHP"></div>
+        <p class="catatan" id="statusHP">Memuat…</p>
+      </div>
+    </div>
+    <div class="dua">
+      <button class="btn" id="tKoneksiKembali">← Kembali</button>
+      <button class="btn" id="tTanpaHP">Lanjut (HP yang belum tersambung jadi bot)</button>
+    </div>
   </div>
 </div>
 
@@ -116,6 +157,7 @@
 <script src="js/entitas.js"></script>
 <script src="js/bot.js"></script>
 <script src="js/input.js"></script>
+<script src="js/kontroler.js"></script>
 <script src="js/gambar.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/main.js"></script>

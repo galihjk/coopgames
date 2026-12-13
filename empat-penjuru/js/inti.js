@@ -45,27 +45,41 @@ function ubahUkuran() {
 window.addEventListener('resize', ubahUkuran);
 ubahUkuran();
 
-// ---------- kursi ----------
-// Perangkat ditaruh di meja; tiap pemain manusia duduk di satu sisi layar.
-// Pemain ke-i (manusia) = kursi i: 0 bawah, 1 atas, 2 kiri, 3 kanan.
-// Tiap kursi punya bingkai "lokal" (lw × lh) yang diputar sehingga sisi
-// bawah bingkai = sisi layar tempat pemain itu duduk. Teks & panel milik
-// seorang pemain digambar di bingkainya agar terbaca dari tempat duduknya.
-//   m       : matriks kanvas [a,b,c,d,e,f] (lokal → layar)
-//   keLokal : layar → lokal (untuk hit-test)
-//   jauh    : jarak titik layar ke sisi kursi, dinormalkan 0..1
-const KURSI = [
-  { nama: 'bawah', m: () => [1, 0, 0, 1, 0, 0],   lw: () => W, lh: () => H, keLokal: (x, y) => [x, y],         jauh: (x, y) => (H - y) / H },
-  { nama: 'atas',  m: () => [-1, 0, 0, -1, W, H], lw: () => W, lh: () => H, keLokal: (x, y) => [W - x, H - y], jauh: (x, y) => y / H },
-  { nama: 'kiri',  m: () => [0, 1, -1, 0, W, 0],  lw: () => H, lh: () => W, keLokal: (x, y) => [y, W - x],     jauh: (x, y) => x / W },
-  { nama: 'kanan', m: () => [0, -1, 1, 0, 0, H],  lw: () => H, lh: () => W, keLokal: (x, y) => [H - y, x],     jauh: (x, y) => (W - x) / W },
-];
-
-// Gambar di bingkai kursi k: fn(lw, lh) dengan koordinat lokal.
-function diKursi(k, fn) {
-  const K = KURSI[k], m = K.m();
-  ctx.setTransform(m[0] * DPR, m[1] * DPR, m[2] * DPR, m[3] * DPR, m[4] * DPR, m[5] * DPR);
-  fn(K.lw(), K.lh());
+// ---------- kuadran (landscape) ----------
+// Layar mendatar dibagi 4 kuadran, satu per slot pemain:
+//   slot 0 = P1 kiri bawah, 1 = P2 kanan bawah, 2 = P3 kiri atas, 3 = P4 kanan atas.
+// Pemain layar sentuh di kuadran atas duduk di seberang meja, jadi panel & HUD-nya
+// diputar 180° (dibalik). Kontroler lain (keyboard, mouse, HP) tidak dibalik.
+// diKursi(s, fn) menggambar di bingkai lokal kuadran s: fn(lw, lh), (0,0) = pojok
+// kiri atas kuadran menurut arah baca pemiliknya.
+function kuadran(s) {
+  const w = W / 2, h = H / 2;
+  return { x: (s % 2) * w, y: s < 2 ? h : 0, w, h };
+}
+const dibalik = s => s >= 2 && G.kontrol[s] === 'sentuh';
+const kuadranDi = (x, y) => (x < W / 2 ? 0 : 1) + (y < H / 2 ? 2 : 0);
+// layar → lokal kuadran s
+function keLokal(s, x, y) {
+  const q = kuadran(s);
+  return dibalik(s) ? [q.x + q.w - x, q.y + q.h - y] : [x - q.x, y - q.y];
+}
+// lokal kuadran s → layar
+function keLayar(s, x, y) {
+  const q = kuadran(s);
+  return dibalik(s) ? [q.x + q.w - x, q.y + q.h - y] : [q.x + x, q.y + y];
+}
+function diKursi(s, fn) {
+  const q = kuadran(s);
+  if (dibalik(s)) ctx.setTransform(-DPR, 0, 0, -DPR, (q.x + q.w) * DPR, (q.y + q.h) * DPR);
+  else ctx.setTransform(DPR, 0, 0, DPR, q.x * DPR, q.y * DPR);
+  fn(q.w, q.h);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+// Gambar di seluruh layar, diputar 180° bila balik = true (salinan untuk pemain di seberang).
+function diLayar(balik, fn) {
+  if (balik) ctx.setTransform(-DPR, 0, 0, -DPR, W * DPR, H * DPR);
+  else ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fn(W, H);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 

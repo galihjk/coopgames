@@ -3,17 +3,22 @@
 // main.js — keadaan game (G), alur zona & gelombang, kamera, loop,
 // dan penghubung menu HTML (#menu, #jeda, #akhir). Dimuat terakhir.
 //
-// G.mode: menu → pilih → main ⇄ jeda → akhir → (lanjut) pilih level berikutnya
+// G.mode: menu → (HTML: kontroler → koneksi HP) → pilih → main ⇄ jeda → akhir
+//         → (lanjut) pilih level berikutnya
 //         main → upgrade → main (sebelum bos; juga di awal level > 1 bila perlu)
+// Slot pemain = kuadran (0 kiri bawah, 1 kanan bawah, 2 kiri atas, 3 kanan atas).
+// G.kontrol[s] = kontroler slot itu (lihat KONTROLER di input.js); 'kosong' = tidak ikut.
 // =====================================================================
 
 const SIMPAN = 'empatpenjuru';
 const G = {
   mode: 'menu',
-  manusia: 1,          // jumlah pemain manusia (= jumlah kursi aktif)
-  pakaiBot: true,      // bot mengisi slot kosong sampai tim berisi 4
-  pilih: [],           // per kursi: { i (indeks URUT_PERAN), siap }
-  peranManusia: [],    // peran terakhir yang dipilih tiap kursi
+  kontrol: ['sentuh', 'bot', 'bot', 'bot'], // kontroler per slot
+  manusia: 1,          // jumlah slot manusia (dihitung segarkanSlot)
+  pilih: [],           // per slot: { i (indeks URUT_PERAN), siap }
+  atur: [-1, -1, -1, -1], // slot bot yang sedang diatur pemain keyboard/HP di layar pilih
+  pilihT: 0,           // hitung mundur mulai setelah semua SIAP
+  peran: [],           // peran tiap slot (bot juga) yang dipakai di level
   banner: null, mulaiT: 0, waktu: 0, kalahT: 0, menangT: 0, goyang: 0,
   levelIdx: 0,
   kesulitan: 'mudah',
@@ -29,23 +34,27 @@ function tulisSimpanan() { try { localStorage.setItem(SIMPAN, JSON.stringify(sim
 // ---------------------------------------------------------------------
 // Mulai
 // ---------------------------------------------------------------------
+const pemainSlot = s => tim.find(p => p.slot === s) || null;
+
 function mulaiPilih() {
   G.mode = 'pilih';
   const lama = simpanan.peran || [];
   G.pilih = [];
-  for (let k = 0; k < G.manusia; k++) {
-    const i = URUT_PERAN.indexOf(lama[k]);
-    G.pilih.push({ i: i >= 0 ? i : k % URUT_PERAN.length, siap: false });
+  for (let s = 0; s < 4; s++) {
+    const i = URUT_PERAN.indexOf(lama[s]);
+    // bot langsung siap; perannya tetap bisa diganti teman
+    G.pilih.push({ i: i >= 0 ? i : s % URUT_PERAN.length, siap: !slotManusia(s) });
   }
+  G.atur = [-1, -1, -1, -1]; G.pilihT = 0;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   muatLevel(G.levelIdx);
   aturKamera(true);
   tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
 }
 
 function mulaiMain() {
-  const peran = G.pilih.map(s => URUT_PERAN[s.i]);
-  simpanan.peran = peran; tulisSimpanan();
-  G.peranManusia = peran;
+  G.peran = G.pilih.map(s => URUT_PERAN[s.i]);
+  simpanan.peran = G.peran; tulisSimpanan();
   mulaiLevel(G.ulangLevel);
 }
 
@@ -61,13 +70,10 @@ function mulaiLevel(ulang) {
   }
   G.ulangLevel = false;
   muatLevel(G.levelIdx);
-  const ukuran = G.pakaiBot ? 4 : Math.max(1, G.manusia);
-  // Bot mengambil peran yang belum dipakai manusia lebih dulu.
-  const sisa = URUT_PERAN.filter(r => !G.peranManusia.includes(r));
-  for (let s = 0; s < ukuran; s++) {
-    const manusia = s < G.manusia;
-    const id = manusia ? G.peranManusia[s] : (sisa.shift() || acak(URUT_PERAN));
-    tim.push(buatPemain(s, id, !manusia, G.upgrade[s]));
+  for (let s = 0; s < 4; s++) {
+    if (!slotAktif(s)) continue;
+    const id = PERAN[G.peran[s]] ? G.peran[s] : URUT_PERAN[s % URUT_PERAN.length];
+    tim.push(buatPemain(s, id, !slotManusia(s), G.upgrade[s]));
   }
   // Musuh disesuaikan dengan ukuran tim (tim 4 = nilai dasar) dan kesulitan.
   L.pengaliJumlah = (0.5 + 0.125 * tim.length) * KES().jumlah;
@@ -76,7 +82,7 @@ function mulaiLevel(ulang) {
   G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0;
   G.mulaiT = 3;
   G.banner = null;
-  pasangBanner('Seret = jalan · Diam = serang · Ketuk 2× = skill', 3.5);
+  pasangBanner('Diam = serang otomatis!', 3);
   lepasSemuaJari();
   aturKamera(true);
   tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
@@ -180,10 +186,10 @@ function updateAlur(dt) {
   for (const p of tim) if (p.tumbang) { p.tumbang = false; p.hp = Math.round(p.hpMax * 0.5); p.kebal = 1; }
   if (L.zona.every(q => q.status === 'beres')) {
     G.menangT = 2.5;
-    pasangBanner('Menang! Lembah aman kembali!', 2.5);
+    pasangBanner('Menang!', 2.5);
     Snd.main('menang');
   } else {
-    pasangBanner('Jalan terbuka! Ikuti panah kuning');
+    pasangBanner('➜ Jalan terbuka', 1.8);
     Snd.main('buka');
     const berikut = L.zona.find(q => q.status !== 'beres');
     if (berikut && berikut.bos && !L.sudahUpgradeBos) { L.sudahUpgradeBos = true; G.upgradeT = 1.6; }
@@ -219,7 +225,7 @@ function selesaiLevel() {
   let html = '<p>Waktu: <b>' + m + ':' + String(d).padStart(2, '0') + '</b></p><table>';
   html += '<tr><th></th><th>Peran</th><th>Serangan</th><th>Skill</th><th>Bangkitkan</th><th>Pulihkan</th></tr>';
   for (const p of tim) {
-    html += '<tr><td style="color:' + WARNA_SLOT[p.slot] + '"><b>' + (p.bot ? 'bot' : 'P' + (p.slot + 1)) + '</b></td><td>' + p.d.nama +
+    html += '<tr><td style="color:' + WARNA_SLOT[p.slot] + '"><b>' + ('P' + (p.slot + 1) + (p.bot ? ' 🤖' : '')) + '</b></td><td>' + p.d.nama +
       '</td><td>' + Math.round(p.stat.dmg) + '</td><td>' + p.stat.skill + '×</td><td>' + p.stat.bangkit + '×</td><td>' + Math.round(p.stat.pulih) + '</td></tr>';
   }
   html += '</table>';
@@ -294,16 +300,37 @@ function update(dt) {
 
 function render() {
   gambarDunia();
-  if (G.mode === 'pilih') gambarPilih();
+  if (G.mode === 'pilih') { gambarPilih(); gambarTombolTengah('✕'); }
   else if (G.mode === 'main' || G.mode === 'jeda') gambarHUD();
   else if (G.mode === 'upgrade') gambarUpgrade();
+  if (layarTegak() && modeKanvas()) gambarPutarHP();
+}
+// Tombol bulat kecil di tengah atas (di layar pilih: kembali ke menu).
+function gambarTombolTengah(t) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.beginPath(); ctx.arc(W / 2, TOMBOL_JEDA.y, TOMBOL_JEDA.r, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#4a5a3a'; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(t, W / 2, TOMBOL_JEDA.y + 1);
+}
+// HP dipegang tegak: game ini dimainkan mendatar.
+function gambarPutarHP() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = 'rgba(40,70,30,0.92)'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff8d8';
+  ctx.font = '64px system-ui, sans-serif'; ctx.fillText('⟳', W / 2, H * 0.4);
+  ctx.font = 'bold 20px system-ui, sans-serif'; ctx.fillText('Putar HP mendatar', W / 2, H * 0.4 + 60);
+  ctx.font = '14px system-ui, sans-serif'; ctx.fillText('Taruh HP di meja, tiap pemain di satu pojok.', W / 2, H * 0.4 + 88);
 }
 
 let waktuLalu = 0;
 function langkah(kini) {
   const dt = Math.min(0.05, (kini - waktuLalu) / 1000 || 0);
   waktuLalu = kini;
-  if (G.mode === 'main') update(dt);
+  aturSusunanHP();
+  if (layarTegak()) { /* tunggu HP diputar mendatar */ }
+  else if (G.mode === 'main') update(dt);
+  else if (G.mode === 'pilih') updatePilih(dt);
   else if (G.mode === 'upgrade') { updateUpgrade(dt); updateEfek(dt); }
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
@@ -319,17 +346,22 @@ function jeda() {
   G.mode = 'jeda'; lepasSemuaJari(); tampil('jeda', true);
 }
 function lanjut() {
-  if (G.mode !== 'jeda') return;
+  if (G.mode !== 'jeda' || !document.getElementById('kontroler').hidden || !document.getElementById('koneksi').hidden) return;
   G.mode = 'main'; tampil('jeda', false);
 }
 function keMenu() {
   G.mode = 'menu'; L = null; tim = []; musuh = []; G.up = null;
-  tampil('jeda', false); tampil('akhir', false); tampil('menu', true);
+  tampil('jeda', false); tampil('akhir', false); tampil('kontroler', false); tampil('koneksi', false); tampil('menu', true);
   segarkanMenu();
 }
 function layarPenuh() {
   const el = document.documentElement;
-  try { if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {}); } catch (e) { /* abaikan */ }
+  // Kunci mendatar hanya bisa saat layar penuh (Chrome Android); gagal pun tidak apa-apa.
+  const kunci = () => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* abaikan */ } };
+  try {
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().then(kunci, () => {});
+    else kunci();
+  } catch (e) { /* abaikan */ }
 }
 
 // Level terbuka = level 1 + satu setelah tiap level yang pernah ditamatkan (kesulitan apa pun).
@@ -357,27 +389,43 @@ function segarkanMenu() {
   document.getElementById('catatanUpgrade').textContent = kurang > 0 ? 'Mulai dari level ini: tiap pemain memilih ' + kurang + ' upgrade di awal.' : '';
 }
 
+// Ganti kontroler dari layar jeda: slot yang baru ikut mendapat tokoh di dekat tim,
+// slot yang dikosongkan keluar, bot ⇄ manusia cukup berganti pengendali.
+function terapkanKontrolerTengah() {
+  if (!L) return;
+  for (let s = 0; s < 4; s++) {
+    const p = pemainSlot(s);
+    if (!slotAktif(s)) { if (p) tim = tim.filter(q => q !== p); continue; }
+    if (p) { p.bot = !slotManusia(s); continue; }
+    const dipakai = tim.map(q => q.peranId);
+    const id = PERAN[G.peran[s]] ? G.peran[s] : (URUT_PERAN.find(r => !dipakai.includes(r)) || URUT_PERAN[0]);
+    G.peran[s] = id;
+    const baru = buatPemain(s, id, !slotManusia(s), G.upgrade[s]);
+    const acuan = tim.find(q => !q.tumbang) || tim[0];
+    const t = acuan ? titikBebasDekat(acuan.x, acuan.y + 20, baru.r) : L.mulai;
+    baru.x = t.x; baru.y = t.y; baru.kebal = 2;
+    tim.push(baru);
+    tim.sort((a, b) => a.slot - b.slot);
+  }
+  segarkanSlot();
+}
+
 function pasangMenu() {
-  G.manusia = clamp(simpanan.manusia || 1, 1, 4);
-  G.pakaiBot = simpanan.pakaiBot !== false;
+  const k = simpanan.kontrol;
+  if (Array.isArray(k) && k.length === 4 && k.every(x => KONTROLER[x])) G.kontrol = k.slice();
+  segarkanSlot();
   G.kesulitan = KESULITAN[simpanan.kesulitan] ? simpanan.kesulitan : 'mudah';
   G.levelIdx = simpanan.level || 0;
   document.querySelectorAll('#pilihKesulitan button').forEach(b => b.addEventListener('click', () => { G.kesulitan = b.dataset.k; segarkanMenu(); }));
   segarkanMenu();
-  const tombolN = document.querySelectorAll('#pilihJumlah button');
-  const segarkan = () => tombolN.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === G.manusia)));
-  tombolN.forEach(b => b.addEventListener('click', () => { G.manusia = +b.dataset.n; segarkan(); }));
-  segarkan();
-  const cek = document.getElementById('pakaiBot');
-  cek.checked = G.pakaiBot;
-  cek.addEventListener('change', () => { G.pakaiBot = cek.checked; });
+  pasangKontroler();
   document.getElementById('tombolMulai').addEventListener('click', () => {
     Snd.siap(); layarPenuh();
-    simpanan.manusia = G.manusia; simpanan.pakaiBot = G.pakaiBot;
     simpanan.kesulitan = G.kesulitan; simpanan.level = G.levelIdx; tulisSimpanan();
     resetUpgrade();
-    mulaiPilih();
+    bukaKontroler('menu');
   });
+  document.getElementById('tGantiKontroler').addEventListener('click', () => bukaKontroler('jeda'));
   document.getElementById('tLanjut').addEventListener('click', lanjut);
   document.getElementById('tUlangPos').addEventListener('click', () => { lanjut(); ulangDariPos(); });
   document.getElementById('tMenu').addEventListener('click', keMenu);

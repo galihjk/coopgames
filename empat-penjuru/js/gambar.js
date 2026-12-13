@@ -339,7 +339,7 @@ function gambarNyawaPemain(p) {
   ctx.fillStyle = p.hp / p.hpMax > 0.35 ? '#4fd16a' : '#ff5a4a';
   ctx.fillRect(x, y, w * p.hp / p.hpMax, 4);
   ctx.font = 'bold 9px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  teksTepi(p.bot ? 'bot' : 'P' + (p.slot + 1), p.x, y - 7, WARNA_SLOT[p.slot], 'rgba(255,255,255,0.9)', 3);
+  teksTepi('P' + (p.slot + 1), p.x, y - 7, WARNA_SLOT[p.slot], 'rgba(255,255,255,0.9)', 3);
 }
 
 // ---------- musuh ----------

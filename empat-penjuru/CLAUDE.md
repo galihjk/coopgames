@@ -1,13 +1,17 @@
 # Empat Penjuru — catatan pengembangan
 
-Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar sentuh** (HP/tablet di meja,
-tiap pemain duduk di satu sisi). Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). Slot kosong diisi bot. 2 level, 3 tingkat kesulitan,
-upgrade sebelum bos.
+Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
+(satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
+Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 2 level, 3 tingkat kesulitan, upgrade sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
+**Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
+tahap 1 (landscape + kuadran + kontroler, §8 langkah 1) sudah dikodekan, sisanya belum. Baca itu sebelum
+mengubah kontrol, tata layar, atau upgrade.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
-- `inti.js`: matematika, kanvas (`W`,`H`,`DPR`), **`KURSI`** + `diKursi(k, fn)`, `WARNA_SLOT`, `teksTepi`.
+- `inti.js`: matematika, kanvas (`W`,`H`,`DPR`), **kuadran**: `kuadran(s)`, `kuadranDi`, `dibalik(s)`, `keLokal`/`keLayar`,
+  `diKursi(s, fn)` (bingkai lokal kuadran), `diLayar(balik, fn)`, `WARNA_SLOT`, `teksTepi`.
 - `data-peran.js`: `PERAN` (statistik + `serang` + `pasif` + `skill`), `URUT_PERAN`.
 - `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`, `UPGRADE` + `pasangKuat(p, daftar)`.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
@@ -20,19 +24,26 @@ Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. At
   kejadian tertunda `jadwalkan`/`updateJadwal` (meteor),
   musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`, proyektil, barang, efek.
 - `bot.js`: `botUpdate` (hanya menulis `IN[slot]`), kapan memakai skill `BOT_SKILL[jenis]`, `botCekMacet`.
-- `input.js`: `IN[0..3]` (`mx, my, skill`), joystick mengambang per kursi (`JOY`, `JARI`), ketuk 2× (`KETUK`,
-  `MINTA_SKILL`), keyboard, `bacaInput`.
+- `input.js`: `KONTROLER` (jenis kontroler + skema keyboard), `segarkanSlot()` (wajib dipanggil setelah `G.kontrol`
+  berubah: menghitung `PEMILIK` wilayah sentuh & `KODE_KB`), `IN[0..3]` (`mx, my, skill`), joystick mengambang per slot
+  (`JOY`, `JARI`), ketuk 2× (`KETUK`, `MINTA_SKILL`), `slotPointer` (jari vs mouse), `bacaInput`, `layarTegak`.
+- `kontroler.js`: layar HTML pilih kontroler (`bukaKontroler(asal)`), layar Sambungkan HP (`bukaKoneksi`), HP sebagai
+  kontroler: `siapkanPad` (memuat PeerJS/QR/pad hanya bila perlu), `HP_SLOT` (id HP → slot), `bacaHP`, `aksiHP`,
+  `SUSUNAN_HP` per mode + `aturSusunanHP` (tiap frame).
 - `gambar.js`: `gambarDunia` (kamera `cam`), tokoh chibi `gambarPahlawan` + `GAMBAR_PERAN`, `GAMBAR_MUSUH`.
-- `ui.js`: layar pilih peran di kanvas (`tataPanel`, `ketukPilih`, `gambarPilih`), layar upgrade (`bukaUpgrade`,
-  `ketukUpgrade`, `gambarUpgrade`; panel memakai `tataPanel` yang sama), `gambarHUD` (strip kursi + lingkaran skill),
-  `pasangBanner`.
-- `main.js` (terakhir): `G`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level (`resetUpgrade`,
-  `G.snapUpgrade`), kamera (`aturKamera`, `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`).
+- `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `cekSemuaSiap`, `gambarPilih`),
+  layar upgrade (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`; panel memakai `tataPanel` yang sama),
+  `gambarHUD` + `gambarTermometer` (HUD di pojok kuadran), `pasangBanner`.
+- `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
+  (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
+  `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
 
 ## Alur
-`G.mode`: `menu` (HTML: jumlah pemain, level, kesulitan, bot) → `pilih` (tiap kursi memilih peran, semua SIAP) →
-`main` ⇄ `jeda`, `main` → `upgrade` → `main` → `akhir` (ringkasan) → LANJUT ke `pilih` level berikutnya (boleh ganti
-peran) / MAIN LAGI / ganti peran / menu. localStorage `empatpenjuru`: peran, jumlah pemain, level, kesulitan, `tamat`.
+`G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum
+tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hitung mundur `G.pilihT`) → `main` ⇄ `jeda`
+(bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan) → LANJUT ke `pilih` level berikutnya /
+MAIN LAGI / ganti peran / menu. localStorage `empatpenjuru`: `kontrol`, `peran` (per slot, bot juga), level,
+kesulitan, `tamat`.
 
 Level: peta dibagi **zona** berurutan. Pemain masuk kotak zona → zona aktif → gelombang musuh satu per satu →
 zona beres → gerbang semak bernomor zona itu terbuka + panah kuning. Zona terakhir beres = menang.
@@ -46,13 +57,27 @@ awal. Menu awal → `resetUpgrade()`. MAIN LAGI / ganti peran → `mulaiLevel(tr
 saat level dimulai) agar upgrade tidak menumpuk. Level terbuka = level 1 + satu setelah level yang pernah tamat
 di kesulitan apa pun.
 
-## Kursi & koordinat
-- Pemain manusia ke-k = kursi k: 0 bawah, 1 atas, 2 kiri, 3 kanan. Slot bot selalu setelah manusia.
-- Sentuhan dimiliki kursi aktif yang sisinya **terdekat** (`kursiTerdekat`, jarak dinormalkan per sumbu).
-  Jari pertama di wilayah itu = joystick milik pemain itu; jari lain di wilayah yang sama diabaikan.
-- Dunia digambar **tidak diputar** (satu kamera bersama). Arah seret = arah di layar, jadi benar dari sisi mana pun.
-- Semua teks milik pemain (panel pilih, strip HUD, banner) digambar di `diKursi(k, …)` agar terbaca dari kursinya.
-  Banner digambar sekali per kursi aktif.
+## Slot, kuadran & kontroler
+- Slot = kuadran tetap: 0 = P1 kiri bawah, 1 = P2 kanan bawah, 2 = P3 kiri atas, 3 = P4 kanan atas.
+  `G.kontrol[s]` menentukan pengendalinya; `'kosong'` = slot tidak ikut (tim lebih kecil, musuh disesuaikan).
+  `tim` hanya berisi slot aktif, jadi selalu cari tokoh lewat `pemainSlot(s)`, bukan `tim[s]`.
+- **Dibalik 180° hanya bila kuadran atas + layar sentuh** (`dibalik`). Semua panel/HUD milik pemain digambar lewat
+  `diKursi(s, …)`; hit-test lewat `keLokal`. Teks bersama (banner, judul) satu saja, ditambah salinan terbalik
+  (`diLayar(true, …)`) bila ada pemain sentuh di atas.
+- **Wilayah sentuh** (`PEMILIK[kuadran]`): kuadran sendiri + tetangga yang tidak dipakai pemain sentuh lain, urutan
+  sebaris → sekolom → diagonal (jadi satu pemain sentuh = seluruh layar).
+- **Mouse vs jari** dibedakan `pointerType`. Ada pemain Mouse → semua kejadian mouse miliknya di mana pun. Tanpa
+  pemain Mouse → mouse = satu jari (untuk uji di PC).
+- Keyboard: K1 WASD+Spasi, K2 panah+Enter, K3 IJKL+O (skema di `KONTROLER`). Di layar pilih/upgrade: kiri/kanan
+  ganti, skill = SIAP/pilih, atas = atur panel bot (setelah SIAP).
+- HP: susunan `main` = satu zona `arah` selebar layar. Gerak = arah bidik zona itu (selalu kecepatan penuh), ketuk 2×
+  = dua `onAksi` singkat (durasi diukur di HP) dalam `KETUK_JEDA + 150` ms. HP menampilkan nomor & warna slot game
+  (`p.nomor`/`p.warna` ditimpa). HP terputus = tokoh diam (tetap menyerang otomatis), ikon 📱 di HUD redup.
+- Panel bot di layar pilih bisa diatur siapa pun lewat jari/mouse; pemain keyboard/HP: SIAP lalu atas/ATUR BOT.
+  Mulai ditunda selama ada pemain yang masih mengatur bot.
+- Dunia digambar **tidak diputar** (satu kamera bersama). Tombol jeda di tengah atas.
+- HP dipegang tegak (`layarTegak`: pointer kasar + tinggi > lebar) → layar "Putar HP mendatar" dan game berhenti.
+  `layarPenuh()` mencoba `screen.orientation.lock('landscape')` (hanya jalan saat layar penuh).
 
 ## Keputusan desain
 - **"Di depan" = kerucut arah hadap** (`serang.kerucut`). Arah hadap = arah seret terakhir. Saat menyerang, badan
@@ -60,9 +85,9 @@ di kesulitan apa pun.
 - **Semua serangan musuh pakai telegraf** lingkaran merah (`buatBahaya`), tanpa kerusakan sentuh badan. Musuh yang
   kalah saat ancang-ancang membatalkan lingkarannya. Ini yang menjaga game "tidak terlalu susah".
 - **Ketuk 2× = skill:** ketukan = sentuhan < `KETUK_MAKS` ms dan bergeser < `KETUK_GESER` px; dua ketukan dalam
-  `KETUK_JEDA` ms di wilayah kursi yang sama. Jari kedua di wilayah yang sudah punya joystick tidak menggerakkan
+  `KETUK_JEDA` ms di wilayah slot yang sama. Jari kedua di wilayah yang sudah punya joystick tidak menggerakkan
   tapi ketukannya dihitung, jadi skill bisa dipakai sambil menyeret. Saat waktu tunggu belum habis muncul teks
-  "skill N dtk". Bintang kuning di samping kepala + lingkaran "2×" kuning di strip kursi = siap.
+  "skill N dtk". Bintang kuning di samping kepala + lingkaran skill kuning di HUD termometer = siap.
 - **Kesulitan hanya berupa pengali** (`KESULITAN`), bukan cabang kode. Lama telegraf musuh selalu dibaca lewat
   `siapM(sd)`; kerusakan ke pemain dikali di `lukaiPemain`. "Mudah" = nilai versi pertama (permintaan pemilik).
 - Upgrade berupa pengali `p.kuat = { dmg, hp, skill }`; kode serangan/skill wajib mengalikan `p.kuat.dmg`
@@ -83,24 +108,29 @@ di kesulitan apa pun.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
-- **Level:** objek baru di `LEVEL` (peta 14 kolom cocok untuk HP tegak) dengan `gaya` bila ingin palet lain.
+- **Level:** objek baru di `LEVEL` (peta lama 14 kolom tegak; rombak landscape direncanakan di RENCANA.md §8) dengan `gaya` bila ingin palet lain.
   Gerbang angka k menutup jalan keluar zona ke-k. Zona terakhir `bos: true`. Menu & tombol LANJUT otomatis
   mengikuti panjang `LEVEL`. Cek peta dengan flood fill dari `S` (semua petak non-pohon/air terjangkau).
-- **Kontroler lain** (mis. HP sebagai stik lewat `../pad/`): cukup isi `IN[i].mx/my`. Logika tidak membaca sentuhan.
+- **Kontroler baru:** entri di `KONTROLER` (+ isi `IN[s]` di `bacaInput`). Logika tidak membaca sentuhan.
 
 ## Resep uji
 - **Headless Node:** muat file sesuai urutan `<script src>` ke satu `vm` context, palsukan `document`
   (`getElementById`/`createElement` → elemen palsu, `getContext` → Proxy no-op dengan `measureText`),
-  `innerWidth/innerHeight`, `localStorage`, `performance.now`. Lalu `G.manusia=0; G.pakaiBot=true;
-  G.peranManusia=[]; mulaiLevel()` dan panggil `update(1/60)` ribuan kali: 4 bot memainkan level sampai
+  `innerWidth/innerHeight` (landscape, mis. 800×400), `localStorage`, `performance.now`. Lalu
+  `G.kontrol=['bot','bot','bot','bot'];
+  segarkanSlot(); G.peran=[]; mulaiLevel()` dan panggil `update(1/60)` ribuan kali: 4 bot memainkan level sampai
   `G.mode==='akhir'`. Atur juga `G.levelIdx`, `G.kesulitan`, `resetUpgrade()` sebelum `mulaiLevel()`. Dengan
-  `G.manusia=0` layar upgrade dipilih bot langsung; dengan manusia, sim tertahan di `G.mode==='upgrade'`.
+  semua slot bot, layar upgrade dipilih bot langsung; dengan manusia, sim tertahan di `G.mode==='upgrade'`.
   Uji sentuhan: tangkap handler `addEventListener` kanvas lalu kirim event pointer palsu (sertakan `type`, dipakai
   deteksi ketuk). Bot menghindar terlalu sempurna; untuk menilai kesulitan, matikan penghindaran (kosongkan `bahaya`
   sementara selama `botUpdate`).
 - **Screenshot:** salin `index.html` ke scratchpad, ganti `src` jadi absolut + `?v=<waktu>`, sisipkan skrip
-  (mis. `G.manusia=4; mulaiPilih();`), lalu Edge headless 500×900.
+  (mis. `G.kontrol=['sentuh','kb2','sentuh','bot']; segarkanSlot(); mulaiPilih();`), lalu Edge headless **900×420**
+  (HP mendatar) lewat PowerShell `Start-Process -Wait` (tanpa `-Wait` file PNG belum jadi).
+- HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
 - 13-12-2026: versi pertama (1 level) dites pemilik, "bagus".
 - Belum diuji di HP: ketuk 2× / skill, layar upgrade, Level 2, kesulitan Normal & Sulit.
+- 13-12-2026 tahap 1 (landscape, kuadran, HUD termometer, layar kontroler, keyboard 1–3, mouse, HP sebagai stik):
+  lulus uji headless + screenshot; **belum diuji di HP**, termasuk kunci landscape dan HP sebagai kontroler.
