@@ -197,6 +197,11 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   badannya, potret di sisi berlawanan. Ratu tak berbadan → **proyeksi hologram** (potret digambar ke kanvas offscreen
   lewat `kanvasPotret`, karena `ctx` const; tiap potret memakai `const ctx = kanvasPotret || ctxUtama()`), dari puncak
   tugu bila tim di tugu, selain itu dari Tanda tiap pahlawan; meredup saat tokoh lain bicara.
+- **Peta perjalanan** (`gambarLatarPeta`): tugu melingkari Benteng Kelabu di pusat, searah jarum jam dari tenggara;
+  tugu Penjaga Agung (level 3/5/7/9) tepat di Selatan/Barat/Utara/Timur (`PETA_SUDUT`, `PETA_PENJURU`), sesuai nama
+  game. Pusat peta digeser ke kanan supaya potret pembicara di kiri bawah tidak menutupi sisi Barat.
+- **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
+  terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
   Terhalang → `arahJalan` seperti bot; tak maju 1,2 dtk atau terlalu jauh → `lendiLoncat` (posisi logika langsung
   pindah, gambarnya menempuh busur `q.loncat` memakai jam gambar, jadi tetap jalan saat dunia berhenti). `mulaiTugu`

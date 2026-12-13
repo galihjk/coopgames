@@ -253,7 +253,11 @@ function selesaiLevel() {
   html = '<p>Level ' + (G.levelIdx + 1) + ' · ' + KES().nama + '</p>' + html;
   isi.innerHTML = html;
   tampil('akhir', true);
+  // Tombol baru aktif setelah JEDA_AKHIR: ketukan terakhir dialog menang dulu sempat langsung mengenai MAIN LAGI.
+  const ak = document.getElementById('akhir');
+  if (ak.classList) { ak.classList.add('tunda'); clearTimeout(G.akhirT); G.akhirT = setTimeout(() => ak.classList.remove('tunda'), JEDA_AKHIR); }
 }
+const JEDA_AKHIR = 1300; // ms
 
 // ---------------------------------------------------------------------
 // Kamera bersama: membingkai seluruh tim. Pemain tidak bisa keluar dari
