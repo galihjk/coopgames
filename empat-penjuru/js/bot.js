@@ -120,13 +120,15 @@ function botUpdate(p, dt) {
   // 4. ikuti
   let pm = botPemimpin(p);
   // Tugu Segel menunggu & pemimpin sudah di lingkaran: bot ikut masuk lingkaran (berdiri di sekitar tugu)
-  const diTugu = zonaTuguMenunggu() >= 0 && pm && (pm === tujuanTim() || dalamLingkaranTugu(pm));
+  // (tanpa manusia, pemimpin = tujuanTim = tugu itu sendiri, jadi juga di dalam lingkaran)
+  const diTugu = zonaTuguMenunggu() >= 0 && pm && dalamLingkaranTugu(pm);
   if (diTugu) pm = { x: L.tugu.x, y: L.tugu.y + T * 1.2 };
   if (pm) {
     const off = diTugu ? [[-26, 0], [26, 0], [-26, -26], [26, -26]][p.slot] : [[0, 0], [-34, 26], [34, 26], [0, 46]][p.slot];
     const tx = pm.x + off[0], ty = pm.y + off[1];
     if (Math.hypot(tx - p.x, ty - p.y) > (pm === p || diTugu ? 8 : BOT_JARAK_IKUT)) {
-      const a = diTugu && !pandangBebas(p, { x: tx, y: ty }) ? arahJalan(p, tx, ty, dt) : null;
+      // terhalang (mis. gerbang di sisi lain dinding pada peta bertangga) → cari jalan ke pemimpin
+      const a = !pandangBebas(p, pm) ? arahJalan(p, pm.x, pm.y, dt) : null;
       if (a) botArah(v, a[0], a[1]); else botArah(v, tx - p.x, ty - p.y);
     }
   }

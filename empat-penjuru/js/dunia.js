@@ -42,6 +42,7 @@ function muatLevel(idx) {
   tim = []; musuh = []; peluru = []; bahaya = []; partikel = []; efek = []; teksApung = []; barang = []; jadwal = [];
   L.kanvas = gambarDasarPeta();
   siapkanPudar();
+  siapkanRintangan();
 }
 
 function petak(tx, ty) {

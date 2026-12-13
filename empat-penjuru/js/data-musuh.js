@@ -29,6 +29,8 @@ const MUSUH = {
   golem:  { nama: 'Golem Lumut', gelar: 'Penjaga Rimba Purba · dirasuki Kabut', hp: 1000, cepat: 34, r: 34, bos: true, gerak: 'jalan', dekat: 50,
             serang: ['hantam', 'lempar'], tiap: 'golem' },
   tawon:  { nama: 'Tawon', hp: 22, cepat: 80, r: 11, gerak: 'terbang', terbang: true, serang: ['sengat'] },
+  // sarang: diam, tidak menyerang, melahirkan tawon (rintangan.js)
+  sarang: { nama: 'Sarang Tawon', hp: 80, cepat: 0, r: 16, gerak: 'diam', tetap: true, serang: [], tiap: 'sarang' },
   rajaGoblin: { nama: 'Raja Goblin', gelar: 'Raja para Goblin · sekutu Kabut', kabur: 'Aku akan kembali!', hp: 1100, cepat: 46, r: 26, bos: true, gerak: 'jalan', dekat: 40,
             serang: ['putar', 'terjang'], tiap: 'rajaGoblin' },
 };
@@ -111,6 +113,7 @@ SERANGAN_M.terjang = {
 
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
+  diam() {},
   // Terbang mengitari sasaran sambil sesekali mendekat.
   terbang(e, t, ux, uy, d, dt) {
     e.putarArah = e.putarArah || (Math.random() < 0.5 ? -1 : 1);

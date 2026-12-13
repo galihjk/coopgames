@@ -117,8 +117,9 @@ function taruhTim(titik) {
 // Alur level: zona → gelombang → gerbang terbuka → zona berikutnya.
 // ---------------------------------------------------------------------
 function didalamZona(p, z) {
-  // Baris paling bawah kotak (lorong di depan gerbang) belum dihitung masuk.
-  return p.x > z.x * T && p.x < (z.x + z.w) * T && p.y > z.y * T && p.y < (z.y + z.h - 1) * T;
+  // Kotak dikecilkan setengah petak: pemain yang baru berdiri di mulut gerbang belum dihitung masuk.
+  const m = T * 0.5;
+  return p.x > z.x * T + m && p.x < (z.x + z.w) * T - m && p.y > z.y * T + m && p.y < (z.y + z.h) * T - m;
 }
 
 // Tujuan bot bila tak ada manusia yang bisa diikuti.
@@ -143,6 +144,7 @@ function aktifkanZona(k) {
 function panggilGelombang() {
   const z = L.zona[L.zonaAktif];
   L.hatiGel = 0; // hati yang sudah jatuh di gelombang ini (anak buah bos ikut gelombang bos)
+  if (L.gel === 0) lahirkanSarang(L.zonaAktif);
   for (const [jenis, n0] of z.gelombang[L.gel]) {
     const bos = MUSUH[jenis].bos;
     const n = bos ? n0 : Math.max(1, Math.round(n0 * L.pengaliJumlah));
@@ -315,6 +317,7 @@ function update(dt) {
   updateAlur(dt);
   updateTugu(dt);
   updateWarna(dt);
+  updateRintangan(dt); // sarang, angin, buah
   aturKamera(false, dt);
 }
 

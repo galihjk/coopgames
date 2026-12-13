@@ -6,8 +6,8 @@ Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomat
 4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 2 level, 3 tingkat kesulitan, upgrade sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 **Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
-§8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi), 3 (Tugu Segel, di peta
-lama) dan 4 (upgrade unik Lv1–2) sudah dikodekan; sisanya belum. Baca itu sebelum
+§8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi), 3 (Tugu Segel), 4 (upgrade unik
+Lv1–2) dan 5 (peta landscape, tanpa musik) sudah dikodekan; sisanya belum. Baca itu sebelum
 mengubah kontrol, tata layar, atau upgrade.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
@@ -42,6 +42,8 @@ mengubah kontrol, tata layar, atau upgrade.
   `gambarHUD` + `gambarTermometer` (HUD di pojok kuadran), `pasangBanner`.
 - `tugu.js`: Tugu Segel & arena bos (`updateTugu`, `mulaiTugu`, `ulangTugu`, `bosKalahTugu`, `L.tuguFase`), kartu nama
   bos (`G.kartuBos`), warna pudar per zona (`siapkanPudar`/`updateWarna`/`gambarPudar`), gambar tugu/kabut/bos kabur.
+- `rintangan.js`: sarang tawon (`MUSUH.sarang`, `TIAP.sarang`, `lahirkanSarang`), embusan angin (`updateAngin`,
+  `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`). Data dari peta (`h`, `b`) dan `LEVEL.angin`.
 - `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
   (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
   `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
@@ -147,12 +149,22 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (mis. tawon di atas air: dulu bot terus mendekat, tertahan air, dan tidak pernah menyerang).
 - Kamera membingkai seluruh tim (termasuk yang tumbang) dalam batas zoom. `ikatTim` mencegah tim melebar melampaui
   bingkai zoom terjauh, jadi tidak ada pemain yang keluar layar.
+- **Sarang tawon = musuh diam** (`tetap: true`, kebal dorong seperti bos), lahir bersama gelombang pertama zonanya
+  dan melahirkan tawon (batas hidup ikut ukuran tim). Gelombang berikutnya baru datang setelah sarang hancur, jadi
+  pemain harus memprioritaskannya. Sebelum zona aktif digambar sebagai sarang tidur (kelabu).
+- **Angin hanya saat zonanya aktif**, siklus tenang → tanda (garis tipis + panah di tepi asal angin, banner sekali per
+  level) → tiup (mendorong pemain & musuh biasa ke samping, `gerakkan` jadi tetap kena tabrakan). Terlindung = ada
+  petak padat di sisi datangnya angin, sebaris, dalam `ANGIN.lindung`. Tidak melukai; bahayanya terdorong ke telegraf.
+- `didalamZona` = kotak zona dikecilkan setengah petak di semua sisi (dulu: tanpa baris bawah, khusus peta tegak).
+  Panah petunjuk diputar ke arah zona berikutnya dan tampil sampai ada yang masuk zona itu.
+- Bot memakai `arahJalan` juga saat mengikuti pemimpin/tujuan tim yang terhalang: di peta bertangga (L2) gerbang ada
+  di sisi lain dinding, dan bot yang berjalan lurus tersangkut selamanya (ditemukan sim bot solo).
 - Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti tapi
   berlari keluar sambil berkata (efek `kabur`), sesuai cerita (ia kembali di level lain).
 - **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
   pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
-  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang).
+  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`.
 
 ## Menambah konten
 - **Peran:** entri di `PERAN` + aksesori di `GAMBAR_PERAN`. Serangan/pasif/skill jenis baru → `SERANG`/`PASIF`/
@@ -163,7 +175,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
-- **Level:** objek baru di `LEVEL` (peta lama 14 kolom tegak; rombak landscape direncanakan di RENCANA.md §8) dengan `gaya` bila ingin palet lain.
+- **Level:** objek baru di `LEVEL` (peta landscape, perjalanan ke kanan; tinggi ±15–30, lebar 64) dengan `gaya` bila ingin palet lain.
   Gerbang angka k menutup jalan keluar zona ke-k. Zona terakhir `bos: true`. Menu & tombol LANJUT otomatis
   mengikuti panjang `LEVEL`. Cek peta dengan flood fill dari `S` (semua petak non-pohon/air terjangkau).
 - **Kontroler baru:** entri di `KONTROLER` (+ isi `IN[s]` di `bacaInput`). Logika tidak membaca sentuhan.
@@ -192,6 +204,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - 13-12-2026 pemilik menguji langkah 2+4 di HP: upgrade skill hanya terasa pada Penyembuh, Penyembuh terlalu kuat
   (menang lawan bos hanya diam + skill), meteor tanpa efek (ternyata `updateJadwal` tidak pernah dipanggil) → diperbaiki (lihat keputusan di
   atas), **belum diuji ulang di HP**.
+- 13-12-2026 langkah 5 (peta landscape, sarang, angin, buah): lulus sim12/14/17/21/22 + bot solo/duo/4 tamat +
+  screenshot; **belum diuji di HP**.
 - 13-12-2026 langkah 3 (Tugu Segel di peta lama): lulus sim12/14/17/21 + screenshot; **belum diuji di HP**.
 - 13-12-2026 tahap 1 (landscape, kuadran, HUD termometer, layar kontroler, keyboard 1–3, mouse, HP sebagai stik):
   lulus uji headless + screenshot; dites pemilik di HP 13-12-2026: **OK**.

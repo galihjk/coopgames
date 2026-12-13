@@ -373,7 +373,7 @@ function pilihSasaran(e) {
 function updateMusuh(e, dt) {
   e.animT += dt; e.kilat -= dt;
   if (e.muncul > 0) { e.muncul -= dt; return; }
-  if (!e.d.bos) gerakkan(e, e.vx * dt, e.vy * dt);
+  if (!e.d.bos && !e.d.tetap) gerakkan(e, e.vx * dt, e.vy * dt);
   const redam = Math.pow(0.004, dt);
   e.vx *= redam; e.vy *= redam;
   if (e.d.tiap) TIAP[e.d.tiap](e, dt);
@@ -412,7 +412,7 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy) {
   if (!e.hidup) return;
   e.hp -= dmg; e.kilat = 0.1;
   if (dari) dari.stat.dmg += Math.min(dmg, e.hp + dmg);
-  if (!e.d.bos && dvx != null) { e.vx += dvx; e.vy += dvy; }
+  if (!e.d.bos && !e.d.tetap && dvx != null) { e.vx += dvx; e.vy += dvy; }
   tambahTeks(e.x + rnd(-6, 6), e.y - e.r - 8, '' + Math.round(dmg), dmg >= 20 ? '#ffe04a' : '#fff');
   Snd.main('kena');
   if (e.hp <= 0) kalahkanMusuh(e);
@@ -607,8 +607,10 @@ function pisahkanBadan() {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d === 0) continue;
     const dorong = (min - d) * 0.5, ux = dx / d, uy = dy / d;
-    const ba = a.d.bos ? 0 : b.d.bos ? 1 : 0.5;
-    const bb = b.d.bos ? 0 : a.d.bos ? 1 : 0.5;
+    const ka = a.d.bos || a.d.tetap, kb = b.d.bos || b.d.tetap; // kokoh: tidak bergeser
+    if (ka && kb) continue;
+    const ba = ka ? 0 : kb ? 1 : 0.5;
+    const bb = kb ? 0 : ka ? 1 : 0.5;
     gerakkan(a, -ux * dorong * ba * 2, -uy * dorong * ba * 2);
     gerakkan(b, ux * dorong * bb * 2, uy * dorong * bb * 2);
   }

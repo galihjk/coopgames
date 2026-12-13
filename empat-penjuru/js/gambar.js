@@ -23,6 +23,7 @@ function gambarDunia() {
   gambarKabut(wkt);
   gambarLingkaranTugu(wkt);
   gambarPetunjukJalan(wkt);
+  gambarBuah(wkt); gambarSarangTidur(wkt); // rintangan.js
   for (const z2 of bahaya) gambarBahaya(z2);
   for (const h of barang) gambarHati(h, wkt);
   for (const f of efek) if (f.jenis === 'aura' || f.jenis === 'meteor' || f.jenis === 'kawah') gambarEfek(f);
@@ -49,6 +50,7 @@ function gambarDunia() {
   for (const f of efek) if (f.jenis !== 'aura' && f.jenis !== 'meteor' && f.jenis !== 'kawah') gambarEfek(f);
   // bola meteor digambar DI ATAS tokoh, supaya tidak tertutup badan musuh tepat sebelum membentur
   for (const f of efek) if (f.jenis === 'meteor') gambarBolaMeteor(f);
+  gambarAngin(wkt);
   for (const q of partikel) {
     const a = 1 - q.t / q.tMax;
     ctx.globalAlpha = Math.min(1, a * 1.5);
@@ -127,15 +129,19 @@ function gambarPetunjukJalan(wkt) {
   if (L.zonaAktif >= 0) return;
   const k = L.zona.findIndex(z => z.status !== 'beres');
   if (k <= 0) return;
-  const g = L.gerbang[String(k)];
-  if (!g || !tim.every(p => p.y > g[0].y * T + T)) return;
-  const x = g.reduce((s, q) => s + q.x, 0) / g.length * T + T / 2, y = g[0].y * T + T / 2;
+  const g = L.gerbang[String(k)], z = L.zona[k];
+  if (!g || tim.some(p => !p.tumbang && didalamZona(p, z))) return;
+  const x = g.reduce((s, q) => s + q.x, 0) / g.length * T + T / 2, y = g.reduce((s, q) => s + q.y, 0) / g.length * T + T / 2;
+  // arah: dari gerbang menuju zona berikutnya (sumbu yang dominan saja: kanan / atas / ...)
+  const dx = (z.x + z.w / 2) * T - x, dy = (z.y + z.h / 2) * T - y;
+  const a = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : Math.PI) : (dy > 0 ? Math.PI / 2 : -Math.PI / 2);
   const b = Math.sin(wkt * 6) * 6;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); // bentuk panah aslinya menghadap ke atas
   ctx.fillStyle = 'rgba(255,240,120,0.95)'; ctx.strokeStyle = 'rgba(90,70,0,0.6)'; ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(x, y - 18 + b); ctx.lineTo(x + 16, y + 2 + b); ctx.lineTo(x + 6, y + 2 + b); ctx.lineTo(x + 6, y + 18 + b);
-  ctx.lineTo(x - 6, y + 18 + b); ctx.lineTo(x - 6, y + 2 + b); ctx.lineTo(x - 16, y + 2 + b); ctx.closePath();
-  ctx.fill(); ctx.stroke();
+  ctx.moveTo(0, -18 + b); ctx.lineTo(16, 2 + b); ctx.lineTo(6, 2 + b); ctx.lineTo(6, 18 + b);
+  ctx.lineTo(-6, 18 + b); ctx.lineTo(-6, 2 + b); ctx.lineTo(-16, 2 + b); ctx.closePath();
+  ctx.fill(); ctx.stroke(); ctx.restore();
 }
 
 // ---------- telegraf ----------
@@ -460,6 +466,17 @@ function mata(x, y, ox, uk) {
   ctx.beginPath(); ctx.arc(x - 4 + ox, y, uk * 0.55, 0, TAU); ctx.arc(x + 4 + ox, y, uk * 0.55, 0, TAU); ctx.fill();
 }
 const GAMBAR_MUSUH = {
+  // sarang tawon: kerucut bergaris menggantung, lubang gelap; berdenyut saat melahirkan tawon
+  sarang(e, wkt, siap) {
+    const dy = e.denyut > 0 ? Math.sin(e.denyut / 0.35 * Math.PI) * 0.12 : 0;
+    ctx.scale(1 + dy, 1 + dy);
+    ctx.fillStyle = '#7a4f2a'; ctx.fillRect(-2, -26, 4, 10); // tangkai
+    const lapis = [[-14, 13, '#d9a43a'], [-6, 16, '#c88f2c'], [2, 15, '#d9a43a'], [9, 11, '#c88f2c']];
+    for (const [y, r, w] of lapis) { ctx.fillStyle = e.tidur ? '#b49a6a' : w; ctx.beginPath(); ctx.ellipse(0, y, r, 6, 0, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(90,55,20,0.5)'; ctx.lineWidth = 1.5;
+    for (const [y, r] of lapis) { ctx.beginPath(); ctx.ellipse(0, y + 3, r * 0.92, 3, 0, 0.15, Math.PI - 0.15); ctx.stroke(); }
+    ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.ellipse(0, 2, 4.5, 3.6, 0, 0, TAU); ctx.fill();
+  },
   tawon(e, wkt, siap) {
     const kepak = Math.sin(wkt * 40 + e.animT) * 0.5;
     const naik = -6 + Math.sin(e.animT * 4) * 2;

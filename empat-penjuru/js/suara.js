@@ -33,7 +33,7 @@ const Snd = (() => {
   function desis(dur, vol, frek, t0) {
     const t = ac.currentTime + (t0 || 0);
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = derau;
+    s.buffer = derau; s.loop = true;
     f.type = 'bandpass'; f.frequency.value = frek; f.Q.value = 1.2;
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -62,6 +62,7 @@ const Snd = (() => {
     hujan()   { for (let i = 0; i < 4; i++) nada(900 + i * 80, 0.07, 'triangle', 0.07, 0.5, i * 0.04); },
     meteor()  { nada(700, 0.5, 'sine', 0.08, 0.3); },
     pilih()   { nada(700, 0.08, 'triangle', 0.1, 1.3); },
+    angin()   { desis(1.9, 0.14, 450); desis(1.6, 0.08, 1100, 0.15); },
     menang()  { [523, 659, 784, 1047].forEach((f, i) => nada(f, 0.35, 'triangle', 0.14, 1, i * 0.14)); },
   };
   const terakhir = {};
