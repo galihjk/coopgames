@@ -123,7 +123,7 @@ function lepasSemuaJari() { JARI.clear(); JOY.fill(null); KETUK.fill(null); MINT
 
 // ---------- keyboard ----------
 const KB = new Set();
-const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'transisi' || G.mode === 'cerita';
+const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'transisi' || G.mode === 'cerita' || G.mode === 'sinema';
 window.addEventListener('keydown', e => {
   if (G.mode === 'cerita') { // adegan dialog: Esc = lewati, tombol skill pemain mana pun = lanjut
     const t = KODE_KB[e.code];

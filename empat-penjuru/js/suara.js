@@ -73,6 +73,7 @@ const Snd = (() => {
     hujan()   { for (let i = 0; i < 4; i++) nada(900 + i * 80, 0.07, 'triangle', 0.07, 0.5, i * 0.04); },
     meteor()  { nada(700, 0.5, 'sine', 0.08, 0.3); },
     pilih()   { nada(700, 0.08, 'triangle', 0.1, 1.3); },
+    raung()   { nada(110, 0.7, 'sawtooth', 0.12, 0.6); nada(165, 0.6, 'square', 0.05, 0.5); desis(0.5, 0.15, 400); },
     angin()   { desis(1.9, 0.14, 450); desis(1.6, 0.08, 1100, 0.15); },
     // saat musik menyala, fanfare lagu 'tenang' menggantikan bunyi menang
     menang()  { if (musikNyala && laguNama) return; [523, 659, 784, 1047].forEach((f, i) => nada(f, 0.35, 'triangle', 0.14, 1, i * 0.14)); },

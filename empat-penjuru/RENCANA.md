@@ -206,6 +206,11 @@ yang menyentuhnya hangus. Menyalakan tugu membangkitkan Tanda satu tingkat.
 ### 4.6 Cara bercerita
 **Dikodekan 14-12-2026 untuk Level 1–2** (`cerita.js` + naskah `data-cerita.js`): prolog, peta perjalanan, adegan tugu,
 adegan setelah bos, potret kanvas 4 tokoh × 8 ekspresi. Belum: Lembaran Hikayat.
+**Poles 14-12-2026** (`sinema.js`): pembicara terlihat di dunia (kamera ke pembicara + sorotan + segitiga penunjuk,
+potret di sisi berlawanan), bos tidur terlihat sejak awal, Lendi ikut di dunia sejak Level 2, rangkaian Tugu dramatis
+(kabut naik → dialog → Tanda bangkit → upgrade → pose → tugu menyala → bos bangun → dialog bangun), gerak lambat pada
+pukulan terakhir bos, **proyeksi hologram Ratu** (±1,5× tokoh) dari puncak tugu atau dari Tanda pahlawan.
+Ditunda (pemilik): efek proyeksi tersendat di wilayah Kabut.
 Prinsip (pemilik, 13-12-2026): **saat bermain, fokus bermain.** Cerita hanya muncul di jeda alami, dalam bentuk
 **adegan dialog bergaya RPG**. Tidak ada celetukan/gelembung kata selama permainan berjalan.
 

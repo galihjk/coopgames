@@ -17,7 +17,9 @@ mengubah kontrol, tata layar, atau upgrade.
 - `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`.
 - `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
   `fitur`), bantu `upgradeBerikut`/`jalurTersedia`/`daftarUpgrade`/`totalLv`, dan `pasangKuat(p, lv)`.
-- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bos[n]); pemilik boleh mengubahnya.
+- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bangun[n], bos[n]); pemilik boleh mengubahnya.
+  Baris boleh punya `aksi` (nama fungsi di `AKSI_CERITA`, dijalankan saat baris tampil, juga bila dilewati);
+  `musik: '@bos'` = lagu bos level itu.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
 - `data-level.js`: `LEVEL` (peta ASCII + daftar zona & gelombang + `gaya` palet opsional). Legenda petak di komentar file.
 - `suara.js`: `Snd.main(nama)` efek bunyi, `Snd.musik(nama, redam)` lagu latar (sequencer, lagu = akor + melodi teks
@@ -48,6 +50,10 @@ mengubah kontrol, tata layar, atau upgrade.
   `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`). Data dari peta (`h`, `b`) dan `LEVEL.angin`.
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar hikayat & peta perjalanan, potret kanvas `TOKOH` + ekspresi `wajahEks`.
+- `sinema.js` (setelah cerita.js): penata adegan tanpa dialog. `urutan([f(next)…])` menjalankan langkah bergiliran,
+  `sinema(def)` = mode `sinema` selama `def.lama` (`mulai`/`tiap`/`selesai`/`dunia`). Langkah Tugu `KABUT_NAIK`,
+  `TANDA_BANGKIT`, `POSE`, `NYALA`, `BANGUN`. Boneka bos (`L.bosTidur`/`L.bosMurni`, `siapkanBosTidur`,
+  `bosDikalahkan`), `AKSI_CERITA`, Lendi di dunia (`L.lendi`, `updateLendi`), proyeksi Ratu (`gambarProyeksiRatu`).
 - `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
   (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
   `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
@@ -58,7 +64,7 @@ tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hi
 (tokoh terbang dari panel ke peta, `LAMA_TRANSISI`) → `main` ⇄ `jeda`
 (bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan). Mode `cerita` (adegan dialog) menyela di
 mana saja: prolog (MULAI dari menu di Level 1, `G.dariMenu`), peta perjalanan (LANJUT), tugu (sebelum upgrade, sekali
-per level), setelah bos (`G.menangT` habis → adegan → `selesaiLevel`); selesai = kembali ke mode semula + `lalu()` → LANJUT ke `pilih` level berikutnya /
+per level), setelah bos (`G.menangT` habis → adegan → `selesaiLevel`). Mode `sinema` (sinema.js) juga menyela. Selesai = kembali ke mode semula + `lalu()` → LANJUT ke `pilih` level berikutnya /
 MAIN LAGI / ganti peran / menu. localStorage `empatpenjuru`: `kontrol`, `peran` (per slot, bot juga), level,
 kesulitan, `tamat`.
 
@@ -176,12 +182,25 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   `JEDA_LANJUT`; ketukan selama `JEDA_AWAL` diabaikan supaya ketuk 2× skill tidak langsung melompati baris. Esc /
   "Lewati ⏩" menutup adegan. **Tanpa pemain manusia, adegan dilewati** (bot & sim tidak tertahan). Baris `jikaAda`
   dibaca dari `G.peran` slot aktif. Musik selama adegan = `adegan.musik` (bawaan `tenang`). Pahlawan tidak berbicara.
-- Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti tapi
-  berlari keluar sambil berkata (efek `kabur`), sesuai cerita (ia kembali di level lain).
+- **Rangkaian Tugu** (`mulaiTugu`): kabut naik → dialog tugu → Tanda bangkit → upgrade → pose → tugu menyala → bos
+  bangun → dialog bangun → kartu nama. Kumpul ulang setelah tumbang hanya kabut → menyala → bangun (tanpa dialog &
+  upgrade). Mode `sinema` = dunia berhenti; `update()` meneruskannya ke `updateSinema`, jadi sim yang hanya memanggil
+  `update` tetap maju. Kamera sinema/dialog lewat `G.fokus {x,y,z?,lambat?}` (dibaca `aturKamera`), kilat layar
+  `G.kilat`, gerak lambat `G.lambatT` (pukulan terakhir bos). Semua direset di `mulaiLevel`/`ulangDariPos`.
+- **Bos terlihat sebelum bertarung** sebagai boneka (`boneka: 'tidur'|'murni'|'pusing'`, digambar lewat `gambarMusuh`,
+  bukan anggota `musuh`), supaya pemain tahu siapa yang menunggu. Setelah kalah: boneka murni (Golem) / pusing (Raja,
+  lalu kabur lewat `aksi:'kabur'` di naskah) sebagai lawan bicara adegan setelah bos.
+- **Pembicara terlihat di dunia:** kamera ke badan pembicara, sorotan radial, segitiga di kotak dialog menunjuk ke
+  badannya, potret di sisi berlawanan. Ratu tak berbadan → **proyeksi hologram** (potret digambar ke kanvas offscreen
+  lewat `kanvasPotret`, karena `ctx` const; tiap potret memakai `const ctx = kanvasPotret || ctxUtama()`), dari puncak
+  tugu bila tim di tugu, selain itu dari Tanda tiap pahlawan; meredup saat tokoh lain bicara.
+- **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
+- Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti: ia jadi
+  boneka pusing, lalu berlari keluar (efek `kabur`) saat baris naskah `aksi:'kabur'`, sesuai cerita (ia kembali di level lain).
 - **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
   pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
-  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -224,6 +243,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (menang lawan bos hanya diam + skill), meteor tanpa efek (ternyata `updateJadwal` tidak pernah dipanggil) → diperbaiki (lihat keputusan di
   atas), **belum diuji ulang di HP**.
 - 14-12-2026 adegan cerita (prolog, peta, tugu, setelah bos L1–L2): lulus sim24 + screenshot; **belum diuji di HP**.
+- 14-12-2026 poles adegan (sinema, proyeksi Ratu, bos tidur, Lendi, gerak lambat): lulus sim12/14/17/21–25 +
+  screenshot; **belum diuji di HP**.
 - 13-12-2026 musik (6 lagu + tombol): lulus sim23 + Edge tanpa error; **belum didengar di HP** (keseimbangan volume
   musik vs efek dan bas di speaker HP belum dinilai).
 - 13-12-2026 langkah 5 (peta landscape, sarang, angin, buah): lulus sim12/14/17/21/22 + bot solo/duo/4 tamat +

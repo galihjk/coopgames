@@ -43,6 +43,9 @@ function muatLevel(idx) {
   L.kanvas = gambarDasarPeta();
   siapkanPudar();
   siapkanRintangan();
+  siapkanBosTidur();
+  L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
+  L.batuNyala = 0; L.kabutK = 1;
 }
 
 function petak(tx, ty) {

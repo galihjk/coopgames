@@ -2,19 +2,23 @@
 // =====================================================================
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
-// Tiap baris: { siapa, wajah, teks, jikaAda }
+// Tiap baris: { siapa, wajah, teks, jikaAda, aksi }
 //   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
+//   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari)
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
 //
 // Kapan diputar:
 //   prolog      : memulai Level 1 dari menu
 //   peta[n]     : peta perjalanan sebelum Level n (n ≥ 2), setelah menekan LANJUT
-//   tugu[n]     : saat semua berkumpul di Tugu Segel Level n (sekali; tidak diulang setelah tumbang)
+//   tugu[n]     : saat semua berkumpul di Tugu Segel Level n, sebelum Tanda bangkit & upgrade (sekali)
+//   bangun[n]   : setelah tugu menyala dan bos bangun, sebelum bertarung (sekali; bos sudah terlihat)
 //   bos[n]      : setelah bos Level n kalah, sebelum ringkasan
 // Adegan dilewati otomatis bila tidak ada pemain manusia (semua bot).
+// musik: (opsional) lagu selama adegan; '@bos' = lagu bos level ini. Bawaan: 'tenang'.
+// Di dunia, kamera menuju badan pembicara; Ratu tampil sebagai proyeksi (ia tidak hadir di Arunika secara langsung).
 // =====================================================================
 
 const CERITA = {
@@ -43,15 +47,23 @@ const CERITA = {
 
   tugu: {
     1: { musik: 'tugu', baris: [
-      { siapa: 'ratu', wajah: 'senang', teks: 'Itu dia, Tugu Segel! Berdirilah bersama di dekatnya, Tanda kalian akan bangkit.' },
-      { siapa: 'ratu', wajah: 'kaget', teks: 'Tunggu… ada yang bergerak di balik kabut!' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Itu dia, Tugu Segel! Kalian berdiri bersama di dekatnya… rasakan, Tanda kalian bangkit!' },
+      { siapa: 'ratu', wajah: 'bingung', teks: 'Hmm, siapa yang tidur di sana? Besar sekali… dan berlumut.' },
+    ] },
+    2: { musik: 'tugu', baris: [
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Eh, eh! Ada yang tidur di atas peti… pakai mahkota!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu dulu. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+    ] },
+  },
+
+  bangun: {
+    1: { musik: '@bos', baris: [
       { siapa: 'golem', wajah: 'marah', teks: 'GRRR… PERGI… DARI… HUTANKU…' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Golem Lumut, penjaga rimba ini. Kabut merasukinya.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Jangan khawatir menyakitinya. Kalahkan dia, dan Kabut akan terlepas darinya.' },
       { siapa: 'ratu', wajah: 'kaget', teks: 'Penyembuh, jaga teman-temanmu! Pukulannya berat!', jikaAda: 'penyembuh' },
     ] },
-    2: { musik: 'tugu', baris: [
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Eh, eh! Ada yang pakai mahkota!' },
+    2: { musik: '@bos', baris: [
       { siapa: 'raja', wajah: 'senang', teks: 'HAH! Akhirnya kalian sampai! Akulah Raja Goblin, penguasa Hutan Gugur, calon penguasa seluruh Arunika, pemilik kapak terbesar, dan—' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Kapaknya kecil, kok.' },
       { siapa: 'raja', wajah: 'marah', teks: 'JANGAN POTONG PIDATOKU! Sang Kabut sudah berjanji: bila tugu ini padam, hutan ini milikku!' },
@@ -63,7 +75,7 @@ const CERITA = {
   bos: {
     1: { baris: [
       { siapa: 'golem', wajah: 'malu', teks: 'Maaf… tadi aku memukul kalian. Kabut itu membuat kepalaku pusing.' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Psst! Di bawah sini! Tolong angkat kakinya!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Psst! Di bawah sini! Tolong angkat kakinya!', aksi: 'lendiMuncul' },
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Kamu menduduki aku. Dua kali.' },
       { siapa: 'golem', wajah: 'malu', teks: 'Dan penyihir itu membakar alisku.', jikaAda: 'penyihir' },
       { siapa: 'lendi', wajah: 'bingung', teks: '…Kamu tidak punya alis.', jikaAda: 'penyihir' },
@@ -75,6 +87,7 @@ const CERITA = {
     2: { baris: [
       { siapa: 'raja', wajah: 'kaget', teks: 'Tidak mungkin! Aku kalah oleh… oleh rombongan aneh ini?!' },
       { siapa: 'raja', wajah: 'marah', teks: 'Awas kalian! Aku akan kembali! Dengan kapak yang LEBIH BESAR!' },
+      { siapa: 'raja', wajah: 'kaget', teks: 'Mundur! MUNDUR!', aksi: 'kabur' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Dia lari meninggalkan mahkotanya… eh, tidak jadi, dia balik mengambilnya.' },
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Pemanah, tadi panahmu hampir mengenai aku.', jikaAda: 'pemanah' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Ternyata ada yang sengaja membantu Kabut… Raja Goblin pasti tidak sendirian.' },

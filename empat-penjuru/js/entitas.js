@@ -422,13 +422,10 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy) {
 function kalahkanMusuh(e) {
   e.hidup = false;
   bahaya = bahaya.filter(z => z.dari !== e); // ancang-ancangnya batal
-  // bos penjahat (Raja Goblin) tidak jadi konfeti: kabur sambil mengancam
-  if (e.d.kabur) {
-    efek.push({ jenis: 'kabur', x: e.x, y: e.y, e: { ...e }, kata: e.d.kabur, t: 0, tMax: 2.2 });
-    for (let i = 0; i < 14; i++) partikel.push(percikan(e.x, e.y + 10, '#c9b38a', 120));
-    Snd.main('lempar');
-    return;
-  }
+  // bos: gerak lambat, lalu tetap berdiri sebagai boneka (dimurnikan / pusing) untuk adegan setelah bos.
+  // Penjahat (Raja Goblin) tidak jadi konfeti; ia kabur lewat aksi 'kabur' di naskah (sinema.js).
+  if (e.d.bos) bosDikalahkan(e);
+  if (e.d.kabur) { for (let i = 0; i < 14; i++) partikel.push(percikan(e.x, e.y + 10, '#c9b38a', 120)); Snd.main('sakit'); return; }
   const warna = ['#ff8fb8', '#fff27a', '#8fe0ff', '#b9ff8f', '#c89bff'];
   const n = e.d.bos ? 70 : 16;
   for (let i = 0; i < n; i++) {

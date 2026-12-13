@@ -27,18 +27,7 @@ function zonaTuguMenunggu() {
 }
 
 function updateTugu(dt) {
-  if (!L.tugu) return;
-  if (L.tuguFase === 'menyala') {
-    L.tuguT += dt;
-    if (L.tuguT >= LAMA_NYALA) {
-      L.tuguFase = 'bos';
-      const k = L.zona.findIndex(z => z.bos);
-      aktifkanZona(k);
-      tampilkanKartuBos(L.zona[k]);
-    }
-    return;
-  }
-  if (L.tuguFase !== 'padam') return;
+  if (!L.tugu || L.tuguFase !== 'padam') return; // fase menyala → bos diatur rangkaian sinema (mulaiTugu)
   const k = zonaTuguMenunggu();
   if (k < 0 || G.mulaiT > 0) return;
   const hidup = tim.filter(p => !p.tumbang), n = hidup.filter(dalamLingkaranTugu).length;
@@ -54,18 +43,28 @@ function mulaiTugu() {
   // yang kebetulan berdiri di petak kabut dipindah ke dekat tugu
   for (const p of tim) if (tabrak(p.x, p.y, p.r)) { const q = titikBebasDekat(L.tugu.x, L.tugu.y + T * 1.5, p.r); p.x = q.x; p.y = q.y; }
   if (G.banner && G.banner.tugu) G.banner = null;
-  const nyalakan = () => { L.tuguFase = 'menyala'; L.tuguT = 0; Snd.main('bangkit'); };
-  if (!L.sudahUpgradeBos) {
-    // pertama kali: adegan tugu (data-cerita.js) → upgrade → tugu menyala. Setelah tumbang: langsung menyala.
-    L.sudahUpgradeBos = true;
-    mulaiCerita(CERITA.tugu[L.idx + 1], () => bukaUpgrade(1, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; nyalakan(); }));
-  } else nyalakan();
+  // Rangkaian (sinema.js): kabut naik → [dialog → Tanda bangkit → upgrade → pose] → tugu menyala → bos bangun
+  // → [dialog bos] → kartu nama. Bagian [ ] hanya pertama kali; setelah tumbang langsung menyala & bangun.
+  const pertama = !L.sudahUpgradeBos, n = L.idx + 1, kz = L.zona.findIndex(z => z.bos);
+  L.sudahUpgradeBos = true;
+  urutan([
+    sinema(KABUT_NAIK()),
+    pertama && (next => mulaiCerita(CERITA.tugu[n], next)),
+    pertama && sinema(TANDA_BANGKIT()),
+    pertama && (next => { G.upgradeSblm = G.upgrade.map(u => ({ ...u })); bukaUpgrade(1, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; next(); }); }),
+    pertama && sinema(POSE()),
+    sinema(NYALA()),
+    L.bosTidur ? sinema(BANGUN(kz)) : (next => { aktifkanZona(kz); L.tuguFase = 'bos'; next(); }),
+    pertama && (next => mulaiCerita(CERITA.bangun[n], next)),
+    next => { G.fokus = null; tampilkanKartuBos(L.zona[kz]); next(); },
+  ].filter(Boolean));
 }
 
 // Semua tumbang saat melawan bos: arena dibuka lagi, tim berkumpul ulang di tugu.
 function ulangTugu() {
   if (!L.tugu || L.tuguFase === 'pulih') return;
-  L.arenaTutup = false; L.tuguFase = 'padam'; L.tuguT = 0;
+  L.arenaTutup = false; L.tuguFase = 'padam'; L.tuguT = 0; L.batuNyala = 0;
+  siapkanBosTidur(); // bos kembali tidur di arena
 }
 
 function bosKalahTugu() {
@@ -120,6 +119,14 @@ function gambarPudar() {
 // ---------- gambar tugu, lingkaran kumpul, dinding kabut ----------
 function gambarLingkaranTugu(wkt) {
   if (!L.tugu) return;
+  // batu lingkaran yang sudah menyala (warna para pemain)
+  for (let i = 0; i < (L.batuNyala || 0); i++) {
+    const s = i / 10 * TAU, p = tim[i % Math.max(1, tim.length)], x = L.tugu.x + Math.cos(s) * TUGU_R, y = L.tugu.y + Math.sin(s) * TUGU_R;
+    ctx.fillStyle = p ? WARNA_SLOT[p.slot] : '#fff3a0'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(wkt * 4 + i);
+    ctx.beginPath(); ctx.arc(x, y, 13, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.ellipse(x, y, 7, 5, s, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   const menunggu = L.tuguFase === 'padam' && zonaTuguMenunggu() >= 0;
   if (!menunggu) return;
   const k = 0.5 + 0.5 * Math.sin(wkt * 4);
@@ -132,12 +139,13 @@ function gambarLingkaranTugu(wkt) {
 }
 function gambarKabut(wkt) {
   if (!L.arenaTutup || !L.kabut) return;
+  const naik = L.kabutK == null ? 1 : L.kabutK; // dinding naik dari tanah (sinema KABUT_NAIK)
   for (const q of L.kabut) {
     const x = (q.x + 0.5) * T, y = (q.y + 0.5) * T;
     for (let i = 0; i < 4; i++) {
       const s = wkt * 1.3 + i * 1.7 + q.x * 0.9 + q.y * 0.5;
-      ctx.fillStyle = 'rgba(' + (150 + i * 12) + ',' + (150 + i * 12) + ',' + (165 + i * 10) + ',0.55)';
-      ctx.beginPath(); ctx.arc(x + Math.cos(s) * 8, y + Math.sin(s * 1.3) * 7 - i * 3, 13 - i * 2, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(' + (150 + i * 12) + ',' + (150 + i * 12) + ',' + (165 + i * 10) + ',' + (0.55 * naik) + ')';
+      ctx.beginPath(); ctx.arc(x + Math.cos(s) * 8, y + Math.sin(s * 1.3) * 7 - i * 3 * naik + (1 - naik) * 12, (13 - i * 2) * (0.3 + 0.7 * naik), 0, TAU); ctx.fill();
     }
   }
 }
@@ -177,6 +185,7 @@ function gambarKabur(f, wkt) {
   const x = f.x + k * 140, y = f.y - Math.abs(Math.sin(k * Math.PI * 3)) * 26 - k * 40;
   ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
   gambarMusuh({ ...e, x, y, muncul: 0, aksi: null, kilat: 0, hidup: true }, wkt);
+  if (!f.kata) { ctx.globalAlpha = 1; return; } // kabur lewat adegan dialog: tanpa balon kata
   // balon kata
   ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(f.kata).width + 14, by = y - e.r - 22;

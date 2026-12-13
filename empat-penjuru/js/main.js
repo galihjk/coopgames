@@ -91,7 +91,7 @@ function mulaiLevel(ulang) {
   L.pengaliJumlah = (PENGALI_JUMLAH_TIM[tim.length] || 1) * KES().jumlah;
   L.pengaliNyawa = (PENGALI_NYAWA_TIM[tim.length] || 1) * KES().nyawa;
   taruhTim(L.mulai);
-  G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0;
+  G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0; G.fokus = null; G.lambatT = 0; G.kilat = 0; G.sinema = null;
   G.mulaiT = 3;
   G.banner = null;
   pasangBanner('Diam = serang otomatis!', 3);
@@ -217,7 +217,7 @@ function updateAlur(dt) {
 }
 
 function ulangDariPos() {
-  musuh = []; peluru = []; bahaya = []; barang = []; jadwal = []; L.hatiGel = 0;
+  musuh = []; peluru = []; bahaya = []; barang = []; jadwal = []; L.hatiGel = 0; G.fokus = null; G.lambatT = 0;
   if (L.zonaAktif >= 0) { if (L.zona[L.zonaAktif].bos) ulangTugu(); L.zona[L.zonaAktif].status = 'tunggu'; }
   L.zonaAktif = -1;
   for (const p of tim) {
@@ -271,9 +271,11 @@ function aturKamera(langsung, dt) {
   for (const p of isi) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   const tepi = 110;
   const z = clamp(Math.min(W / (x1 - x0 + tepi * 2), H / (y1 - y0 + tepi * 2)), bz.min, bz.max);
-  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const k = langsung ? 1 : 1 - Math.pow(0.02, dt);
-  cam.z = lerp(cam.z, z, k);
+  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, zz = z;
+  // fokus adegan (pembicara, tugu, bos): kamera menuju titik itu, zoom boleh sedikit lebih dekat dari batas biasa
+  if (G.fokus) { cx = G.fokus.x; cy = G.fokus.y; if (G.fokus.z) zz = clamp(G.fokus.z, bz.min, bz.max * 1.35); }
+  const k = langsung ? 1 : 1 - Math.pow(G.fokus ? 0.08 : 0.02, dt);
+  cam.z = lerp(cam.z, zz, k);
   // jangan memperlihatkan terlalu banyak di luar peta
   const pw = L.w * T, ph = L.h * T, vw = W / cam.z, vh = H / cam.z;
   cx = vw >= pw ? pw / 2 : clamp(cx, vw / 2, pw - vw / 2);
@@ -299,6 +301,11 @@ function ikatTim() {
 // Loop
 // ---------------------------------------------------------------------
 function update(dt) {
+  if (G.mode === 'sinema') { updateSinema(dt); return; } // adegan efek (sinema.js): dunia berhenti
+  if (G.lambatT > 0) { // gerak lambat pukulan terakhir bos
+    G.lambatT -= dt; dt *= 0.3;
+    if (G.lambatT <= 0 && G.fokus && G.fokus.lambat) G.fokus = null;
+  }
   G.waktu += dt;
   if (G.goyang > 0) G.goyang -= dt;
   if (G.banner) { G.banner.t += dt; if (G.banner.t > G.banner.lama) G.banner = null; }
@@ -319,6 +326,7 @@ function update(dt) {
   updateTugu(dt);
   updateWarna(dt);
   updateRintangan(dt); // sarang, angin, buah
+  updateLendi(dt);
   aturKamera(false, dt);
 }
 
@@ -329,6 +337,7 @@ function render() {
   else if (G.mode === 'upgrade') gambarUpgrade();
   else if (G.mode === 'transisi') gambarTransisi();
   else if (G.mode === 'cerita') gambarCerita();
+  if (G.kilat > 0) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, G.kilat * 2.2) + ')'; ctx.fillRect(0, 0, W, H); }
   if (layarTegak() && modeKanvas()) gambarPutarHP();
 }
 // Tombol bulat kecil di tengah atas (di layar pilih: kembali ke menu).
@@ -353,9 +362,10 @@ let waktuLalu = 0;
 function langkah(kini) {
   const dt = Math.min(0.05, (kini - waktuLalu) / 1000 || 0);
   waktuLalu = kini;
+  if (G.kilat > 0) G.kilat -= dt;
   aturSusunanHP();
   if (layarTegak()) { /* tunggu HP diputar mendatar */ }
-  else if (G.mode === 'main') update(dt);
+  else if (G.mode === 'main' || G.mode === 'sinema') update(dt);
   else if (G.mode === 'pilih') updatePilih(dt);
   else if (G.mode === 'transisi') { G.transT += dt; if (G.transT >= LAMA_TRANSISI) G.mode = 'main'; }
   else if (G.mode === 'upgrade') { updateUpgrade(dt); updateEfek(dt); }
@@ -372,7 +382,7 @@ function pilihMusik() {
   let n = null;
   if (G.mode === 'cerita') n = G.cerita.musik;
   else if (G.mode === 'pilih' || G.mode === 'akhir') n = 'tenang';
-  else if (L && (G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'jeda' || G.mode === 'transisi')) {
+  else if (L && (G.mode === 'main' || G.mode === 'sinema' || G.mode === 'upgrade' || G.mode === 'jeda' || G.mode === 'transisi')) {
     const m = L.def.musik || {};
     const bos = L.zonaAktif >= 0 && L.zona[L.zonaAktif].bos;
     if (G.menangT > 0 || L.tuguFase === 'pulih') n = 'tenang';

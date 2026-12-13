@@ -33,6 +33,7 @@ function gambarDunia() {
   const timTampil = G.mode === 'transisi' ? [] : tim; // saat transisi tokoh digambar terbang (ui.js)
   for (const p of timTampil) semua.push(p);
   for (const e of musuh) if (e.hidup) semua.push(e);
+  for (const o of [L.bosTidur, L.bosMurni, L.lendi]) if (o) semua.push(o); // boneka bos & Lendi (sinema.js)
   const tugu = L.tugu ? { tugu: true, x: L.tugu.x, y: L.tugu.y + 4, r: 0 } : null;
   for (const o of semua) {
     ctx.fillStyle = 'rgba(30,60,20,0.25)';
@@ -44,6 +45,8 @@ function gambarDunia() {
   for (const o of semua) {
     if (o.tugu) gambarTugu(wkt);
     else if (o.slot != null) gambarPemain(o, wkt);
+    else if (o.lendi) gambarLendiDunia(o, wkt);
+    else if (o.boneka) { gambarBonekaBawah(o); gambarMusuh(o.gemetar ? { ...o, x: o.x + Math.sin(wkt * 60) * 2 * o.gemetar } : o, wkt); gambarBonekaAtas(o, wkt); }
     else gambarMusuh(o, wkt);
   }
   for (const b of peluru) gambarPeluru(b);
@@ -51,6 +54,8 @@ function gambarDunia() {
   // bola meteor digambar DI ATAS tokoh, supaya tidak tertutup badan musuh tepat sebelum membentur
   for (const f of efek) if (f.jenis === 'meteor') gambarBolaMeteor(f);
   gambarAngin(wkt);
+  gambarSinemaDunia(wkt); // efek rangkaian tugu
+  if (G.mode === 'cerita' && G.cerita) gambarProyeksiRatu(G.cerita, wkt);
   for (const q of partikel) {
     const a = 1 - q.t / q.tMax;
     ctx.globalAlpha = Math.min(1, a * 1.5);

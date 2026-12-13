@@ -19,28 +19,65 @@ const TOKOH = {
   kisah: { nama: '', warna: '#8a6a3a', blip: 0 },
   ratu: { nama: 'Ratu Kirana', warna: '#9b6ad8', blip: 640, sisi: 'kiri', gambar: potretRatu },
   lendi: { nama: 'Lendi', warna: '#4fae3a', blip: 900, sisi: 'kanan', gambar: potretLendi },
-  golem: { nama: 'Golem Lumut', warna: '#6b8f3c', blip: 210, sisi: 'kanan', gambar: potretGolem },
-  raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja },
+  golem: { nama: 'Golem Lumut', warna: '#6b8f3c', blip: 210, sisi: 'kanan', gambar: potretGolem, jenis: 'golem' },
+  raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja, jenis: 'rajaGoblin' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
 
+// Aksi dunia yang dipicu baris naskah ({ aksi }), lihat AKSI_CERITA (sinema.js). Baris yang dilewati tetap menjalankan aksinya.
+function jalankanAksi(b) { if (b && b.aksi && AKSI_CERITA[b.aksi]) AKSI_CERITA[b.aksi](); }
 function mulaiCerita(adegan, lalu) {
-  if (!adegan || !adaManusia()) { if (lalu) lalu(); return; }
   const ada = new Set([0, 1, 2, 3].filter(slotAktif).map(s => G.peran && G.peran[s]));
-  const baris = adegan.baris.filter(b => !b.jikaAda || ada.has(b.jikaAda));
-  if (!baris.length) { if (lalu) lalu(); return; }
-  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, latar: adegan.latar || 'dunia', musik: adegan.musik || 'tenang',
-    lalu, modeLama: G.mode, tombol: [] };
+  const baris = adegan ? adegan.baris.filter(b => !b.jikaAda || ada.has(b.jikaAda)) : [];
+  if (!baris.length || !adaManusia()) { baris.forEach(jalankanAksi); if (lalu) lalu(); return; }
+  const latar = adegan.latar || 'dunia';
+  let musik = adegan.musik || 'tenang';
+  if (musik[0] === '@') musik = (L && L.def.musik && L.def.musik[musik.slice(1)]) || musik.slice(1); // '@bos' = lagu bos level ini
+  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
+    proyeksi: latar === 'dunia' && baris.some(b => b.siapa === 'ratu') ? tempatProyeksi() : null };
   G.mode = 'cerita';
   G.banner = null;
   lepasSemuaJari();
+  jalankanAksi(baris[0]);
+}
+// Proyeksi Ratu: dari puncak Tugu Segel bila tim di dekatnya, selain itu melayang di atas tim.
+function tempatProyeksi() {
+  const h = tim.filter(p => !p.tumbang);
+  if (!L || !h.length) return null;
+  if (L.tugu && h.some(p => jarak(p, L.tugu) < TUGU_R * 1.6)) return { x: L.tugu.x, y: L.tugu.y - 64, dariTugu: true };
+  const cx = h.reduce((s, p) => s + p.x, 0) / h.length, atas = Math.min(...h.map(p => p.y));
+  return { x: cx, y: atas - 56, dariTugu: false };
+}
+// Badan pembicara di dunia (bos sungguhan / boneka bos / Lendi); Ratu = proyeksinya.
+function entitasPembicara(siapa) {
+  if (!L) return null;
+  if (siapa === 'lendi') return L.lendi || null;
+  const j = TOKOH[siapa] && TOKOH[siapa].jenis;
+  if (!j) return null;
+  return musuh.find(e => e.hidup && e.jenis === j) || [L.bosMurni, L.bosTidur].find(o => o && o.jenis === j) || null;
+}
+function posPembicara(c) {
+  const b = c.baris[c.i];
+  if (c.latar !== 'dunia') return null;
+  if (b.siapa === 'ratu') return c.proyeksi ? { x: c.proyeksi.x, y: c.proyeksi.y - 30 } : null;
+  const e = entitasPembicara(b.siapa);
+  return e ? { x: e.x, y: e.y - (e.r || 10) } : null;
 }
 function updateCerita(dt) {
   const c = G.cerita;
   if (!c) return;
   c.t += dt;
   const b = c.baris[c.i], len = b.teks.length;
+  // dunia: efek tetap bergerak, kamera menuju pembicara, badannya melonjak kecil selama berbicara
+  if (c.latar === 'dunia') {
+    updateEfek(dt);
+    const pos = posPembicara(c);
+    G.fokus = pos ? { x: pos.x, y: pos.y } : c.fokusLama;
+    aturKamera(false, dt);
+    const e = entitasPembicara(b.siapa);
+    if (e) { e.lompatTinggi = c.n < len ? Math.abs(Math.sin(c.t * 14)) * 3 : 0; if (e.lendi) e.wajah = b.wajah || 'biasa'; c.badan = e; }
+  }
   if (c.n < len) {
     const lama = Math.floor(c.n);
     c.n = Math.min(len, c.n + dt * KECEPATAN_HURUF);
@@ -54,13 +91,18 @@ function lanjutCerita() {
   const len = c.baris[c.i].teks.length;
   if (c.n < len) { c.n = len; c.jedaT = 0; return; }
   if (c.jedaT < JEDA_LANJUT) return;
+  if (c.badan && !(c.badan.boneka === 'tidur' && c.badan.jenis === 'rajaGoblin')) c.badan.lompatTinggi = 0;
   c.i++; c.n = 0; c.jedaT = 0;
   if (c.i >= c.baris.length) selesaiCerita();
+  else jalankanAksi(c.baris[c.i]);
 }
 function lewatiCerita() { if (G.cerita && G.cerita.t >= JEDA_AWAL) selesaiCerita(); }
 function selesaiCerita() {
   const c = G.cerita;
   G.cerita = null;
+  for (let i = c.i + 1; i < c.baris.length; i++) jalankanAksi(c.baris[i]); // baris yang dilewati
+  if (c.badan && !(c.badan.boneka === 'tidur' && c.badan.jenis === 'rajaGoblin')) c.badan.lompatTinggi = 0;
+  G.fokus = c.fokusLama;
   G.mode = c.modeLama;
   lepasSemuaJari();
   if (c.lalu) c.lalu();
@@ -79,7 +121,19 @@ function gambarCerita() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (c.latar === 'hikayat') gambarLatarHikayat();
   else if (c.latar === 'peta') gambarLatarPeta();
-  else { ctx.fillStyle = 'rgba(20,30,20,0.35)'; ctx.fillRect(0, 0, W, H); }
+  else {
+    // sorotan: sekeliling gelap, pembicara terang
+    const pos = posPembicara(c);
+    c.layarPembicara = null;
+    if (pos) {
+      const sx = (pos.x - cam.x) * cam.z + W / 2, sy = (pos.y - cam.y) * cam.z + H / 2;
+      c.layarPembicara = { x: sx, y: sy };
+      const gr = ctx.createRadialGradient(sx, sy, 34 * cam.z, sx, sy, 150 * cam.z);
+      gr.addColorStop(0, 'rgba(10,20,10,0)'); gr.addColorStop(1, 'rgba(10,20,10,0.5)');
+      ctx.fillStyle = gr;
+    } else ctx.fillStyle = 'rgba(20,30,20,0.35)';
+    ctx.fillRect(0, 0, W, H);
+  }
   c.tombol = [];
   const balik = adaBalik();
   for (const bl of balik ? [false, true] : [false]) diLayar(bl, (lw, lh) => gambarKotakDialog(c, lw, lh, balik ? lh / 2 : lh, bl));
@@ -125,7 +179,9 @@ function gambarKotakDialog(c, lw, lh, hr, bl) {
     return;
   }
   const bh = clamp(hr * 0.32, 74, 120), bw = Math.min(780, lw - 24), bx = (lw - bw) / 2, by = lh - bh - 8;
-  const ps = clamp(hr * 0.62, 84, 210), kiri = tk.sisi !== 'kanan';
+  // potret di sisi yang berlawanan dengan badan pembicara di dunia, supaya badannya tidak tertutup
+  const lpS = c.layarPembicara && (bl ? { x: W - c.layarPembicara.x, y: H - c.layarPembicara.y } : c.layarPembicara);
+  const ps = clamp(hr * 0.62, 84, 210), kiri = lpS ? lpS.x > lw / 2 : tk.sisi !== 'kanan';
   const px = kiri ? bx + ps * 0.42 : bx + bw - ps * 0.42;
   // potret: muncul sedikit memantul di awal baris
   const loncat = Math.max(0, 1 - c.n / 6) * 6;
@@ -135,6 +191,13 @@ function gambarKotakDialog(c, lw, lh, hr, bl) {
   // kotak
   ctx.fillStyle = 'rgba(255,249,232,0.97)'; ctx.strokeStyle = tk.warna; ctx.lineWidth = 3;
   kotakBulat(bx, by, bw, bh, 14); ctx.fill(); ctx.stroke();
+  // segitiga dari kotak menunjuk badan pembicara di dunia
+  const lp = c.layarPembicara && (bl ? { x: W - c.layarPembicara.x, y: H - c.layarPembicara.y } : c.layarPembicara);
+  if (lp && lp.y < by - 24 && lp.y > lh - hr) {
+    const sx = clamp(lp.x, bx + 40, bx + bw - 40), ux = sx + clamp((lp.x - sx) * 0.25, -14, 14);
+    ctx.beginPath(); ctx.moveTo(sx - 10, by + 1.5); ctx.lineTo(ux, by - 15); ctx.lineTo(sx + 10, by + 1.5); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(sx - 10, by); ctx.lineTo(ux, by - 15); ctx.lineTo(sx + 10, by); ctx.stroke();
+  }
   // papan nama
   ctx.font = 'bold 15px system-ui, sans-serif';
   const nw = ctx.measureText(tk.nama).width + 24, nx = kiri ? bx + ps * 0.85 : bx + bw - ps * 0.85 - nw;
@@ -202,8 +265,12 @@ function gambarLatarPeta() {
 }
 
 // ---------- potret (satuan: tinggi ±100, titik asal = bawah tengah) ----------
+// kanvasPotret: bila diisi, potret digambar ke konteks itu (proyeksi Ratu, sinema.js) alih-alih kanvas utama.
+let kanvasPotret = null;
+const ctxUtama = () => ctx;
 // Mata, alis, mulut, dan pipi menurut ekspresi. o: { kulit, mata, pipi }
 function wajahEks(eks, cx, cy, r, o) {
+  const ctx = kanvasPotret || ctxUtama();
   o = o || {};
   const mx = r * 0.38, my = cy - r * 0.02, s = r * 0.14, gelap = o.mata || '#2a2a2a';
   for (const sx of [-1, 1]) {
@@ -253,6 +320,7 @@ function wajahEks(eks, cx, cy, r, o) {
 }
 
 function potretRatu(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
   const napas = Math.sin(t * 2) * 0.8;
   // rambut belakang (panjang)
   ctx.fillStyle = '#4a3570';
@@ -277,6 +345,7 @@ function potretRatu(eks, t) {
   wajahEks(eks, 0, -60, 24, { kulit: '#ffe2c6', alis: '#4a3570' });
 }
 function potretLendi(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
   const g = Math.sin(t * 4) * 1.5;
   ctx.fillStyle = '#5fb83f';
   ctx.beginPath(); ctx.moveTo(-40, 0); ctx.quadraticCurveTo(-44, -58 - g, 0, -62 - g); ctx.quadraticCurveTo(44, -58 - g, 40, 0); ctx.closePath(); ctx.fill();
@@ -289,9 +358,11 @@ function potretLendi(eks, t) {
   wajahEks(eks, 0, -28, 30, { mata: '#1f3a1a' });
 }
 function potretGolem(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
   const dirasuki = eks === 'marah';
-  ctx.fillStyle = '#7d756a'; kotakBulat(-46, -36, 92, 40, 16); ctx.fill(); // bahu
-  ctx.fillStyle = '#a49b8c'; kotakBulat(-32, -98, 64, 66, 16); ctx.fill(); // kepala
+  const kotak = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  ctx.fillStyle = '#7d756a'; kotak(-46, -36, 92, 40, 16); ctx.fill(); // bahu
+  ctx.fillStyle = '#a49b8c'; kotak(-32, -98, 64, 66, 16); ctx.fill(); // kepala
   ctx.strokeStyle = 'rgba(70,60,50,0.45)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-20, -60); ctx.lineTo(-12, -54); ctx.lineTo(-16, -44); ctx.moveTo(22, -86); ctx.lineTo(16, -78); ctx.stroke();
   // lumut
@@ -307,6 +378,7 @@ function potretGolem(eks, t) {
   wajahEks(eks, 0, -62, 26, { mata: dirasuki ? '#8a7fd8' : '#4a3a20', pipi: false, alis: '#5a5248' });
 }
 function potretRaja(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
   ctx.fillStyle = '#b8323f'; // jubah
   ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(-30, -38); ctx.lineTo(30, -38); ctx.lineTo(42, 0); ctx.fill();
   ctx.fillStyle = '#9a6a3a'; ctx.beginPath(); ctx.ellipse(0, -14, 20, 18, 0, 0, TAU); ctx.fill();
