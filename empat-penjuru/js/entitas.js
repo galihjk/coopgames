@@ -137,6 +137,9 @@ function tembak(p, t, s, o, geserSudut) {
   });
 }
 
+// Bagian pemulihan Penyembuh untuk dirinya sendiri (aura & Berkah).
+const PULIH_DIRI = 0.35;
+
 // Kemampuan pasif.
 const PASIF = {
   auraPulih(p, dt, s) {
@@ -146,7 +149,8 @@ const PASIF = {
     let ada = false;
     for (const q of tim) {
       if (q.tumbang || jarak(p, q) > s.jarak || q.hp >= q.hpMax) continue;
-      const n = Math.min(s.pulih, q.hpMax - q.hp);
+      // diri sendiri hanya sepertiga: Penyembuh kuat karena menolong teman, bukan karena tak bisa tumbang
+      const n = Math.min(q === p ? s.pulih * PULIH_DIRI : s.pulih, q.hpMax - q.hp);
       q.hp += n; p.stat.pulih += n; ada = true;
       tambahTeks(q.x, q.y - 22, '+' + Math.round(n), '#2fae55');
     }
@@ -154,6 +158,12 @@ const PASIF = {
     if (ada) Snd.main('pulih');
   },
 };
+
+// Teks saat skill dipakai: nama upgrade skill tertinggi (mis. "Pusaran Penarik!"), supaya upgrade terasa.
+function namaSkill(p) {
+  const u = p.lv.skill > 0 && UPGRADE[p.peranId].skill[p.lv.skill - 1];
+  return (u ? u.nama : p.sk.nama) + '!';
+}
 
 // Skill (ketuk 2×). k = pengali kekuatan skill dari upgrade.
 const SKILL = {
@@ -169,12 +179,12 @@ const SKILL = {
         if (d > r * (tarik && dorong < 0 ? 1.6 : 1) + e.r) continue;
         lukaiMusuh(e, s.dmg * p.kuat.dmg * k * kali, p, dx / d * dorong, dy / d * dorong);
       }
-      efek.push({ jenis: 'putar', ikut: p, r, t: 0, tMax: 0.35, biru });
+      efek.push({ jenis: 'putar', ikut: p, r, t: 0, tMax: 0.35, biru, tarik: tarik && dorong < 0 });
     };
     sekali(1, tarik ? -s.dorong * 1.3 : s.dorong);
-    if (tarik) jadwalkan(0.4, () => { if (!p.tumbang) { sekali(0.7, s.dorong); Snd.main('putar'); } });
+    if (tarik) jadwalkan(0.4, () => { if (!p.tumbang) { sekali(1, s.dorong); Snd.main('putar'); } });
     for (const e of musuh) if (e.hidup && jarak(e, p) < 220) { e.target = p; e.pancingT = s.pancing; }
-    tambahTeks(p.x, p.y - 34, s.nama + '!', '#fff3a0');
+    tambahTeks(p.x, p.y - 34, namaSkill(p), '#fff3a0');
     Snd.main('putar');
   },
   // Pemanah: kipas panah ke arah hadap (atau ke sasaran di depan).
@@ -187,7 +197,7 @@ const SKILL = {
       peluru.push({ pihak: 'tim', dari: p, jenis: 'panah', r: 4, x: p.x, y: p.y, vx: Math.cos(a) * s.laju, vy: Math.sin(a) * s.laju,
         dmg: s.dmg * p.kuat.dmg, umur: s.jarak / s.laju, tembus: 2, emas, pantul });
     }
-    tambahTeks(p.x, p.y - 34, s.nama + '!', '#fff3a0');
+    tambahTeks(p.x, p.y - 34, namaSkill(p), '#fff3a0');
     Snd.main('hujan');
   },
   // Penyihir: meteor jatuh di musuh terdekat di depan (atau di depan pemain).
@@ -204,17 +214,24 @@ const SKILL = {
     efek.push({ jenis: 'meteor', x, y, r, t: 0, tMax: s.tunda, besar: p.lv.skill >= 1 });
     jadwalkan(s.tunda, () => {
       ledakkan({ x, y, ledak: r, dmg, dari: p });
-      G.goyang = Math.max(G.goyang, 0.2);
+      efek.push({ jenis: 'dentum', x, y, r, t: 0, tMax: 0.5 });
+      for (let i = 0; i < 18; i++) {
+        const a = Math.random() * TAU, v = rnd(80, 220);
+        partikel.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6 - 90, g: 320, t: 0, tMax: rnd(0.4, 0.8),
+          warna: acak(['#ff7a2a', '#ffcf3a', '#7a5a3a', '#fff3a0']), uk: rnd(3, 6), jenis: 'kotak', putar: rnd(0, 6) });
+      }
+      G.goyang = Math.max(G.goyang, p.lv.skill >= 1 ? 0.4 : 0.3);
+      Snd.main('dentum');
       // Kawah Api: lantai api 2 dtk yang terus melukai musuh di atasnya
       if (p.fitur.has('kawah')) {
         const rk = r * 0.75;
-        efek.push({ jenis: 'kawah', x, y, r: rk, t: 0, tMax: 2 });
-        for (let i = 1; i <= 5; i++) jadwalkan(i * 0.4, () => {
-          for (const e of musuh) if (e.hidup && e.muncul <= 0 && Math.hypot(e.x - x, e.y - y) < rk + e.r) lukaiMusuh(e, dmg * 0.12, p);
+        efek.push({ jenis: 'kawah', x, y, r: rk, t: 0, tMax: 2.4 });
+        for (let i = 1; i <= 6; i++) jadwalkan(i * 0.4, () => {
+          for (const e of musuh) if (e.hidup && e.muncul <= 0 && Math.hypot(e.x - x, e.y - y) < rk + e.r) lukaiMusuh(e, dmg * 0.15, p);
         });
       }
     });
-    tambahTeks(p.x, p.y - 34, s.nama + '!', '#fff3a0');
+    tambahTeks(p.x, p.y - 34, namaSkill(p), '#fff3a0');
     Snd.main('meteor');
   },
   // Penyembuh: pulihkan semua teman di sekitar, yang tumbang langsung bangkit.
@@ -227,11 +244,11 @@ const SKILL = {
         if (q !== p) p.stat.bangkit++;
         tambahTeks(q.x, q.y - 26, 'Bangkit!', '#ffe04a');
       } else {
-        const n = Math.min(s.pulih * k, q.hpMax - q.hp);
+        const n = Math.min(s.pulih * k * (q === p ? PULIH_DIRI : 1), q.hpMax - q.hp);
         if (n > 0) { q.hp += n; p.stat.pulih += n; tambahTeks(q.x, q.y - 22, '+' + Math.round(n), '#2fae55'); }
       }
       // Berkah Perisai: perisai sementara yang menyerap kerusakan
-      if (p.fitur.has('berkahPerisai')) { q.perisai = Math.round(30 * k); q.perisaiT = 5; }
+      if (p.fitur.has('berkahPerisai')) { q.perisai = Math.round(30 * k * (q === p ? 0.5 : 1)); q.perisaiT = 5; }
       for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y, '#b9ffb0', 90));
       if (p.lv.skill >= 1) for (let i = 0; i < 6; i++) partikel.push({ ...percikan(q.x, q.y - 10, acak(['#ffb3d1', '#ff8fb8', '#fff0f6']), 70), jenis: 'kotak', putar: rnd(0, 6), g: 40 });
     }
@@ -435,8 +452,19 @@ function updatePeluru(dt) {
           if (b.kena && b.kena.includes(e)) continue;
           if (b.ledak) { b.mati = true; ledakkan(b); break; }
           lukaiMusuh(e, b.dmg, b.dari, b.vx * 0.12, b.vy * 0.12);
+          if (b.pantul > 0) {
+            if (pantulkan(b, e)) break;
+            // tak ada musuh lain (mis. bos sendirian): memantul dan menusuk musuh yang sama sekali lagi
+            b.pantul--;
+            const sasaran = e, dmg = b.dmg * 0.6, dari = b.dari, x = b.x, y = b.y;
+            for (let i = 0; i < 5; i++) partikel.push(percikan(x, y, '#ffe04a', 90));
+            jadwalkan(0.2, () => {
+              if (!sasaran.hidup) return;
+              lukaiMusuh(sasaran, dmg, dari);
+              for (let i = 0; i < 6; i++) partikel.push(percikan(sasaran.x, sasaran.y - 6, '#fff3a0', 110));
+            });
+          }
           if (b.tembus) { b.tembus--; (b.kena = b.kena || []).push(e); continue; }
-          if (b.pantul > 0 && pantulkan(b, e)) break;
           b.mati = true;
           break;
         }

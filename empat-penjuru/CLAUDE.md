@@ -106,6 +106,15 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   `rupa = { lv, diam }`, dibaca GAMBAR_PERAN lewat `lvR(jalur)`. Bot memilih upgrade acak.
 - **Aura pulih Penyembuh hanya saat diam** (`pasif.saatDiam`), waktunya juga berhenti berhitung selama bergerak
   (permintaan pemilik 13-12-2026: penyembuh tidak memulihkan sambil jalan). Skill Berkah tetap bisa sambil jalan.
+- **Penyembuh memulihkan dirinya sendiri hanya `PULIH_DIRI` (±⅓)** dari aura & Berkah, perisai Berkah ½. Alasan
+  (uji pemilik 13-12-2026): solo, Penyembuh bisa mengalahkan bos hanya dengan diam + skill. Kekuatannya harus datang
+  dari menolong teman. Patokan sim "solo diam di depan bos" (`sim13`): Penyembuh tumbang, tidak menang.
+- **Upgrade harus terasa juga saat melawan bos sendirian** (bos kebal dorongan): teks skill memakai nama upgrade skill
+  tertinggi (`namaSkill`), panah/sinar pantul tanpa musuh lain menusuk sasaran yang sama lagi, upgrade angka Lv1
+  juga menaikkan kerusakan, bukan hanya jangkauan.
+- **Bola meteor digambar di atas tokoh** (`gambarBolaMeteor`), tanda di tanah di bawah; jatuhnya k² dan menyentuh
+  tanah tepat saat kerusakan dihitung, lalu efek `dentum`. Dulu bola tertutup badan musuh sehingga kerusakan terlihat
+  muncul lebih dulu.
 - Bangkitkan teman = berdiri di dekatnya (`WAKTU_BANGKIT`), Penyembuh lebih cepat (`PERAN.bangkit`).
   Zona beres → yang tumbang ikut bangkit.
 - Musuh dikali ukuran tim (`pengaliJumlah`, `pengaliNyawa`, tim 4 = nilai dasar). Bos tidak dikali jumlahnya.
@@ -148,5 +157,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - Belum diuji di HP: ketuk 2× / skill, layar upgrade, Level 2, kesulitan Normal & Sulit.
 - 13-12-2026 langkah 2+4 (pohon upgrade, jatah, reset, transisi, upgrade unik Lv1–2): lulus uji headless +
   screenshot; **belum diuji di HP**.
+- 13-12-2026 pemilik menguji langkah 2+4 di HP: upgrade skill hanya terasa pada Penyembuh, Penyembuh terlalu kuat
+  (menang lawan bos hanya diam + skill), meteor seperti tanpa efek saat membentur → diperbaiki (lihat keputusan di
+  atas), **belum diuji ulang di HP**.
 - 13-12-2026 tahap 1 (landscape, kuadran, HUD termometer, layar kontroler, keyboard 1–3, mouse, HP sebagai stik):
   lulus uji headless + screenshot; dites pemilik di HP 13-12-2026: **OK**.

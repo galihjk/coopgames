@@ -35,8 +35,8 @@ const UPGRADE = {
       { nama: 'Perisai Tangkis', ket: 'Saat diam, kerusakan dari depan berkurang setengah', fitur: 'tangkis' },
     ],
     skill: [
-      { nama: 'Putaran Lebar', ket: 'Putaran lebih luas, jejak pedang biru', skill: { jarak: 24 } },
-      { nama: 'Pusaran Penarik', ket: 'Berputar 2× dan menarik musuh ke tengah', fitur: 'pusaran' },
+      { nama: 'Putaran Lebar', ket: 'Putaran lebih luas & kuat, jejak pedang biru', skill: { jarak: 24, dmg: 8 } },
+      { nama: 'Pusaran Penarik', ket: 'Berputar 2×, putaran pertama menarik musuh ke tengah', fitur: 'pusaran' },
     ],
   },
   pemanah: {
@@ -49,8 +49,8 @@ const UPGRADE = {
       { nama: 'Langkah Angin', ket: 'Setelah terkena: kebal 1 dtk & lari cepat sebentar', fitur: 'langkahAngin' },
     ],
     skill: [
-      { nama: 'Hujan Lebat', ket: 'Lebih banyak panah, bulu panah emas', skill: { n: 4 } },
-      { nama: 'Panah Pantul', ket: 'Panah skill memantul ke musuh lain', fitur: 'pantul' },
+      { nama: 'Hujan Lebat', ket: 'Lebih banyak panah & lebih rapat, bulu panah emas', skill: { n: 4, sebar: -0.25 } },
+      { nama: 'Panah Pantul', ket: 'Panah skill memantul ke musuh lain (atau menusuk lagi)', fitur: 'pantul' },
     ],
   },
   penyihir: {
@@ -63,8 +63,8 @@ const UPGRADE = {
       { nama: 'Gelembung Mana', ket: 'Gelembung menyerap 1 pukulan tiap 8 dtk', fitur: 'gelembung' },
     ],
     skill: [
-      { nama: 'Meteor Raksasa', ket: 'Meteor lebih besar & kuat', skill: { r: 22, dmg: 10 } },
-      { nama: 'Kawah Api', ket: 'Meteor meninggalkan lantai api 2 dtk', fitur: 'kawah' },
+      { nama: 'Meteor Raksasa', ket: 'Meteor lebih besar & kuat', skill: { r: 22, dmg: 18 } },
+      { nama: 'Kawah Api', ket: 'Meteor meninggalkan lantai api ±2 dtk', fitur: 'kawah' },
     ],
   },
   penyembuh: {
