@@ -470,3 +470,6 @@ Semua topik diskusi tahap ini sudah disetujui (13-12-2026). Coding dimulai dari 
     **Diputuskan pemilik:** aura pulih 9 → 6; Sinar Kasih saat semua penuh & musuh tunggal tetap 1× tusukan ulang.
     Hasil: tim + Penyembuh Sulit tanpa menghindar masih ±0,25 tumbang/level (sasaran 2–3 belum tercapai) → dibahas lagi.
     Lalu (disetujui): Berkah jeda 14 → 20 dtk, pulih 40 → 30 (sim: ±1–2 tumbang/level). **Balancing tahap ini selesai.**
+- **Uji pemilik 13-12-2026:** tim lengkap L2 Sulit terasa seperti L1 Mudah (skill banyak sasaran menghabisi musuh).
+  Diputuskan & dikodekan: pengali nyawa tim dipisah dari jumlah: nyawa 0,55/0,85/1,3/1,6, jumlah tetap 0,55/0,8/1,0/1,2;
+  hati maksimal 2 per gelombang (gelombang bos termasuk, dari anak buahnya). Perlu dicoba pemilik, angka bisa dinaikkan.

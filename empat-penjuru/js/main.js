@@ -86,9 +86,9 @@ function mulaiLevel(ulang) {
   if (!ulang) G.snapUpgrade = { daftar: salinUpgrade(G.upgrade), jumlah: G.jumlahUpgrade };
   // Musuh disesuaikan dengan ukuran tim dan kesulitan. Solo lebih ringan, tim 3–4 lebih berat
   // (analisa balancing 13-12-2026: tim 4 hampir tak pernah tumbang, solo hanya Ksatria yang andal).
-  const ukur = PENGALI_TIM[tim.length] || 1;
-  L.pengaliJumlah = ukur * KES().jumlah;
-  L.pengaliNyawa = ukur * KES().nyawa;
+  // Nyawa naik lebih tajam dari jumlah: musuh yang lebih banyak justru menguntungkan skill yang mengenai banyak sasaran.
+  L.pengaliJumlah = (PENGALI_JUMLAH_TIM[tim.length] || 1) * KES().jumlah;
+  L.pengaliNyawa = (PENGALI_NYAWA_TIM[tim.length] || 1) * KES().nyawa;
   taruhTim(L.mulai);
   G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0;
   G.mulaiT = 3;
@@ -100,7 +100,9 @@ function mulaiLevel(ulang) {
 }
 
 // Pengali jumlah & nyawa musuh menurut jumlah pemain (indeks = jumlah tokoh di tim).
-const PENGALI_TIM = [1, 0.55, 0.8, 1.0, 1.2];
+// Uji pemilik 13-12-2026: tim lengkap di Level 2 Sulit terasa seperti Level 1 Mudah → nyawa tim 3–4 dinaikkan.
+const PENGALI_JUMLAH_TIM = [1, 0.55, 0.8, 1.0, 1.2];
+const PENGALI_NYAWA_TIM = [1, 0.55, 0.85, 1.3, 1.6];
 
 function taruhTim(titik) {
   const off = [[-20, 8], [20, 8], [-20, -26], [20, -26]];
@@ -139,6 +141,7 @@ function aktifkanZona(k) {
 
 function panggilGelombang() {
   const z = L.zona[L.zonaAktif];
+  L.hatiGel = 0; // hati yang sudah jatuh di gelombang ini (anak buah bos ikut gelombang bos)
   for (const [jenis, n0] of z.gelombang[L.gel]) {
     const bos = MUSUH[jenis].bos;
     const n = bos ? n0 : Math.max(1, Math.round(n0 * L.pengaliJumlah));
@@ -207,7 +210,7 @@ function updateAlur(dt) {
 }
 
 function ulangDariPos() {
-  musuh = []; peluru = []; bahaya = []; barang = []; jadwal = [];
+  musuh = []; peluru = []; bahaya = []; barang = []; jadwal = []; L.hatiGel = 0;
   if (L.zonaAktif >= 0) L.zona[L.zonaAktif].status = 'tunggu';
   L.zonaAktif = -1;
   for (const p of tim) {

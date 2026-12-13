@@ -6,6 +6,7 @@
 const WAKTU_BANGKIT = 2.5;  // dtk berdiri di dekat teman yang tumbang
 const JARAK_BANGKIT = 24;   // celah antar-badan agar dihitung "di dekat"
 const PELUANG_HATI = 0.12;  // musuh biasa menjatuhkan hati pemulih
+const HATI_PER_GELOMBANG = 2; // batas hati per gelombang (gelombang bos: dari anak buahnya), agar tim besar/Sulit tak hujan hati
 
 // ---------------------------------------------------------------------
 // Pemain
@@ -428,7 +429,10 @@ function kalahkanMusuh(e) {
     partikel.push({ x: e.x, y: e.y, vx: Math.cos(s) * v, vy: Math.sin(s) * v - 60, g: 220, t: 0, tMax: rnd(0.6, 1.1), warna: acak(warna), uk: rnd(3, 5), jenis: 'kotak', putar: rnd(0, 6) });
   }
   Snd.main('pop');
-  if (!e.d.bos && Math.random() < PELUANG_HATI) barang.push({ jenis: 'hati', x: e.x, y: e.y, t: 0 });
+  if (!e.d.bos && (L.hatiGel || 0) < HATI_PER_GELOMBANG && Math.random() < PELUANG_HATI) {
+    L.hatiGel = (L.hatiGel || 0) + 1;
+    barang.push({ jenis: 'hati', x: e.x, y: e.y, t: 0 });
+  }
 }
 
 // ---------------------------------------------------------------------
