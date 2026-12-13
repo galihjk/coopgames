@@ -14,7 +14,7 @@
 //   stat          : tambahan { tahan, cepat, hp (pengali) }
 //   fitur         : nama perilaku baru; kodenya di entitas.js (cari p.fitur.has('…'))
 // Tiap level jalur juga menambah sedikit angka umum (lihat pasangKuat).
-// Tingkat yang belum ditulis (Lv3, spesial) otomatis belum bisa dipilih.
+// Tingkat yang belum ditulis (spesial) otomatis belum bisa dipilih.
 // =====================================================================
 
 const JALUR = {
@@ -29,56 +29,68 @@ const UPGRADE = {
     ofensif: [
       { nama: 'Pedang Baja', ket: 'Tebasan lebih lebar & jauh, pedang berkilau', serang: { busur: 0.7, jarak: 10 } },
       { nama: 'Tebasan Beruntun', ket: 'Tiap tebasan ke-3 juga menebas ke belakang', fitur: 'tebasBelakang' },
+      { nama: 'Pedang Petir', ket: 'Tebasan ke-3 menyambar petir ke musuh yang kena, pedang menyala kuning', fitur: 'petir' },
     ],
     defensif: [
       { nama: 'Zirah Perak', ket: 'Zirah perak, kerusakan diterima berkurang', stat: { tahan: 0.12 } },
       { nama: 'Perisai Tangkis', ket: 'Saat diam, kerusakan dari depan berkurang setengah', fitur: 'tangkis' },
+      { nama: 'Zirah Emas', ket: 'Nyawa rendah: perisai cahaya melindungi 3 dtk (sekali per 30 dtk)', fitur: 'zirahEmas' },
     ],
     skill: [
       { nama: 'Putaran Lebar', ket: 'Putaran lebih luas & kuat, jejak pedang biru', skill: { jarak: 24, dmg: 8 } },
       { nama: 'Pusaran Penarik', ket: 'Berputar 2×, putaran pertama menarik musuh ke tengah', fitur: 'pusaran' },
+      { nama: 'Angin Puyuh', ket: 'Meninggalkan pusaran angin yang terus melukai ±2 dtk', fitur: 'puyuh' },
     ],
   },
   pemanah: {
     ofensif: [
       { nama: 'Panah Tajam', ket: 'Panah menembus 1 musuh, busur baru', serang: { tembus: 1 } },
       { nama: 'Tembakan Ganda', ket: 'Menembak 2 panah sekaligus', fitur: 'ganda' },
+      { nama: 'Panah Kristal', ket: 'Tiap panah ke-4 pecah jadi serpihan ke musuh sekitar', fitur: 'kristal' },
     ],
     defensif: [
       { nama: 'Jubah Daun', ket: 'Langkah lebih cepat, sedikit lebih tahan', stat: { cepat: 14, tahan: 0.08 } },
       { nama: 'Langkah Angin', ket: 'Setelah terkena: kebal 1 dtk & lari cepat sebentar', fitur: 'langkahAngin' },
+      { nama: 'Kamuflase', ket: 'Diam 2 dtk = tersamar, musuh berhenti mengincar (±4 dtk)', fitur: 'kamuflase' },
     ],
     skill: [
       { nama: 'Hujan Lebat', ket: 'Lebih banyak panah & lebih rapat, bulu panah emas', skill: { n: 4, sebar: -0.25 } },
       { nama: 'Panah Pantul', ket: 'Panah skill memantul ke musuh lain (atau menusuk lagi)', fitur: 'pantul' },
+      { nama: 'Hujan Langit', ket: 'Panah juga berjatuhan dari langit di satu area ±2 dtk', fitur: 'hujanLangit' },
     ],
   },
   penyihir: {
     ofensif: [
       { nama: 'Api Besar', ket: 'Bola api lebih kuat & ledakan lebih luas, ujung topi menyala', serang: { ledak: 18, dmg: 4 } },
       { nama: 'Api Beruntun', ket: 'Tiap serangan ke-3 jadi 3 bola api', fitur: 'apiBeruntun' },
+      { nama: 'Api Biru', ket: 'Musuh terbakar (kerusakan berlanjut), semua api jadi biru', fitur: 'apiBiru' },
     ],
     defensif: [
       { nama: 'Jubah Bintang', ket: 'Jubah bertabur bintang, nyawa lebih banyak', stat: { hp: 0.2 } },
       { nama: 'Gelembung Mana', ket: 'Gelembung menyerap 1 pukulan tiap 8 dtk', fitur: 'gelembung' },
+      { nama: 'Kedip', ket: 'Tiap 10 dtk: otomatis berpindah keluar dari lingkaran merah yang hampir penuh', fitur: 'kedip' },
     ],
     skill: [
       { nama: 'Meteor Raksasa', ket: 'Meteor lebih besar & kuat', skill: { r: 22, dmg: 18 } },
       { nama: 'Kawah Api', ket: 'Meteor meninggalkan lantai api ±2 dtk', fitur: 'kawah' },
+      { nama: 'Meteor Beruntun', ket: '3 meteor jatuh beruntun', fitur: 'meteorBeruntun' },
     ],
   },
   penyembuh: {
     ofensif: [
       { nama: 'Sinar Terang', ket: 'Sinar memantul ke 1 musuh lagi', fitur: 'sinarPantul' },
       { nama: 'Sinar Kasih', ket: 'Memantul 1× lagi, juga ke teman (memulihkan)', fitur: 'sinarKasih' },
+      { nama: 'Tombak Cahaya', ket: 'Tiap sinar ke-3 jadi tombak besar yang menembus', fitur: 'tombak' },
     ],
     defensif: [
       { nama: 'Tudung Bunga', ket: 'Tudung berbunga, aura pulih lebih luas', pasif: { jarak: 35 } },
       { nama: 'Aura Teduh', ket: 'Teman di dalam aura menerima kerusakan lebih kecil', fitur: 'auraTeduh' },
+      { nama: 'Bunga Kehidupan', ket: 'Sekali per level: bangkit sendiri saat tumbang', fitur: 'bungaHidup' },
     ],
     skill: [
       { nama: 'Berkah Melimpah', ket: 'Berkah lebih sering & lebih luas, kelopak bunga beterbangan', skill: { jeda: -3, jarak: 40 } },
       { nama: 'Berkah Perisai', ket: 'Yang dipulihkan juga mendapat perisai', fitur: 'berkahPerisai' },
+      { nama: 'Taman Berkah', ket: 'Menyisakan taman penyembuh ±4 dtk', fitur: 'taman' },
     ],
   },
 };

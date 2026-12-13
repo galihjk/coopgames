@@ -58,7 +58,8 @@ function gerbangTutup(c) {
 }
 function padat(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === '~' || c === 'T') return true;
+  if (c === '#' || c === '~' || c === 'T' || c === 'r') return true;
+  if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
   if (c >= '1' && c <= '9') return gerbangTutup(c);
   if (c === 'K') return L.arenaTutup; // dinding kabut arena bos
   return false;
@@ -66,7 +67,7 @@ function padat(tx, ty) {
 // Penghalang pandangan / proyektil: pohon & gerbang tertutup (air tidak).
 function halangiTembak(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#') return true;
+  if (c === '#' || c === 'r') return true; // karang menghalangi tembakan; air & pasir pasang tidak
   if (c >= '1' && c <= '9') return gerbangTutup(c);
   if (c === 'K') return L.arenaTutup;
   return false;
@@ -87,7 +88,7 @@ function tabrak(x, y, r, terbang) {
 }
 // Gerak dengan tabrakan, sumbu dipisah agar bisa meluncur di sepanjang dinding.
 function gerakkan(e, dx, dy) {
-  const tb = e.d && e.d.terbang;
+  const tb = e.d && (e.d.terbang || e.d.renang); // renang: kepiting melintasi air & pasir pasang
   if (dx) {
     if (!tabrak(e.x + dx, e.y, e.r, tb)) e.x += dx;
     else if (!tabrak(e.x + dx * 0.5, e.y, e.r, tb)) e.x += dx * 0.5;
@@ -123,7 +124,7 @@ function titikMuncul(z, jauhMin) {
   let cadangan = null;
   for (let i = 0; i < 80; i++) {
     const tx = z.x + Math.floor(Math.random() * z.w), ty = z.y + Math.floor(Math.random() * z.h);
-    if (petak(tx, ty) === '~' || padat(tx, ty)) continue;
+    if (petak(tx, ty) === '~' || petak(tx, ty) === 'p' || padat(tx, ty)) continue;
     const p = { x: (tx + 0.5) * T, y: (ty + 0.5) * T };
     if (tabrak(p.x, p.y, 14)) continue;
     cadangan = cadangan || p;
@@ -173,8 +174,18 @@ function gambarDasarPeta() {
         for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(fx + Math.cos(k * 1.26) * 2.6, fy + Math.sin(k * 1.26) * 2.6, 2, 0, TAU); g.fill(); }
         g.fillStyle = '#ffcf3f'; g.beginPath(); g.arc(fx, fy, 1.6, 0, TAU); g.fill();
       }
+    } else if (ch === 'p') { // pasir pasang: pasir basah berkerang (airnya digambar di atas saat pasang)
+      g.fillStyle = gy.basah[(x + y) % 2]; g.fillRect(px, py, T, T);
+      for (let i = 0; i < 2; i++) { g.fillStyle = r() < 0.5 ? '#f6efe2' : '#f2b6c0'; g.beginPath(); g.ellipse(px + r() * T, py + r() * T, 2.2, 1.6, r() * 3, 0, TAU); g.fill(); }
+      g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(px + 3, py + 10 + r() * 12); g.quadraticCurveTo(px + 16, py + 6 + r() * 16, px + 29, py + 10 + r() * 12); g.stroke();
+    } else if (ch === 'r') { // batu karang
+      g.fillStyle = 'rgba(30,60,80,0.25)'; g.beginPath(); g.ellipse(px + 16, py + 26, 15, 5, 0, 0, TAU); g.fill();
+      g.fillStyle = '#c9a99a'; g.beginPath(); g.moveTo(px + 3, py + 26); g.lineTo(px + 6, py + 10); g.lineTo(px + 14, py + 4); g.lineTo(px + 25, py + 7); g.lineTo(px + 30, py + 20); g.lineTo(px + 27, py + 27); g.closePath(); g.fill();
+      g.fillStyle = '#e8c7b6'; g.beginPath(); g.moveTo(px + 8, py + 12); g.lineTo(px + 14, py + 7); g.lineTo(px + 22, py + 9); g.lineTo(px + 16, py + 15); g.closePath(); g.fill();
+      g.fillStyle = '#ff8f7a'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + 7 + r() * 18, py + 14 + r() * 10, 2 + r() * 1.5, 0, TAU); g.fill(); }
     } else if (ch === '~') {
-      g.fillStyle = '#5cc3ea'; g.fillRect(px, py, T, T);
+      g.fillStyle = gy.air; g.fillRect(px, py, T, T);
       if (petak(x, y - 1) !== '~' && petak(x, y - 1) !== '=') { g.fillStyle = '#c8f0ff'; g.fillRect(px, py, T, 4); }
       if (petak(x, y + 1) !== '~' && petak(x, y + 1) !== '=') { g.fillStyle = '#3a9cc4'; g.fillRect(px, py + T - 4, T, 4); }
     } else if (ch === '=') {
@@ -207,6 +218,16 @@ function gambarDasarPeta() {
     if (terbuka) { g.fillStyle = '#8a5a35'; g.fillRect(cx - 4, cy + 4, 8, 14); }
     g.fillStyle = 'rgba(30,60,20,0.25)'; g.beginPath(); g.ellipse(cx, cy + 14, 16, 6, 0, 0, TAU); g.fill();
     const warna = r() < gy.pohonLangka[1] ? gy.pohonLangka[0] : gy.pohon[Math.floor(r() * gy.pohon.length)];
+    if (gy.kelapa) { // pohon kelapa: pelepah menjuntai + buah
+      const a0 = r() * TAU;
+      for (let i = 0; i < 6; i++) {
+        const a = a0 + i * TAU / 6;
+        g.fillStyle = i % 2 ? warna[0] : warna[1];
+        g.beginPath(); g.ellipse(cx + Math.cos(a) * 11, cy - 4 + Math.sin(a) * 8, 13, 5, a, 0, TAU); g.fill();
+      }
+      g.fillStyle = '#8a5a35'; for (const [dx, dy] of [[-3, -3], [3, -2], [0, 1]]) { g.beginPath(); g.arc(cx + dx, cy - 4 + dy, 3, 0, TAU); g.fill(); }
+      continue;
+    }
     g.fillStyle = warna[0]; g.beginPath(); g.arc(cx, cy - 2, 19, 0, TAU); g.fill();
     g.fillStyle = warna[1]; g.beginPath(); g.arc(cx - 5, cy - 7, 11, 0, TAU); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.arc(cx - 8, cy - 10, 5, 0, TAU); g.fill();
@@ -217,6 +238,7 @@ function gambarDasarPeta() {
 const GAYA_BAKU = {
   rumput: ['#8ccc66', '#94d36c'], helai: ['#a6de7c', '#7fbf5b'], jalan: ['#e3c58e', '#d6b47a'],
   pohon: [['#3f9a3d', '#5cba50']], pohonLangka: [['#d98ab3', '#efb3d2'], 0.15], hutan: '#3f8a3a',
+  air: '#5cc3ea', basah: ['#c9b287', '#c2aa7f'], kelapa: false,
 };
 
 function kotakBulatG(g, x, y, w, h, r) {

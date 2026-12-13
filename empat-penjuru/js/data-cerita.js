@@ -3,7 +3,7 @@
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
 // Tiap baris: { siapa, wajah, teks, jikaAda, aksi }
-//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja'
+//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
@@ -43,6 +43,14 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku lengket. Tawon yang menempel di badanku tidak bisa lepas. Itu masalah untuk kami berdua.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Hati-hati juga dengan angin di lorong hutan. Berlindunglah di balik pohon.' },
     ] },
+    3: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'senang', teks: 'Dua tugu menyala! Berikutnya Pantai Karang, di ujung selatan Arunika.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Di sana tinggal Tirta, si Penyu Karang, Penjaga Agung Selatan. Ia menjaga pantai itu sejak sebelum aku lahir.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Penjaga Agung? Yang besar seperti Golem?' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Jauh lebih besar. Dan kalau Kabut sudah merasukinya…' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Awas air pasang. Pasir basah bisa tergenang dalam sekejap. Tunggu surut sebelum menyeberang.' },
+      { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku tidak bisa berenang. Aku cuma bisa… mengapung sedikit.' },
+    ] },
   },
 
   tugu: {
@@ -53,6 +61,10 @@ const CERITA = {
     2: { musik: 'tugu', baris: [
       { siapa: 'lendi', wajah: 'kaget', teks: 'Eh, eh! Ada yang tidur di atas peti… pakai mahkota!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu dulu. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+    ] },
+    3: { musik: 'tugu', baris: [
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Batu besar di sana… bernapas?' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Itu bukan batu, Lendi. Itu cangkangnya. Tirta sedang tidur… diselimuti Kabut.' },
     ] },
   },
 
@@ -69,6 +81,13 @@ const CERITA = {
       { siapa: 'raja', wajah: 'marah', teks: 'JANGAN POTONG PIDATOKU! Sang Kabut sudah berjanji: bila tugu ini padam, hutan ini milikku!' },
       { siapa: 'ratu', wajah: 'marah', teks: 'Bersekutu dengan Kabut? Kamu tidak tahu apa yang kamu lakukan!' },
       { siapa: 'raja', wajah: 'senang', teks: 'Aku tahu persis! Aku jadi kaya! Pasukan, SERBU!' },
+    ] },
+    3: { musik: '@bos', baris: [
+      { siapa: 'tirta', wajah: 'marah', teks: 'Siii… apaaa… yang… menggaaanggu… tidurku…' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Bicaranya pelan sekali.' },
+      { siapa: 'tirta', wajah: 'marah', teks: 'Pantai… ini… milik… Kabut… sekaraaang…' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Tirta, ini aku, Kirana! Cucu dari cucu dari… ah, sudahlah. Kabut sudah menguasainya.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Ombaknya menyapu satu jalur lurus, menyingkirlah ke samping! Bila ia masuk cangkang, kalahkan anak-anak kepitingnya.' },
     ] },
   },
 
@@ -93,7 +112,18 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'sedih', teks: 'Ternyata ada yang sengaja membantu Kabut… Raja Goblin pasti tidak sendirian.' },
       { siapa: 'ratu', wajah: 'senang', teks: 'Tapi tugu kedua menyala! Hutan Gugur kembali berwarna.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Dua tugu! Eh… sepuluh itu masih jauh, ya?' },
-      { siapa: 'ratu', wajah: 'malu', teks: 'Sedikit jauh. Sedikit sekali. Tinggal delapan. Perjalanan ke Pantai Karang… kita lanjutkan lain kali.' },
+      { siapa: 'ratu', wajah: 'malu', teks: 'Sedikit jauh. Sedikit sekali. Tinggal delapan. Berikutnya: Pantai Karang!' },
+    ] },
+    3: { baris: [
+      { siapa: 'tirta', wajah: 'malu', teks: 'Ooh… kepalaku… terang… sekali…' },
+      { siapa: 'tirta', wajah: 'bingung', teks: 'Kalian… siapa…? Apakah… sudah… waktunya… makan siang…?' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Dia lupa semuanya.' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Tirta, Penjaga Selatan! Kabut sudah lepas darimu. Mereka para pahlawan dari Gerbang.' },
+      { siapa: 'tirta', wajah: 'senang', teks: 'Pahlawan… Gerbang… Aku… ingat… Seribu tahun… lalu… juga… begini…' },
+      { siapa: 'tirta', wajah: 'malu', teks: 'Terima kasih… sudah… memijat… punggungku… yang… pegal…', jikaAda: 'penyembuh' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Aku… bersumpah… membantu kalian… nanti… bila… aku… sudah… sampai…' },
+      { siapa: 'lendi', wajah: 'cemberut', teks: 'Sampai kapan?' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Tiga tugu menyala, dan Penjaga Agung pertama ada di pihak kita!' },
     ] },
   },
 };

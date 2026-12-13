@@ -9,6 +9,8 @@
 //   tiap    : (opsional) fungsi per frame, mis. bos memanggil anak buah
 //   bos     : true = bar nyawa besar, tak terdorong, tak ikut pengali jumlah
 //   terbang : true = bisa melintas di atas air
+//   renang  : true = melintasi air & pasir pasang (kepiting); digambar setengah terendam di air
+//   kebal   : (keadaan) e.kebal = true → tak bisa dilukai (Tirta di dalam cangkang)
 //
 // Serangan musuh SELALU ditandai dulu (telegraf): lingkaran merah di tanah
 // (buatBahaya) yang mengisi penuh lalu baru melukai. Pemain cukup keluar
@@ -31,6 +33,13 @@ const MUSUH = {
   tawon:  { nama: 'Tawon', hp: 22, cepat: 80, r: 11, gerak: 'terbang', terbang: true, serang: ['sengat'] },
   // sarang: diam, tidak menyerang, melahirkan tawon (rintangan.js)
   sarang: { nama: 'Sarang Tawon', hp: 80, cepat: 0, r: 16, gerak: 'diam', tetap: true, serang: [], tiap: 'sarang' },
+  // ---- Level 3: Pantai Karang ----
+  kepiting: { nama: 'Kepiting', hp: 40, cepat: 66, r: 13, gerak: 'samping', dekat: 24, renang: true, serang: ['capit'] },
+  kepitingKecil: { nama: 'Anak Kepiting', hp: 18, cepat: 78, r: 10, gerak: 'samping', dekat: 20, renang: true, serang: ['capitKecil'] },
+  camar:  { nama: 'Camar', hp: 24, cepat: 96, r: 11, gerak: 'terbang', terbang: true, serang: ['tukik'] },
+  kerang: { nama: 'Kerang Sembur', hp: 48, cepat: 16, r: 15, gerak: 'jaga', jarakJaga: 190, serang: ['semburAir'] },
+  tirta:  { nama: 'Tirta', gelar: 'Penyu Karang · Penjaga Agung Selatan · dirasuki Kabut', hp: 1300, cepat: 24, r: 38, bos: true,
+            gerak: 'jalan', dekat: 58, serang: ['sapu', 'ombak', 'pancur'], tiap: 'tirta' },
   rajaGoblin: { nama: 'Raja Goblin', gelar: 'Raja para Goblin · sekutu Kabut', kabur: 'Aku akan kembali!', hp: 1100, cepat: 46, r: 26, bos: true, gerak: 'jalan', dekat: 40,
             serang: ['putar', 'terjang'], tiap: 'rajaGoblin' },
 };
@@ -111,6 +120,92 @@ SERANGAN_M.terjang = {
   lepas(e) { e.lompatTinggi = 0; G.goyang = 0.3; Snd.main('dentum'); },
 };
 
+// ---- Level 3 ----
+SERANGAN_M.capit = {
+  jarak: 40, siap: 0.55, pulih: 0.45, jeda: 1.0,
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 22, e.y + Math.sin(a.a) * 22, 26, siapM(this), 10, e); },
+  lepas() { Snd.main('tebas'); },
+};
+SERANGAN_M.capitKecil = {
+  jarak: 32, siap: 0.5, pulih: 0.4, jeda: 1.1,
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 16, e.y + Math.sin(a.a) * 16, 20, siapM(this), 6, e); },
+};
+SERANGAN_M.tukik = { // camar menukik ke titik sasaran
+  jarak: 150, siap: 0.7, pulih: 0.5, jeda: 1.6,
+  mulai(e, a) { a.zx = a.sasaran.x; a.zy = a.sasaran.y; buatBahaya(a.zx, a.zy, 24, siapM(this), 8, e); },
+  lepas(e, a) { e.vx += (a.zx - e.x) * 5.5; e.vy += (a.zy - e.y) * 5.5; Snd.main('sembur'); },
+};
+SERANGAN_M.semburAir = { // 3 tetes air menyebar
+  jarak: 250, siap: 0.65, pulih: 0.5, jeda: 2.1,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    for (const da of [-0.28, 0, 0.28]) peluru.push({ pihak: 'musuh', jenis: 'air', x: e.x, y: e.y - 6, vx: Math.cos(sd + da) * 140, vy: Math.sin(sd + da) * 140, r: 6, dmg: 6, umur: 2.2 });
+    Snd.main('sembur');
+  },
+};
+// ---- bos: Tirta ----
+// Bergiliran: ombak (jalur lurus) ↔ pancur (semburan air di bawah pemain); sapu sirip bila didekati.
+SERANGAN_M.sapu = {
+  jarak: 92, siap: 1.0, pulih: 0.7, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 98, siapM(this), 15, e, { dorong: 240 }); },
+  lepas(e) { G.goyang = 0.3; Snd.main('ombak'); efek.push({ jenis: 'putar', ikut: e, r: 98, t: 0, tMax: 0.35, biru: true }); },
+};
+SERANGAN_M.ombak = {
+  jarak: 640, siap: 1.25, pulih: 0.9, jeda: 1.5,
+  boleh: (e, t, d) => d > 100 && !e.giliran,
+  mulai(e, a) {
+    e.giliran = true;
+    // nyawa < 50%: dua jalur berkipas
+    const arah = e.hp < e.hpMax * 0.5 ? [a.a - 0.33, a.a + 0.33] : [a.a];
+    // jalur berhenti di penghalang pertama (pohon, dinding kabut, batu karang): berlindung di balik karang aman
+    a.jalur = arah.map(s => {
+      const c = Math.cos(s), sn = Math.sin(s);
+      let l = e.r;
+      while (l < 600 && !halangiTembak(Math.floor((e.x + c * l) / T), Math.floor((e.y + sn * l) / T))) l += 8;
+      l = Math.max(e.r + 90, l);
+      return { ax: e.x + c * e.r, ay: e.y + sn * e.r, bx: e.x + c * l, by: e.y + sn * l, lebar: 66 };
+    });
+    for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 17, e, { garis: g, dorong: 260 });
+    Snd.main('tanda');
+  },
+  lepas(e, a) {
+    for (const g of a.jalur) efek.push({ jenis: 'ombak', g, t: 0, tMax: 0.55 });
+    G.goyang = 0.25; Snd.main('ombak');
+  },
+};
+SERANGAN_M.pancur = {
+  jarak: 470, siap: 0.5, pulih: 0.6, jeda: 1.3,
+  boleh: (e, t, d) => d > 80 && e.giliran,
+  mulai(e) {
+    e.giliran = false;
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 38, 1.4 * KES().siap, 13, e, { air: true });
+    Snd.main('sembur');
+  },
+};
+// Masuk cangkang (dipicu TIAP.tirta di batas nyawa): kebal, anak kepiting keluar. Anak habis → kepala keluar lebih cepat.
+SERANGAN_M.cangkang = {
+  jarak: 0, siap: 0.35, pulih: 4.2, jeda: 0.6,
+  mulai(e, a) {
+    e.kebal = true; e.anak = [];
+    const n = Math.max(2, Math.round(3 * L.pengaliJumlah));
+    for (let i = 0; i < n; i++) {
+      const s = i / n * TAU, x = e.x + Math.cos(s) * 70, y = e.y + Math.sin(s) * 70;
+      if (tabrak(x, y, 10, true)) continue;
+      const k = buatMusuh('kepitingKecil', x, y, L.pengaliNyawa); k.muncul = 0.5;
+      e.anak.push(k); musuh.push(k);
+    }
+    pasangBanner('Tirta masuk cangkang! Kalahkan anak kepiting');
+    Snd.main('tink');
+  },
+  tiap(e, a, dt, siap) {
+    const akhir = siap + this.pulih;
+    if (a.t > siap + 0.8 && a.t < akhir - 0.5 && !e.anak.some(k => k.hidup)) a.t = akhir - 0.5;
+    if (a.t >= akhir - 0.4 && e.kebal) { e.kebal = false; Snd.main('raung'); }
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -129,6 +224,14 @@ const GERAK = {
     e.lompatT += dt * 1.6;
     const f = Math.max(0, Math.sin(e.lompatT * TAU));
     if (d > 26 + t.r) gerakkan(e, ux * e.d.cepat * 2.2 * f * dt, uy * e.d.cepat * 2.2 * f * dt);
+  },
+  // kepiting: mendekat sambil bergeser ke samping
+  samping(e, t, ux, uy, d, dt) {
+    e.sisiT = (e.sisiT || 0) - dt;
+    if (e.sisiT <= 0) { e.sisiT = rnd(0.6, 1.2); e.sisi = Math.random() < 0.5 ? -1 : 1; }
+    if (d <= (e.d.dekat || 24) + t.r) return;
+    const vx = ux * 0.75 - uy * e.sisi * 0.65, vy = uy * 0.75 + ux * e.sisi * 0.65, m = Math.hypot(vx, vy) || 1;
+    gerakkan(e, vx / m * e.d.cepat * dt, vy / m * e.d.cepat * dt);
   },
   jaga(e, t, ux, uy, d, dt) {
     const ideal = e.d.jarakJaga;
@@ -155,6 +258,15 @@ function panggilBantuan(e, batas, daftar, pesan) {
 }
 
 const TIAP = {
+  // Tirta masuk cangkang saat nyawanya turun ke 70% dan 40%
+  tirta(e) {
+    e.cangkangN = e.cangkangN || 0;
+    const batas = [0.7, 0.4];
+    if (e.cangkangN >= batas.length || e.hp >= e.hpMax * batas[e.cangkangN] || e.aksi) return; // tunggu serangan yang sedang berjalan selesai
+    e.cangkangN++;
+    e.aksi = { nama: 'cangkang', t: 0, lepas: false, a: e.hadap, sasaran: e.target };
+    SERANGAN_M.cangkang.mulai(e, e.aksi);
+  },
   rajaGoblin(e) { panggilBantuan(e, [0.66, 0.33], [['goblin', 2], ['tawon', 1]], 'Raja Goblin memanggil pasukan!'); },
   // Golem memanggil lendir saat nyawanya turun ke 66% dan 33%.
   golem(e) {

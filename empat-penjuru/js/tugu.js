@@ -42,6 +42,8 @@ function mulaiTugu() {
   L.arenaTutup = true;
   // yang kebetulan berdiri di petak kabut dipindah ke dekat tugu
   for (const p of tim) if (tabrak(p.x, p.y, p.r)) { const q = titikBebasDekat(L.tugu.x, L.tugu.y + T * 1.5, p.r); p.x = q.x; p.y = q.y; }
+  // Lendi ikut masuk lingkaran (tidak tertinggal di luar kabut), meloncat ke samping tugu
+  if (L.lendi) lendiLoncat(L.tugu.x + T * 1.2, L.tugu.y + T * 1.3);
   if (G.banner && G.banner.tugu) G.banner = null;
   // Rangkaian (sinema.js): kabut naik → [dialog → Tanda bangkit → upgrade → pose] → tugu menyala → bos bangun
   // → [dialog bos] → kartu nama. Bagian [ ] hanya pertama kali; setelah tumbang langsung menyala & bangun.

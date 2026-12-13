@@ -170,7 +170,7 @@ function updateAlur(dt) {
     if (G.kalahT <= 0) ulangDariPos();
     return;
   }
-  if (tim.length && tim.every(p => p.tumbang)) {
+  if (tim.length && tim.every(p => p.tumbang && !(p.bungaT > 0))) { // Bunga Kehidupan yang akan bangkit tidak dihitung
     G.kalahT = 2.8;
     pasangBanner('Semua tumbang… bangkit lagi!', 2.6);
     return;

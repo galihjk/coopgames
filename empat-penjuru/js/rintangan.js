@@ -7,17 +7,22 @@
 //                        berhembus) → tiup (mendorong ke samping). Berlindung = ada pohon/penghalang
 //                        di sisi datangnya angin, dekat badan.
 //   semak buah ('b')   : disentuh pemain yang terluka → pulih, lalu tumbuh lagi.
+//   pasang-surut ('p') : pasir basah. Siklus surut → tanda (air mulai merayap, banner sekali) → pasang
+//                        (petak 'p' padat seperti air; yang berdiri di sana terhanyut ke darat terdekat,
+//                        tanpa luka). Musuh 'renang' (kepiting) & terbang tetap bisa melintas.
 // =====================================================================
 
 const SARANG_JEDA = 4.5;          // dtk antar-kelahiran tawon
 const ANGIN = { tenang: 3.4, tanda: 1.3, tiup: 2.0, kuat: 78, lindung: 2.2 * T };
 const BUAH = { pulih: 0.35, tumbuh: 28 };
+const PASANG = { surut: 9, tanda: 2.2, pasang: 6.5, turun: 1.2, hanyut: 0.45 };
 
 // dipanggil muatLevel: kumpulkan sarang & buah dari peta
 function siapkanRintangan() {
-  L.sarang = []; L.buah = []; L.angin = null;
+  L.sarang = []; L.buah = []; L.angin = null; L.pasang = null; L.petakPasang = [];
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const c = L.peta[y][x];
+    if (c === 'p') L.petakPasang.push({ x, y });
     if (c !== 'h' && c !== 'b') continue;
     const p = { x: (x + 0.5) * T, y: (y + 0.5) * T };
     if (c === 'b') { L.buah.push({ ...p, siap: true, t: 0 }); continue; }
@@ -25,6 +30,7 @@ function siapkanRintangan() {
     L.sarang.push(p);
   }
   if (L.def.angin) L.angin = { k: L.def.angin.zona, fase: 'tenang', t: 0, arah: 1, tips: false };
+  if (L.petakPasang.length) L.pasang = { fase: 'surut', t: 0, tinggi: 0, tips: false };
 }
 
 // dipanggil panggilGelombang saat gelombang pertama zona k
@@ -49,13 +55,14 @@ TIAP.sarang = function (e, dt) {
 
 function updateRintangan(dt) {
   updateAngin(dt);
+  updatePasang(dt);
   for (const b of L.buah) {
     if (!b.siap) { b.t -= dt; if (b.t <= 0) b.siap = true; continue; }
     for (const p of tim) {
       if (p.tumbang || p.hp >= p.hpMax || jarak(p, b) > p.r + 16) continue;
       const n = Math.round(Math.min(p.hpMax * BUAH.pulih, p.hpMax - p.hp));
       p.hp += n; b.siap = false; b.t = BUAH.tumbuh;
-      tambahTeks(p.x, p.y - 22, '+' + n, '#2fae55');
+      tambahTeks(p.x, p.y - 22, '+' + Math.max(1, Math.round(n)), '#2fae55');
       for (let i = 0; i < 8; i++) partikel.push({ x: b.x, y: b.y - 6, vx: rnd(-60, 60), vy: rnd(-90, -20), g: 160, t: 0, tMax: rnd(0.4, 0.7), uk: 3, warna: '#e8384f' });
       Snd.main('ambil');
       break;
@@ -148,5 +155,80 @@ function gambarBuah(wkt) {
       ctx.fillStyle = '#e8384f'; ctx.beginPath(); ctx.arc(b.x + dx + goyang, b.y + dy, 3.4, 0, TAU); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(b.x + dx + goyang - 1, b.y + dy - 1.2, 1, 0, TAU); ctx.fill();
     }
+  }
+}
+
+// ---------- air pasang-surut ----------
+const pasangTutup = () => !!(L && L.pasang && L.pasang.fase === 'pasang');
+// Apakah badan o menyentuh petak pasir pasang?
+function diPasirPasang(o) {
+  const x0 = Math.floor((o.x - o.r) / T), x1 = Math.floor((o.x + o.r) / T), y0 = Math.floor((o.y - o.r) / T), y1 = Math.floor((o.y + o.r) / T);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (petak(tx, ty) === 'p') return true;
+  return false;
+}
+// Titik darat terdekat (bebas tabrakan; hindariP = juga tidak menyentuh pasir pasang).
+function daratDekat(o, hindariP) {
+  for (let rad = 12; rad <= 360; rad += 12) for (let i = 0; i < 16; i++) {
+    const a = i * TAU / 16, x = o.x + Math.cos(a) * rad, y = o.y + Math.sin(a) * rad;
+    if (tabrak(x, y, o.r) || (hindariP && diPasirPasang({ x, y, r: o.r }))) continue;
+    return { x, y };
+  }
+  return null;
+}
+function updatePasang(dt) {
+  const a = L.pasang;
+  if (!a) return;
+  a.t += dt;
+  if (a.fase === 'surut') {
+    a.tinggi = Math.max(0, a.tinggi - dt / PASANG.turun);
+    if (a.t >= PASANG.surut) {
+      a.fase = 'tanda'; a.t = 0; Snd.main('pasang');
+      if (!a.tips) { a.tips = true; pasangBanner('Air pasang! Menjauh dari pasir basah', 2.4); }
+    }
+  } else if (a.fase === 'tanda') {
+    a.tinggi = 0.3 * a.t / PASANG.tanda;
+    if (a.t >= PASANG.tanda) { a.fase = 'pasang'; a.t = 0; Snd.main('ombak'); hanyutkan(); }
+  } else if (a.fase === 'pasang') {
+    a.tinggi = Math.min(1, 0.3 + a.t / 0.5);
+    if (a.t >= PASANG.pasang) { a.fase = 'surut'; a.t = 0; }
+  }
+  // yang sedang terhanyut meluncur ke darat
+  for (const o of [...tim, ...musuh]) {
+    const h = o.hanyut;
+    if (!h) continue;
+    h.t += dt;
+    const k = Math.min(1, h.t / PASANG.hanyut), e = 1 - (1 - k) * (1 - k);
+    o.x = lerp(h.x0, h.x1, e); o.y = lerp(h.y0, h.y1, e);
+    if (Math.random() < dt * 20) partikel.push(percikan(o.x, o.y + 6, '#c8f0ff', 70));
+    if (k >= 1) o.hanyut = null;
+  }
+}
+// Air naik: pemain & musuh darat yang berdiri di pasir pasang terhanyut ke darat terdekat.
+function hanyutkan() {
+  for (const o of [...tim, ...musuh]) {
+    if (o.d && (o.d.terbang || o.d.renang)) continue;
+    if (o.hidup === false || !tabrak(o.x, o.y, o.r)) continue;
+    const q = daratDekat(o);
+    if (!q) continue;
+    o.hanyut = { x0: o.x, y0: o.y, x1: q.x, y1: q.y, t: 0 };
+    for (let i = 0; i < 10; i++) partikel.push(percikan(o.x, o.y, '#c8f0ff', 120));
+  }
+}
+// air di atas pasir pasang (lapisan tanah): merayap saat tanda, penuh saat pasang
+function gambarPasang(wkt) {
+  const a = L.pasang;
+  if (!a || a.tinggi <= 0.01) return;
+  const gy = { ...GAYA_BAKU, ...(L.def.gaya || {}) };
+  ctx.fillStyle = gy.air; ctx.globalAlpha = Math.min(0.92, a.tinggi);
+  for (const q of L.petakPasang) ctx.fillRect(q.x * T, q.y * T, T, T);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(255,255,255,' + 0.55 * a.tinggi + ')';
+  for (const q of L.petakPasang) { // riak & buih
+    const f = Math.sin(wkt * 2.4 + q.x * 1.7 + q.y * 2.3);
+    if (f > 0.55) ctx.fillRect(q.x * T + 8 + Math.sin(wkt + q.x) * 6, q.y * T + 14, 10, 2);
+  }
+  if (a.fase === 'tanda') { // tepi air berdenyut: tanda bahaya
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + 0.35 * Math.sin(wkt * 10)) + ')'; ctx.lineWidth = 2;
+    for (const q of L.petakPasang) if (petak(q.x, q.y - 1) !== 'p' && petak(q.x, q.y - 1) !== '~') { ctx.beginPath(); ctx.moveTo(q.x * T, q.y * T + 2); ctx.lineTo(q.x * T + T, q.y * T + 2); ctx.stroke(); }
   }
 }

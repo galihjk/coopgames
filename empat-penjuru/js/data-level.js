@@ -10,6 +10,7 @@
 //   1..9  gerbang semak: tertutup sampai zona ke-(angka) selesai
 //   T  Tugu Segel (padat)     K  dinding kabut: jalan biasa, padat selama arena bos tertutup
 //   h  sarang tawon (lahir saat zonanya aktif)   b  semak buah pulih
+//   p  pasir pasang (tergenang saat air pasang)  r  batu karang (padat, menghalangi tembakan)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
 // Peta landscape: perjalanan ke kanan. angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
@@ -108,6 +109,50 @@ const LEVEL = [
         [['goblin', 3], ['tawon', 1], ['jamur', 1]],
       ] },
       { x: 51, y: 1, w: 12, h: 14, judul: 'Raja Goblin menantang!', bos: true, gelombang: [[['rajaGoblin', 1]]] },
+    ],
+  },
+  {
+    nama: 'Pantai Karang',
+    musik: { jelajah: 'pantai', bos: 'bosTirta' },
+    // pasir, laut biru-hijau, pohon kelapa
+    gaya: {
+      rumput: ['#ecd9a6', '#e6d29c'], helai: ['#f4e6bf', '#d9c38c'], jalan: ['#d9b77a', '#c9a468'],
+      pohon: [['#3f9a5d', '#62bf6e'], ['#2f8a52', '#4fae5f']], pohonLangka: [['#3f9a5d', '#62bf6e'], 0], hutan: '#2f86b5',
+      air: '#3fb6d8', basah: ['#cdb98c', '#c6b183'], kelapa: true,
+    },
+    // pasang-surut: petak 'p' tergenang berkala (rintangan.js). 1 Pantai landai → 2 Gosong (jalan pintas lewat
+    // gosong pasir & pulau, atau memutar lewat atas) → 3 Teluk dermaga → 4 Tugu + Tirta. Peta 72 kolom.
+    peta: [
+      '########################################################################', // 0
+      '#.......,....rr#....,...............,...#.,....rr.....#######......#####',
+      '#..r...........#..r....#####....r.......#.............#####..........###',
+      '#.......r......#.......#...#.......r....#..r..,....r..####............##',
+      '#..............#..#.........#..#........#.............###..............#',
+      '#.....,........#....~~~~~~~~~~~~~~~~....#.......,.....###..............#', // 5
+      '#..............1....pppp........pppp....2....r........3.K..............#',
+      '#.SS:::::::::::1:::.pppp..,.rr..pppp.:::2:::::::::....3.K..T......X....#',
+      '#.SS...........1....pppp........pppp....2.............3.K..............#',
+      '#......r.......#....~~~~~~~~~~~~~~~~....#.....pppppp..###..............#',
+      '#..r.........r.#..~~~~~~~~~~~~~~~~~~~~..#...pppppppppp###...........pp.#', // 10
+      '#...pppppppp...#.pp~~~~~~~~~~~~~~~~~~pp.#.ppppp==ppppp####.........ppp.#',
+      '#pppppppppppppp#ppp~~~~~~~~~~~~~~~~~~ppp#pppp~~==~~ppp#####.......pppp##',
+      '#~~pppppppppp~~#~~~~~~~~~~~~~~~~~~~~~~~~#~~~~~~==~~~~~########~~~~~~####',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~', // 14
+    ],
+    zona: [
+      { x: 1, y: 1, w: 14, h: 13, judul: 'Kepiting pantai!', gelombang: [
+        [['kepiting', 3]],
+        [['kepiting', 2], ['camar', 1]],
+      ] },
+      { x: 16, y: 1, w: 24, h: 13, judul: 'Gosong pasir!', gelombang: [
+        [['kerang', 2], ['kepiting', 2]],
+        [['camar', 2], ['kepiting', 2], ['kerang', 1]],
+      ] },
+      { x: 41, y: 1, w: 13, h: 13, judul: 'Teluk dermaga!', gelombang: [
+        [['kepiting', 3], ['kerang', 1], ['camar', 1]],
+        [['kepiting', 2], ['camar', 2], ['kerang', 2]],
+      ] },
+      { x: 57, y: 1, w: 14, h: 13, judul: 'Tirta bangun!', bos: true, gelombang: [[['tirta', 1]]] },
     ],
   },
 ];

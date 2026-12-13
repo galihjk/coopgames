@@ -58,6 +58,29 @@ const Snd = (() => {
     sinar()   { nada(1200, 0.1, 'sine', 0.07, 1.5); },
     ledak()   { desis(0.3, 0.22, 500); },
     pulih()   { nada(660, 0.15, 'sine', 0.08); nada(990, 0.2, 'sine', 0.06, 1, 0.08); },
+    // --- Tanda bangkit & transformasi upgrade (sakral, bukan bunyi peringatan 'tanda') ---
+    // dengung naik: dua nada sedikit sumbang menyapu naik + desis halus, lalu kerlip
+    tandaNaik() {
+      nada(220, 1.2, 'sine', 0.06, 2); nada(223, 1.2, 'triangle', 0.035, 2);
+      desis(1.0, 0.05, 1800);
+      for (let i = 0; i < 6; i++) nada(1400 + i * 180, 0.12, 'sine', 0.025, 1, 0.3 + i * 0.13);
+    },
+    // lonceng tiba di tiap pahlawan: nada naik menurut urutan (C E G C)
+    tandaTiba(i) {
+      const f = [523, 659, 784, 1047][(i || 0) % 4];
+      nada(f, 0.9, 'sine', 0.09); nada(f * 2.76, 0.35, 'sine', 0.025); nada(f * 2, 0.6, 'triangle', 0.02);
+    },
+    // puncak: akor mayor berkilau + gong rendah
+    tandaPuncak() {
+      for (const [f, t] of [[523, 0], [659, 0.04], [784, 0.08], [1047, 0.12], [1568, 0.16]]) { nada(f, 1.4, 'sine', 0.06, 1, t); nada(f * 2.01, 0.6, 'sine', 0.015, 1, t); }
+      nada(131, 1.6, 'sine', 0.12, 0.98); desis(0.5, 0.08, 4000);
+    },
+    // transformasi wujud: desis naik lalu "cring" berkilau
+    ubah() {
+      nada(300, 0.35, 'sawtooth', 0.025, 4); desis(0.35, 0.07, 2500);
+      for (const [f, t] of [[1319, 0.3], [1760, 0.36], [2093, 0.42], [2637, 0.48]]) nada(f, 0.5, 'sine', 0.04, 1, t);
+      nada(659, 0.8, 'triangle', 0.06, 1, 0.3); nada(988, 0.8, 'triangle', 0.04, 1, 0.3);
+    },
     kena()    { nada(320, 0.06, 'square', 0.05, 0.6); },
     pop()     { nada(520, 0.08, 'triangle', 0.12, 1.6); nada(780, 0.1, 'triangle', 0.1, 1.4, 0.06); },
     sakit()   { nada(200, 0.18, 'sawtooth', 0.1, 0.5); },
@@ -75,16 +98,22 @@ const Snd = (() => {
     pilih()   { nada(700, 0.08, 'triangle', 0.1, 1.3); },
     raung()   { nada(110, 0.7, 'sawtooth', 0.12, 0.6); nada(165, 0.6, 'square', 0.05, 0.5); desis(0.5, 0.15, 400); },
     angin()   { desis(1.9, 0.14, 450); desis(1.6, 0.08, 1100, 0.15); },
+    petir()   { desis(0.18, 0.28, 3200); nada(1400, 0.12, 'square', 0.05, 0.3); },
+    kedip()   { nada(1300, 0.12, 'sine', 0.08, 2); nada(700, 0.1, 'sine', 0.06, 0.5, 0.06); },
+    kristal() { [1760, 2350, 2960].forEach((f, i) => nada(f, 0.12, 'sine', 0.05, 1, i * 0.03)); },
+    tink()    { nada(1900, 0.09, 'triangle', 0.08, 0.9); },
+    ombak()   { desis(1.1, 0.22, 380); desis(0.9, 0.12, 900, 0.2); },
+    pasang()  { desis(1.6, 0.1, 320); nada(196, 0.5, 'sine', 0.05, 0.8, 0.1); },
     // saat musik menyala, fanfare lagu 'tenang' menggantikan bunyi menang
     menang()  { if (musikNyala && laguNama) return; [523, 659, 784, 1047].forEach((f, i) => nada(f, 0.35, 'triangle', 0.14, 1, i * 0.14)); },
   };
   const terakhir = {};
-  function main(n) {
+  function main(n, x) {
     if (!ac || !B[n] || !efekNyala) return;
     const kini = performance.now();
     if (terakhir[n] && kini - terakhir[n] < 45) return; // cegah bunyi menumpuk
     terakhir[n] = kini;
-    try { B[n](); } catch (e) { /* abaikan */ }
+    try { B[n](x); } catch (e) { /* abaikan */ }
   }
 
   // ---------- alat musik (waktu mutlak t, tujuan g) ----------
@@ -110,6 +139,7 @@ const Snd = (() => {
     terompet: (g, m, t, d) => osc(g, 'square', hz(m), t, d, 0.06, 0.02, 2200),
     lonceng: (g, m, t, d) => { osc(g, 'sine', hz(m), t, d * 2.2, 0.09, 0.005); osc(g, 'sine', hz(m) * 2.76, t, d * 0.9, 0.025, 0.005); },
     stab: (g, m, t, d) => osc(g, 'square', hz(m), t, Math.min(d, 0.12), 0.03, 0.005, 1600),
+    marimba: (g, m, t, d) => { osc(g, 'sine', hz(m), t, Math.min(d, 0.35), 0.11, 0.004); osc(g, 'sine', hz(m) * 4, t, 0.07, 0.025, 0.002); },
   };
   function kick(g, t, vol) {
     const o = ac.createOscillator(), v = ac.createGain();
@@ -184,6 +214,22 @@ const Snd = (() => {
         'G4 . Bb4 . D5 . G5 . F5 . Eb5 . D5 . . .', 'Eb5 . D5 . C5 . . . G4 . . . C5 . . .',
         'D5 - - - Bb4 . G4 . D5 - - - Bb4 . G4 .', 'A4 . C5 . F#5 . . . D5 . . . A4 . . .',
         'G5 . F5 . Eb5 . D5 . C5 . Bb4 . G4 . . .', 'F#4 . . . A4 . . . D5 . . . . . . .'] },
+    // Level 3, Pantai Karang: riang bergoyang, F mayor, marimba
+    pantai: { bpm: 112, bas: 'jalan', drum: 'ringan', pad: 'pad', arp: true, lead: 'marimba',
+      akor: [[41, 45, 48], [36, 40, 43], [38, 41, 45], [34, 38, 41], [41, 45, 48], [36, 40, 43], [34, 38, 41], [41, 45, 48]],
+      melodi: [
+        'F5 . A5 . C6 - A5 . G5 . F5 . D5 - - -', 'E5 . G5 . C6 - - - Bb5 . A5 . G5 - - -',
+        'D5 . F5 . A5 - F5 . D5 . F5 . A5 . D6 .', 'C6 - Bb5 . A5 - G5 . F5 - - - . . . .',
+        'A5 . A5 . C6 . A5 . G5 - F5 . G5 - - -', 'E5 . E5 . G5 . C6 . Bb5 - A5 . G5 - - -',
+        'F5 . D5 . F5 . A5 . Bb5 . A5 . G5 . E5 .', 'F5 - - - C5 - - - F5 - - - . . . .'] },
+    // Bos Tirta: berat & bergelombang, E minor
+    bosTirta: { bpm: 126, bas: 'dorong', drum: 'berat', pad: 'pad', arp: false, lead: 'terompet',
+      akor: [[40, 43, 47], [40, 43, 47], [36, 40, 43], [38, 42, 45], [40, 43, 47], [40, 43, 47], [36, 40, 43], [35, 39, 42]],
+      melodi: [
+        'E5 - - - B4 - E5 - G5 - F#5 - E5 - D5 -', 'E5 - - - - - - - B4 - - - D5 - E5 -',
+        'G5 - - - F#5 - E5 - C5 - - - E5 - G5 -', 'F#5 - - - - - - - D5 - E5 - F#5 - A5 -',
+        'B5 - - - A5 - G5 - F#5 - G5 - E5 - - -', 'E5 - G5 - B5 - - - A5 - G5 - F#5 - - -',
+        'G5 - - - E5 - C5 - E5 - - - G5 - - -', 'F#5 - - - D#5 - - - F#5 - - - B5 - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

@@ -63,56 +63,188 @@ const KABUT_NAIK = () => ({
   selesai() { L.kabutK = 1; },
 });
 
-// Tanda bangkit: berkas cahaya dari tugu ke tiap pahlawan, aura, lalu kilat putih → layar upgrade
+// Tanda bangkit: cahaya berkumpul di puncak tugu → satu bola cahaya per pahlawan melayang melengkung ke tiap
+// pahlawan (bergiliran, lonceng naik nada) → lingkaran rune & bintang penjuru menyala di tiap pahlawan →
+// kilat putih + akor → layar upgrade.
+const TB_KUMPUL = 0.24, TB_JEDA = 0.07, TB_TERBANG = 0.2, TB_PUNCAK = 0.86;
 const TANDA_BANGKIT = () => ({
-  lama: 1.6,
-  mulai() { Snd.main('bangkit'); for (const p of timBerdiri()) p.hadap = Math.PI / 2; },
-  tiap(k) {
-    if (Math.random() < 0.5) for (const p of timBerdiri()) partikel.push({ x: p.x + rnd(-12, 12), y: p.y + rnd(-6, 8), vx: 0, vy: -rnd(30, 70), t: 0, tMax: 0.7, uk: 2.5, warna: WARNA_SLOT[p.slot] });
-    if (k >= 0.85 && !this.kilat) { this.kilat = true; G.kilat = 0.45; Snd.main('tanda'); }
-  },
-  dunia(k, wkt) {
-    const u = ujungTugu(), a = Math.min(1, k / 0.25);
-    for (const p of timBerdiri()) {
-      const w = WARNA_SLOT[p.slot];
-      ctx.globalAlpha = a * (0.55 + 0.25 * Math.sin(wkt * 12 + p.slot));
-      ctx.strokeStyle = w; ctx.lineWidth = 3 + k * 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(p.x, p.y - 12); ctx.stroke();
-      ctx.globalAlpha = a * 0.5;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 14 + k * 16, 0, TAU); ctx.lineWidth = 3; ctx.stroke();
+  lama: 2.6,
+  mulai() {
+    this.d = timBerdiri().map((p, i) => ({ p, i, mulai: TB_KUMPUL + i * TB_JEDA, tiba: false, jejak: [] }));
+    const tb = timBerdiri(), u = ujungTugu();
+    for (const p of tb) p.hadap = Math.PI / 2;
+    if (tb.length) { // kamera mendekat: tugu & tim dalam satu bingkai
+      const cx = (tb.reduce((t, p) => t + p.x, 0) / tb.length + u.x) / 2, cy = (tb.reduce((t, p) => t + p.y, 0) / tb.length + u.y) / 2;
+      G.fokus = { x: cx, y: cy, z: cam.z * 1.3 };
     }
-    ctx.globalAlpha = 1;
+    Snd.main('tandaNaik');
+  },
+  tiap(k) {
+    const u = ujungTugu();
+    if (k < TB_KUMPUL + 0.1 && Math.random() < 0.8) { // percikan terhisap ke puncak tugu
+      const s = Math.random() * TAU, r = rnd(50, 90);
+      partikel.push({ x: u.x + Math.cos(s) * r, y: u.y + Math.sin(s) * r * 0.7, vx: -Math.cos(s) * r * 3, vy: -Math.sin(s) * r * 2.1, t: 0, tMax: 0.32, uk: 2.2, warna: Math.random() < 0.5 ? '#fff6b0' : '#bfe8ff' });
+    }
+    for (const o of this.d) {
+      const p = o.p, w = WARNA_SLOT[p.slot];
+      if (!o.tiba && k >= o.mulai + TB_TERBANG) {
+        o.tiba = true; Snd.main('tandaTiba', o.i);
+        for (let n = 0; n < 18; n++) partikel.push(percikan(p.x, p.y - 12, n % 2 ? w : '#ffffff', 160));
+        efek.push({ jenis: 'aura', ikut: p, r: 34, t: 0, tMax: 0.45 });
+      }
+      if (o.tiba && Math.random() < 0.45) partikel.push({ x: p.x + rnd(-14, 14), y: p.y + rnd(-2, 8), vx: 0, vy: -rnd(40, 80), t: 0, tMax: 0.7, uk: 2.2, warna: Math.random() < 0.6 ? w : '#fff6b0' });
+      if (o.tiba) p.poseAngkat = Math.min(1, (k - o.mulai - TB_TERBANG) / 0.3) * 6 + Math.sin(k * 30 + o.i) * 1;
+    }
+    if (k >= TB_PUNCAK && !this.kilat) {
+      this.kilat = true; G.kilat = 0.5; G.goyang = 0.3; Snd.main('tandaPuncak');
+      for (const o of this.d) for (let n = 0; n < 24; n++) partikel.push(percikan(o.p.x, o.p.y - 8, n % 3 ? WARNA_SLOT[o.p.slot] : '#fff6b0', 230));
+    }
+  },
+  selesai() { for (const p of tim) p.poseAngkat = 0; },
+  dunia(k, wkt) {
+    const u = ujungTugu();
+    // cahaya di puncak tugu: membesar saat berkumpul, mengecil saat bola-bola dilepas
+    const lepas = this.d.filter(o => k >= o.mulai).length / Math.max(1, this.d.length);
+    const rc = (Math.min(1, k / TB_KUMPUL) * 16 + 4) * (1 - lepas * 0.6) * (1 + 0.12 * Math.sin(wkt * 20));
+    const gc = ctx.createRadialGradient(u.x, u.y, 0, u.x, u.y, rc * 2.2);
+    gc.addColorStop(0, 'rgba(255,255,255,0.95)'); gc.addColorStop(0.35, 'rgba(255,246,176,0.7)'); gc.addColorStop(1, 'rgba(255,246,176,0)');
+    ctx.fillStyle = gc; ctx.beginPath(); ctx.arc(u.x, u.y, rc * 2.2, 0, TAU); ctx.fill();
+    bintangPenjuru(u.x, u.y, rc * 1.3, wkt * 2, '#fffbe0', 0.9);
+    for (const o of this.d) {
+      const p = o.p, w = WARNA_SLOT[p.slot];
+      // bola cahaya terbang melengkung (kurva kuadrat, titik kendali tinggi di atas)
+      if (k >= o.mulai && !o.tiba) {
+        const f = Math.min(1, (k - o.mulai) / TB_TERBANG), e = f * f * (3 - 2 * f);
+        const tx = p.x, ty = p.y - 14 - (p.poseAngkat || 0), kx = (u.x + tx) / 2 + (tx - u.x) * 0.2, ky = Math.min(u.y, ty) - 90;
+        const x = (1 - e) * (1 - e) * u.x + 2 * (1 - e) * e * kx + e * e * tx, y = (1 - e) * (1 - e) * u.y + 2 * (1 - e) * e * ky + e * e * ty;
+        o.jejak.push({ x, y }); if (o.jejak.length > 10) o.jejak.shift();
+        o.jejak.forEach((q, n) => { ctx.globalAlpha = (n + 1) / o.jejak.length * 0.6; ctx.fillStyle = w; ctx.beginPath(); ctx.arc(q.x, q.y, 2.5 + n * 0.7, 0, TAU); ctx.fill(); });
+        ctx.globalAlpha = 1;
+        const gb = ctx.createRadialGradient(x, y, 0, x, y, 20);
+        gb.addColorStop(0, '#ffffff'); gb.addColorStop(0.4, w); gb.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(x, y, 20, 0, TAU); ctx.fill();
+        bintangPenjuru(x, y, 12, wkt * 6, '#ffffff', 1);
+      }
+      if (!o.tiba) continue;
+      // lingkaran rune di kaki + bintang penjuru di atas kepala
+      const f = Math.min(1, (k - o.mulai - TB_TERBANG) / 0.25), puncak = k >= TB_PUNCAK ? (k - TB_PUNCAK) / (1 - TB_PUNCAK) : 0;
+      const R = 22 + f * 12 + puncak * 34, putar = wkt * (1.5 + puncak * 6);
+      ctx.globalAlpha = f * (1 - puncak); ctx.strokeStyle = w; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, R, R * 0.42, 0, 0, TAU); ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, R * 0.72, R * 0.3, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = w;
+      for (let n = 0; n < 8; n++) { // rune kecil mengitari
+        const s = putar + n * TAU / 8, rx = p.x + Math.cos(s) * R * 0.86, ry = p.y + 6 + Math.sin(s) * R * 0.36;
+        ctx.beginPath(); ctx.moveTo(rx, ry - 3); ctx.lineTo(rx + 2, ry); ctx.lineTo(rx, ry + 3); ctx.lineTo(rx - 2, ry); ctx.closePath(); ctx.fill();
+      }
+      const hy = p.y - 56 - (p.poseAngkat || 0) - puncak * 10; // di atas label P1–P4
+      bintangPenjuru(p.x, hy, 9 + f * 5 + Math.sin(wkt * 8) * 1.2, wkt * 1.5, w, f * (1 - puncak * 0.5));
+      ctx.globalAlpha = 1;
+    }
   },
 });
+// Bintang empat penjuru (lambang Tanda): empat ujung panjang + empat pendek, inti putih.
+function bintangPenjuru(x, y, r, rot, warna, alfa) {
+  if (r <= 0 || alfa <= 0) return;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.globalAlpha = Math.min(1, alfa);
+  ctx.fillStyle = warna; ctx.beginPath();
+  for (let n = 0; n < 8; n++) {
+    const s = n * Math.PI / 4, rr = n % 2 ? r * 0.45 : r, s2 = s + Math.PI / 8;
+    ctx.lineTo(Math.cos(s) * rr, Math.sin(s) * rr); ctx.lineTo(Math.cos(s2) * r * 0.2, Math.sin(s2) * r * 0.2);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, TAU); ctx.fill();
+  ctx.restore();
+}
 
-// setelah memilih upgrade: tiap pahlawan berpose, percikan warna, nama upgrade melayang
+// Setelah memilih upgrade: TRANSFORMASI. Pahlawan masih berwujud lama, terangkat dalam pusaran cahaya warna jalurnya,
+// kilat putih → wujud baru (upgrade memang mengubah rupa), mendarat dengan semburan bintang, lalu nama upgrade.
+const POSE_KILAT = 0.42; // titik k saat wujud berganti
 const POSE = () => ({
-  lama: 1.4,
+  lama: 2.6,
   mulai() {
-    this.nama = [];
-    for (const p of timBerdiri()) {
+    this.nama = []; this.kilat = false;
+    const tb = timBerdiri();
+    for (const p of tb) {
       p.hadap = Math.PI / 2;
       const lama = (G.upgradeSblm || [])[p.slot] || {}, kini = G.upgrade[p.slot] || {};
       const j = URUT_JALUR.find(j => (kini[j] || 0) > (lama[j] || 0));
       const u = j && UPGRADE[p.peranId] && UPGRADE[p.peranId][j] && UPGRADE[p.peranId][j][kini[j] - 1];
-      if (u) this.nama.push({ p, teks: u.nama, warna: WARNA_SLOT[p.slot] });
-      for (let i = 0; i < 22; i++) partikel.push(percikan(p.x, p.y - 8, i % 2 ? WARNA_SLOT[p.slot] : '#fff6b0', 170));
+      p.poseLv = { ofensif: lama.ofensif || 0, defensif: lama.defensif || 0, skill: lama.skill || 0 }; // wujud lama dulu
+      p.poseJ = j || null;
+      if (u) this.nama.push({ p, teks: u.nama, ikon: JALUR[j].ikon, lv: kini[j], warna: JALUR[j].warna });
     }
-    Snd.main('pulih');
+    if (tb.length) {
+      const cx = tb.reduce((t, p) => t + p.x, 0) / tb.length, cy = tb.reduce((t, p) => t + p.y, 0) / tb.length;
+      G.fokus = { x: cx, y: cy - 24, z: cam.z * 1.25 };
+    }
+    Snd.main('tandaNaik');
   },
-  dunia(k) {
+  tiap(k, dt) {
+    const tb = timBerdiri();
+    for (const p of tb) {
+      if (p.kilat > 0) p.kilat -= dt; // updatePemain tidak jalan selama sinema
+      const w = (p.poseJ && JALUR[p.poseJ].warna) || WARNA_SLOT[p.slot];
+      // terangkat sampai kilat, lalu mendarat memantul
+      p.poseAngkat = k < POSE_KILAT ? Math.sin(Math.min(1, k / POSE_KILAT) * Math.PI / 2) * 16
+        : 16 * Math.max(0, 1 - (k - POSE_KILAT) / 0.12) + (k < POSE_KILAT + 0.25 ? Math.abs(Math.sin((k - POSE_KILAT) * 25)) * 4 * (1 - (k - POSE_KILAT) / 0.25) : 0);
+      if (k < POSE_KILAT && Math.random() < 0.7) { // percikan berpusar masuk
+        const s = Math.random() * TAU, r = rnd(34, 48);
+        partikel.push({ x: p.x + Math.cos(s) * r, y: p.y - 10 + Math.sin(s) * r * 0.6, vx: -Math.cos(s) * r * 2.2, vy: -Math.sin(s) * r * 1.3 - 20, t: 0, tMax: 0.45, uk: 2.5, warna: Math.random() < 0.5 ? w : '#fff6b0' });
+      }
+    }
+    if (k >= POSE_KILAT && !this.kilat) {
+      this.kilat = true; G.kilat = 0.3; G.goyang = 0.25;
+      Snd.main('ubah');
+      for (const p of tb) {
+        const w = (p.poseJ && JALUR[p.poseJ].warna) || WARNA_SLOT[p.slot];
+        p.poseLv = null; p.kilat = 0.18; // wujud baru, siluet putih sesaat
+        efek.push({ jenis: 'aura', ikut: p, r: 46, t: 0, tMax: 0.5 });
+        for (let i = 0; i < 26; i++) partikel.push(percikan(p.x, p.y - 10, i % 3 ? w : '#fff6b0', 210));
+      }
+    }
+  },
+  selesai() { for (const p of tim) { p.poseLv = null; p.poseAngkat = 0; p.poseJ = null; p.kilat = 0; } G.fokus = null; },
+  dunia(k, wkt) {
+    for (const p of timBerdiri()) {
+      const w = (p.poseJ && JALUR[p.poseJ].warna) || WARNA_SLOT[p.slot];
+      // pilar cahaya dari langit: menebal menjelang kilat, memudar sesudahnya
+      const a = k < POSE_KILAT ? k / POSE_KILAT : Math.max(0, 1 - (k - POSE_KILAT) / 0.3);
+      if (a > 0) {
+        const lw = 10 + a * 18, gr = ctx.createLinearGradient(0, p.y - 260, 0, p.y + 6);
+        gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, w); gr.addColorStop(1, '#ffffff');
+        ctx.globalAlpha = a * 0.55; ctx.fillStyle = gr; ctx.fillRect(p.x - lw / 2, p.y - 260, lw, 266);
+      }
+      // cincin di kaki: berputar sebelum kilat, menyebar setelahnya
+      ctx.strokeStyle = w; ctx.lineWidth = 3;
+      if (k < POSE_KILAT) {
+        ctx.globalAlpha = 0.8; ctx.setLineDash([6, 5]); ctx.lineDashOffset = -wkt * 40;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 22, 9, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        const f = Math.min(1, (k - POSE_KILAT) / 0.35);
+        ctx.globalAlpha = 1 - f; ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 22 + f * 50, 9 + f * 20, 0, 0, TAU); ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (k < POSE_KILAT + 0.05) return;
+    // nama upgrade: satu kolom di atas tim (urut dari kiri), garis tipis ke kepala pemiliknya; muncul dengan memantul
+    const kn = (k - POSE_KILAT - 0.05) / (1 - POSE_KILAT - 0.05);
     ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : Math.min(1, k / 0.15);
-    // satu kolom di atas tim (urut dari kiri), garis tipis ke kepala pemiliknya: nama tidak saling menumpuk
+    ctx.globalAlpha = kn > 0.85 ? (1 - kn) / 0.15 : Math.min(1, kn / 0.1);
     const ns = [...this.nama].sort((a, b) => a.p.x - b.p.x);
     if (ns.length) {
-      const cx = ns.reduce((t, n) => t + n.p.x, 0) / ns.length, atas = Math.min(...ns.map(n => n.p.y)) - 56 - k * 10;
+      const cx = ns.reduce((t, n) => t + n.p.x, 0) / ns.length, atas = Math.min(...ns.map(n => n.p.y)) - 58 - kn * 8;
       ns.forEach((n, i) => {
-        const y = atas - (ns.length - 1 - i) * 16;
+        const y = atas - (ns.length - 1 - i) * 17;
         ctx.strokeStyle = n.warna; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(cx, y + 6); ctx.lineTo(n.p.x, n.p.y - 26); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, y + 7); ctx.lineTo(n.p.x, n.p.y - 28); ctx.stroke();
       });
-      ns.forEach((n, i) => teksTepi(n.teks, cx, atas - (ns.length - 1 - i) * 16, '#fff', n.warna, 3));
+      ns.forEach((n, i) => {
+        const y = atas - (ns.length - 1 - i) * 17, sk = 1 + 0.35 * Math.max(0, 1 - kn / 0.12) * Math.sin(Math.min(1, kn / 0.12) * Math.PI);
+        ctx.save(); ctx.translate(cx, y); ctx.scale(sk, sk);
+        teksTepi(n.ikon + ' ' + n.teks + '  Lv' + n.lv, 0, 0, '#fff', n.warna, 3);
+        ctx.restore();
+      });
     }
     ctx.globalAlpha = 1;
   },
@@ -156,7 +288,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -201,6 +333,13 @@ function gambarBonekaAtas(o, wkt) {
         ctx.fillStyle = '#7fb84a'; ctx.beginPath(); ctx.arc(x, y, 5, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#2a2a10'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y - 1.5, 3.5, 0.3, Math.PI - 0.3); ctx.stroke();
       }
+    }
+    if (o.jenis === 'tirta') { // rumput laut & gelembung napas
+      ctx.strokeStyle = '#3f8a4a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (const [dx, dy] of [[-22, -12], [8, -22], [24, 0]]) { ctx.beginPath(); ctx.moveTo(o.x + dx, o.y + dy); ctx.quadraticCurveTo(o.x + dx + 8, o.y + dy + 10, o.x + dx + 2, o.y + dy + 20); ctx.stroke(); }
+      const g = (wkt * 0.8) % 1;
+      ctx.strokeStyle = 'rgba(220,245,255,' + (1 - g) + ')'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(o.x - 30, o.y - 4 - g * 30, 3 + g * 3, 0, TAU); ctx.stroke();
     }
     if (o.jenis === 'golem') { // diselimuti lumut
       ctx.fillStyle = 'rgba(95,140,55,0.85)';
@@ -257,13 +396,36 @@ function updateLendi(dt) {
   let tx = cx, ty = cy + 26, bd = 220;
   for (const e of musuh) if (e.hidup) { const d = Math.hypot(e.x - cx, e.y - cy); if (d < bd) { bd = d; tx = cx - (e.x - cx) / d * 38; ty = cy - (e.y - cy) / d * 38; } }
   const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy);
-  if (d > 600) { const t = titikBebasDekat(cx, cy + 20, q.r); q.x = t.x; q.y = t.y; return; }
+  if (d > 600) { lendiLoncat(cx, cy + 20); return; }
   q.gerak = d > 14 ? q.gerak + dt : 0;
-  if (d > 14) { const v = Math.min(140, d * 3) * dt; gerakkan(q, dx / d * v, dy / d * v); q.hadap = Math.atan2(dy, dx); }
+  if (d <= 14) { q.macetT = 0; return; }
+  // terhalang (pohon, dinding tangga) → cari jalan seperti bot; lama tak maju → meloncat ke tim
+  let ax = dx, ay = dy;
+  if (!pandangBebas(q, { x: tx, y: ty })) { const j = arahJalan(q, tx, ty, dt); if (j) { ax = j[0]; ay = j[1]; } }
+  const da = Math.hypot(ax, ay) || 1, v = Math.min(140, d * 3) * dt, x0 = q.x, y0 = q.y;
+  gerakkan(q, ax / da * v, ay / da * v); q.hadap = Math.atan2(ay, ax);
+  const maju = Math.hypot(q.x - x0, q.y - y0) > v * 0.3;
+  q.macetT = maju || d < 60 ? 0 : (q.macetT || 0) + dt;
+  if (q.macetT > 1.2) lendiLoncat(cx, cy + 20);
+}
+// Lendi meloncat ke (x, y). Posisi logika langsung pindah; gambarnya menempuh busur dari posisi lama (q.loncat).
+function lendiLoncat(x, y) {
+  const q = L.lendi; if (!q) return;
+  const t = titikBebasDekat(x, y, q.r);
+  if (Math.hypot(t.x - q.x, t.y - q.y) < 20) return;
+  q.loncat = { x0: q.x, y0: q.y, k: 0 };
+  q.x = t.x; q.y = t.y; q.macetT = 0; q.botJalan = null;
+  Snd.main('pop');
 }
 function gambarLendiDunia(q, wkt) {
-  const hop = q.gerak > 0 ? Math.abs(Math.sin(q.gerak * 9)) * 5 : 0;
-  ctx.save(); ctx.translate(q.x, q.y + 9 - hop - (q.lompatTinggi || 0)); ctx.scale(0.3, 0.3);
+  let hop = q.gerak > 0 ? Math.abs(Math.sin(q.gerak * 9)) * 5 : 0, x = q.x, y = q.y;
+  const l = q.loncat;
+  if (l) { // busur loncatan, waktunya dari jam gambar supaya tetap jalan saat dunia berhenti (sinema/dialog)
+    l.k += Math.min(0.05, Math.max(0, wkt - (l.wkt || wkt))) / 0.55; l.wkt = wkt;
+    if (l.k >= 1) { q.loncat = null; for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y + 6, '#7ed957', 90)); }
+    else { x = lerp(l.x0, q.x, l.k); y = lerp(l.y0, q.y, l.k); hop = Math.sin(l.k * Math.PI) * Math.min(90, 30 + Math.hypot(q.x - l.x0, q.y - l.y0) * 0.25); }
+  }
+  ctx.save(); ctx.translate(x, y + 9 - hop - (q.lompatTinggi || 0)); ctx.scale(0.3, 0.3);
   potretLendi(q.wajah || 'senang', wkt);
   ctx.restore();
 }

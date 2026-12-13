@@ -21,6 +21,7 @@ const TOKOH = {
   lendi: { nama: 'Lendi', warna: '#4fae3a', blip: 900, sisi: 'kanan', gambar: potretLendi },
   golem: { nama: 'Golem Lumut', warna: '#6b8f3c', blip: 210, sisi: 'kanan', gambar: potretGolem, jenis: 'golem' },
   raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja, jenis: 'rajaGoblin' },
+  tirta: { nama: 'Tirta', warna: '#3f8a6a', blip: 150, sisi: 'kanan', gambar: potretTirta, jenis: 'tirta' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -391,4 +392,27 @@ function potretRaja(eks, t) {
   ctx.fillStyle = '#ff5a7a'; ctx.beginPath(); ctx.arc(0, -87, 2.6, 0, TAU); ctx.fill();
   wajahEks(eks, 0, -60, 23, { mata: '#2a2a10', pipi: false, alis: '#3f5a20' });
   if (eks !== 'kaget' && eks !== 'marah') { ctx.fillStyle = '#fff'; ctx.fillRect(-7, -49, 3.5, 4); ctx.fillRect(4, -49, 3.5, 4); } // taring
+}
+function potretTirta(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  const dirasuki = eks === 'marah', angguk = Math.sin(t * 1.2) * 1.5;
+  // cangkang di belakang (bahu)
+  ctx.fillStyle = '#3f6a4a'; ctx.beginPath(); ctx.ellipse(0, -10, 50, 30, 0, Math.PI, 0); ctx.lineTo(50, 0); ctx.lineTo(-50, 0); ctx.fill();
+  ctx.fillStyle = '#5f8f6a'; ctx.beginPath(); ctx.ellipse(0, -12, 44, 25, 0, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff8f7a'; ctx.beginPath(); ctx.arc(-30, -24, 6, 0, TAU); ctx.arc(34, -20, 5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ffd06a'; ctx.beginPath(); ctx.arc(-22, -30, 4, 0, TAU); ctx.fill();
+  // leher & kepala tua berkeriput
+  ctx.fillStyle = '#7fae7a'; ctx.fillRect(-12, -46 + angguk, 24, 30);
+  ctx.beginPath(); ctx.ellipse(0, -62 + angguk, 27, 24, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,70,40,0.35)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-10, -34 + angguk); ctx.lineTo(10, -34 + angguk); ctx.moveTo(-8, -28 + angguk); ctx.lineTo(8, -28 + angguk); ctx.stroke();
+  if (dirasuki) {
+    ctx.fillStyle = 'rgba(150,150,170,0.35)';
+    for (let i = 0; i < 5; i++) { const a = t * 1.2 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 40, -60 + Math.sin(a) * 28, 9, 0, TAU); ctx.fill(); }
+  }
+  wajahEks(eks, 0, -60 + angguk, 24, { mata: dirasuki ? '#8a7fd8' : '#2a3a2a', pipi: false, alis: '#f4f4f0' });
+  // alis putih lebat & janggut kecil
+  ctx.fillStyle = '#f4f4f0';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 11, -73 + angguk, 9, 3.5, sx * 0.25, 0, TAU); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(-6, -42 + angguk); ctx.quadraticCurveTo(0, -30 + angguk, 6, -42 + angguk); ctx.fill();
 }

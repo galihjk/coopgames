@@ -78,11 +78,22 @@ function botUpdate(p, dt) {
 
   // 1. hindari telegraf
   for (const z of bahaya) {
+    if (z.garis) { // jalur ombak: menyingkir tegak lurus jalur
+      if (!dalamBahaya(z, p.x, p.y, p.r + 12)) continue;
+      const g = z.garis, gx = g.bx - g.ax, gy = g.by - g.ay, sisi = (p.x - g.ax) * gy - (p.y - g.ay) * gx >= 0 ? 1 : -1;
+      botArah(v, gy * sisi, -gx * sisi);
+      return botCekMacet(p, v, dt);
+    }
     const dx = p.x - z.x, dy = p.y - z.y, d = Math.hypot(dx, dy);
     if (d < z.r + p.r + 6) {
       if (d < 1) botArah(v, 1, 0); else botArah(v, dx, dy);
       return botCekMacet(p, v, dt);
     }
+  }
+  // 1b. air akan pasang: keluar dari pasir basah lebih dulu
+  if (L.pasang && L.pasang.fase === 'tanda' && diPasirPasang(p)) {
+    const q = daratDekat(p, true);
+    if (q) { botArah(v, q.x - p.x, q.y - p.y); return botCekMacet(p, v, dt); }
   }
   // 2. bangkitkan teman terdekat yang tumbang
   let tumbang = null, td = 1e9;

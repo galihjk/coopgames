@@ -1,6 +1,6 @@
 # Empat Penjuru — rencana pengembangan
 
-Dokumen diskusi pemilik + Claude, mulai 13-12-2026. Status: disepakati; **§8 langkah 1–5 sudah dikodekan 13-12-2026** (termasuk musik) (upgrade sampai Lv2; spesial & Lv3 belum), sisanya belum.
+Dokumen diskusi pemilik + Claude, mulai 13-12-2026. Status: disepakati; **§8 langkah 1–5 sudah dikodekan 13-12-2026** (termasuk musik); **upgrade Lv3 dan Level 3 Pantai Karang dikodekan 14-12-2026** (draf, belum disetujui); upgrade spesial & level 4–10 belum.
 Tanda **[USUL]** = usul Claude yang belum dikonfirmasi pemilik. Tanda **[TANYA]** = perlu jawaban pemilik.
 Setelah disepakati, dokumen ini menjadi sumber kebenaran desain. `CLAUDE.md` tetap untuk catatan kode.
 
@@ -234,6 +234,12 @@ Prinsip (pemilik, 13-12-2026): **saat bermain, fokus bermain.** Cerita hanya mun
 **Pemeran** (Lendi disetujui 13-12-2026; yang lain usul)
 - **Ratu Kirana**: anggun dan berwibawa, tapi kadang canggung (lupa mantra, salah sebut nama).
 - **Lendi**: lendir kecil yang dibebaskan di Level 1 lalu ikut rombongan; badut tim, sering salah paham, penakut.
+  **Usulan Claude 14-12-2026 (disetujui pemilik untuk dicatat; detail naskah belum):** Lendi = **cermin Sang Pemudar**.
+  Keduanya pernah dirasuki Kabut karena sendirian (Lendi tersesat; Sang Pemudar seribu tahun). Sepanjang perjalanan
+  cukup ditanam tipis: Lendi takut kabut, sesekali menatap Sang Pemudar saat ia bicara, pernah bertanya "dia juga
+  sendirian?". Di final (fase 2→3), saat cara biasa gagal, Lendi yang penakut maju sendirian ke Sang Pemudar:
+  *"Aku juga dulu sendirian… lalu mereka datang."* Itu membuka jalan ke fase Jantung Kabut, dan sejalan dengan tamat
+  (Sang Pemudar ikut pulang). Lendi tetap tidak bertarung.
 - **Para Penjaga Agung**: setelah dimurnikan, malu karena tadi menyerang; sifatnya berbeda-beda.
 - **Sang Pemudar**: dingin dan mengejek, sesekali terlihat kesepian.
 - **Raja Goblin** (disetujui 13-12-2026): sombong, banyak omong, selalu kabur; pidatonya sering dipotong Lendi.
@@ -303,7 +309,7 @@ dari layar jeda (cukup dua tempat itu).
   pemain manusia** (disetujui 13-12-2026). Cara mengatur: lihat §9.
 
 ## 6. Daftar upgrade per peran
-**Lv1–2 disetujui pemilik 13-12-2026** (isi & nama; angka menyusul saat dibuat). Lv3 & spesial masih draf.
+**Lv1–2 disetujui pemilik 13-12-2026** (isi & nama; angka menyusul saat dibuat). Lv3 & spesial masih draf. **Lv3 dikodekan 14-12-2026** (draf, menunggu uji pemilik); nama skill Lv3 dibuat Claude karena belum ada: Angin Puyuh, Hujan Langit, Meteor Beruntun, Taman Berkah.
 Prinsip: tiap upgrade **mengubah perilaku atau menambah efek, dan terlihat** (baju, senjata, warna efek).
 Angka statistik boleh ikut naik, tapi bukan satu-satunya isi.
 
@@ -312,7 +318,7 @@ Angka statistik boleh ikut naik, tapi bukan satu-satunya isi.
 |---|---|---|---|
 | Ofensif | **Pedang Baja**: tebasan lebih lebar, pedang berkilau | **Tebasan Beruntun**: tiap tebasan ke-3 jadi dua arah (depan + belakang) | **Pedang Petir**: tebasan ke-3 menyambar petir ke musuh yang kena; pedang menyala kuning |
 | Defensif | **Zirah Perak**: baju zirah lebih bagus, kerusakan diterima berkurang | **Perisai Tangkis**: saat diam, perisai terangkat dan kerusakan dari arah depan berkurang setengah | **Zirah Emas**: zirah emas berjubah; saat nyawa rendah, perisai cahaya melindungi 3 dtk (sekali per 30 dtk) |
-| Skill | **Putaran Lebar**: jangkauan lebih luas, jejak pedang biru | **Pusaran Penarik**: berputar 2× dan menarik musuh ke tengah | meninggalkan pusaran angin yang terus melukai 2 dtk |
+| Skill | **Putaran Lebar**: jangkauan lebih luas, jejak pedang biru | **Pusaran Penarik**: berputar 2× dan menarik musuh ke tengah | **Angin Puyuh**: meninggalkan pusaran angin yang terus melukai 2 dtk |
 
 Spesial: **Pendekar Mentari** (Of+Df: tebasan melepas gelombang cahaya, zirah putih-emas),
 **Pendekar Badai** (Of+Sk: bisa berjalan sambil berputar, petir menyambar), **Penjaga Benteng** (Df+Sk: skill
@@ -322,8 +328,8 @@ menjadi kubah pelindung seluruh tim 3 dtk + memancing semua musuh).
 | | Lv1 | Lv2 | Lv3 |
 |---|---|---|---|
 | Ofensif | **Panah Tajam**: menembus 1 musuh, busur baru | **Tembakan Ganda**: 2 panah sekaligus | **Panah Kristal**: tiap panah ke-4 pecah jadi serpihan ke musuh sekitar |
-| Defensif | **Jubah Daun**: jubah baru, langkah lebih cepat, kerusakan diterima sedikit berkurang | **Langkah Angin**: setelah terkena, kebal 1 dtk + lari lebih cepat sebentar (jejak daun); kendali tetap di pemain | **Kamuflase**: diam 2 dtk = tersamar, musuh berhenti mengincar |
-| Skill | **Hujan Lebat**: lebih banyak panah, bulu panah emas | **Panah Pantul**: panah memantul ke musuh lain | hujan panah dari langit di satu area selama 2 dtk |
+| Defensif | **Jubah Daun**: jubah baru, langkah lebih cepat, kerusakan diterima sedikit berkurang | **Langkah Angin**: setelah terkena, kebal 1 dtk + lari lebih cepat sebentar (jejak daun); kendali tetap di pemain | **Kamuflase**: diam 2 dtk = tersamar, musuh berhenti mengincar (dikodekan: tersamar paling lama 4 dtk, jeda 3 dtk; bergerak/terkena = batal; bos tetap mengincar bila tidak ada sasaran lain) |
+| Skill | **Hujan Lebat**: lebih banyak panah, bulu panah emas | **Panah Pantul**: panah memantul ke musuh lain | **Hujan Langit**: hujan panah dari langit di satu area selama 2 dtk |
 
 Spesial: **Pemburu Rimba** (Of+Df: ditemani elang yang ikut menyerang), **Pemanah Bintang** (Of+Sk: skill jadi
 panah bintang raksasa yang menembus satu garis), **Penjaga Hutan** (Df+Sk: skill memasang perangkap akar yang
@@ -334,7 +340,7 @@ mengikat musuh).
 |---|---|---|---|
 | Ofensif | **Api Besar**: ledakan lebih luas, ujung topi menyala | **Api Beruntun**: tiap serangan ke-3 = 3 bola api kecil menyebar | **Api Biru**: musuh terbakar (kerusakan berlanjut), semua api jadi biru |
 | Defensif | **Jubah Bintang**: jubah bertabur bintang | **Gelembung Mana**: gelembung terlihat yang menyerap 1 pukulan tiap 8 dtk | **Kedip**: sekali per 10 dtk, otomatis berpindah keluar dari lingkaran merah yang hampir penuh |
-| Skill | **Meteor Raksasa**: meteor lebih besar, jejak api panjang | **Kawah Api**: meninggalkan lantai api 2 dtk | 3 meteor beruntun |
+| Skill | **Meteor Raksasa**: meteor lebih besar, jejak api panjang | **Kawah Api**: meninggalkan lantai api 2 dtk | **Meteor Beruntun**: 3 meteor beruntun |
 
 Spesial: **Penyihir Naga** (Of+Df: naga api kecil pendamping), **Penyihir Bintang Jatuh** (Of+Sk: hujan meteor
 ke banyak musuh), **Penyihir Waktu** (Df+Sk: skill memperlambat semua musuh & telegraf 4 dtk).
@@ -344,7 +350,7 @@ ke banyak musuh), **Penyihir Waktu** (Df+Sk: skill memperlambat semua musuh & te
 |---|---|---|---|
 | Ofensif | **Sinar Terang**: sinar memantul ke 1 musuh lagi | **Sinar Kasih**: sinar juga memulihkan teman yang dilewati | **Tombak Cahaya**: tiap sinar ke-3 jadi tombak besar yang menembus |
 | Defensif | **Tudung Bunga**: tudung berbunga, aura lebih luas | **Aura Teduh**: teman di dalam aura menerima kerusakan lebih kecil | **Bunga Kehidupan**: sekali per level, bangkit sendiri saat tumbang |
-| Skill | **Berkah Melimpah**: pulih lebih besar, kelopak bunga beterbangan | **Berkah Perisai**: yang dipulihkan juga mendapat perisai sementara | menyisakan taman penyembuh 4 dtk |
+| Skill | **Berkah Melimpah**: pulih lebih besar, kelopak bunga beterbangan | **Berkah Perisai**: yang dipulihkan juga mendapat perisai sementara | **Taman Berkah**: menyisakan taman penyembuh 4 dtk |
 
 Spesial: **Pendeta Mentari** (Of+Df: aura juga melukai musuh di dalamnya), **Druid Badai** (Of+Sk: skill juga
 menyambar musuh di sekitar dengan petir hijau), **Peri Kehidupan** (Df+Sk: bersayap peri, teman yang tumbang di
@@ -380,6 +386,9 @@ Rincian jurus & alur cerita per bos ada di §7.1.
    sambil mengancam; memperkenalkan dirinya sebagai sekutu Kabut yang ingin menguasai Arunika.
 3. **Tirta:** ombak menyapu satu jalur (telegraf garis); masuk cangkang (kebal) sambil anak kepiting keluar,
    kepala keluar lagi = saat menyerang. Penjaga pertama yang dimurnikan; tua, pelupa, sangat lambat bicara.
+   *(dikodekan 14-12-2026: ombak jalur bergantian dengan semburan air di bawah kaki pemain, cangkang di nyawa 70% & 40%
+   keluar lebih cepat bila semua anak kepiting kalah, di bawah 50% ombak jadi dua jalur; ombak berhenti di penghalang,
+   jadi karang/pohon bisa jadi tempat berlindung)*
 4. **Cermin Kelabu:** memunculkan **salinan kelabu dari peran-peran yang ada di tim** (Ksatria kelabu memutar
    pedang, dst.); kristal di arena memantulkan tembakan. Pertama kali Sang Pemudar terlihat sekilas di cermin.
 5. **Senja:** menyelam ke pasir lalu muncul dengan telegraf, pusaran pasir isap, badai pasir. Adegan tugu: ia
@@ -421,6 +430,13 @@ Urutan usul, dari yang paling memengaruhi kenyamanan:
      di Tugu Segel musik mereda jadi dengung sakral → **lagu bos** (lebih cepat, gendang lebih berat; Raja Goblin
      versi konyol-gagah) → bos kalah: fanfare pendek lalu lagu tenang untuk adegan dialog. Final Sang Pemudar
      punya lagu sendiri. Ada tombol musik nyala/mati terpisah dari efek bunyi.
+
+6. **(14-12-2026) Level 3 Pantai Karang + upgrade Lv3** dikodekan (draf Claude, belum dinilai pemilik). Peta 72×15,
+   4 zona: 1 Pantai (kepiting, camar) → 2 Gosong pasir (pulau yang terputus saat pasang, kerang) → 3 Dermaga →
+   4 Tugu + Tirta. **Air pasang-surut:** pasir basah (`p`) berganti jalan ↔ air bertanda; yang masih berdiri di
+   sana saat pasang terseret ke darat terdekat **tanpa kerusakan** (tujuannya mengubah jalur, bukan menghukum).
+   Batu karang (`r`) = penghalang yang juga menahan tembakan. Musuh baru: kepiting (jalan menyamping, capit),
+   kepiting kecil, camar (menukik), kerang (menyembur air, diam). 2 lagu baru (pantai & bos Tirta).
 
 ## 9. Pertanyaan terbuka
 1. ~~Urutan kuadran~~ → disetujui (§3.1).

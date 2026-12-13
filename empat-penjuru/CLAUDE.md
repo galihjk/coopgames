@@ -3,11 +3,11 @@
 Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
 (satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 2 level, 3 tingkat kesulitan, upgrade sebelum bos.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 3 level, 3 tingkat kesulitan, upgrade sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 **Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
 §8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi), 3 (Tugu Segel), 4 (upgrade unik
-Lv1–2) dan 5 (peta landscape + musik) sudah dikodekan; sisanya belum. Baca itu sebelum
+Lv1–2), 5 (peta landscape + musik) dan 6 (Level 3 Pantai Karang + upgrade Lv3) sudah dikodekan; upgrade spesial & level 4–10 belum. Baca itu sebelum
 mengubah kontrol, tata layar, atau upgrade.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
@@ -25,12 +25,14 @@ mengubah kontrol, tata layar, atau upgrade.
 - `suara.js`: `Snd.main(nama)` efek bunyi, `Snd.musik(nama, redam)` lagu latar (sequencer, lagu = akor + melodi teks
   di `LAGU`), `Snd.atur(musik, efek)`. Semua sintetis.
 - `dunia.js`: `muatLevel`, daftar isi dunia (`tim`, `musuh`, `peluru`, `bahaya`, `partikel`, `efek`, `teksApung`, `barang`),
-  tabrakan petak (`tabrak`, `gerakkan`; musuh `terbang` melintasi air), `pandangBebas`, gerbang (`gerbangTutup`),
+  tabrakan petak (`tabrak`, `gerakkan`; musuh `terbang`/`renang` melintasi air; `r` karang padat & menahan tembakan,
+  `p` pasir basah padat hanya saat `pasangTutup()`), `pandangBebas`, gerbang (`gerbangTutup`),
   gambar dasar peta (sekali per level, palet `GAYA_BAKU` ditimpa `LEVEL[i].gaya`).
 - `entitas.js`: pemain (`updatePemain`, `cariTarget`, `SERANG`, `PASIF`, `SKILL`, `lukaiPemain`, `updateBangkit`;
   perilaku upgrade dicari lewat `p.fitur.has('…')`, proyektil memantul `pantulkan`),
   kejadian tertunda `jadwalkan`/`updateJadwal` (meteor),
-  musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`, proyektil, barang, efek.
+  musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`/`dalamBahaya` (lingkaran atau
+  jalur `garis {ax,ay,bx,by,lebar}`), proyektil, barang, efek. Musuh `e.kebal` (cangkang Tirta) menolak semua kerusakan.
 - `bot.js`: `botUpdate` (hanya menulis `IN[slot]`), kapan memakai skill `BOT_SKILL[jenis]`, `botCekMacet`.
 - `input.js`: `KONTROLER` (jenis kontroler + skema keyboard), `segarkanSlot()` (wajib dipanggil setelah `G.kontrol`
   berubah: menghitung `PEMILIK` wilayah sentuh & `KODE_KB`), `IN[0..3]` (`mx, my, skill`), joystick mengambang per slot
@@ -47,7 +49,8 @@ mengubah kontrol, tata layar, atau upgrade.
 - `tugu.js`: Tugu Segel & arena bos (`updateTugu`, `mulaiTugu`, `ulangTugu`, `bosKalahTugu`, `L.tuguFase`), kartu nama
   bos (`G.kartuBos`), warna pudar per zona (`siapkanPudar`/`updateWarna`/`gambarPudar`), gambar tugu/kabut/bos kabur.
 - `rintangan.js`: sarang tawon (`MUSUH.sarang`, `TIAP.sarang`, `lahirkanSarang`), embusan angin (`updateAngin`,
-  `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`). Data dari peta (`h`, `b`) dan `LEVEL.angin`.
+  `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`), air pasang-surut (`PASANG`, `L.pasang`, `updatePasang`,
+  `pasangTutup`, `daratDekat`, `hanyutkan`, `gambarPasang`). Data dari peta (`h`, `b`, `p`) dan `LEVEL.angin`.
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar hikayat & peta perjalanan, potret kanvas `TOKOH` + ekspresi `wajahEks`.
 - `sinema.js` (setelah cerita.js): penata adegan tanpa dialog. `urutan([f(next)…])` menjalankan langkah bergiliran,
@@ -195,12 +198,34 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   lewat `kanvasPotret`, karena `ctx` const; tiap potret memakai `const ctx = kanvasPotret || ctxUtama()`), dari puncak
   tugu bila tim di tugu, selain itu dari Tanda tiap pahlawan; meredup saat tokoh lain bicara.
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
+  Terhalang → `arahJalan` seperti bot; tak maju 1,2 dtk atau terlalu jauh → `lendiLoncat` (posisi logika langsung
+  pindah, gambarnya menempuh busur `q.loncat` memakai jam gambar, jadi tetap jalan saat dunia berhenti). `mulaiTugu`
+  meloncatkan Lendi ke samping tugu, karena selama sinema/dialog `updateLendi` tidak jalan dan dulu ia tertinggal di
+  luar kabut (laporan pemilik 14-12-2026).
+- **Tanda bangkit & transformasi upgrade** (sinema.js `TANDA_BANGKIT`, `POSE`): bola cahaya per pahlawan dari tugu,
+  lingkaran rune + `bintangPenjuru` (lambang Tanda), lalu setelah memilih upgrade pahlawan digambar dengan wujud LAMA
+  (`p.poseLv`, dibaca `gambarPemain`) sampai kilat, baru wujud baru, supaya perubahan rupa terlihat. `p.poseAngkat`
+  = tinggi terangkat. Bunyinya khusus (`tandaNaik`, `tandaTiba(i)`, `tandaPuncak`, `ubah`; `Snd.main(nama, arg)`),
+  bukan `tanda` yang dipakai sebagai bunyi peringatan serangan musuh.
+- **Upgrade Lv3** (draf Claude 14-12-2026, nama skill Lv3 karangan Claude): Zirah Emas juga menahan pukulan yang
+  mematikan (nyawa disisakan ≥1, lalu kebal 3 dtk), karena perisai yang muncul setelah tumbang tidak berguna.
+  Bunga Kehidupan: selama `p.bungaT` berjalan tokoh belum dihitung tumbang (cek kalah di main.js), supaya tim satu
+  orang tidak langsung kalah. Kamuflase: bos tetap mengincar pemain tersamar bila tak ada sasaran lain (bos tidak
+  boleh diam selamanya melawan Pemanah solo). Kedip memakai `dalamBahaya`, jadi berlaku juga untuk jalur ombak.
+- **Air pasang-surut tidak melukai**, hanya menyeret ke darat terdekat (`hanyutkan`): tujuannya mengubah jalur dan
+  memutus pulau, bukan menghukum. Bot meninggalkan pasir basah sejak fase `tanda`. Musuh `renang` (kepiting) tidak
+  terhalang air dan digambar setengah terendam.
+- **Tirta:** ombak (jalur) dan semburan (lingkaran di bawah pemain) bergantian (`e.giliran`), supaya tidak ada dua
+  telegraf besar bertumpuk. Jalur ombak berhenti di penghalang pertama: karang/pohon jadi tempat berlindung.
+  Cangkang (`kebal`) di 70% & 40% (`TIAP.tirta`, hanya saat tidak sedang menyerang), selesai lebih cepat bila semua
+  anak kepiting kalah, supaya tim yang cepat tidak menunggu.
 - Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti: ia jadi
   boneka pusing, lalu berlari keluar (efek `kabur`) saat baris naskah `aksi:'kabur'`, sesuai cerita (ia kembali di level lain).
 - **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
   pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
-  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); upgrade Lv3: `sim26` (kerusakan dengan vs tanpa fitur, Zirah, Kamuflase, Kedip, Bunga); Lendi & transformasi: `sim28` (Lendi terhalang sampai ke tim, masuk lingkaran tugu, wujud lama→baru); Level 3: `sim27` (siklus pasang,
+  hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -212,9 +237,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
-- **Level:** objek baru di `LEVEL` (peta landscape, perjalanan ke kanan; tinggi ±15–30, lebar 64) dengan `gaya` bila ingin palet lain.
+- **Level:** objek baru di `LEVEL` (peta landscape, perjalanan ke kanan; tinggi ±15–30, lebar 64–72) dengan `gaya` bila ingin palet lain.
   Gerbang angka k menutup jalan keluar zona ke-k. Zona terakhir `bos: true`. Menu & tombol LANJUT otomatis
-  mengikuti panjang `LEVEL`. Cek peta dengan flood fill dari `S` (semua petak non-pohon/air terjangkau).
+  mengikuti panjang `LEVEL`. Cek peta dengan flood fill dari `S` (semua petak non-pohon/air terjangkau; peta berair pasang: cek saat surut DAN pasang).
 - **Kontroler baru:** entri di `KONTROLER` (+ isi `IN[s]` di `bacaInput`). Logika tidak membaca sentuhan.
 
 ## Resep uji
@@ -235,6 +260,10 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 14-12-2026 upgrade Lv3 + Level 3 Pantai Karang (pasang-surut, 4 musuh baru, Tirta, adegan, 2 lagu): lulus
+  sim12/14/17/21–27 + screenshot; **belum diuji di HP**.
+- 14-12-2026 laporan pemilik: angka pulih pecahan (hati/buah), Lendi tertinggal saat kumpul di tugu, efek Tanda
+  bangkit terlalu sederhana → diperbaiki (sim28 + screenshot); **belum diuji ulang di HP**.
 - 13-12-2026: versi pertama (1 level) dites pemilik, "bagus".
 - Belum diuji di HP: ketuk 2× / skill, layar upgrade, Level 2, kesulitan Normal & Sulit.
 - 13-12-2026 langkah 2+4 (pohon upgrade, jatah, reset, transisi, upgrade unik Lv1–2): lulus uji headless +
