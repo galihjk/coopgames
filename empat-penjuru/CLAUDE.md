@@ -6,21 +6,25 @@ Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomat
 4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 2 level, 3 tingkat kesulitan, upgrade sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 **Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
-tahap 1 (landscape + kuadran + kontroler, §8 langkah 1) sudah dikodekan, sisanya belum. Baca itu sebelum
+§8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi) dan 4 (upgrade unik
+Lv1–2) sudah dikodekan; sisanya belum. Baca itu sebelum
 mengubah kontrol, tata layar, atau upgrade.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
 - `inti.js`: matematika, kanvas (`W`,`H`,`DPR`), **kuadran**: `kuadran(s)`, `kuadranDi`, `dibalik(s)`, `keLokal`/`keLayar`,
   `diKursi(s, fn)` (bingkai lokal kuadran), `diLayar(balik, fn)`, `WARNA_SLOT`, `teksTepi`.
 - `data-peran.js`: `PERAN` (statistik + `serang` + `pasif` + `skill`), `URUT_PERAN`.
-- `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`, `UPGRADE` + `pasangKuat(p, daftar)`.
+- `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`.
+- `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
+  `fitur`), bantu `upgradeBerikut`/`jalurTersedia`/`daftarUpgrade`/`totalLv`, dan `pasangKuat(p, lv)`.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
 - `data-level.js`: `LEVEL` (peta ASCII + daftar zona & gelombang + `gaya` palet opsional). Legenda petak di komentar file.
 - `suara.js`: `Snd.main(nama)`, semua bunyi sintetis.
 - `dunia.js`: `muatLevel`, daftar isi dunia (`tim`, `musuh`, `peluru`, `bahaya`, `partikel`, `efek`, `teksApung`, `barang`),
   tabrakan petak (`tabrak`, `gerakkan`; musuh `terbang` melintasi air), `pandangBebas`, gerbang (`gerbangTutup`),
   gambar dasar peta (sekali per level, palet `GAYA_BAKU` ditimpa `LEVEL[i].gaya`).
-- `entitas.js`: pemain (`updatePemain`, `cariTarget`, `SERANG`, `PASIF`, `SKILL`, `lukaiPemain`, `updateBangkit`),
+- `entitas.js`: pemain (`updatePemain`, `cariTarget`, `SERANG`, `PASIF`, `SKILL`, `lukaiPemain`, `updateBangkit`;
+  perilaku upgrade dicari lewat `p.fitur.has('…')`, proyektil memantul `pantulkan`),
   kejadian tertunda `jadwalkan`/`updateJadwal` (meteor),
   musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`, proyektil, barang, efek.
 - `bot.js`: `botUpdate` (hanya menulis `IN[slot]`), kapan memakai skill `BOT_SKILL[jenis]`, `botCekMacet`.
@@ -31,8 +35,10 @@ mengubah kontrol, tata layar, atau upgrade.
   kontroler: `siapkanPad` (memuat PeerJS/QR/pad hanya bila perlu), `HP_SLOT` (id HP → slot), `bacaHP`, `aksiHP`,
   `SUSUNAN_HP` per mode + `aturSusunanHP` (tiap frame).
 - `gambar.js`: `gambarDunia` (kamera `cam`), tokoh chibi `gambarPahlawan` + `GAMBAR_PERAN`, `GAMBAR_MUSUH`.
-- `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `cekSemuaSiap`, `gambarPilih`),
-  layar upgrade (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`; panel memakai `tataPanel` yang sama),
+- `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `tekanSiap`, `pilihKartu`,
+  `mintaReset`, `lengkapiJatah`, `gambarPohon`, `gambarPilih`), transisi masuk (`catatAsalTransisi`, `gambarTransisi`),
+  layar upgrade sebelum bos (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`; kartu `gambarKartu`
+  dipakai bersama), `htmlDaftarUpgrade` (layar jeda),
   `gambarHUD` + `gambarTermometer` (HUD di pojok kuadran), `pasangBanner`.
 - `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
   (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
@@ -40,7 +46,8 @@ mengubah kontrol, tata layar, atau upgrade.
 
 ## Alur
 `G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum
-tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hitung mundur `G.pilihT`) → `main` ⇄ `jeda`
+tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hitung mundur `G.pilihT`) → `transisi`
+(tokoh terbang dari panel ke peta, `LAMA_TRANSISI`) → `main` ⇄ `jeda`
 (bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan) → LANJUT ke `pilih` level berikutnya /
 MAIN LAGI / ganti peran / menu. localStorage `empatpenjuru`: `kontrol`, `peran` (per slot, bot juga), level,
 kesulitan, `tamat`.
@@ -50,12 +57,14 @@ zona beres → gerbang semak bernomor zona itu terbuka + panah kuning. Zona tera
 Semua tumbang → seluruh tim bangkit penuh di **pos** (titik saat zona aktif) dan zona itu diulang.
 Zona sebelum zona `bos: true` beres → layar upgrade (sekali per level, `L.sudahUpgradeBos`).
 
-**Upgrade antar-level:** `G.upgrade[slot]` = daftar id, terbawa ke level berikutnya (per slot, bukan per peran, jadi
-tetap berlaku walau ganti peran). `G.jumlahUpgrade` = berapa kali tim sudah memilih. Di awal level ke-N (indeks
-`levelIdx`), bila `jumlahUpgrade < levelIdx`, tim memilih kekurangannya dulu: main langsung dari Level 2 = 1 upgrade di
-awal. Menu awal → `resetUpgrade()`. MAIN LAGI / ganti peran → `mulaiLevel(true)` memulihkan `G.snapUpgrade` (keadaan
-saat level dimulai) agar upgrade tidak menumpuk. Level terbuka = level 1 + satu setelah level yang pernah tamat
-di kesulitan apa pun.
+**Upgrade:** `G.upgrade[slot]` = level tiap jalur `{ ofensif, defensif, skill }`, terbawa ke level berikutnya (per
+slot; isi tiap level ditentukan peran yang dipakai, jadi ganti peran = wujud upgrade ikut berganti).
+**Jatah** = nomor level − 1. Di layar pilih, pemain yang upgradenya kurang dari jatah menekan SIAP → tahap `kartu`
+(pilih satu per satu, "Upgrade (1/N)") lalu otomatis SIAP. Bot & slot kosong diisi acak (`lengkapiJatah`, juga di
+`mulaiLevel` untuk sim). Reset = tekan 2× (konfirmasi), lalu pilih ulang. Upgrade sebelum bos tetap lewat mode `upgrade`.
+Menu awal → `resetUpgrade()`. `G.snapUpgrade` = keadaan saat level dimulai: MAIN LAGI (`mulaiLevel(true)`) dan
+"Ganti peran" (`G.ulangLevel` di `mulaiPilih`) memulihkannya agar upgrade bos tidak menumpuk. Level terbuka =
+level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 
 ## Slot, kuadran & kontroler
 - Slot = kuadran tetap: 0 = P1 kiri bawah, 1 = P2 kanan bawah, 2 = P3 kiri atas, 3 = P4 kanan atas.
@@ -90,8 +99,11 @@ di kesulitan apa pun.
   "skill N dtk". Bintang kuning di samping kepala + lingkaran skill kuning di HUD termometer = siap.
 - **Kesulitan hanya berupa pengali** (`KESULITAN`), bukan cabang kode. Lama telegraf musuh selalu dibaca lewat
   `siapM(sd)`; kerusakan ke pemain dikali di `lukaiPemain`. "Mudah" = nilai versi pertama (permintaan pemilik).
-- Upgrade berupa pengali `p.kuat = { dmg, hp, skill }`; kode serangan/skill wajib mengalikan `p.kuat.dmg`
-  (skill juga `p.kuat.skill`). Bot memilih upgrade acak.
+- **Upgrade mengubah perilaku dan terlihat** (RENCANA §6), tidak hanya angka. `pasangKuat` menyalin data peran ke
+  `p.sr`/`p.sk`/`p.ps` + tambahan angka, mengisi `p.fitur`, `p.tahan`, `p.cepat`, dan pengali umum `p.kuat`
+  (tiap level jalur sedikit menaikkan dmg/hp/skill). Kode pemain WAJIB membaca `p.sr`/`p.sk`/`p.ps`/`p.tahan`/`p.cepat`,
+  bukan `p.d.*`, dan mengalikan `p.kuat.dmg` (skill juga `p.kuat.skill`). Wujud: `gambarPahlawan(..., rupa)` dengan
+  `rupa = { lv, diam }`, dibaca GAMBAR_PERAN lewat `lvR(jalur)`. Bot memilih upgrade acak.
 - **Aura pulih Penyembuh hanya saat diam** (`pasif.saatDiam`), waktunya juga berhenti berhitung selama bergerak
   (permintaan pemilik 13-12-2026: penyembuh tidak memulihkan sambil jalan). Skill Berkah tetap bisa sambil jalan.
 - Bangkitkan teman = berdiri di dekatnya (`WAKTU_BANGKIT`), Penyembuh lebih cepat (`PERAN.bangkit`).
@@ -104,7 +116,9 @@ di kesulitan apa pun.
 ## Menambah konten
 - **Peran:** entri di `PERAN` + aksesori di `GAMBAR_PERAN`. Serangan/pasif/skill jenis baru → `SERANG`/`PASIF`/
   `SKILL` + aturan bot di `BOT_SKILL`. Bot otomatis menyerang (jarak ideal diambil dari `serang.jarak`).
-- **Upgrade:** entri di `UPGRADE` (`terapkan(p)` mengubah `p.kuat`); layar upgrade otomatis menampilkan semua.
+- **Upgrade:** entri baru di `UPGRADE[peran][jalur]` (Lv3 = elemen ke-3). Angka cukup lewat `serang/skill/pasif/stat`;
+  perilaku baru = `fitur: 'nama'` + kodenya di entitas.js; wujud di GAMBAR_PERAN (`lvR`). Kartu, pohon, dan jatah
+  otomatis mengikuti panjang array. Upgrade spesial (§5.1) belum ada.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
@@ -132,5 +146,7 @@ di kesulitan apa pun.
 ## Riwayat uji HP
 - 13-12-2026: versi pertama (1 level) dites pemilik, "bagus".
 - Belum diuji di HP: ketuk 2× / skill, layar upgrade, Level 2, kesulitan Normal & Sulit.
+- 13-12-2026 langkah 2+4 (pohon upgrade, jatah, reset, transisi, upgrade unik Lv1–2): lulus uji headless +
+  screenshot; **belum diuji di HP**.
 - 13-12-2026 tahap 1 (landscape, kuadran, HUD termometer, layar kontroler, keyboard 1–3, mouse, HP sebagai stik):
-  lulus uji headless + screenshot; **belum diuji di HP**, termasuk kunci landscape dan HP sebagai kontroler.
+  lulus uji headless + screenshot; dites pemilik di HP 13-12-2026: **OK**.

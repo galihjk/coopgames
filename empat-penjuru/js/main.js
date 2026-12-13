@@ -38,12 +38,15 @@ const pemainSlot = s => tim.find(p => p.slot === s) || null;
 
 function mulaiPilih() {
   G.mode = 'pilih';
+  // "Ganti peran" setelah level: upgrade kembali ke keadaan awal level itu
+  if (G.ulangLevel && G.snapUpgrade) { G.upgrade = salinUpgrade(G.snapUpgrade.daftar); G.jumlahUpgrade = G.snapUpgrade.jumlah; }
   const lama = simpanan.peran || [];
   G.pilih = [];
   for (let s = 0; s < 4; s++) {
     const i = URUT_PERAN.indexOf(lama[s]);
     // bot langsung siap; perannya tetap bisa diganti teman
-    G.pilih.push({ i: i >= 0 ? i : s % URUT_PERAN.length, siap: !slotManusia(s) });
+    G.pilih.push({ i: i >= 0 ? i : s % URUT_PERAN.length, siap: !slotManusia(s), tahap: 'peran', kursor: 0, tanyaReset: 0 });
+    if (!slotManusia(s)) lengkapiJatah(s, URUT_PERAN[G.pilih[s].i]);
   }
   G.atur = [-1, -1, -1, -1]; G.pilihT = 0;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
@@ -55,26 +58,32 @@ function mulaiPilih() {
 function mulaiMain() {
   G.peran = G.pilih.map(s => URUT_PERAN[s.i]);
   simpanan.peran = G.peran; tulisSimpanan();
-  mulaiLevel(G.ulangLevel);
+  const asal = catatAsalTransisi();
+  mulaiLevel(false);
+  // transisi masuk: tokoh dari panel terbang ke titik mulai
+  G.mode = 'transisi'; G.transT = 0; G.transAsal = asal;
 }
 
 // Upgrade direset dari menu awal; "main lagi" mengembalikan keadaan awal level.
-function resetUpgrade() { G.upgrade = [[], [], [], []]; G.jumlahUpgrade = 0; G.snapUpgrade = null; }
+function resetUpgrade() { G.upgrade = [0, 1, 2, 3].map(lvKosong); G.jumlahUpgrade = 0; G.snapUpgrade = null; }
+const salinUpgrade = d => d.map(o => ({ ...o }));
 
 function mulaiLevel(ulang) {
   if (ulang && G.snapUpgrade) {
-    G.upgrade = G.snapUpgrade.daftar.map(d => d.slice());
+    G.upgrade = salinUpgrade(G.snapUpgrade.daftar);
     G.jumlahUpgrade = G.snapUpgrade.jumlah;
-  } else {
-    G.snapUpgrade = { daftar: G.upgrade.map(d => d.slice()), jumlah: G.jumlahUpgrade };
   }
   G.ulangLevel = false;
   muatLevel(G.levelIdx);
   for (let s = 0; s < 4; s++) {
-    if (!slotAktif(s)) continue;
     const id = PERAN[G.peran[s]] ? G.peran[s] : URUT_PERAN[s % URUT_PERAN.length];
-    tim.push(buatPemain(s, id, !slotManusia(s), G.upgrade[s]));
+    G.peran[s] = id;
+    // jatah upgrade (nomor level − 1): manusia memilihnya di layar pilih peran; sisanya acak
+    lengkapiJatah(s, id);
+    if (slotAktif(s)) tim.push(buatPemain(s, id, !slotManusia(s), G.upgrade[s]));
   }
+  G.jumlahUpgrade = Math.max(G.jumlahUpgrade, G.levelIdx);
+  if (!ulang) G.snapUpgrade = { daftar: salinUpgrade(G.upgrade), jumlah: G.jumlahUpgrade };
   // Musuh disesuaikan dengan ukuran tim (tim 4 = nilai dasar) dan kesulitan.
   L.pengaliJumlah = (0.5 + 0.125 * tim.length) * KES().jumlah;
   L.pengaliNyawa = (0.5 + 0.125 * tim.length) * KES().nyawa;
@@ -86,10 +95,6 @@ function mulaiLevel(ulang) {
   lepasSemuaJari();
   aturKamera(true);
   tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
-  // Mulai langsung dari level N tanpa memainkan level sebelumnya: dapat
-  // jatah upgrade yang seharusnya dikumpulkan (1 per level sebelumnya).
-  const kurang = G.levelIdx - G.jumlahUpgrade;
-  if (kurang > 0) bukaUpgrade(kurang, 'Upgrade awal', () => { G.mode = 'main'; });
 }
 
 function taruhTim(titik) {
@@ -303,6 +308,7 @@ function render() {
   if (G.mode === 'pilih') { gambarPilih(); gambarTombolTengah('✕'); }
   else if (G.mode === 'main' || G.mode === 'jeda') gambarHUD();
   else if (G.mode === 'upgrade') gambarUpgrade();
+  else if (G.mode === 'transisi') gambarTransisi();
   if (layarTegak() && modeKanvas()) gambarPutarHP();
 }
 // Tombol bulat kecil di tengah atas (di layar pilih: kembali ke menu).
@@ -331,6 +337,7 @@ function langkah(kini) {
   if (layarTegak()) { /* tunggu HP diputar mendatar */ }
   else if (G.mode === 'main') update(dt);
   else if (G.mode === 'pilih') updatePilih(dt);
+  else if (G.mode === 'transisi') { G.transT += dt; if (G.transT >= LAMA_TRANSISI) G.mode = 'main'; }
   else if (G.mode === 'upgrade') { updateUpgrade(dt); updateEfek(dt); }
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
@@ -343,7 +350,9 @@ function langkah(kini) {
 function tampil(id, ya) { const el = document.getElementById(id); if (el) el.hidden = !ya; }
 function jeda() {
   if (G.mode !== 'main') return;
-  G.mode = 'jeda'; lepasSemuaJari(); tampil('jeda', true);
+  G.mode = 'jeda'; lepasSemuaJari();
+  document.getElementById('daftarUpgradeJeda').innerHTML = htmlDaftarUpgrade();
+  tampil('jeda', true);
 }
 function lanjut() {
   if (G.mode !== 'jeda' || !document.getElementById('kontroler').hidden || !document.getElementById('koneksi').hidden) return;
@@ -422,7 +431,7 @@ function pasangMenu() {
   document.getElementById('tombolMulai').addEventListener('click', () => {
     Snd.siap(); layarPenuh();
     simpanan.kesulitan = G.kesulitan; simpanan.level = G.levelIdx; tulisSimpanan();
-    resetUpgrade();
+    resetUpgrade(); G.ulangLevel = false;
     bukaKontroler('menu');
   });
   document.getElementById('tGantiKontroler').addEventListener('click', () => bukaKontroler('jeda'));

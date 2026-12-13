@@ -8,7 +8,7 @@
 // HP_SLOT: id perangkat HP → slot. HP yang memindai ulang kembali ke slot yang sama.
 // Susunan kontrol HP mengikuti mode (aturSusunanHP dipanggil tiap frame):
 //   main    : satu zona 'arah' selebar layar (seret = jalan, ketuk 2× = skill)
-//   pilih   : ◀ ▶ SIAP + ATUR BOT
+//   pilih   : ◀ ▶ SIAP + RESET (upgrade) + ATUR BOT
 //   upgrade : 3 tombol pilihan upgrade
 // =====================================================================
 
@@ -153,11 +153,11 @@ function aksiHP(p, id, arah, info) {
     const kini = performance.now();
     if (kini - HP_KETUK[s] < KETUK_JEDA + 150) { MINTA_SKILL[s] = true; HP_KETUK[s] = 0; } else HP_KETUK[s] = kini;
   } else if (G.mode === 'pilih') {
-    const aksi = { kiri: 'kiri', kanan: 'kanan', siap: 'skill', bot: 'atas' }[id];
+    const aksi = { kiri: 'kiri', kanan: 'kanan', siap: 'skill', bot: 'atas', reset: 'reset' }[id];
     if (aksi) tombolPilih(s, aksi);
   } else if (G.mode === 'upgrade') {
     const i = ['u0', 'u1', 'u2'].indexOf(id);
-    if (i >= 0) pilihUpgrade(s, URUT_UPGRADE[i]);
+    if (i >= 0) pilihUpgrade(s, URUT_JALUR[i]);
   }
 }
 
@@ -172,8 +172,9 @@ const SUSUNAN_HP = {
   pilih: { nama: 'empat-pilih', orientasi: 'mendatar', zona: [], tombol: [
     { id: 'kiri', label: '◀', warna: '#9aa3c7', area: [0, 0, 0.3, 1] },
     { id: 'kanan', label: '▶', warna: '#9aa3c7', area: [0.3, 0, 0.6, 1] },
-    { id: 'siap', label: 'SIAP', warna: '#7ee07a', area: [0.6, 0, 1, 0.65] },
-    { id: 'bot', label: 'ATUR BOT', warna: '#b48cff', area: [0.6, 0.65, 1, 1] },
+    { id: 'siap', label: 'SIAP', warna: '#7ee07a', area: [0.6, 0, 1, 0.6] },
+    { id: 'reset', label: 'RESET', warna: '#ff8a6a', area: [0.6, 0.6, 0.8, 1] },
+    { id: 'bot', label: 'ATUR BOT', warna: '#b48cff', area: [0.8, 0.6, 1, 1] },
   ] },
   upgrade: { nama: 'empat-upgrade', orientasi: 'mendatar', zona: [], tombol: [
     { id: 'u0', label: 'OFENSIF', warna: '#ff7a5c', area: [0, 0, 1 / 3, 1] },

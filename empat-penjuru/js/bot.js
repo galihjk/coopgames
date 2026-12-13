@@ -34,7 +34,7 @@ function botUpdate(p, dt) {
   const v = IN[p.slot];
   v.mx = 0; v.my = 0;
   if (p.tumbang) return;
-  const sk = p.d.skill;
+  const sk = p.sk;
   if (sk && p.skillCd <= 0 && BOT_SKILL[sk.jenis] && BOT_SKILL[sk.jenis](p, sk)) v.skill = true;
   p.botMacet = p.botMacet || { x: p.x, y: p.y, t: 0, sisi: 1 };
 
@@ -61,7 +61,7 @@ function botUpdate(p, dt) {
     if (d < sd) { sd = d; sasaran = e; }
   }
   if (sasaran && sd < 420) {
-    const s = p.d.serang;
+    const s = p.sr;
     const ingin = s.jarak > 100 ? s.jarak * 0.7 : sasaran.r + p.r + 8;
     const dx = sasaran.x - p.x, dy = sasaran.y - p.y;
     if (sd > ingin + 12 || !pandangBebas(p, sasaran)) botArah(v, dx, dy);

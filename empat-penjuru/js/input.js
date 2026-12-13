@@ -122,7 +122,7 @@ function lepasSemuaJari() { JARI.clear(); JOY.fill(null); KETUK.fill(null); MINT
 
 // ---------- keyboard ----------
 const KB = new Set();
-const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade';
+const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'transisi';
 window.addEventListener('keydown', e => {
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (G.mode === 'main') jeda(); else if (G.mode === 'jeda') lanjut();

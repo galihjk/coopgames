@@ -1,6 +1,6 @@
 # Empat Penjuru — rencana pengembangan
 
-Dokumen diskusi pemilik + Claude, mulai 13-12-2026. Status: disepakati; **§8 langkah 1 (layar & kontroler) sudah dikodekan 13-12-2026**, sisanya belum.
+Dokumen diskusi pemilik + Claude, mulai 13-12-2026. Status: disepakati; **§8 langkah 1, 2, dan 4 sudah dikodekan 13-12-2026** (upgrade sampai Lv2; spesial & Lv3 belum), sisanya belum.
 Tanda **[USUL]** = usul Claude yang belum dikonfirmasi pemilik. Tanda **[TANYA]** = perlu jawaban pemilik.
 Setelah disepakati, dokumen ini menjadi sumber kebenaran desain. `CLAUDE.md` tetap untuk catatan kode.
 

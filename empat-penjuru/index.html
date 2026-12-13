@@ -82,7 +82,7 @@
         <li><b>Seret</b> jari di pojokmu untuk berjalan.</li>
         <li><b>Diam</b> (lepas jari) = menyerang otomatis musuh yang ada <b>di depanmu</b>. Segitiga berwarna menunjukkan arah depanmu.</li>
         <li><b>Ketuk 2×</b> di wilayahmu = <b>skill</b> peranmu (bisa dengan jari lain sambil menyeret). Bintang kuning = skill siap.</li>
-        <li>Sebelum bos, tiap pemain memilih upgrade: Ofensif, Defensif, atau Skill. Upgrade terbawa ke level berikutnya.</li>
+        <li>Sebelum bos, tiap pemain memilih upgrade: Ofensif, Defensif, atau Skill. Isinya khas tiap peran dan bertingkat. Upgrade terbawa ke level berikutnya; di layar pilih peran bisa di-reset lalu dipilih ulang.</li>
         <li>Lingkaran merah di tanah = serangan musuh. Keluar sebelum penuh!</li>
         <li>Teman tumbang? Berdiri di dekatnya untuk membangkitkan.</li>
         <li>Keyboard 1: WASD + Spasi (skill). Keyboard 2: panah + Enter. Keyboard 3: IJKL + O. Esc = jeda.</li>
@@ -99,6 +99,7 @@
     <button class="btn utama" id="tLanjut">LANJUT</button>
     <button class="btn" id="tUlangPos">Ulangi dari pos terakhir</button>
     <button class="btn" id="tGantiKontroler">Ganti kontroler</button>
+    <details class="cara"><summary>Upgrade tiap pemain</summary><div id="daftarUpgradeJeda"></div></details>
     <button class="btn" id="tMenu">Ke menu awal</button>
   </div>
 </div>
@@ -150,6 +151,7 @@
 <script src="js/inti.js"></script>
 <script src="js/data-peran.js"></script>
 <script src="js/data-aturan.js"></script>
+<script src="js/data-upgrade.js"></script>
 <script src="js/data-musuh.js"></script>
 <script src="js/data-level.js"></script>
 <script src="js/suara.js"></script>
