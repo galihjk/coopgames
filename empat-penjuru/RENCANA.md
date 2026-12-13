@@ -204,6 +204,8 @@ yang menyentuhnya hangus. Menyalakan tugu membangkitkan Tanda satu tingkat.
 - Penutup: pemain kembali ke "meja" (layar galeri/menu). Arunika di balik layar tetap berwarna.
 
 ### 4.6 Cara bercerita
+**Dikodekan 14-12-2026 untuk Level 1–2** (`cerita.js` + naskah `data-cerita.js`): prolog, peta perjalanan, adegan tugu,
+adegan setelah bos, potret kanvas 4 tokoh × 8 ekspresi. Belum: Lembaran Hikayat.
 Prinsip (pemilik, 13-12-2026): **saat bermain, fokus bermain.** Cerita hanya muncul di jeda alami, dalam bentuk
 **adegan dialog bergaya RPG**. Tidak ada celetukan/gelembung kata selama permainan berjalan.
 

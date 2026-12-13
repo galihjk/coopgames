@@ -260,5 +260,14 @@ const Snd = (() => {
     if (ac) gEfek.gain.value = efekNyala ? 1 : 0;
     if (!musikNyala) musik(null);
   }
-  return { siap, main, musik, atur, get laguNama() { return laguNama; } };
+  // bunyi 'blip' tiap huruf adegan dialog; nada khas per tokoh
+  let blipT = 0;
+  function blip(f) {
+    if (!ac || !efekNyala) return;
+    const kini = performance.now();
+    if (kini - blipT < 40) return;
+    blipT = kini;
+    nada(f * (0.94 + Math.random() * 0.12), 0.05, 'square', 0.03, 1.08);
+  }
+  return { siap, main, musik, atur, blip, get laguNama() { return laguNama; } };
 })();

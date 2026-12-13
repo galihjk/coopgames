@@ -86,6 +86,7 @@ cv.addEventListener('pointerdown', e => {
     ketukPilih(x, y, e); return;
   }
   if (G.mode === 'upgrade') { ketukUpgrade(x, y, e); return; }
+  if (G.mode === 'cerita') { ketukCerita(x, y); return; } // siapa pun boleh lanjut
   if (G.mode !== 'main') return;
   if (Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 10) { jeda(); return; }
   const k = slotPointer(e, x, y);
@@ -122,8 +123,15 @@ function lepasSemuaJari() { JARI.clear(); JOY.fill(null); KETUK.fill(null); MINT
 
 // ---------- keyboard ----------
 const KB = new Set();
-const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'transisi';
+const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'transisi' || G.mode === 'cerita';
 window.addEventListener('keydown', e => {
+  if (G.mode === 'cerita') { // adegan dialog: Esc = lewati, tombol skill pemain mana pun = lanjut
+    const t = KODE_KB[e.code];
+    if (e.code === 'Escape') lewatiCerita();
+    else if (t && t[1] === 'skill' && !e.repeat) lanjutCerita();
+    if (t || e.code === 'Escape') e.preventDefault();
+    return;
+  }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (G.mode === 'main') jeda(); else if (G.mode === 'jeda') lanjut();
     else if (G.mode === 'pilih' && e.code === 'Escape') keMenu();

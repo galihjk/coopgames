@@ -56,8 +56,9 @@ function mulaiTugu() {
   if (G.banner && G.banner.tugu) G.banner = null;
   const nyalakan = () => { L.tuguFase = 'menyala'; L.tuguT = 0; Snd.main('bangkit'); };
   if (!L.sudahUpgradeBos) {
+    // pertama kali: adegan tugu (data-cerita.js) → upgrade → tugu menyala. Setelah tumbang: langsung menyala.
     L.sudahUpgradeBos = true;
-    bukaUpgrade(1, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; nyalakan(); });
+    mulaiCerita(CERITA.tugu[L.idx + 1], () => bukaUpgrade(1, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; nyalakan(); }));
   } else nyalakan();
 }
 

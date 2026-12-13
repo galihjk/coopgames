@@ -17,6 +17,7 @@ mengubah kontrol, tata layar, atau upgrade.
 - `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`.
 - `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
   `fitur`), bantu `upgradeBerikut`/`jalurTersedia`/`daftarUpgrade`/`totalLv`, dan `pasangKuat(p, lv)`.
+- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bos[n]); pemilik boleh mengubahnya.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
 - `data-level.js`: `LEVEL` (peta ASCII + daftar zona & gelombang + `gaya` palet opsional). Legenda petak di komentar file.
 - `suara.js`: `Snd.main(nama)` efek bunyi, `Snd.musik(nama, redam)` lagu latar (sequencer, lagu = akor + melodi teks
@@ -45,6 +46,8 @@ mengubah kontrol, tata layar, atau upgrade.
   bos (`G.kartuBos`), warna pudar per zona (`siapkanPudar`/`updateWarna`/`gambarPudar`), gambar tugu/kabut/bos kabur.
 - `rintangan.js`: sarang tawon (`MUSUH.sarang`, `TIAP.sarang`, `lahirkanSarang`), embusan angin (`updateAngin`,
   `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`). Data dari peta (`h`, `b`) dan `LEVEL.angin`.
+- `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
+  `gambarCerita`), latar hikayat & peta perjalanan, potret kanvas `TOKOH` + ekspresi `wajahEks`.
 - `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
   (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
   `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
@@ -53,7 +56,9 @@ mengubah kontrol, tata layar, atau upgrade.
 `G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum
 tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hitung mundur `G.pilihT`) → `transisi`
 (tokoh terbang dari panel ke peta, `LAMA_TRANSISI`) → `main` ⇄ `jeda`
-(bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan) → LANJUT ke `pilih` level berikutnya /
+(bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan). Mode `cerita` (adegan dialog) menyela di
+mana saja: prolog (MULAI dari menu di Level 1, `G.dariMenu`), peta perjalanan (LANJUT), tugu (sebelum upgrade, sekali
+per level), setelah bos (`G.menangT` habis → adegan → `selesaiLevel`); selesai = kembali ke mode semula + `lalu()` → LANJUT ke `pilih` level berikutnya /
 MAIN LAGI / ganti peran / menu. localStorage `empatpenjuru`: `kontrol`, `peran` (per slot, bot juga), level,
 kesulitan, `tamat`.
 
@@ -166,12 +171,17 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   Pindah dari lagu `bos*` ke `tenang` = fanfare dulu (menggantikan bunyi `menang`). Jeda = musik diredam.
   Not dijadwalkan lewat `setInterval` ±0,25 dtk di depan `currentTime`, dan baru dimulai di `Snd.siap()`
   (ketukan pertama), jadi sim Node tidak tertahan oleh timer. Tombol 🎵/🔊 di menu & jeda (`simpanan.musik/efek`).
+- **Adegan dialog:** dunia berhenti (`G.mode = 'cerita'`, `modeLama` dipulihkan setelahnya). Lanjut boleh dari pemain
+  mana pun (ketuk di mana saja, tombol skill keyboard, tombol HP `SUSUNAN_HP.cerita`), tapi baru setelah huruf lengkap +
+  `JEDA_LANJUT`; ketukan selama `JEDA_AWAL` diabaikan supaya ketuk 2× skill tidak langsung melompati baris. Esc /
+  "Lewati ⏩" menutup adegan. **Tanpa pemain manusia, adegan dilewati** (bot & sim tidak tertahan). Baris `jikaAda`
+  dibaca dari `G.peran` slot aktif. Musik selama adegan = `adegan.musik` (bawaan `tenang`). Pahlawan tidak berbicara.
 - Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti tapi
   berlari keluar sambil berkata (efek `kabur`), sesuai cerita (ia kembali di level lain).
 - **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
   pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
-  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -199,7 +209,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   Uji sentuhan: tangkap handler `addEventListener` kanvas lalu kirim event pointer palsu (sertakan `type`, dipakai
   deteksi ketuk). Bot menghindar terlalu sempurna; untuk menilai kesulitan, matikan penghindaran (kosongkan `bahaya`
   sementara selama `botUpdate`).
-- **Screenshot:** salin `index.html` ke scratchpad, ganti `src` jadi absolut + `?v=<waktu>`, sisipkan skrip
+- **Screenshot:** jangan menimpa `langkah` (Edge headless baru mencetak kanvas bila loop `requestAnimationFrame` tetap
+  hidup; timpa `update`/`render` saja). Salin `index.html` ke scratchpad, ganti `src` jadi absolut + `?v=<waktu>`, sisipkan skrip
   (mis. `G.kontrol=['sentuh','kb2','sentuh','bot']; segarkanSlot(); mulaiPilih();`), lalu Edge headless **900×420**
   (HP mendatar) lewat PowerShell `Start-Process -Wait` (tanpa `-Wait` file PNG belum jadi).
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
@@ -212,6 +223,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - 13-12-2026 pemilik menguji langkah 2+4 di HP: upgrade skill hanya terasa pada Penyembuh, Penyembuh terlalu kuat
   (menang lawan bos hanya diam + skill), meteor tanpa efek (ternyata `updateJadwal` tidak pernah dipanggil) → diperbaiki (lihat keputusan di
   atas), **belum diuji ulang di HP**.
+- 14-12-2026 adegan cerita (prolog, peta, tugu, setelah bos L1–L2): lulus sim24 + screenshot; **belum diuji di HP**.
 - 13-12-2026 musik (6 lagu + tombol): lulus sim23 + Edge tanpa error; **belum didengar di HP** (keseimbangan volume
   musik vs efek dan bas di speaker HP belum dinilai).
 - 13-12-2026 langkah 5 (peta landscape, sarang, angin, buah): lulus sim12/14/17/21/22 + bot solo/duo/4 tamat +

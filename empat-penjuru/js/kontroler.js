@@ -155,6 +155,8 @@ function aksiHP(p, id, arah, info) {
   } else if (G.mode === 'pilih') {
     const aksi = { kiri: 'kiri', kanan: 'kanan', siap: 'skill', bot: 'atas', reset: 'reset' }[id];
     if (aksi) tombolPilih(s, aksi);
+  } else if (G.mode === 'cerita') {
+    if (id === 'lanjut') lanjutCerita(); else if (id === 'lewati') lewatiCerita();
   } else if (G.mode === 'upgrade') {
     const i = ['u0', 'u1', 'u2'].indexOf(id);
     if (i >= 0) pilihUpgrade(s, URUT_JALUR[i]);
@@ -164,6 +166,7 @@ function aksiHP(p, id, arah, info) {
 function susunanHP() {
   if (G.mode === 'pilih') return SUSUNAN_HP.pilih;
   if (G.mode === 'upgrade') return SUSUNAN_HP.upgrade;
+  if (G.mode === 'cerita') return SUSUNAN_HP.cerita;
   return SUSUNAN_HP.main;
 }
 const SUSUNAN_HP = {
@@ -175,6 +178,10 @@ const SUSUNAN_HP = {
     { id: 'siap', label: 'SIAP', warna: '#7ee07a', area: [0.6, 0, 1, 0.6] },
     { id: 'reset', label: 'RESET', warna: '#ff8a6a', area: [0.6, 0.6, 0.8, 1] },
     { id: 'bot', label: 'ATUR BOT', warna: '#b48cff', area: [0.8, 0.6, 1, 1] },
+  ] },
+  cerita: { nama: 'empat-cerita', orientasi: 'mendatar', zona: [], tombol: [
+    { id: 'lanjut', label: 'LANJUT ▶', warna: '#7ee07a', area: [0, 0, 0.72, 1] },
+    { id: 'lewati', label: 'LEWATI ⏩', warna: '#c9b8a0', area: [0.72, 0, 1, 1] },
   ] },
   upgrade: { nama: 'empat-upgrade', orientasi: 'mendatar', zona: [], tombol: [
     { id: 'u0', label: 'OFENSIF', warna: '#ff7a5c', area: [0, 0, 1 / 3, 1] },

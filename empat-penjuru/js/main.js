@@ -53,6 +53,7 @@ function mulaiPilih() {
   muatLevel(G.levelIdx);
   aturKamera(true);
   tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
+  if (G.dariMenu) { G.dariMenu = false; if (G.levelIdx === 0) mulaiCerita(CERITA.prolog); }
 }
 
 function mulaiMain() {
@@ -176,7 +177,7 @@ function updateAlur(dt) {
   }
   if (G.menangT > 0) {
     G.menangT -= dt;
-    if (G.menangT <= 0) selesaiLevel();
+    if (G.menangT <= 0) mulaiCerita(CERITA.bos[G.levelIdx + 1], selesaiLevel); // adegan setelah bos, lalu ringkasan
     return;
   }
 
@@ -327,6 +328,7 @@ function render() {
   else if (G.mode === 'main' || G.mode === 'jeda') gambarHUD();
   else if (G.mode === 'upgrade') gambarUpgrade();
   else if (G.mode === 'transisi') gambarTransisi();
+  else if (G.mode === 'cerita') gambarCerita();
   if (layarTegak() && modeKanvas()) gambarPutarHP();
 }
 // Tombol bulat kecil di tengah atas (di layar pilih: kembali ke menu).
@@ -357,6 +359,7 @@ function langkah(kini) {
   else if (G.mode === 'pilih') updatePilih(dt);
   else if (G.mode === 'transisi') { G.transT += dt; if (G.transT >= LAMA_TRANSISI) G.mode = 'main'; }
   else if (G.mode === 'upgrade') { updateUpgrade(dt); updateEfek(dt); }
+  else if (G.mode === 'cerita') updateCerita(dt);
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
   pilihMusik();
@@ -367,7 +370,8 @@ function langkah(kini) {
 //   jelajah level → menuju/di Tugu Segel: dengung tugu → bos → bos kalah: fanfare + tenang.
 function pilihMusik() {
   let n = null;
-  if (G.mode === 'pilih' || G.mode === 'akhir') n = 'tenang';
+  if (G.mode === 'cerita') n = G.cerita.musik;
+  else if (G.mode === 'pilih' || G.mode === 'akhir') n = 'tenang';
   else if (L && (G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'jeda' || G.mode === 'transisi')) {
     const m = L.def.musik || {};
     const bos = L.zonaAktif >= 0 && L.zona[L.zonaAktif].bos;
@@ -472,7 +476,7 @@ function pasangMenu() {
   document.getElementById('tombolMulai').addEventListener('click', () => {
     Snd.siap(); layarPenuh();
     simpanan.kesulitan = G.kesulitan; simpanan.level = G.levelIdx; tulisSimpanan();
-    resetUpgrade(); G.ulangLevel = false;
+    resetUpgrade(); G.ulangLevel = false; G.dariMenu = true; // prolog bila mulai dari Level 1
     bukaKontroler('menu');
   });
   document.getElementById('tGantiKontroler').addEventListener('click', () => bukaKontroler('jeda'));
@@ -486,6 +490,7 @@ function pasangMenu() {
     Snd.siap(); G.levelIdx++; G.ulangLevel = false;
     simpanan.level = G.levelIdx; tulisSimpanan();
     mulaiPilih();
+    mulaiCerita(CERITA.peta[G.levelIdx + 1]); // peta perjalanan
   });
   document.getElementById('tMenu2').addEventListener('click', keMenu);
   document.querySelectorAll('.tMusik').forEach(b => b.addEventListener('click', () => { Snd.siap(); simpanan.musik = simpanan.musik === false; tulisSimpanan(); segarkanTombolSuara(); }));
