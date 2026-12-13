@@ -359,7 +359,30 @@ function langkah(kini) {
   else if (G.mode === 'upgrade') { updateUpgrade(dt); updateEfek(dt); }
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
+  pilihMusik();
   requestAnimationFrame(langkah);
+}
+
+// Lagu latar menurut keadaan permainan (Snd.musik tidak berbuat apa-apa bila lagunya sama).
+//   jelajah level → menuju/di Tugu Segel: dengung tugu → bos → bos kalah: fanfare + tenang.
+function pilihMusik() {
+  let n = null;
+  if (G.mode === 'pilih' || G.mode === 'akhir') n = 'tenang';
+  else if (L && (G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'jeda' || G.mode === 'transisi')) {
+    const m = L.def.musik || {};
+    const bos = L.zonaAktif >= 0 && L.zona[L.zonaAktif].bos;
+    if (G.menangT > 0 || L.tuguFase === 'pulih') n = 'tenang';
+    else if (bos) n = m.bos || 'bos';
+    else if (zonaTuguMenunggu() >= 0 || L.tuguFase === 'menyala') n = 'tugu';
+    else n = m.jelajah || 'lembah';
+  }
+  Snd.musik(n, G.mode === 'jeda');
+}
+// Tombol 🎵 Musik / 🔊 Efek (menu & jeda), disimpan.
+function segarkanTombolSuara() {
+  Snd.atur(simpanan.musik !== false, simpanan.efek !== false);
+  document.querySelectorAll('.tMusik').forEach(b => { b.textContent = '🎵 Musik: ' + (simpanan.musik !== false ? 'Nyala' : 'Mati'); });
+  document.querySelectorAll('.tEfek').forEach(b => { b.textContent = '🔊 Efek: ' + (simpanan.efek !== false ? 'Nyala' : 'Mati'); });
 }
 
 // ---------------------------------------------------------------------
@@ -465,6 +488,9 @@ function pasangMenu() {
     mulaiPilih();
   });
   document.getElementById('tMenu2').addEventListener('click', keMenu);
+  document.querySelectorAll('.tMusik').forEach(b => b.addEventListener('click', () => { Snd.siap(); simpanan.musik = simpanan.musik === false; tulisSimpanan(); segarkanTombolSuara(); }));
+  document.querySelectorAll('.tEfek').forEach(b => b.addEventListener('click', () => { Snd.siap(); simpanan.efek = simpanan.efek === false; tulisSimpanan(); segarkanTombolSuara(); }));
+  segarkanTombolSuara();
   document.addEventListener('visibilitychange', () => { if (document.hidden) jeda(); });
 }
 

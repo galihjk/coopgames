@@ -22,6 +22,7 @@
 const LEVEL = [
   {
     nama: 'Lembah Bunga',
+    musik: { jelajah: 'lembah', bos: 'bos' }, // nama lagu di LAGU (suara.js)
     // 1 Padang → 2 Tepi sungai (jembatan) → 3 Kebun jamur → 4 Tugu Segel + Golem
     peta: [
       '################################################################', // 0
@@ -55,6 +56,7 @@ const LEVEL = [
   },
   {
     nama: 'Hutan Gugur',
+    musik: { jelajah: 'gugur', bos: 'bosGoblin' },
     // daun jingga-merah-kuning; rumput agak keemasan
     gaya: {
       rumput: ['#b9d46a', '#b2cd62'], helai: ['#cfe08a', '#9fb84f'], jalan: ['#e6c48e', '#d4ad74'],

@@ -1,10 +1,17 @@
 'use strict';
 // =====================================================================
-// suara.js — bunyi sintetis WebAudio (tanpa file). Snd.main('nama').
+// suara.js — bunyi sintetis WebAudio (tanpa file).
+//   Snd.main('nama')        : efek bunyi.
+//   Snd.musik(nama, redam)  : lagu latar (null = diam). Dipanggil tiap frame oleh pilihMusik() (main.js);
+//                             nama sama = tidak berbuat apa-apa. Ganti lagu = memudar silang.
+//   Snd.atur(musik, efek)   : nyala/mati musik & efek (tombol di menu & jeda).
+// Musik = sequencer 16 langkah per birama, dijadwalkan ±0,25 dtk di depan (setInterval), jadi tetap rapi
+// walau frame game tersendat. Lagu ditulis sebagai akor + melodi teks (lihat LAGU di bawah).
 // =====================================================================
 
 const Snd = (() => {
-  let ac = null, master = null, derau = null;
+  let ac = null, master = null, gEfek = null, gMusik = null, derau = null;
+  let musikNyala = true, efekNyala = true;
   function siap() {
     if (!ac) {
       try {
@@ -12,13 +19,17 @@ const Snd = (() => {
         master = ac.createGain();
         master.gain.value = 0.35;
         master.connect(ac.destination);
+        gEfek = ac.createGain(); gEfek.gain.value = efekNyala ? 1 : 0; gEfek.connect(master);
+        gMusik = ac.createGain(); gMusik.gain.value = 0.55; gMusik.connect(master);
         derau = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate);
         const d = derau.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        setInterval(jadwalMusik, 60);
       } catch (e) { ac = null; }
     }
     if (ac && ac.state === 'suspended') ac.resume();
   }
+  // ---------- efek ----------
   function nada(f, dur, tipe, vol, geser, t0) {
     const t = ac.currentTime + (t0 || 0);
     const o = ac.createOscillator(), g = ac.createGain();
@@ -27,7 +38,7 @@ const Snd = (() => {
     if (geser) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * geser), t + dur);
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(master);
+    o.connect(g); g.connect(gEfek);
     o.start(t); o.stop(t + dur + 0.02);
   }
   function desis(dur, vol, frek, t0) {
@@ -37,7 +48,7 @@ const Snd = (() => {
     f.type = 'bandpass'; f.frequency.value = frek; f.Q.value = 1.2;
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    s.connect(f); f.connect(g); g.connect(master);
+    s.connect(f); f.connect(g); g.connect(gEfek);
     s.start(t); s.stop(t + dur + 0.02);
   }
   const B = {
@@ -63,15 +74,191 @@ const Snd = (() => {
     meteor()  { nada(700, 0.5, 'sine', 0.08, 0.3); },
     pilih()   { nada(700, 0.08, 'triangle', 0.1, 1.3); },
     angin()   { desis(1.9, 0.14, 450); desis(1.6, 0.08, 1100, 0.15); },
-    menang()  { [523, 659, 784, 1047].forEach((f, i) => nada(f, 0.35, 'triangle', 0.14, 1, i * 0.14)); },
+    // saat musik menyala, fanfare lagu 'tenang' menggantikan bunyi menang
+    menang()  { if (musikNyala && laguNama) return; [523, 659, 784, 1047].forEach((f, i) => nada(f, 0.35, 'triangle', 0.14, 1, i * 0.14)); },
   };
   const terakhir = {};
   function main(n) {
-    if (!ac || !B[n]) return;
+    if (!ac || !B[n] || !efekNyala) return;
     const kini = performance.now();
     if (terakhir[n] && kini - terakhir[n] < 45) return; // cegah bunyi menumpuk
     terakhir[n] = kini;
     try { B[n](); } catch (e) { /* abaikan */ }
   }
-  return { siap, main };
+
+  // ---------- alat musik (waktu mutlak t, tujuan g) ----------
+  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+  function osc(g, tipe, f, t, dur, vol, serang, saring) {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.type = tipe; o.frequency.setValueAtTime(f, t);
+    v.gain.setValueAtTime(0.0001, t);
+    v.gain.linearRampToValueAtTime(vol, t + (serang || 0.01));
+    v.gain.setTargetAtTime(0.0001, t + Math.max(serang || 0.01, dur * 0.6), dur * 0.35 + 0.02);
+    let ujung = v;
+    if (saring) { const f2 = ac.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = saring; v.connect(f2); ujung = f2; }
+    o.connect(v); ujung.connect(g);
+    o.start(t); o.stop(t + dur * 1.6 + 0.3);
+  }
+  const ALAT = {
+    bas: (g, m, t, d) => osc(g, 'sawtooth', hz(m), t, d, 0.13, 0.01, 520),
+    tuba: (g, m, t, d) => { osc(g, 'triangle', hz(m), t, d, 0.2, 0.01); osc(g, 'square', hz(m), t, d, 0.05, 0.01, 800); },
+    pad: (g, m, t, d) => { osc(g, 'triangle', hz(m), t, d, 0.035, 0.12); osc(g, 'sine', hz(m) * 1.004, t, d, 0.03, 0.2); },
+    padLembut: (g, m, t, d) => { osc(g, 'sine', hz(m), t, d, 0.05, d * 0.3); osc(g, 'sine', hz(m) * 1.006, t, d, 0.03, d * 0.4); },
+    petik: (g, m, t, d) => osc(g, 'triangle', hz(m), t, Math.min(d, 0.25), 0.05, 0.005),
+    seruling: (g, m, t, d) => { osc(g, 'triangle', hz(m), t, d, 0.09, 0.03); osc(g, 'sine', hz(m) * 2, t, d, 0.015, 0.05); },
+    terompet: (g, m, t, d) => osc(g, 'square', hz(m), t, d, 0.06, 0.02, 2200),
+    lonceng: (g, m, t, d) => { osc(g, 'sine', hz(m), t, d * 2.2, 0.09, 0.005); osc(g, 'sine', hz(m) * 2.76, t, d * 0.9, 0.025, 0.005); },
+    stab: (g, m, t, d) => osc(g, 'square', hz(m), t, Math.min(d, 0.12), 0.03, 0.005, 1600),
+  };
+  function kick(g, t, vol) {
+    const o = ac.createOscillator(), v = ac.createGain();
+    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+    o.connect(v); v.connect(g); o.start(t); o.stop(t + 0.25);
+  }
+  function derauPendek(g, t, dur, vol, tipe, frek) {
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+    s.buffer = derau; f.type = tipe; f.frequency.value = frek;
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(v); v.connect(g);
+    s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.02);
+  }
+  const snare = (g, t, vol) => { derauPendek(g, t, 0.13, vol, 'bandpass', 1900); osc(g, 'triangle', 190, t, 0.06, vol * 0.4, 0.002); };
+  const hat = (g, t, vol) => derauPendek(g, t, 0.035, vol, 'highpass', 7000);
+
+  // ---------- lagu ----------
+  // Melodi: 16 token per birama. Nama not = mulai, '-' = tahan, '.' = diam.
+  function nadaTeks(n) {
+    const m = /^([A-G])(#|b)?(\d)$/.exec(n);
+    return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0);
+  }
+  function uraiMelodi(baris) {
+    return baris.map(b => {
+      const tk = b.trim().split(/\s+/), isi = new Array(16).fill(null);
+      tk.forEach((x, i) => {
+        if (x === '-' || x === '.') return;
+        let p = 1; while (tk[i + p] === '-') p++;
+        isi[i] = { m: nadaTeks(x), p };
+      });
+      return isi;
+    });
+  }
+  // Akor = 3 not midi (oktaf bas). Pola: bas (jalan|dorong|umpah|dengung), drum (ringan|berat|umpah|null).
+  const LAGU = {
+    // Level 1, Lembah Bunga: riang, C mayor
+    lembah: { bpm: 104, bas: 'jalan', drum: 'ringan', pad: 'pad', arp: false, lead: 'seruling',
+      akor: [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50]],
+      melodi: [
+        'E5 - G5 - C6 - - - B5 - G5 - E5 - - -', 'A5 - - - G5 - E5 - C5 - D5 - E5 - - -',
+        'F5 - A5 - C6 - A5 - G5 - F5 - E5 - D5 -', 'D5 - - - E5 - D5 - B4 - - - G4 - - -',
+        'C5 - E5 - G5 - E5 - C6 - - - G5 - - -', 'A5 - C6 - B5 - A5 - E5 - - - . . . .',
+        'F5 - E5 - D5 - C5 - A4 - C5 - F5 - - -', 'G5 - - - F5 - D5 - B4 - D5 - G5 - - -'] },
+    // Level 2, Hutan Gugur: sendu tapi melangkah, A minor, petikan
+    gugur: { bpm: 96, bas: 'jalan', drum: 'ringan', pad: 'pad', arp: true, lead: 'seruling',
+      akor: [[45, 48, 52], [43, 47, 50], [41, 45, 48], [40, 44, 47]],
+      melodi: [
+        'A4 - - - C5 - E5 - D5 - C5 - B4 - A4 -', 'G4 - - - B4 - D5 - - - C5 - B4 - - -',
+        'A4 - C5 - F5 - - - E5 - D5 - C5 - - -', 'B4 - - - G#4 - - - E4 - - - . . . .',
+        'E5 - - - D5 - C5 - D5 - E5 - A5 - - -', 'G5 - - - F5 - E5 - D5 - - - B4 - - -',
+        'C5 - D5 - E5 - F5 - E5 - D5 - C5 - A4 -', 'B4 - - - - - - - G#4 - - - B4 - - -'] },
+    // Tugu Segel: dengung sakral, lonceng jarang
+    tugu: { bpm: 56, bas: 'dengung', drum: null, pad: 'padLembut', arp: false, lead: 'lonceng',
+      akor: [[38, 45, 50], [38, 45, 53], [38, 43, 50], [38, 45, 52]],
+      melodi: [
+        'D5 - - - - - - - A4 - - - - - - -', 'F5 - - - - - - - E5 - - - - - - -',
+        'C5 - - - - - - - D5 - - - - - - -', 'A4 - - - - - - - . . . . . . . .'] },
+    // Bos (Golem): cepat, gendang berat, D minor
+    bos: { bpm: 138, bas: 'dorong', drum: 'berat', pad: 'pad', arp: false, lead: 'terompet',
+      akor: [[38, 41, 45], [38, 41, 45], [34, 38, 41], [36, 40, 43], [38, 41, 45], [38, 41, 45], [43, 46, 50], [45, 49, 52]],
+      melodi: [
+        'D5 - - - A4 - D5 - F5 - E5 - D5 - C5 -', 'D5 - - - - - - - A4 - - - C5 - D5 -',
+        'F5 - - - E5 - D5 - Bb4 - - - D5 - F5 -', 'E5 - - - - - - - C5 - D5 - E5 - G5 -',
+        'A5 - - - G5 - F5 - E5 - F5 - D5 - - -', 'D5 - F5 - A5 - - - G5 - F5 - E5 - - -',
+        'G5 - - - F5 - E5 - D5 - - - Bb4 - - -', 'A4 - - - C#5 - - - E5 - - - A5 - - -'] },
+    // Bos Raja Goblin: konyol-gagah, um-pa, G minor
+    bosGoblin: { bpm: 150, bas: 'umpah', drum: 'umpah', pad: null, arp: false, lead: 'terompet',
+      akor: [[43, 46, 50], [38, 42, 45], [43, 46, 50], [36, 39, 43], [43, 46, 50], [38, 42, 45], [39, 43, 46], [38, 42, 45]],
+      melodi: [
+        'G4 . Bb4 . D5 . . . D5 . Eb5 . D5 . . .', 'C5 . Bb4 . A4 . . . F#4 . A4 . D5 . . .',
+        'G4 . Bb4 . D5 . G5 . F5 . Eb5 . D5 . . .', 'Eb5 . D5 . C5 . . . G4 . . . C5 . . .',
+        'D5 - - - Bb4 . G4 . D5 - - - Bb4 . G4 .', 'A4 . C5 . F#5 . . . D5 . . . A4 . . .',
+        'G5 . F5 . Eb5 . D5 . C5 . Bb4 . G4 . . .', 'F#4 . . . A4 . . . D5 . . . . . . .'] },
+    // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
+    tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
+      akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],
+      melodi: [
+        'A5 - - - - - - - C6 - - - - - - -', 'D6 - - - - - - - A5 - - - - - - -',
+        'Bb5 - - - - - - - F5 - - - G5 - - -', 'E5 - - - - - - - - - - - . . . .'] },
+  };
+  for (const k in LAGU) LAGU[k].mel = uraiMelodi(LAGU[k].melodi);
+
+  function mainkanLangkah(L, bar, s, t, d, g) {
+    const c = L.akor[bar % L.akor.length], [a, b, e] = c;
+    if (s === 0 && L.pad) for (const m of c) ALAT[L.pad](g, m + 12, t, d * 16);
+    if (L.arp && s % 2 === 0) ALAT.petik(g, [a, b, e, b + 12][(s / 2) % 4] + 24, t, d * 2);
+    // bas
+    if (L.bas === 'jalan' && (s === 0 || s === 6 || s === 8 || s === 12)) ALAT.bas(g, { 0: a, 6: e, 8: a + 12, 12: b }[s], t, d * 3);
+    if (L.bas === 'dorong' && s % 2 === 0) ALAT.bas(g, s % 8 === 6 ? a + 12 : a, t, d * 1.6);
+    if (L.bas === 'umpah') {
+      if (s === 0 || s === 8) ALAT.tuba(g, s === 0 ? a : e, t, d * 2);
+      if (s === 4 || s === 12) for (const m of c) ALAT.stab(g, m + 12, t, d);
+    }
+    if (L.bas === 'dengung' && s === 0) ALAT.padLembut(g, a, t, d * 16);
+    // drum
+    if (L.drum === 'ringan') {
+      if (s === 0 || s === 10) kick(g, t, 0.22);
+      if (s === 4 || s === 12) snare(g, t, 0.05);
+      if (s % 2 === 0) hat(g, t, s % 4 === 2 ? 0.035 : 0.02);
+    } else if (L.drum === 'berat') {
+      if (s % 4 === 0 || s === 14) kick(g, t, 0.34);
+      if (s === 4 || s === 12) snare(g, t, 0.14);
+      hat(g, t, s % 2 ? 0.02 : 0.04);
+    } else if (L.drum === 'umpah') {
+      if (s === 0 || s === 8) kick(g, t, 0.26);
+      if (s === 4 || s === 12) snare(g, t, 0.08);
+    }
+    // melodi
+    const n = L.mel[bar % L.mel.length][s];
+    if (n) ALAT[L.lead](g, n.m, t, n.p * d * 0.92);
+  }
+  // fanfare pendek (C mayor naik, lalu akor panjang); kembalikan lamanya (dtk)
+  function fanfare(g, t) {
+    const d = 0.13;
+    [[72, 0, 1], [76, 1, 1], [79, 2, 1], [84, 3, 5]].forEach(([m, i, p]) => { ALAT.terompet(g, m, t + i * d, p * d); ALAT.terompet(g, m - 12, t + i * d, p * d); });
+    for (const m of [60, 64, 67, 72]) ALAT.pad(g, m, t + 3 * d, 1.4);
+    kick(g, t + 3 * d, 0.3); snare(g, t + 3 * d, 0.1);
+    return 3 * d + 1.3;
+  }
+
+  let laguNama = null, lagu = null, gLagu = null, langkah = 0, tBerikut = 0, redam = false;
+  function jadwalMusik() {
+    if (!ac || !lagu) return;
+    const d = 60 / lagu.bpm / 4;
+    if (tBerikut < ac.currentTime - 0.5) tBerikut = ac.currentTime + 0.05; // tab sempat tidur: jangan menyusul
+    while (tBerikut < ac.currentTime + 0.25) {
+      mainkanLangkah(lagu, Math.floor(langkah / 16), langkah % 16, tBerikut, d, gLagu);
+      langkah++; tBerikut += d;
+    }
+  }
+  function musik(nama, diredam) {
+    if (!musikNyala) nama = null;
+    if (ac && !!diredam !== redam) { redam = !!diredam; gMusik.gain.setTargetAtTime(redam ? 0.2 : 0.55, ac.currentTime, 0.15); }
+    if (!ac || nama === laguNama) return; // sebelum siap(): jangan dicatat, supaya lagu mulai setelah ketukan pertama
+    const dari = laguNama;
+    laguNama = nama;
+    const t = ac.currentTime;
+    if (gLagu) { const lama = gLagu; lama.gain.setTargetAtTime(0.0001, t, 0.25); setTimeout(() => lama.disconnect(), 2500); }
+    lagu = nama ? LAGU[nama] : null; gLagu = null;
+    if (!lagu) return;
+    gLagu = ac.createGain(); gLagu.connect(gMusik);
+    langkah = 0; tBerikut = t + 0.1;
+    if (nama === 'tenang' && dari && dari.startsWith('bos')) tBerikut += fanfare(gLagu, t + 0.05);
+    else { gLagu.gain.setValueAtTime(0.0001, t); gLagu.gain.setTargetAtTime(1, t, 0.3); }
+  }
+  function atur(m, e) {
+    musikNyala = !!m; efekNyala = !!e;
+    if (ac) gEfek.gain.value = efekNyala ? 1 : 0;
+    if (!musikNyala) musik(null);
+  }
+  return { siap, main, musik, atur, get laguNama() { return laguNama; } };
 })();

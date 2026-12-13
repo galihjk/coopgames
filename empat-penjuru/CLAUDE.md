@@ -7,7 +7,7 @@ Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomat
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 **Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
 §8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi), 3 (Tugu Segel), 4 (upgrade unik
-Lv1–2) dan 5 (peta landscape, tanpa musik) sudah dikodekan; sisanya belum. Baca itu sebelum
+Lv1–2) dan 5 (peta landscape + musik) sudah dikodekan; sisanya belum. Baca itu sebelum
 mengubah kontrol, tata layar, atau upgrade.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
@@ -19,7 +19,8 @@ mengubah kontrol, tata layar, atau upgrade.
   `fitur`), bantu `upgradeBerikut`/`jalurTersedia`/`daftarUpgrade`/`totalLv`, dan `pasangKuat(p, lv)`.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
 - `data-level.js`: `LEVEL` (peta ASCII + daftar zona & gelombang + `gaya` palet opsional). Legenda petak di komentar file.
-- `suara.js`: `Snd.main(nama)`, semua bunyi sintetis.
+- `suara.js`: `Snd.main(nama)` efek bunyi, `Snd.musik(nama, redam)` lagu latar (sequencer, lagu = akor + melodi teks
+  di `LAGU`), `Snd.atur(musik, efek)`. Semua sintetis.
 - `dunia.js`: `muatLevel`, daftar isi dunia (`tim`, `musuh`, `peluru`, `bahaya`, `partikel`, `efek`, `teksApung`, `barang`),
   tabrakan petak (`tabrak`, `gerakkan`; musuh `terbang` melintasi air), `pandangBebas`, gerbang (`gerbangTutup`),
   gambar dasar peta (sekali per level, palet `GAYA_BAKU` ditimpa `LEVEL[i].gaya`).
@@ -159,12 +160,19 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   Panah petunjuk diputar ke arah zona berikutnya dan tampil sampai ada yang masuk zona itu.
 - Bot memakai `arahJalan` juga saat mengikuti pemimpin/tujuan tim yang terhalang: di peta bertangga (L2) gerbang ada
   di sisi lain dinding, dan bot yang berjalan lurus tersangkut selamanya (ditemukan sim bot solo).
+- **Musik dipilih dari keadaan, bukan dipicu kejadian:** `pilihMusik()` (main.js) dipanggil tiap frame di `langkah`;
+  `Snd.musik` diam saja bila lagunya sama. Jadi alur apa pun (ulang dari pos, ganti kontroler, MAIN LAGI) otomatis
+  mendapat lagu yang benar. Lagu per level di `LEVEL[i].musik = { jelajah, bos }`; tugu & tenang bersama.
+  Pindah dari lagu `bos*` ke `tenang` = fanfare dulu (menggantikan bunyi `menang`). Jeda = musik diredam.
+  Not dijadwalkan lewat `setInterval` ±0,25 dtk di depan `currentTime`, dan baru dimulai di `Snd.siap()`
+  (ketukan pertama), jadi sim Node tidak tertahan oleh timer. Tombol 🎵/🔊 di menu & jeda (`simpanan.musik/efek`).
 - Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti tapi
   berlari keluar sambil berkata (efek `kabur`), sesuai cerita (ia kembali di level lain).
 - **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
   pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
-  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`.
+  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  manual sambil memajukan `currentTime`).
 
 ## Menambah konten
 - **Peran:** entri di `PERAN` + aksesori di `GAMBAR_PERAN`. Serangan/pasif/skill jenis baru → `SERANG`/`PASIF`/
@@ -204,6 +212,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - 13-12-2026 pemilik menguji langkah 2+4 di HP: upgrade skill hanya terasa pada Penyembuh, Penyembuh terlalu kuat
   (menang lawan bos hanya diam + skill), meteor tanpa efek (ternyata `updateJadwal` tidak pernah dipanggil) → diperbaiki (lihat keputusan di
   atas), **belum diuji ulang di HP**.
+- 13-12-2026 musik (6 lagu + tombol): lulus sim23 + Edge tanpa error; **belum didengar di HP** (keseimbangan volume
+  musik vs efek dan bas di speaker HP belum dinilai).
 - 13-12-2026 langkah 5 (peta landscape, sarang, angin, buah): lulus sim12/14/17/21/22 + bot solo/duo/4 tamat +
   screenshot; **belum diuji di HP**.
 - 13-12-2026 langkah 3 (Tugu Segel di peta lama): lulus sim12/14/17/21 + screenshot; **belum diuji di HP**.
