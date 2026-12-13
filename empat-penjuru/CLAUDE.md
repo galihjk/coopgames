@@ -112,9 +112,10 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Upgrade harus terasa juga saat melawan bos sendirian** (bos kebal dorongan): teks skill memakai nama upgrade skill
   tertinggi (`namaSkill`), panah/sinar pantul tanpa musuh lain menusuk sasaran yang sama lagi, upgrade angka Lv1
   juga menaikkan kerusakan, bukan hanya jangkauan.
-- **Bola meteor digambar di atas tokoh** (`gambarBolaMeteor`), tanda di tanah di bawah; jatuhnya k² dan menyentuh
-  tanah tepat saat kerusakan dihitung, lalu efek `dentum`. Dulu bola tertutup badan musuh sehingga kerusakan terlihat
-  muncul lebih dulu.
+- **Kejadian tertunda lewat `jadwalkan`** (meteor, kawah, putaran kedua Pusaran, tusukan ulang Panah Pantul) hanya
+  jalan karena `update()` memanggil `updateJadwal(dt)`. Panggilan itu sempat tidak ada sejak skill dibuat, jadi meteor
+  tak pernah melukai (ketahuan dari video pemilik 13-12-2026). Uji `sim14` mengukur kerusakan tiap skill lewat loop
+  `update` biasa. Bola meteor digambar di atas tokoh (`gambarBolaMeteor`), jatuh k², lalu efek `dentum`.
 - Bangkitkan teman = berdiri di dekatnya (`WAKTU_BANGKIT`), Penyembuh lebih cepat (`PERAN.bangkit`).
   Zona beres → yang tumbang ikut bangkit.
 - Musuh dikali ukuran tim (`pengaliJumlah`, `pengaliNyawa`, tim 4 = nilai dasar). Bos tidak dikali jumlahnya.
@@ -158,7 +159,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - 13-12-2026 langkah 2+4 (pohon upgrade, jatah, reset, transisi, upgrade unik Lv1–2): lulus uji headless +
   screenshot; **belum diuji di HP**.
 - 13-12-2026 pemilik menguji langkah 2+4 di HP: upgrade skill hanya terasa pada Penyembuh, Penyembuh terlalu kuat
-  (menang lawan bos hanya diam + skill), meteor seperti tanpa efek saat membentur → diperbaiki (lihat keputusan di
+  (menang lawan bos hanya diam + skill), meteor tanpa efek (ternyata `updateJadwal` tidak pernah dipanggil) → diperbaiki (lihat keputusan di
   atas), **belum diuji ulang di HP**.
 - 13-12-2026 tahap 1 (landscape, kuadran, HUD termometer, layar kontroler, keyboard 1–3, mouse, HP sebagai stik):
   lulus uji headless + screenshot; dites pemilik di HP 13-12-2026: **OK**.

@@ -295,6 +295,7 @@ function update(dt) {
   musuh = musuh.filter(e => e.hidup);
   pisahkanBadan();
   updatePeluru(dt);
+  updateJadwal(dt); // kejadian tertunda: meteor jatuh, kawah api, putaran kedua, panah pantul
   updateBahaya(dt);
   updateBarang(dt);
   updateEfek(dt);
