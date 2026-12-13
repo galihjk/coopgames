@@ -6,8 +6,8 @@ Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomat
 4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 2 level, 3 tingkat kesulitan, upgrade sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 **Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
-§8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi) dan 4 (upgrade unik
-Lv1–2) sudah dikodekan; sisanya belum. Baca itu sebelum
+§8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi), 3 (Tugu Segel, di peta
+lama) dan 4 (upgrade unik Lv1–2) sudah dikodekan; sisanya belum. Baca itu sebelum
 mengubah kontrol, tata layar, atau upgrade.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
@@ -40,6 +40,8 @@ mengubah kontrol, tata layar, atau upgrade.
   layar upgrade sebelum bos (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`; kartu `gambarKartu`
   dipakai bersama), `htmlDaftarUpgrade` (layar jeda),
   `gambarHUD` + `gambarTermometer` (HUD di pojok kuadran), `pasangBanner`.
+- `tugu.js`: Tugu Segel & arena bos (`updateTugu`, `mulaiTugu`, `ulangTugu`, `bosKalahTugu`, `L.tuguFase`), kartu nama
+  bos (`G.kartuBos`), warna pudar per zona (`siapkanPudar`/`updateWarna`/`gambarPudar`), gambar tugu/kabut/bos kabur.
 - `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
   (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
   `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
@@ -55,7 +57,12 @@ kesulitan, `tamat`.
 Level: peta dibagi **zona** berurutan. Pemain masuk kotak zona → zona aktif → gelombang musuh satu per satu →
 zona beres → gerbang semak bernomor zona itu terbuka + panah kuning. Zona terakhir beres = menang.
 Semua tumbang → seluruh tim bangkit penuh di **pos** (titik saat zona aktif) dan zona itu diulang.
-Zona sebelum zona `bos: true` beres → layar upgrade (sekali per level, `L.sudahUpgradeBos`).
+**Zona bos lewat Tugu Segel** (peta punya `T`): zona sebelum bos beres → lingkaran di sekitar tugu bercahaya
+(`L.tuguFase` `padam`), "Kumpul di Tugu! (n/m)". Semua pemain yang berdiri masuk lingkaran → dinding kabut `K` menutup
+(`L.arenaTutup`) → layar upgrade (sekali per level, `L.sudahUpgradeBos`) → `menyala` (tugu bersinar warna pemain) →
+`bos` (zona aktif + kartu nama bos). Semua tumbang → arena dibuka, kembali `padam`, kumpul lagi (upgrade tidak
+muncul lagi). Bos kalah → `pulih` (warna kembali melebar dari tugu). Bot ikut masuk lingkaran bila pemimpinnya sudah di
+sana (`tujuanTim` juga menunjuk tugu). Peta tanpa `T`: alur lama (kotak zona bos + upgrade sebelumnya).
 
 **Upgrade:** `G.upgrade[slot]` = level tiap jalur `{ ofensif, defensif, skill }`, terbawa ke level berikutnya (per
 slot; isi tiap level ditentukan peran yang dipakai, jadi ganti peran = wujud upgrade ikut berganti).
@@ -140,7 +147,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (mis. tawon di atas air: dulu bot terus mendekat, tertahan air, dan tidak pernah menyerang).
 - Kamera membingkai seluruh tim (termasuk yang tumbang) dalam batas zoom. `ikatTim` mencegah tim melebar melampaui
   bingkai zoom terjauh, jadi tidak ada pemain yang keluar layar.
-- Tema cerah: monster kalah jadi konfeti, bukan mati.
+- Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti tapi
+  berlari keluar sambil berkata (efek `kabur`), sesuai cerita (ia kembali di level lain).
+- **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
+  pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
+- Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
+  (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang).
 
 ## Menambah konten
 - **Peran:** entri di `PERAN` + aksesori di `GAMBAR_PERAN`. Serangan/pasif/skill jenis baru → `SERANG`/`PASIF`/
@@ -180,5 +192,6 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - 13-12-2026 pemilik menguji langkah 2+4 di HP: upgrade skill hanya terasa pada Penyembuh, Penyembuh terlalu kuat
   (menang lawan bos hanya diam + skill), meteor tanpa efek (ternyata `updateJadwal` tidak pernah dipanggil) → diperbaiki (lihat keputusan di
   atas), **belum diuji ulang di HP**.
+- 13-12-2026 langkah 3 (Tugu Segel di peta lama): lulus sim12/14/17/21 + screenshot; **belum diuji di HP**.
 - 13-12-2026 tahap 1 (landscape, kuadran, HUD termometer, layar kontroler, keyboard 1–3, mouse, HP sebagai stik):
   lulus uji headless + screenshot; dites pemilik di HP 13-12-2026: **OK**.

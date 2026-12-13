@@ -123,6 +123,7 @@ function didalamZona(p, z) {
 
 // Tujuan bot bila tak ada manusia yang bisa diikuti.
 function tujuanTim() {
+  if (zonaTuguMenunggu() >= 0) return { x: L.tugu.x, y: L.tugu.y };
   const k = L.zonaAktif >= 0 ? L.zonaAktif : L.zona.findIndex(z => z.status !== 'beres');
   if (k < 0) return null;
   const z = L.zona[k];
@@ -180,6 +181,7 @@ function updateAlur(dt) {
   if (L.zonaAktif < 0) {
     if (G.mulaiT > 0) return;
     const k = L.zona.findIndex(z => z.status !== 'beres');
+    if (k >= 0 && L.zona[k].bos && L.tugu) return; // zona bos dimulai lewat Tugu Segel (tugu.js)
     if (k >= 0 && tim.some(p => !p.tumbang && didalamZona(p, L.zona[k]))) aktifkanZona(k);
     return;
   }
@@ -198,20 +200,22 @@ function updateAlur(dt) {
   // Yang tumbang ikut bangkit saat zona aman (tidak perlu dijemput).
   for (const p of tim) if (p.tumbang) { p.tumbang = false; p.hp = Math.round(p.hpMax * 0.5); p.kebal = 1; }
   if (L.zona.every(q => q.status === 'beres')) {
+    bosKalahTugu();
     G.menangT = 2.5;
     pasangBanner('Menang!', 2.5);
     Snd.main('menang');
   } else {
     pasangBanner('➜ Jalan terbuka', 1.8);
     Snd.main('buka');
+    // peta tanpa tugu: upgrade sebelum bos tetap muncul setelah zona sebelumnya beres
     const berikut = L.zona.find(q => q.status !== 'beres');
-    if (berikut && berikut.bos && !L.sudahUpgradeBos) { L.sudahUpgradeBos = true; G.upgradeT = 1.6; }
+    if (berikut && berikut.bos && !L.tugu && !L.sudahUpgradeBos) { L.sudahUpgradeBos = true; G.upgradeT = 1.6; }
   }
 }
 
 function ulangDariPos() {
   musuh = []; peluru = []; bahaya = []; barang = []; jadwal = []; L.hatiGel = 0;
-  if (L.zonaAktif >= 0) L.zona[L.zonaAktif].status = 'tunggu';
+  if (L.zonaAktif >= 0) { if (L.zona[L.zonaAktif].bos) ulangTugu(); L.zona[L.zonaAktif].status = 'tunggu'; }
   L.zonaAktif = -1;
   for (const p of tim) {
     p.tumbang = false; p.hp = p.hpMax; p.kebal = 2; p.bangkit = 0; p.cd = 0.5;
@@ -309,6 +313,8 @@ function update(dt) {
   updateEfek(dt);
   ikatTim();
   updateAlur(dt);
+  updateTugu(dt);
+  updateWarna(dt);
   aturKamera(false, dt);
 }
 

@@ -542,6 +542,7 @@ function gambarHUD() {
     }
     ctx.globalAlpha = 1;
   }
+  gambarKartuBos(); // tugu.js
 }
 
 function gambarTermometer(s, p, wkt) {

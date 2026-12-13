@@ -26,10 +26,10 @@ const MUSUH = {
   lendir: { nama: 'Lendir', hp: 28, cepat: 48, r: 13, gerak: 'lompat', serang: ['loncat'], warna: '#7ed957' },
   goblin: { nama: 'Goblin', hp: 42, cepat: 60, r: 13, gerak: 'jalan', dekat: 26, serang: ['ayun'] },
   jamur:  { nama: 'Jamur Sembur', hp: 34, cepat: 30, r: 14, gerak: 'jaga', jarakJaga: 170, serang: ['sembur'] },
-  golem:  { nama: 'Golem Lumut', hp: 1000, cepat: 34, r: 34, bos: true, gerak: 'jalan', dekat: 50,
+  golem:  { nama: 'Golem Lumut', gelar: 'Penjaga Rimba Purba · dirasuki Kabut', hp: 1000, cepat: 34, r: 34, bos: true, gerak: 'jalan', dekat: 50,
             serang: ['hantam', 'lempar'], tiap: 'golem' },
   tawon:  { nama: 'Tawon', hp: 22, cepat: 80, r: 11, gerak: 'terbang', terbang: true, serang: ['sengat'] },
-  rajaGoblin: { nama: 'Raja Goblin', hp: 1100, cepat: 46, r: 26, bos: true, gerak: 'jalan', dekat: 40,
+  rajaGoblin: { nama: 'Raja Goblin', gelar: 'Raja para Goblin · sekutu Kabut', kabur: 'Aku akan kembali!', hp: 1100, cepat: 46, r: 26, bos: true, gerak: 'jalan', dekat: 40,
             serang: ['putar', 'terjang'], tiap: 'rajaGoblin' },
 };
 

@@ -8,6 +8,8 @@
 //   :  jalan tanah            =  jembatan
 //   S  titik mulai tim        X  tempat bos muncul
 //   1..9  gerbang semak: tertutup sampai zona ke-(angka) selesai
+//   T  Tugu Segel (padat)     K  dinding kabut: jalan biasa, padat selama arena bos tertutup
+//   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
@@ -22,14 +24,14 @@ const LEVEL = [
       '##############', // 0
       '###,......,###',
       '##..........##',
-      '#,..........,#',
+      '#,.....X....,#',
       '#............#',
-      '#......X.....#', // 5
+      '#............#', // 5
       '#............#',
-      '#............#',
+      '#......T.....#',
       '#,..........,#',
       '##..........##',
-      '###...,....###', // 10
+      '###KKKKKKKK###', // 10
       '#####3333#####',
       '#####::::#####',
       '###,.::::.,###',
@@ -90,13 +92,13 @@ const LEVEL = [
       '##############', // 0
       '##,........,##',
       '#............#',
-      '#,...........#',
-      '#......X.....#',
+      '#,.....X.....#',
+      '#............#',
       '#............#', // 5
-      '#...........,#',
+      '#......T....,#',
       '#............#',
       '##..........##',
-      '####......####',
+      '####KKKKKK####',
       '#####3333#####', // 10
       '#####::::#####',
       '##,..::::...,#',

@@ -15,10 +15,13 @@ function gambarDunia() {
   const z = cam.z;
   ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cam.x * z + gx), DPR * (H / 2 - cam.y * z + gy));
   ctx.drawImage(L.kanvas, 0, 0);
+  gambarPudar(); // zona yang belum beres tampil kelabu (tugu.js)
   const wkt = performance.now() / 1000;
 
   gambarKilauAir(wkt);
   gambarGerbang(wkt);
+  gambarKabut(wkt);
+  gambarLingkaranTugu(wkt);
   gambarPetunjukJalan(wkt);
   for (const z2 of bahaya) gambarBahaya(z2);
   for (const h of barang) gambarHati(h, wkt);
@@ -29,14 +32,17 @@ function gambarDunia() {
   const timTampil = G.mode === 'transisi' ? [] : tim; // saat transisi tokoh digambar terbang (ui.js)
   for (const p of timTampil) semua.push(p);
   for (const e of musuh) if (e.hidup) semua.push(e);
+  const tugu = L.tugu ? { tugu: true, x: L.tugu.x, y: L.tugu.y + 4, r: 0 } : null;
   for (const o of semua) {
     ctx.fillStyle = 'rgba(30,60,20,0.25)';
     ctx.beginPath(); ctx.ellipse(o.x, o.y + o.r * 0.8, o.r * 0.95, o.r * 0.38, 0, 0, TAU); ctx.fill();
   }
   for (const p of timTampil) gambarCincinPemain(p, wkt);
+  if (tugu) semua.push(tugu);
   semua.sort((a, b) => a.y - b.y);
   for (const o of semua) {
-    if (o.slot != null) gambarPemain(o, wkt);
+    if (o.tugu) gambarTugu(wkt);
+    else if (o.slot != null) gambarPemain(o, wkt);
     else gambarMusuh(o, wkt);
   }
   for (const b of peluru) gambarPeluru(b);
@@ -667,6 +673,8 @@ function gambarEfek(f) {
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + k * 0.6), 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(255,220,120,' + (1 - k) + ')'; ctx.lineWidth = 8 * (1 - k) + 1;
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.6 + k * 0.7), 0, TAU); ctx.stroke();
+  } else if (f.jenis === 'kabur') {
+    gambarKabur(f, performance.now() / 1000);
   } else if (f.jenis === 'ledak') {
     ctx.fillStyle = 'rgba(255,170,60,' + (0.5 * (1 - k)) + ')';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.fill();

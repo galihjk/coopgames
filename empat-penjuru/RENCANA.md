@@ -1,6 +1,6 @@
 # Empat Penjuru — rencana pengembangan
 
-Dokumen diskusi pemilik + Claude, mulai 13-12-2026. Status: disepakati; **§8 langkah 1, 2, dan 4 sudah dikodekan 13-12-2026** (upgrade sampai Lv2; spesial & Lv3 belum), sisanya belum.
+Dokumen diskusi pemilik + Claude, mulai 13-12-2026. Status: disepakati; **§8 langkah 1, 2, 3 dan 4 sudah dikodekan 13-12-2026** (langkah 3 masih di peta lama) (upgrade sampai Lv2; spesial & Lv3 belum), sisanya belum.
 Tanda **[USUL]** = usul Claude yang belum dikonfirmasi pemilik. Tanda **[TANYA]** = perlu jawaban pemilik.
 Setelah disepakati, dokumen ini menjadi sumber kebenaran desain. `CLAUDE.md` tetap untuk catatan kode.
 
@@ -396,7 +396,7 @@ Urutan usul, dari yang paling memengaruhi kenyamanan:
 1. Layar & kontroler: landscape, kuadran, HUD termometer, wilayah sentuh meluas, layar pilih kontroler,
    koneksi HP, keyboard 1/2, mouse.
 2. Layar pilih peran baru (pohon upgrade, reset, jatah) + transisi masuk.
-3. Tugu Segel + arena bos tertutup + warna pulih.
+3. Tugu Segel + arena bos tertutup + warna pulih. **Dikodekan 13-12-2026 (`tugu.js`), dipasang di peta lama**; peta landscape menyusul di langkah 5.
 4. Upgrade unik untuk 4 peran sampai **Lv1–2** (disetujui: yang mungkin dicapai di 2 level). Lv3 & spesial menyusul.
 5. **Level 1 & 2 dirombak untuk landscape.** Level 2 dibuat terasa beda: bentuk peta tidak lurus, sarang tawon,
    angin, palet gugur. Catatan uji pemilik: "sebelum bos muncul rasanya seperti mengulang level".

@@ -26,6 +26,7 @@ function muatLevel(idx) {
     pos: null, // titik bangkit tim (checkpoint)
     mulai: { x: 0, y: 0 }, bosXY: null, gerbang: {},
     pengaliJumlah: 1, pengaliNyawa: 1,
+    tugu: null, kabut: [], arenaTutup: false, tuguFase: 'padam', tuguT: 0, // Tugu Segel (tugu.js)
   };
   let sx = 0, sy = 0, sn = 0;
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
@@ -33,11 +34,14 @@ function muatLevel(idx) {
     if (c === 'S') { sx += x; sy += y; sn++; }
     if (c === 'X') L.bosXY = { x: (x + 0.5) * T, y: (y + 0.5) * T };
     if (c >= '1' && c <= '9') (L.gerbang[c] = L.gerbang[c] || []).push({ x, y });
+    if (c === 'T') L.tugu = { x: (x + 0.5) * T, y: (y + 0.5) * T };
+    if (c === 'K') L.kabut.push({ x, y });
   }
   L.mulai = { x: (sx / sn + 0.5) * T, y: (sy / sn + 0.5) * T };
   L.pos = { ...L.mulai };
   tim = []; musuh = []; peluru = []; bahaya = []; partikel = []; efek = []; teksApung = []; barang = []; jadwal = [];
   L.kanvas = gambarDasarPeta();
+  siapkanPudar();
 }
 
 function petak(tx, ty) {
@@ -50,8 +54,9 @@ function gerbangTutup(c) {
 }
 function padat(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === '~') return true;
+  if (c === '#' || c === '~' || c === 'T') return true;
   if (c >= '1' && c <= '9') return gerbangTutup(c);
+  if (c === 'K') return L.arenaTutup; // dinding kabut arena bos
   return false;
 }
 // Penghalang pandangan / proyektil: pohon & gerbang tertutup (air tidak).
@@ -59,6 +64,7 @@ function halangiTembak(tx, ty) {
   const c = petak(tx, ty);
   if (c === '#') return true;
   if (c >= '1' && c <= '9') return gerbangTutup(c);
+  if (c === 'K') return L.arenaTutup;
   return false;
 }
 function lantai(tx, ty) { return !padat(tx, ty); }
@@ -150,7 +156,7 @@ function gambarDasarPeta() {
   }
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x], px = x * T, py = y * T;
-    if (ch === ':' || ch === 'S' || (ch >= '1' && ch <= '9')) {
+    if (ch === ':' || ch === 'S' || ch === 'K' || (ch >= '1' && ch <= '9')) {
       g.fillStyle = gy.jalan[0];
       g.fillRect(px, py, T, T);
       g.fillStyle = gy.jalan[1];
@@ -177,14 +183,16 @@ function gambarDasarPeta() {
       if (petak(x + 1, y) !== '=') g.fillRect(px + T - 4, py, 4, T);
     }
   }
-  // lingkaran batu arena bos
-  if (L.bosXY) {
+  // lingkaran batu: tempat kumpul di sekitar Tugu Segel (atau arena bos di peta tanpa tugu)
+  const pusatBatu = L.tugu || L.bosXY, rBatu = L.tugu ? TUGU_R : 4.2 * T;
+  if (pusatBatu) {
     g.strokeStyle = 'rgba(120,110,90,0.35)'; g.lineWidth = 10;
-    g.beginPath(); g.arc(L.bosXY.x, L.bosXY.y, 4.2 * T, 0, TAU); g.stroke();
-    for (let i = 0; i < 14; i++) {
-      const s = i / 14 * TAU;
+    g.beginPath(); g.arc(pusatBatu.x, pusatBatu.y, rBatu, 0, TAU); g.stroke();
+    const n = L.tugu ? 10 : 14;
+    for (let i = 0; i < n; i++) {
+      const s = i / n * TAU;
       g.fillStyle = '#b9b2a3';
-      g.beginPath(); g.ellipse(L.bosXY.x + Math.cos(s) * 4.2 * T, L.bosXY.y + Math.sin(s) * 4.2 * T, 9, 7, s, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(pusatBatu.x + Math.cos(s) * rBatu, pusatBatu.y + Math.sin(s) * rBatu, 9, 7, s, 0, TAU); g.fill();
     }
   }
   // pohon: digambar dari atas ke bawah agar mahkota bawah menimpa yang atas
