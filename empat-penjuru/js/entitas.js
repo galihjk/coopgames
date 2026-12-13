@@ -273,32 +273,34 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong) {
   // Gelembung Mana menyerap satu pukulan utuh
   if (p.gelembung) {
     p.gelembung = false; p.gelembungT = 8; p.kebal = 0.35;
-    tambahTeks(p.x, p.y - 22, 'Plop!', '#9fd8ff');
+    tambahTeks(p.x, p.y - 22, '', WARNA_TERTAHAN, true);
     for (let i = 0; i < 10; i++) partikel.push(percikan(p.x, p.y - 4, '#bfe6ff', 110));
     Snd.main('pop');
     return;
   }
   dmg = dmg * KES().dmg * (1 - p.tahan);
+  // tertahan = dikurangi pertahanan yang aktif saat itu (bukan potongan tetap `tahan`) → ikon perisai di angka
+  let tertahan = false;
   // Perisai Tangkis: saat diam, pukulan dari arah depan berkurang setengah
   if (p.fitur.has('tangkis') && !p.bergerak) {
     const dx = dariX - p.x, dy = dariY - p.y;
     if (Math.hypot(dx, dy) > 6 && Math.abs(sudutBeda(p.hadap, Math.atan2(dy, dx))) < 1.2) {
-      dmg *= 0.5;
+      dmg *= 0.5; tertahan = true;
       efek.push({ jenis: 'tangkis', ikut: p, a: p.hadap, t: 0, tMax: 0.25 });
     }
   }
   // Aura Teduh: di dalam aura Penyembuh yang sedang diam, kerusakan lebih kecil
-  if (tim.some(q => q.fitur.has('auraTeduh') && !q.tumbang && !q.bergerak && jarak(q, p) <= q.ps.jarak)) dmg *= 0.75;
+  if (tim.some(q => q.fitur.has('auraTeduh') && !q.tumbang && !q.bergerak && jarak(q, p) <= q.ps.jarak)) { dmg *= 0.75; tertahan = true; }
   dmg = Math.max(1, Math.round(dmg));
   if (p.perisai > 0) {
     const serap = Math.min(p.perisai, dmg);
-    p.perisai -= serap; dmg -= serap;
-    if (dmg <= 0) { p.kebal = 0.35; tambahTeks(p.x, p.y - 22, 'perisai', '#ffe9a0'); return; }
+    p.perisai -= serap; dmg -= serap; tertahan = true;
+    if (dmg <= 0) { p.kebal = 0.35; tambahTeks(p.x, p.y - 22, '', WARNA_TERTAHAN, true); return; }
   }
   p.hp -= dmg; p.kilat = 0.15; p.kebal = 0.35;
   // Langkah Angin: kebal sebentar + lari lebih cepat (ada jeda agar tidak terus-menerus)
   if (p.fitur.has('langkahAngin') && p.anginCd <= 0 && p.hp > 0) { p.kebal = 1; p.anginT = 1.5; p.anginCd = 4; }
-  tambahTeks(p.x, p.y - 22, '-' + dmg, '#ff4a4a');
+  tambahTeks(p.x, p.y - 22, '-' + dmg, tertahan ? WARNA_TERTAHAN : '#ff4a4a', tertahan);
   if (dorong) {
     const dx = p.x - dariX, dy = p.y - dariY, d = Math.hypot(dx, dy) || 1;
     p.vx += dx / d * dorong; p.vy += dy / d * dorong;
@@ -532,7 +534,9 @@ function percikan(x, y, warna, v) {
   const s = Math.random() * TAU, k = rnd(0.3, 1) * v;
   return { x, y, vx: Math.cos(s) * k, vy: Math.sin(s) * k, t: 0, tMax: rnd(0.3, 0.6), warna, uk: rnd(2, 4), jenis: 'bulat' };
 }
-function tambahTeks(x, y, isi, warna) { teksApung.push({ x, y, isi, warna, t: 0 }); }
+// perisai: true = tampilkan ikon perisai di samping angka (kerusakan dikurangi pertahanan aktif); isi '' = ikon saja.
+function tambahTeks(x, y, isi, warna, perisai) { teksApung.push({ x, y, isi, warna, t: 0, perisai: !!perisai }); }
+const WARNA_TERTAHAN = '#a9c4e8'; // angka kerusakan yang dikurangi perisai: biru-kelabu, bukan merah
 
 function updateEfek(dt) {
   for (const q of partikel) {

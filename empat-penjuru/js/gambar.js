@@ -59,10 +59,30 @@ function gambarDunia() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const t of teksApung) {
     ctx.globalAlpha = 1 - Math.max(0, t.t - 0.5) / 0.3;
-    teksTepi(t.isi, t.x, t.y, t.warna, 'rgba(40,40,40,0.8)', 3);
+    if (!t.perisai) { teksTepi(t.isi, t.x, t.y, t.warna, 'rgba(40,40,40,0.8)', 3); continue; }
+    // angka + ikon perisai di kanannya (isi kosong = ikon saja, sedikit lebih besar)
+    if (!t.isi) { gambarIkonPerisai(t.x, t.y, 9); continue; }
+    const w = ctx.measureText(t.isi).width, ik = 7;
+    teksTepi(t.isi, t.x - ik, t.y, t.warna, 'rgba(40,40,40,0.8)', 3);
+    gambarIkonPerisai(t.x + w / 2 + 4, t.y, ik);
   }
   ctx.globalAlpha = 1;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+
+// Ikon perisai kecil (dipakai di angka kerusakan yang tertahan). s = setengah lebar.
+function gambarIkonPerisai(x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x - s, y - s);
+  ctx.quadraticCurveTo(x, y - s * 1.35, x + s, y - s);
+  ctx.quadraticCurveTo(x + s, y + s * 0.5, x, y + s * 1.3);
+  ctx.quadraticCurveTo(x - s, y + s * 0.5, x - s, y - s);
+  ctx.closePath();
+  ctx.fillStyle = '#6f9ad6'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(30,40,70,0.9)'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; // kilau di sisi kiri
+  ctx.beginPath(); ctx.moveTo(x - s * 0.6, y - s * 0.7); ctx.lineTo(x - s * 0.1, y - s * 0.85);
+  ctx.lineTo(x - s * 0.1, y + s * 0.6); ctx.quadraticCurveTo(x - s * 0.6, y + s * 0.2, x - s * 0.6, y - s * 0.7); ctx.fill();
 }
 
 // ---------- latar ----------
@@ -300,12 +320,14 @@ const GAMBAR_PERAN = {
         ctx.fillStyle = '#c9a43a'; ctx.fillRect(2, -5, 3, 10);
       });
       // perisai (Perisai Tangkis: lebih besar, terangkat ke depan saat diam)
-      const tangkis = lvR('defensif') >= 2;
-      ctx.save(); ctx.rotate(h - (tangkis && RUPA.diam ? 0.35 : 1.2));
+      // Posisi di depan perut searah hadap (tidak diputar dari tengah badan, supaya tidak naik ke kepala).
+      const tangkis = lvR('defensif') >= 2, angkat = tangkis && RUPA.diam;
+      const maju = angkat ? 10 : 5, sx = Math.cos(h) * maju, sy = 4 + Math.sin(h) * maju * 0.6;
       const r = tangkis ? 8 : 6;
-      ctx.fillStyle = '#3b63c9'; ctx.beginPath(); ctx.arc(10, 0, r, 0, TAU); ctx.fill();
-      if (tangkis) { ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1.6; ctx.stroke(); }
-      ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(10, 0, 2.2, 0, TAU); ctx.fill();
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = '#3b63c9'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = tangkis ? '#ffd24a' : 'rgba(0,0,0,0.3)'; ctx.lineWidth = tangkis ? 1.6 : 1; ctx.stroke();
+      ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
       ctx.restore();
     },
   },

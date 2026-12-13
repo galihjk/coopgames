@@ -116,6 +116,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   jalan karena `update()` memanggil `updateJadwal(dt)`. Panggilan itu sempat tidak ada sejak skill dibuat, jadi meteor
   tak pernah melukai (ketahuan dari video pemilik 13-12-2026). Uji `sim14` mengukur kerusakan tiap skill lewat loop
   `update` biasa. Bola meteor digambar di atas tokoh (`gambarBolaMeteor`), jatuh k², lalu efek `dentum`.
+- **Ikon perisai di angka kerusakan pemain** (`tambahTeks(..., perisai)`, `gambarIkonPerisai`): hanya bila pukulan
+  dikurangi pertahanan AKTIF (perisai Berkah, Tangkis, Aura Teduh, Gelembung), bukan `tahan` tetap, supaya ikonnya
+  bermakna. Angka biru-kelabu `WARNA_TERTAHAN`; terserap habis = ikon saja.
 - Bangkitkan teman = berdiri di dekatnya (`WAKTU_BANGKIT`), Penyembuh lebih cepat (`PERAN.bangkit`).
   Zona beres → yang tumbang ikut bangkit.
 - Musuh dikali ukuran tim (`pengaliJumlah`, `pengaliNyawa`, tim 4 = nilai dasar). Bos tidak dikali jumlahnya.

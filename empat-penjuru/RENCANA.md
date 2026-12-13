@@ -429,3 +429,11 @@ Urutan usul, dari yang paling memengaruhi kenyamanan:
 11. ~~Musik~~ → disetujui 13-12-2026 (§8).
 
 Semua topik diskusi tahap ini sudah disetujui (13-12-2026). Coding dimulai dari §8 langkah 1.
+
+## 10. Ide yang dicatat (belum dikodekan)
+- **Ikon perisai di angka kerusakan** (ide pemilik 13-12-2026, jangan di-push dulu): pukulan yang dikurangi
+  pertahanan aktif menampilkan ikon perisai kecil di samping angkanya, angkanya berwarna biru-kelabu, bukan merah.
+  Usul Claude: ikon hanya untuk pertahanan yang "terjadi saat itu" (perisai Berkah, Perisai Tangkis, Aura Teduh,
+  Gelembung Mana), bukan untuk potongan tetap (`tahan` peran/Zirah Perak), supaya ikonnya bermakna. Terserap
+  habis = ikon perisai saja tanpa angka (menggantikan teks "perisai"/"Plop!"). Ikon digambar dengan canvas, bukan
+  emoji, agar sama di semua HP. Status: disetujui & dikodekan 13-12-2026.
