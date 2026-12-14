@@ -89,8 +89,11 @@ function mulaiLevel(ulang) {
   // (analisa balancing 13-12-2026: tim 4 hampir tak pernah tumbang, solo hanya Ksatria yang andal).
   // Nyawa naik lebih tajam dari jumlah: musuh yang lebih banyak justru menguntungkan skill yang mengenai banyak sasaran.
   const kesulitan = KES();
+  const nyawaTim = kesulitan.nyawaTim[tim.length];
   L.pengaliJumlah = (PENGALI_JUMLAH_TIM[tim.length] || 1) * kesulitan.jumlah;
-  L.pengaliNyawa = (PENGALI_NYAWA_TIM[tim.length] || 1) * kesulitan.nyawa * kesulitan.nyawaTim[tim.length];
+  L.pengaliNyawa = (PENGALI_NYAWA_TIM[tim.length] || 1) * kesulitan.nyawa * nyawaTim;
+  // Tambahan damage karena ukuran tim = setengah tambahan nyawa musuh.
+  L.pengaliKerusakanTim = 1 + (nyawaTim - 1) / 2;
   taruhTim(L.mulai);
   G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0; G.fokus = null; G.lambatT = 0; G.kilat = 0; G.sinema = null;
   G.mulaiT = 3;

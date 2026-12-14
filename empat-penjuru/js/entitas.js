@@ -381,7 +381,7 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong) {
     Snd.main('pop');
     return;
   }
-  dmg = dmg * KES().dmg * (1 - p.tahan);
+  dmg = dmg * KES().dmg * L.pengaliKerusakanTim * (1 - p.tahan);
   // tertahan = dikurangi pertahanan yang aktif saat itu (bukan potongan tetap `tahan`) → ikon perisai di angka
   let tertahan = false;
   // Perisai Tangkis: saat diam, pukulan dari arah depan berkurang setengah

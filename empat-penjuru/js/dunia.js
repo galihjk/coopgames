@@ -25,7 +25,7 @@ function muatLevel(idx) {
     zonaAktif: -1, gel: 0, gelT: 0,
     pos: null, // titik bangkit tim (checkpoint)
     mulai: { x: 0, y: 0 }, bosXY: null, gerbang: {},
-    pengaliJumlah: 1, pengaliNyawa: 1,
+    pengaliJumlah: 1, pengaliNyawa: 1, pengaliKerusakanTim: 1,
     tugu: null, kabut: [], arenaTutup: false, tuguFase: 'padam', tuguT: 0, // Tugu Segel (tugu.js)
   };
   let sx = 0, sy = 0, sn = 0;

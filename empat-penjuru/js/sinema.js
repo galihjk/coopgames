@@ -70,11 +70,18 @@ const TB_KUMPUL = 0.24, TB_JEDA = 0.07, TB_TERBANG = 0.2, TB_PUNCAK = 0.86;
 const TANDA_BANGKIT = () => ({
   lama: 2.6,
   mulai() {
-    this.d = timBerdiri().map((p, i) => ({ p, i, mulai: TB_KUMPUL + i * TB_JEDA, tiba: false, jejak: [] }));
-    const tb = timBerdiri(), u = ujungTugu();
-    for (const p of tb) p.hadap = Math.PI / 2;
-    if (tb.length) { // kamera mendekat: tugu & tim dalam satu bingkai
-      const cx = (tb.reduce((t, p) => t + p.x, 0) / tb.length + u.x) / 2, cy = (tb.reduce((t, p) => t + p.y, 0) / tb.length + u.y) / 2;
+    this.d = tim.map((p, i) => ({ p, i, mulai: TB_KUMPUL + i * TB_JEDA, tiba: false, jejak: [] }));
+    const u = ujungTugu();
+    for (const p of tim) {
+      // Pemain yang tumbang bisa tertinggal di luar arena saat kabut menutup.
+      if (p.tumbang && !dalamLingkaranTugu(p)) {
+        const q = titikBebasDekat(L.tugu.x, L.tugu.y + T * 1.5, p.r);
+        p.x = q.x; p.y = q.y;
+      }
+      p.hadap = Math.PI / 2;
+    }
+    if (tim.length) { // kamera mendekat: tugu & tim dalam satu bingkai
+      const cx = (tim.reduce((t, p) => t + p.x, 0) / tim.length + u.x) / 2, cy = (tim.reduce((t, p) => t + p.y, 0) / tim.length + u.y) / 2;
       G.fokus = { x: cx, y: cy, z: cam.z * 1.3 };
     }
     Snd.main('tandaNaik');
@@ -89,6 +96,10 @@ const TANDA_BANGKIT = () => ({
       const p = o.p, w = WARNA_SLOT[p.slot];
       if (!o.tiba && k >= o.mulai + TB_TERBANG) {
         o.tiba = true; Snd.main('tandaTiba', o.i);
+        const pulih = Math.round(p.hpMax - p.hp);
+        p.hp = p.hpMax;
+        if (p.tumbang) { p.tumbang = false; p.bangkit = 0; p.bungaT = 0; }
+        if (pulih > 0) tambahTeks(p.x, p.y - 22, '+' + pulih, '#5dff78');
         for (let n = 0; n < 18; n++) partikel.push(percikan(p.x, p.y - 12, n % 2 ? w : '#ffffff', 160));
         efek.push({ jenis: 'aura', ikut: p, r: 34, t: 0, tMax: 0.45 });
       }

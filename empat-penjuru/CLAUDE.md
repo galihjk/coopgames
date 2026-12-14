@@ -149,7 +149,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   `pengaliNyawa`; bos tidak dikali jumlahnya. **Nyawa naik lebih tajam dari jumlah** untuk tim 3–4: menambah jumlah
   musuh justru menguntungkan skill yang mengenai banyak sasaran (uji pemilik 13-12-2026: tim lengkap L2 Sulit terasa
   seperti L1 Mudah). `KES().nyawaTim` memberi pengali tambahan untuk nyawa musuh dan bos di Normal/Sulit berdasarkan
-  ukuran tim di awal level, termasuk bot. Hati jatuh dibatasi `HATI_PER_GELOMBANG` (1) (`L.hatiGel`, direset tiap
+  ukuran tim di awal level, termasuk bot. Persentase tambahan damage musuh karena ukuran tim adalah setengah
+  persentase tambahan nyawanya. Hati jatuh dibatasi `HATI_PER_GELOMBANG` (1) (`L.hatiGel`, direset tiap
   gelombang; anak buah bos ikut gelombang bos).
 - **Bot mencari jalan** (`arahJalan`, BFS petak 4 arah, dihitung ulang tiap 0,5 dtk) bila musuh tak terlihat atau
   jauh; selama zona aktif musuh sejauh apa pun didatangi. Dulu bot solo macet karena Jamur di balik penghalang.
@@ -208,7 +209,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   pindah, gambarnya menempuh busur `q.loncat` memakai jam gambar, jadi tetap jalan saat dunia berhenti). `mulaiTugu`
   meloncatkan Lendi ke samping tugu, karena selama sinema/dialog `updateLendi` tidak jalan dan dulu ia tertinggal di
   luar kabut (laporan pemilik 14-12-2026).
-- **Tanda bangkit & transformasi upgrade** (sinema.js `TANDA_BANGKIT`, `POSE`): bola cahaya per pahlawan dari tugu,
+- **Tanda bangkit & transformasi upgrade** (sinema.js `TANDA_BANGKIT`, `POSE`): bola cahaya dari tugu mengisi penuh
+  nyawa tiap pahlawan saat tiba dan membangkitkan yang masih tumbang. Lalu muncul
   lingkaran rune + `bintangPenjuru` (lambang Tanda), lalu setelah memilih upgrade pahlawan digambar dengan wujud LAMA
   (`p.poseLv`, dibaca `gambarPemain`) sampai kilat, baru wujud baru, supaya perubahan rupa terlihat. `p.poseAngkat`
   = tinggi terangkat. Bunyinya khusus (`tandaNaik`, `tandaTiba(i)`, `tandaPuncak`, `ubah`; `Snd.main(nama, arg)`),
