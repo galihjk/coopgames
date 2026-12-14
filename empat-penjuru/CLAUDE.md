@@ -92,6 +92,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 
 ## Slot, kuadran & kontroler
 - Slot = kuadran tetap: 0 = P1 kiri bawah, 1 = P2 kanan bawah, 2 = P3 kiri atas, 3 = P4 kanan atas.
+  Grid pilih kontroler diisi dalam urutan baca P3, P4, P1, P2 agar selaras dengan kuadran.
   `G.kontrol[s]` menentukan pengendalinya; `'kosong'` = slot tidak ikut (tim lebih kecil, musuh disesuaikan).
   `tim` hanya berisi slot aktif, jadi selalu cari tokoh lewat `pemainSlot(s)`, bukan `tim[s]`.
 - **Dibalik 180° hanya bila kuadran atas + layar sentuh** (`dibalik`). Semua panel/HUD milik pemain digambar lewat

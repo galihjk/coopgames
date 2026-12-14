@@ -26,7 +26,8 @@ const NAMA_KUADRAN = ['kiri bawah', 'kanan bawah', 'kiri atas', 'kanan atas'];
 function segarkanKontroler() {
   const kotak = document.getElementById('barisKontroler');
   kotak.innerHTML = '';
-  for (let s = 0; s < 4; s++) {
+  // Grid diisi dari kiri atas; P3 dan P4 menempati baris atas.
+  for (const s of [2, 3, 0, 1]) {
     const baris = document.createElement('label');
     baris.className = 'barisK';
     baris.innerHTML = '<span class="namaK" style="color:' + WARNA_SLOT[s] + '"><b>P' + (s + 1) + '</b> <small>' + NAMA_KUADRAN[s] + '</small></span>';
