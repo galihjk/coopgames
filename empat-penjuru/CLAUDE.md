@@ -148,8 +148,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - Musuh dikali ukuran tim lewat `PENGALI_JUMLAH_TIM` & `PENGALI_NYAWA_TIM` [jumlah tokoh] (main.js) → `pengaliJumlah`,
   `pengaliNyawa`; bos tidak dikali jumlahnya. **Nyawa naik lebih tajam dari jumlah** untuk tim 3–4: menambah jumlah
   musuh justru menguntungkan skill yang mengenai banyak sasaran (uji pemilik 13-12-2026: tim lengkap L2 Sulit terasa
-  seperti L1 Mudah). Hati jatuh dibatasi `HATI_PER_GELOMBANG` (1) (`L.hatiGel`, direset tiap gelombang; anak buah bos
-  ikut gelombang bos).
+  seperti L1 Mudah). `KES().nyawaTim` memberi pengali tambahan untuk nyawa musuh dan bos di Normal/Sulit berdasarkan
+  ukuran tim di awal level, termasuk bot. Hati jatuh dibatasi `HATI_PER_GELOMBANG` (1) (`L.hatiGel`, direset tiap
+  gelombang; anak buah bos ikut gelombang bos).
 - **Bot mencari jalan** (`arahJalan`, BFS petak 4 arah, dihitung ulang tiap 0,5 dtk) bila musuh tak terlihat atau
   jauh; selama zona aktif musuh sejauh apa pun didatangi. Dulu bot solo macet karena Jamur di balik penghalang.
 - Aura Teduh hanya untuk teman (bukan Penyembuh sendiri), sesuai prinsip PULIH_DIRI.
