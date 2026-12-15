@@ -1,5 +1,41 @@
 # Progres Empat Penjuru
 
+## Tahap 3 · Fondasi gameplay
+
+15 Desember 2026 (WIB) · Baseline `3451d46` · Branch `empat-penjuru/stabilisasi-fondasi`
+
+| Urutan | Perubahan dan titik integrasi |
+| --- | --- |
+| 3.0 | `uji/stabilisasi.cjs` mereproduksi damage Ayun sebelum tick lepas, Bunga tertunda setelah Berkah, dan adjudikasi wipe/kemenangan. Fixture mencakup langkah 1/60, 1/30 dan 0,05 detik. |
+| 3.1 | `js/entitas.js` `mulaiAksiMusuh`, `updateMusuh`, `buatBahaya` dan `updateBahaya` menyatukan kemajuan telegraf dengan fase aksi. `js/data-musuh.js` menentukan titik lepas Pancur dan titik transisi Tirta. `js/gambar.js` membaca kemajuan persiapan dari titik lepas yang sama. |
+| 3.2 | `js/entitas.js` `beriStatus`, `beriImunitasStatus`, `tickStatus`, `updatePemain` dan `updateMusuh` memisahkan jam aksi, gerak dan dunia. Dorongan dan hanyut memakai `gerakPaksa` di `js/dunia.js` dan `updatePasang` di `js/rintangan.js`, termasuk saat aktor berstatus. Parameter profil status pada fixture belum menjadi balancing. |
+| 3.3 | `js/dunia.js` `kontakPetak`, `batasTempurBebas` dan `seranganBebas` memisahkan tabrakan tembok dari batas progres. `js/entitas.js` menerapkan kebijakan per keluarga dan resolusi benturan berurutan. Fixture menguji refleksi dan defleksi secara terpisah. Klip ombak A9 tetap dipakai. |
+| 3.4 | `bangkitkanPemain` dipakai oleh `updateBangkit`, `SKILL.berkah`, `updateAlur`, `ulangDariPos` dan `TANDA_BANGKIT` di `js/sinema.js`. Pemakaian Bunga disimpan per slot di memori level. Retry membersihkan encounter tanpa mengatur ulang build dan cooldown. Kemenangan bos menunggu ancaman lepas, lalu mengunci hasil. |
+| 3.5 | `uji/stabilisasi.cjs` mempertahankan matriks dan benih baseline. `js/bot.js` `botHindari` mencari arah yang benar-benar keluar dari telegraf sebelum mencapai dinding. Cache BFS untuk navigasi tetap digunakan. |
+
+Keputusan Q1–Q5 tercatat di [MEKANIK_TAHAP_3.md](MEKANIK_TAHAP_3.md). Profil status dan counter baru masih opt-in untuk fixture. Berkah lama, Zirah Emas lama, input double-tap, cerita, HUD dan format save tetap berlaku. Tahap ini berakhir sebelum revisi upgrade reguler, Warisan Legenda, 9+1, peta baru dan animasi Tanda Penjuru baru.
+
+### Hasil verifikasi
+
+`node empat-penjuru/uji/stabilisasi.cjs --edge --matriks`
+
+| Bukti | Hasil |
+| --- | --- |
+| Regresi Node VM dengan DOM/Canvas tiruan | **32 lulus.** Mencakup mekanik Tahap 3, A1–A4, A7/A9, navigasi, serta roster dengan slot berlubang dan peran duplikat. Fixture A7 memakai penempatan di area gelombang yang sah agar tetap mengisolasi scaling dari aturan gerbang. |
+| Adapter tiruan | **5 lulus.** Pemasangan HP, draf kontroler, simpanan lama dan pemulihan kegagalan muat pustaka. |
+| Microsoft Edge desktop headless | **Lulus.** Alur kontroler sampai permainan, tanpa galat halaman. Sampel piksel telegraf/ombak aktif di dalam lajur dan kosong sesudah ujungnya. Ayun memberi damage saat pelepasan. |
+| Simulasi bot berbenih | **36/36 tamat**, mencakup tiga level, tiga kesulitan dan 1–4 tokoh dengan benih asli. Benih 3110 tamat 114,9 detik dan 3012 tamat 160,5 detik simulasi, masing-masing tanpa wipe. Benih navigasi tambahan 3111, 3117 dan 3129 juga tamat. |
+
+Matriks saat integrasi sempat gagal pada 3012, 3110 dan 3112. Pemeriksaan wilayah membetulkan pemisah kabut yang sebelumnya telah diasumsikan sebagai satu kolom. Sisa kegagalan 3012 terjadi saat bot berulang kali terjebak dalam Hantam Golem di sudut. Perbaikan penghindaran memakai jalur keluar dari seluruh area. Benih, batas 720 detik dan assertion tamat tidak diubah. Output matriks kini juga menampilkan posisi dan HP bila sebuah skenario mencapai batas waktu.
+
+### Playtest pemilik dan risiko
+
+1. Di Lembah Bunga, kalahkan jamur saat persiapan dan sesudah spora lepas. Saat melawan Golem, periksa batu yang sudah di udara, ancang-ancang di sudut, serta jeda sebelum kemenangan saat ancaman masih hidup.
+2. Di Pantai Karang, bandingkan Pancur dengan lingkaran sapu, lalu lindungi diri di karang dan tugu saat ombak. Perhatikan ujung visual dan damage pada ombak tunggal dan kipas ganda. Coba retry saat terseret pasang, lalu cocokkan posisi pos dan cooldown skill.
+3. Di Android landscape dengan dua HP pada WiFi yang sama, ulangi pairing dari jeda, batalkan draf, lalu coba konfirmasi pertukaran perangkat. Dengan build Bunga Kehidupan, bangkitkan slot tersebut sebelum Bunga selesai, coba lagi sesudah retry, lalu keluarkan dan masukkan slot yang sama. Android fisik dan PeerJS antarperangkat memerlukan verifikasi terpisah.
+4. Refleksi, resistansi, imunitas status dan aplikasi slow/root baru tersedia pada fixture. Rasa permainan, angka final dan keterbacaan status di perangkat masih perlu divalidasi saat kemampuan terkait diaktifkan.
+5. Sweep proyektil menguji petak sepanjang lintasan. Kontak badan lawan tetap diperiksa di posisi akhir langkah, sehingga proyektil yang sangat cepat dan korban kecil memerlukan kasus khusus jika kecepatan atau ukuran berubah pada tahap mendatang.
+
 ## Penyempurnaan fondasi gameplay
 
 15 Desember 2026 (WIB) · Baseline `d74f3ae` · Branch `empat-penjuru/stabilisasi-fondasi`

@@ -97,8 +97,7 @@ const TANDA_BANGKIT = () => ({
       if (!o.tiba && k >= o.mulai + TB_TERBANG) {
         o.tiba = true; Snd.main('tandaTiba', o.i);
         const pulih = Math.round(p.hpMax - p.hp);
-        p.hp = p.hpMax;
-        if (p.tumbang) { p.tumbang = false; p.bangkit = 0; p.bungaT = 0; }
+        if (!bangkitkanPemain(p, 1, 0)) p.hp = p.hpMax;
         if (pulih > 0) tambahTeks(p.x, p.y - 22, '+' + pulih, '#5dff78');
         for (let n = 0; n < 18; n++) partikel.push(percikan(p.x, p.y - 12, n % 2 ? w : '#ffffff', 160));
         efek.push({ jenis: 'aura', ikut: p, r: 34, t: 0, tMax: 0.45 });

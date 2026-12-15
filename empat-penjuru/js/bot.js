@@ -49,8 +49,31 @@ function botArah(v, dx, dy, kuat) {
   v.mx = dx / d * (kuat || 1); v.my = dy / d * (kuat || 1);
 }
 
-function botHindari(p, v, dx, dy, dt) {
+function botHindari(p, v, dx, dy, dt, z) {
   botArah(v, dx, dy);
+  if (z) {
+    const a = Math.atan2(dy, dx), langkah = T / 4;
+    const r = z.garis ? p.r + 12 : p.r * 2 + 12;
+    let keluar = null, pendek = z.garis ? 144 : 2 * (z.r + r);
+    // Arah yang bebas untuk satu langkah bisa berakhir di sudut tertutup.
+    // Pilih arah yang betul-betul keluar dari area sebelum mencapai dinding.
+    for (const i of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8]) {
+      const sudut = a + i * Math.PI / 8, x = Math.cos(sudut), y = Math.sin(sudut);
+      for (let d = langkah; d <= pendek; d += langkah) {
+        const tx = p.x + x * d, ty = p.y + y * d;
+        if (tabrak(tx, ty, p.r)) break;
+        if (!dalamBahaya(z, tx, ty, r)) {
+          keluar = [x, y]; pendek = d - langkah;
+          break;
+        }
+      }
+    }
+    if (keluar) {
+      [v.mx, v.my] = keluar;
+      p.botMacet.t = p.botMacet.belok = 0;
+      return;
+    }
+  }
   const jarakCek = T / 2, bebas = (x, y) => jalanLurusBebas(p, p.x + x * jarakCek, p.y + y * jarakCek);
   if (!bebas(v.mx, v.my)) {
     // Bila arah menjauh terhalang, cari pijakan menyamping sebelum terpojok di dinding.
@@ -86,11 +109,11 @@ function botUpdate(p, dt) {
     if (z.garis) { // jalur ombak: menyingkir tegak lurus jalur
       if (!dalamBahaya(z, p.x, p.y, p.r + 12)) continue;
       const g = z.garis, gx = g.bx - g.ax, gy = g.by - g.ay, sisi = (p.x - g.ax) * gy - (p.y - g.ay) * gx >= 0 ? 1 : -1;
-      return botHindari(p, v, gy * sisi, -gx * sisi, dt);
+      return botHindari(p, v, gy * sisi, -gx * sisi, dt, z);
     }
     const dx = p.x - z.x, dy = p.y - z.y, d = Math.hypot(dx, dy);
     if (d < z.r + p.r + 6) {
-      return d < 1 ? botHindari(p, v, 1, 0, dt) : botHindari(p, v, dx, dy, dt);
+      return d < 1 ? botHindari(p, v, 1, 0, dt, z) : botHindari(p, v, dx, dy, dt, z);
     }
   }
   // 1b. air akan pasang: keluar dari pasir basah lebih dulu

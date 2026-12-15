@@ -167,10 +167,12 @@ function diPasirPasang(o) {
   return false;
 }
 // Titik darat terdekat (bebas tabrakan; hindariP = juga tidak menyentuh pasir pasang).
-function daratDekat(o, hindariP) {
+const halangiHanyut = (x, y) => petak(x, y) !== 'p' && padat(x, y);
+function daratDekat(o, hindariP, lintas) {
   for (let rad = 12; rad <= 360; rad += 12) for (let i = 0; i < 16; i++) {
     const a = i * TAU / 16, x = o.x + Math.cos(a) * rad, y = o.y + Math.sin(a) * rad;
-    if (tabrak(x, y, o.r) || (hindariP && diPasirPasang({ x, y, r: o.r }))) continue;
+    if (tabrak(x, y, o.r) || (hindariP && diPasirPasang({ x, y, r: o.r })) ||
+        (lintas && !jalanLurusBebas(o, x, y, lintas))) continue;
     return { x, y };
   }
   return null;
@@ -198,7 +200,7 @@ function updatePasang(dt) {
     if (!h) continue;
     h.t += dt;
     const k = Math.min(1, h.t / PASANG.hanyut), e = 1 - (1 - k) * (1 - k);
-    o.x = lerp(h.x0, h.x1, e); o.y = lerp(h.y0, h.y1, e);
+    gerakPaksa(o, lerp(h.x0, h.x1, e) - o.x, lerp(h.y0, h.y1, e) - o.y, halangiHanyut);
     if (Math.random() < dt * 20) partikel.push(percikan(o.x, o.y + 6, '#c8f0ff', 70));
     if (k >= 1) o.hanyut = null;
   }
@@ -208,7 +210,7 @@ function hanyutkan() {
   for (const o of [...tim, ...musuh]) {
     if (o.d && (o.d.terbang || o.d.renang)) continue;
     if (o.hidup === false || !tabrak(o.x, o.y, o.r)) continue;
-    const q = daratDekat(o);
+    const q = daratDekat(o, false, halangiHanyut);
     if (!q) continue;
     o.hanyut = { x0: o.x, y0: o.y, x1: q.x, y1: q.y, t: 0 };
     for (let i = 0; i < 10; i++) partikel.push(percikan(o.x, o.y, '#c8f0ff', 120));

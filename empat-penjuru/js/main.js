@@ -164,6 +164,12 @@ function updateAlur(dt) {
     if (G.upgradeT <= 0) bukaUpgrade(1, 'Upgrade sebelum bos!', () => { G.mode = 'main'; pasangBanner('Siap melawan bos!'); });
   }
 
+  // Hasil sah sudah dikunci selama jeda menuju sinematik.
+  if (G.menangT > 0) {
+    G.menangT -= dt;
+    if (G.menangT <= 0) mulaiCerita(CERITA.bos[G.levelIdx + 1], selesaiLevel);
+    return;
+  }
   // Tim tumbang semua → bangkit lagi di pos terakhir (zona diulang).
   if (G.kalahT > 0) {
     G.kalahT -= dt;
@@ -175,12 +181,6 @@ function updateAlur(dt) {
     pasangBanner('Semua tumbang… bangkit lagi!', 2.6);
     return;
   }
-  if (G.menangT > 0) {
-    G.menangT -= dt;
-    if (G.menangT <= 0) mulaiCerita(CERITA.bos[G.levelIdx + 1], selesaiLevel); // adegan setelah bos, lalu ringkasan
-    return;
-  }
-
   if (L.zonaAktif < 0) {
     if (G.mulaiT > 0) return;
     const k = L.zona.findIndex(z => z.status !== 'beres');
@@ -196,14 +196,14 @@ function updateAlur(dt) {
   }
   if (musuh.some(e => e.hidup)) return;
   if (L.gel < z.gelombang.length - 1) { L.gel++; L.gelT = 1.0; return; }
-  // Batu yang sudah jatuh masih bisa mengenai tim. Selesaikan dampaknya sebelum pos bos ditutup.
-  if (z.bos && bahaya.some(b => b.mandiri)) return;
+  if (z.bos && (bahaya.some(b => b.mandiri || b.aksi?.lepas) ||
+      peluru.some(b => !b.mati && b.pihak === 'musuh'))) return;
   // zona beres
   z.status = 'beres';
   L.zonaAktif = -1;
   bahaya = [];
   // Yang tumbang ikut bangkit saat zona aman (tidak perlu dijemput).
-  for (const p of tim) if (p.tumbang) { p.tumbang = false; p.hp = Math.round(p.hpMax * 0.5); p.kebal = 1; }
+  for (const p of tim) bangkitkanPemain(p, 0.5, 1);
   if (L.zona.every(q => q.status === 'beres')) {
     bosKalahTugu();
     G.menangT = 2.5;
@@ -219,11 +219,17 @@ function updateAlur(dt) {
 }
 
 function ulangDariPos() {
-  musuh = []; peluru = []; bahaya = []; barang = []; jadwal = []; L.hatiGel = 0; G.fokus = null; G.lambatT = 0;
+  if (G.menangT > 0) return;
+  musuh = []; peluru = []; bahaya = []; barang = []; jadwal = []; efek = []; partikel = []; teksApung = [];
+  L.hatiGel = 0; G.fokus = null; G.kalahT = 0; G.lambatT = 0; G.goyang = 0; G.kilat = 0;
   if (L.zonaAktif >= 0) { if (L.zona[L.zonaAktif].bos) ulangTugu(); L.zona[L.zonaAktif].status = 'tunggu'; }
   L.zonaAktif = -1;
   for (const p of tim) {
-    p.tumbang = false; p.hp = p.hpMax; p.kebal = 2; p.bangkit = 0; p.cd = 0.5;
+    bangkitkanPemain(p, 1, 2);
+    p.hp = p.hpMax; p.kebal = 2; p.status = null; p.bangkit = 0; p.bungaT = 0;
+    p.gelembung = false; p.perisai = p.perisaiT = 0;
+    p.anginT = p.cahayaT = p.kilat = p.ayun = p.diamT = p.samarT = 0;
+    p.samar = p.bergerak = false; p.target = null;
   }
   taruhTim(L.pos);
   G.mulaiT = 1.5;
@@ -299,7 +305,7 @@ function ikatTim() {
   for (const p of tim) {
     if (p.tumbang) continue;
     const tx = clamp(p.x, cx - hw, cx + hw), ty = clamp(p.y, cy - hh, cy + hh);
-    if (tx !== p.x || ty !== p.y) gerakkan(p, tx - p.x, ty - p.y);
+    if (tx !== p.x || ty !== p.y) gerakPaksa(p, tx - p.x, ty - p.y);
   }
 }
 

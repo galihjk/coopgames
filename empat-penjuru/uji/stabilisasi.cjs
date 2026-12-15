@@ -448,6 +448,24 @@ test('Navigasi · bot menyingkir menyamping bila arah menjauh tertutup tembok', 
   `);
 });
 
+test('Navigasi · bot mencari arah yang keluar dari seluruh telegraf saat terjepit', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0];
+    p.x = 1646; p.y = 370;
+    L.zona.forEach(z => { z.status = 'beres'; }); L.arenaTutup = true;
+    const z = { x: 1690, y: 315, r: 92 };
+    bahaya = [z];
+    botUpdate(p, 1 / 60);
+    const v = IN[p.slot];
+    const sampelJalurKeluar = Array.from({ length: 20 }, (_, i) => (i + 1) * 8);
+    assert.ok(sampelJalurKeluar.some(d => {
+      const x = p.x + d * v.mx, y = p.y + d * v.my;
+      return !dalamBahaya(z, x, y, p.r * 2 + 12) && jalanLurusBebas(p, x, y);
+    }));
+  `);
+});
+
 for (const [awal, akhir, hpBaru, jumlahBaru, dmgLama, dmgBaru] of [
   [4, 1, 46, 3, 1.4, 1], [1, 4, 287, 7, 1, 1.4],
 ]) {
@@ -459,6 +477,8 @@ for (const [awal, akhir, hpBaru, jumlahBaru, dmgLama, dmgBaru] of [
       L.zona[1].gelombang = [[['goblin', 4]], [['goblin', 4]]];
       aktifkanZona(1); updateAlur(1.21);
       const p = tim[0], e = musuh[0];
+      // Benturan scaling diuji dalam zona gelombang, di sisi yang sama dari gerbang terkunci.
+      p.x = 20.5 * T; p.y = 7.5 * T;
       e.hp -= 3;
       const lama = [e.hp, e.hpMax, e.d.cepat, L.pengaliJumlah, L.pengaliNyawa, e.pengaliTim];
       const klik = id => document.getElementById(id).click();
@@ -593,7 +613,12 @@ function simulasiBot(level, nama, jumlah, benih) {
       if (G.kalahT > 0 && !kalah) wipe++;
       kalah = G.kalahT > 0;
     }
-    return { tamat: G.mode === 'akhir', detik: (n / 60).toFixed(1), wipe };
+    const tamat = G.mode === 'akhir';
+    return { tamat, detik: (n / 60).toFixed(1), wipe, macet: tamat ? null : {
+      mode: G.mode, zona: L.zonaAktif, gel: L.gel, tugu: L.tuguFase,
+      tim: tim.map(p => [p.peranId, Math.round(p.x), Math.round(p.y), p.hp]),
+      musuh: musuh.map(e => [e.jenis, Math.round(e.x), Math.round(e.y), e.hp]),
+    } };
   })()`);
 }
 
@@ -602,9 +627,367 @@ test('Navigasi · Hutan Gugur solo dengan benih 3110 serta tiga benih tambahan',
   for (const benih of [3110, 3111, 3117, 3129]) {
     const hasil = simulasiBot(1, 'mudah', 1, benih);
     t.diagnostic('Benih ' + benih + ' · ' + hasil.detik + ' dtk · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
-    if (!hasil.tamat) gagal.push(benih);
+    if (!hasil.tamat) { t.diagnostic(JSON.stringify(hasil.macet)); gagal.push(benih); }
   }
   assert.deepEqual(gagal, []);
+});
+
+test('Tahap 3 · damage telegraf jatuh pada tick pelepasan', () => {
+  for (const dt of [1 / 60, 1 / 30, 0.05]) buatGame()(`
+    ${mulai}
+    const p = tim[0], e = buatMusuh('goblin', 215, 240, 1);
+    p.x = 240; p.y = 240; e.muncul = 0; e.cd = 0; musuh = [e];
+    const hp = p.hp;
+    let dampak, lepas, hit = 0;
+    for (let i = 0; i < 1 / ${dt}; i++) {
+      updateMusuh(e, ${dt}); updateBahaya(${dt});
+      if (dampak === undefined && p.hp < hp) { dampak = i; hit = p.hp; }
+      if (lepas === undefined && e.aksi?.lepas) lepas = i;
+    }
+    assert.equal(dampak, lepas); assert.ok(hit > 0 && hit < hp); assert.equal(p.hp, hit);
+  `);
+});
+
+test('Tahap 3 · Berkah lama membatalkan Bunga tertunda tanpa mengembalikan jatah', () => {
+  buatGame()(`
+    ${mulai}
+    const penyembuh = buatPemain(1, 'penyembuh', false, {defensif: 3});
+    const penolong = buatPemain(0, 'penyembuh', false, lvKosong());
+    tim = [penolong, penyembuh];
+    lukaiPemain(penyembuh, 10000, 0, 0, 0);
+    assert.ok(penyembuh.bungaT > 0);
+    SKILL.berkah(penolong, penolong.sk, 1);
+    assert.equal(penyembuh.tumbang, false);
+    assert.equal(penyembuh.bungaT, 0);
+    penyembuh.kebal = 0;
+    lukaiPemain(penyembuh, 10000, 0, 0, 0);
+    tim = [penyembuh]; updateBangkit(1.4);
+    assert.equal(penyembuh.tumbang, true);
+    assert.equal(L.bungaPakai[penyembuh.slot], true);
+  `);
+});
+
+test('Tahap 3 · ancaman bos terlepas menahan kemenangan, hasil sah terkunci', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0];
+    L.zona.slice(0, -1).forEach(z => z.status = 'beres');
+    aktifkanZona(L.zona.length - 1); L.gelT = 0;
+    const bos = buatMusuh('golem', p.x, p.y, 1);
+    SERANGAN_M.sembur.lepas(bos, {sasaran: p});
+    bos.hidup = false; musuh = [];
+    updateAlur(1 / 60); assert.equal(G.menangT, 0);
+    p.tumbang = true;
+    updateAlur(1 / 60); assert.ok(G.kalahT > 0);
+    p.tumbang = false; G.kalahT = 0; peluru = [];
+    updateAlur(1 / 60); assert.ok(G.menangT > 0);
+    p.tumbang = true;
+    updateAlur(1 / 60); assert.equal(G.kalahT, 0);
+  `);
+});
+
+test('Tahap 3 · stun biasa membatalkan persiapan, Tirta melanjutkan Pancur yang sama', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0];
+    p.x = 270; p.y = 240;
+    const goblin = buatMusuh('goblin', 233, 240, 1);
+    goblin.muncul = 0; goblin.hadap = 0;
+    mulaiAksiMusuh(goblin, 'ayun', p); updateMusuh(goblin, 0.2); updateBahaya(0.2);
+    beriStatus(goblin, 'stun', 0.4);
+    assert.equal(goblin.aksi, null); assert.equal(bahaya.length, 0);
+    const bos = buatMusuh('tirta', 125, 240, 1);
+    bos.muncul = 0; bos.hadap = 0;
+    mulaiAksiMusuh(bos, 'pancur', p); updateMusuh(bos, 0.55); updateBahaya(0.55);
+    const a = bos.aksi, hp = p.hp;
+    assert.equal(a.lepas, false); assert.equal(bahaya[0].aksi, a);
+    SERANGAN_M.lempar.mulai(bos); // batu sudah berada di udara
+    beriStatus(bos, 'stun', 0.5); bos.hp = bos.hpMax * 0.6;
+    updateMusuh(bos, 0.25); updateBahaya(0.25);
+    assert.equal(bos.aksi, a); assert.equal(a.t, 0.55);
+    assert.equal(bahaya[0].t, 0.55); assert.equal(bahaya[1].t, 0.25);
+    assert.equal(bos.cangkangN, undefined); assert.equal(musuh.length, 0);
+    updateMusuh(bos, 0.27); updateBahaya(0.27);
+    assert.ok(Math.abs(a.t - 0.57) < 1e-9);
+    updateMusuh(bos, 1); updateBahaya(1);
+    assert.equal(a.lepas, true); assert.ok(p.hp < hp);
+    assert.equal(bos.cangkangN, undefined);
+    updateMusuh(bos, 0.05);
+    assert.equal(bos.cangkangN, 1); assert.equal(bos.aksi.nama, 'cangkang'); assert.ok(musuh.length > 0);
+    const bantuan = [...musuh];
+    kalahkanMusuh(bos);
+    assert.ok(bantuan.every(e => e.hidup));
+  `);
+});
+
+test('Tahap 3 · slow independen memengaruhi gerak dan aksi termasuk pulih, stun bos resistif', () => {
+  buatGame()(`
+    ${mulai}
+    const hampir = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
+    const p = tim[0];
+    p.x = 270; p.y = 240;
+    beriStatus(p, 'slow', 0.3, 0.25); beriStatus(p, 'slow', 0.9, 0.75);
+    IN[p.slot].mx = 1; const x = p.x;
+    updatePemain(p, 0.5);
+    hampir(p.x - x, p.cepat * (0.3 * 0.25 + 0.2 * 0.75));
+    assert.equal(p.status.slow.length, 1);
+    const e = buatMusuh('golem', 200, 240, 1);
+    e.muncul = 0;
+    mulaiAksiMusuh(e, 'hantam', p);
+    const a = e.aksi;
+    beriStatus(e, 'slow', 4, 0.5);
+    updateMusuh(e, 0.4); hampir(a.t, 0.2);
+    e.aturanStatus = { resistansiStun: 0.5, imunStun: 0.6 };
+    beriStatus(e, 'stun', 0.8); beriStatus(e, 'stun', 0.2);
+    hampir(e.status.stun, 0.4);
+    updateMusuh(e, 0.3); hampir(a.t, 0.2);
+    beriStatus(e, 'stun', 0.4); hampir(e.status.stun, 0.2);
+    updateMusuh(e, 0.3); hampir(a.t, 0.25); hampir(e.status.imun.stun, 0.5);
+    assert.equal(beriStatus(e, 'stun', 1), false);
+    updateMusuh(e, 0.3); hampir(e.status.imun.stun, 0.2);
+    assert.equal(e.aksi, a);
+    updateMusuh(e, (a.lepasT - a.t + 0.05) * 2);
+    assert.equal(a.lepas, true); assert.equal(e.aksi, a);
+    updateMusuh(e, 0.5);
+    assert.equal(e.aksi, a); assert.ok(a.t < a.siap + SERANGAN_M.hantam.pulih);
+    updateMusuh(e, 1);
+    assert.equal(e.aksi, null);
+  `);
+});
+
+test('Tahap 3 · stun menghabiskan input skill, root mengizinkan aksi dan dorongan tetap bertabrakan', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0];
+    p.x = 270; p.y = 240; p.hadap = 0; p.skillCd = 0.15; p.cd = 0;
+    const e = buatMusuh('goblin', 310, 240, 1);
+    e.muncul = 0; musuh = [e];
+    beriStatus(p, 'stun', 0.5);
+    IN[p.slot].mx = 1; IN[p.slot].skill = true;
+    p.vx = -100;
+    const hp = e.hp;
+    updatePemain(p, 0.2);
+    assert.ok(Math.abs(p.x - 250) < 1e-9); assert.equal(e.hp, hp);
+    assert.ok(p.skillCd < 0); assert.equal(IN[p.slot].skill, false); assert.equal(p.stat.skill, 0);
+    p.vx = 0; updatePemain(p, 0.3);
+    beriStatus(p, 'root', 1);
+    IN[p.slot].skill = true; e.x = 285;
+    const x = p.x;
+    updatePemain(p, 0.1);
+    assert.equal(p.x, x); assert.equal(p.stat.skill, 1); assert.ok(e.hp < hp);
+    L.peta[7][9] = '#'; p.x = 268; p.vx = 1000;
+    updatePemain(p, 0.1);
+    assert.ok(p.x + p.r <= 9 * T);
+  `);
+});
+
+test('Tahap 3 · imun damage, imun status dan jam efek lepas saling independen', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0]; p.x = 240; p.y = 240; p.kebal = 1;
+    const hp = p.hp, status = [{ jenis: 'stun', durasi: 0.4 }, { jenis: 'root', durasi: 0.6 }];
+    beriImunitasStatus(p, 'root', 1);
+    lukaiPemain(p, 40, p.x + 60, p.y, 0, 1, { status });
+    assert.equal(p.hp, hp); assert.equal(p.status.stun, 0.4); assert.equal(p.status.root, 0);
+    beriImunitasStatus(p, 'stun', 0.5); assert.equal(p.status.stun, 0);
+    assert.equal(beriStatus(p, 'stun', 0.3), false);
+    const e = buatMusuh('goblin', 290, 240, 2); e.muncul = 0; musuh = [e];
+    beriStatus(e, 'stun', 3); e.bakar = { t: 2, tik: 0.1, dmg: 4, dari: p };
+    const sebelum = e.hp;
+    updateMusuh(e, 0.1); assert.equal(e.hp, sebelum - 4);
+    const m = buatPemain(1, 'penyihir', true, { skill: 0, defensif: 0, ofensif: 0 });
+    m.x = p.x; m.y = p.y; m.fitur.add('kawah');
+    jatuhkanMeteor(m, m.sk, 1, e.x, e.y, 1);
+    beriStatus(m, 'slow', 5, 0.1); m.tumbang = true;
+    const dampak = [];
+    const asli = lukaiMusuh;
+    lukaiMusuh = (...arg) => { dampak.push(arg[1]); };
+    updateJadwal(m.sk.tunda);
+    assert.equal(dampak.length, 1);
+    updateJadwal(0.81);
+    assert.equal(dampak.length, 3);
+    lukaiMusuh = asli;
+  `);
+});
+
+test('Tahap 3 · tembok memisahkan melee, ledakan horizontal dan lompatan dari serangan langit', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0]; p.x = 267; p.y = 240; p.hadap = 0;
+    const e = buatMusuh('goblin', 335, 240, 2), dekat = buatMusuh('goblin', 278, 231, 2);
+    e.muncul = dekat.muncul = 0; musuh = [e, dekat];
+    L.peta[7][9] = '#';
+    const hp = e.hp, hpDekat = dekat.hp;
+    tebasArah(p, 0, { jarak: 100, dmg: 8, dorong: 0, busur: 2 });
+    assert.equal(e.hp, hp); assert.ok(dekat.hp < hpDekat);
+    ledakkan({ x: 279, y: 240, ledak: 70, dmg: 5, dari: p });
+    assert.equal(e.hp, hp);
+    ledakkan({ x: 279, y: 240, ledak: 70, dmg: 5, dari: p, langit: true });
+    assert.equal(e.hp, hp - 5);
+    const b = { x: 278, y: 230, vx: 200, vy: 0, umur: 1, pantul: 1 };
+    assert.equal(pantulkan(b, dekat), false);
+    assert.equal(lokasiTanamSah(p, e), false);
+    assert.equal(lokasiTanamSah(p, { x: 240, y: 240 }), true);
+    const proyektil = { pihak: 'tim', x: p.x, y: p.y, r: 4, vx: 500, vy: 0, umur: 1, dari: p, dmg: 5 };
+    peluru = [proyektil]; musuh = [e]; updatePeluru(0.14);
+    assert.equal(peluru.length, 0); assert.equal(e.hp, hp - 5);
+    L.peta[7][9] = 'T';
+    assert.equal(jalanLurusBebas(p, e.x, e.y), false);
+    assert.equal(seranganBebas(p, e, true), true);
+    peluru = [{ ...proyektil, mati: false, x: p.x, y: p.y }]; updatePeluru(0.14);
+    assert.equal(e.hp, hp - 10);
+    ledakkan({ x: 279, y: 240, ledak: 70, dmg: 5, dari: p });
+    assert.equal(e.hp, hp - 15);
+  `);
+});
+
+test('Tahap 3 · gerbang dan kabut menahan efek langit dan dukungan termasuk sisi tembok', () => {
+  buatGame()(`
+    ${mulai}
+    const a = { x: 495, y: 176 }, b = { x: 560, y: 176 };
+    assert.equal(batasTempurBebas(a, b), false);
+    L.zona[0].status = 'beres'; assert.equal(batasTempurBebas(a, b), true);
+    assert.equal(seranganBebas(a, b, true), false);
+    L.zona.forEach(z => { z.status = 'beres'; }); L.arenaTutup = true;
+    const p = tim[0], q = buatPemain(1, 'penyembuh', true, { skill: 0, defensif: 0, ofensif: 0 });
+    p.x = 1584; p.y = 240; q.x = 1648; q.y = 240;
+    tim = [p, q]; p.hp -= 30;
+    const hp = p.hp;
+    SKILL.berkah(q, q.sk, 1); assert.equal(p.hp, hp);
+    const e = buatMusuh('goblin', p.x, p.y, 1); e.muncul = 0; musuh = [e];
+    const nyawa = e.hp;
+    ledakkan({ x: q.x, y: q.y, ledak: 100, dmg: 5, dari: q, langit: true });
+    assert.equal(e.hp, nyawa);
+    L.arenaTutup = false;
+    ledakkan({ x: q.x, y: q.y, ledak: 100, dmg: 5, dari: q, langit: true });
+    assert.equal(e.hp, nyawa - 5);
+    SKILL.berkah(q, q.sk, 1); assert.ok(p.hp > hp);
+
+    L.arenaTutup = true;
+    const pemanah = buatPemain(2, 'pemanah', true, { skill: 0, defensif: 0, ofensif: 0 });
+    pemanah.x = 1648; pemanah.y = 240; pemanah.hadap = 0; pemanah.fitur.add('hujanLangit');
+    const bidik = buatMusuh('goblin', 1670, 240, 1), diLajur = buatMusuh('goblin', 1705, 240, 1);
+    bidik.muncul = diLajur.muncul = 0; musuh = [bidik, diLajur];
+    SKILL.hujanPanah(pemanah, pemanah.sk, 1);
+    // Area mandiri tetap menguji batas dari pusat pelepasan, meski target awal berpindah sisi.
+    bidik.x = 1584;
+    updateJadwal(0.21);
+    assert.ok(diLajur.hp < diLajur.hpMax);
+    assert.equal(bidik.hp, bidik.hpMax);
+  `);
+});
+
+test('Tahap 3 · refleksi sekali, kredit berpindah, dan defleksi tetap milik musuh', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0]; p.x = 240; p.y = 240; p.hadap = 0;
+    p.fitur.add('tangkis'); p.counterTangkis = { stun: 0.4, jeda: 0.8 };
+    const asal = buatMusuh('jamur', 280, 240, 1);
+    asal.hidup = false;
+    const e = buatMusuh('goblin', 299, 240, 2); e.muncul = 0;
+    const b = { pihak: 'musuh', dari: asal, x: 260, y: 240, vx: -100, vy: 0, r: 4, dmg: 11, umur: 2 };
+    const d = { ...b };
+    assert.equal(defleksikanPeluru(d, 1, 0), true);
+    assert.equal(defleksikanPeluru(d, 1, 0), false);
+    assert.equal(d.pihak, 'musuh'); assert.equal(d.dari, asal); assert.equal(d.vx, 100);
+    p.gelembung = true; p.perisai = 20;
+    const hp = p.hp;
+    peluru = [b]; musuh = [e]; updatePeluru(0.1);
+    assert.equal(p.hp, hp); assert.equal(p.perisai, 20); assert.equal(p.gelembung, true);
+    assert.equal(b.pihak, 'tim'); assert.equal(b.dari, p); assert.equal(b.dipantulkan, true);
+    assert.equal(b.sumberAwal, asal); assert.equal(b.vx, 100);
+    assert.equal(pantulkanKeMusuh(b, p), false);
+    const lawan = e.hp;
+    for (let i = 0; i < 10; i++) updatePeluru(0.05);
+    assert.equal(e.hp, lawan - 11); assert.equal(p.stat.dmg, 11);
+    assert.equal(peluru.length, 0);
+  `);
+});
+
+test('Tahap 3 · counter melee, imunitas penuh, shield, mitigation dan area mengikuti urutan', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0], x = p.x + 50;
+    const e = buatMusuh('goblin', x, p.y, 1);
+    p.fitur.add('tangkis'); p.hadap = 0; p.counterTangkis = { stun: 0.4, jeda: 0.8 };
+    const hit = { jenis: 'melee', dari: e };
+    const hp = p.hp;
+    p.kebal = 1; p.gelembung = true;
+    lukaiPemain(p, 20, x, p.y, 0, 1, hit);
+    assert.equal(p.hp, hp); assert.equal(e.status, undefined); assert.equal(p.gelembung, true);
+    p.kebal = 0;
+    lukaiPemain(p, 20, x, p.y, 0, 1, hit);
+    assert.equal(p.hp, hp); assert.equal(e.status.stun, 0.4); assert.equal(p.gelembung, false);
+    p.kebal = 0; p.perisai = 5;
+    const sisa = Math.round((20 * KES().dmg - 5) * (1 - p.tahan) * 0.5);
+    lukaiPemain(p, 20, x, p.y, 0, 1, hit);
+    assert.equal(p.hp, hp - sisa); assert.equal(p.perisai, 0);
+    p.counterCd = p.kebal = 0;
+    const b = { pihak: 'musuh', vx: -100, vy: 0 };
+    lukaiPemain(p, 4, x, p.y, 0, 1, { jenis: 'area', proyektil: b });
+    assert.equal(p.counterCd, 0); assert.equal(b.pihak, 'musuh');
+    p.kebal = 0; p.bergerak = true;
+    lukaiPemain(p, 4, x, p.y, 0, 1, { jenis: 'proyektil', proyektil: b });
+    assert.equal(b.pihak, 'musuh');
+    p.kebal = 0; p.bergerak = false;
+    lukaiPemain(p, 4, p.x - 50, p.y, 0, 1, { jenis: 'proyektil', proyektil: b });
+    assert.equal(b.pihak, 'musuh');
+  `);
+});
+
+test('Tahap 3 · jatah Bunga per slot, wipe tertunda, retry membersihkan encounter dan menjaga cooldown', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0];
+    p.fitur.add('bungaHidup'); p.kebal = 0;
+    lukaiPemain(p, 10000, p.x + 30, p.y, 0);
+    assert.ok(p.bungaT > 0); updateAlur(0.05); assert.equal(G.kalahT, 0);
+    updateBangkit(1.4);
+    assert.equal(p.tumbang, false); assert.equal(p.hp, Math.round(p.hpMax * 0.6));
+    assert.equal(bangkitkanPemain(p, 1, 0), false);
+    beriStatus(p, 'root', 3);
+    Object.assign(p, { skillCd: 3, pasifT: 2, cd: 1, zirahCd: 24, kedipCd: 7, anginCd: 4,
+      counterCd: 0.6, gelembungT: 6, gelembung: true, perisai: 10, bungaT: 1, vx: 100, hanyut: {} });
+    jadwalkan(0.1, () => assert.fail('efek lama')); barang.push({}); partikel.push({}); efek.push({}); bahaya.push({}); peluru.push({});
+    const lama = [p.skillCd, p.pasifT, p.cd, p.zirahCd, p.kedipCd, p.anginCd, p.counterCd, p.gelembungT, p.lv];
+    ulangDariPos();
+    assert.deepEqual([p.skillCd, p.pasifT, p.cd, p.zirahCd, p.kedipCd, p.anginCd, p.counterCd, p.gelembungT, p.lv], lama);
+    assert.deepEqual([jadwal.length, barang.length, partikel.length, efek.length, bahaya.length, peluru.length], [0, 0, 0, 0, 0, 0]);
+    assert.equal(p.hp, p.hpMax); assert.equal(p.status, null); assert.equal(p.hanyut, null);
+    assert.equal(p.perisai, 0); assert.equal(p.vx, 0); assert.equal(p.bungaT, 0); assert.equal(p.gelembung, false);
+    G.kontrol = ['kb1', 'kosong', 'bot', 'kosong'];
+    G.peran[2] = p.peranId;
+    terapkanKontrolerTengah();
+    const rekan = tim[1];
+    assert.equal(rekan.slot, 2); assert.equal(rekan.peranId, p.peranId);
+    G.kontrol[0] = 'kosong'; terapkanKontrolerTengah();
+    G.kontrol[0] = 'bot'; terapkanKontrolerTengah();
+    const pengganti = tim[0];
+    assert.notEqual(pengganti, p); assert.equal(tim[1], rekan);
+    pengganti.fitur.add('bungaHidup'); pengganti.kebal = 0;
+    lukaiPemain(pengganti, 10000, p.x + 30, p.y, 0);
+    assert.equal(pengganti.bungaT, 0);
+    G.kontrol[2] = 'kosong'; terapkanKontrolerTengah();
+    updateAlur(0.05); assert.ok(G.kalahT > 0);
+    mulaiLevel(true);
+    assert.equal(L.bungaPakai[p.slot], false);
+  `);
+});
+
+test('Tahap 3 · revive manual mengakhiri Bunga dan Berkah dasar mempertahankan status', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0], q = buatPemain(3, 'penyembuh', false, { skill: 0, ofensif: 0, defensif: 0 });
+    q.x = p.x + 24; q.y = p.y; tim.push(q);
+    p.fitur.add('bungaHidup'); beriStatus(p, 'slow', 3, 0.5);
+    lukaiPemain(p, 10000, q.x, q.y, 0); p.bangkit = 0.99;
+    updateBangkit(0.1);
+    assert.equal(p.tumbang, false); assert.equal(p.bungaT, 0); assert.equal(q.stat.bangkit, 1);
+    assert.equal(bangkitkanPemain(p, 1, 0, q), false);
+    assert.equal(q.stat.bangkit, 1);
+    SKILL.berkah(q, q.sk, 1);
+    assert.equal(p.status.slow[0].t, 3);
+  `);
 });
 
 if (process.argv.includes('--matriks')) {
@@ -616,7 +999,7 @@ if (process.argv.includes('--matriks')) {
       const hasil = simulasiBot(level, nama, jumlah, benih);
       const namaSkenario = 'Lv' + (level + 1) + ' ' + nama + ' ' + jumlah + ' bot · benih ' + benih;
       t.diagnostic(namaSkenario + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe + ' · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
-      if (!hasil.tamat) gagal.push(namaSkenario);
+      if (!hasil.tamat) { t.diagnostic(JSON.stringify(hasil.macet)); gagal.push(namaSkenario); }
     }
     assert.deepEqual(gagal, []);
   });
@@ -656,7 +1039,18 @@ if (process.argv.includes('--edge')) {
         const telegraf = ukurLajur(() => gambarBahaya({ garis: g, t: 1, tMax: 1 }));
         const ombak = ukurLajur(() => gambarOmbak({ g }, 0.9));
         ctx.restore(); render();
-        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak });
+        const p = tim[0];
+        p.x = 240; p.y = 240; p.kebal = 0;
+        bahaya = [];
+        const e = buatMusuh('goblin', 200, 240, 1);
+        e.muncul = 0; e.hadap = 0;
+        const hp = p.hp;
+        mulaiAksiMusuh(e, 'ayun', p);
+        updateMusuh(e, e.aksi.lepasT - 0.02); updateBahaya(0.05);
+        const pelepasan = [hp > p.hp];
+        updateMusuh(e, 0.03); updateBahaya(0.03);
+        pelepasan.push(hp > p.hp);
+        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, pelepasan });
       }, 2900);
     </script>`;
     fs.writeFileSync(salinan, html.replace('<head>', '<head>' + kepala).replace('</body>', ekor + '</body>'));
@@ -672,7 +1066,7 @@ if (process.argv.includes('--edge')) {
     const laporan = JSON.parse(isi);
     assert.deepEqual(laporan, {
       mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true,
-      telegraf: [true, false], ombak: [true, false],
+      telegraf: [true, false], ombak: [true, false], pelepasan: [false, true],
     });
     t.diagnostic(JSON.stringify(laporan));
   });

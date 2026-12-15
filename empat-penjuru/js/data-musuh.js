@@ -45,13 +45,13 @@ const MUSUH = {
 
 const SERANGAN_M = {
   loncat: {
-    jarak: 46, siap: 0.6, pulih: 0.55, jeda: 1.0,
-    mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 26; a.zy = e.y + Math.sin(a.a) * 26; buatBahaya(a.zx, a.zy, 26, siapM(this), 8, e); },
+    jarak: 46, siap: 0.6, pulih: 0.55, jeda: 1.0, pindah: true,
+    mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 26; a.zy = e.y + Math.sin(a.a) * 26; buatBahaya(a.zx, a.zy, 26, siapM(this), 8, e, { melee: true }); },
     lepas(e, a) { e.vx += Math.cos(a.a) * 200; e.vy += Math.sin(a.a) * 200; },
   },
   ayun: {
     jarak: 42, siap: 0.65, pulih: 0.45, jeda: 0.9,
-    mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 24, e.y + Math.sin(a.a) * 24, 30, siapM(this), 10, e); },
+    mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 24, e.y + Math.sin(a.a) * 24, 30, siapM(this), 10, e, { melee: true }); },
     lepas() { Snd.main('tebas'); },
   },
   sembur: {
@@ -59,7 +59,7 @@ const SERANGAN_M = {
     lepas(e, a) {
       const t = a.sasaran;
       const sd = Math.atan2(t.y - e.y, t.x - e.x);
-      peluru.push({ pihak: 'musuh', jenis: 'spora', x: e.x, y: e.y - 6, vx: Math.cos(sd) * 125, vy: Math.sin(sd) * 125, r: 7, dmg: 8, pengaliTim: e.pengaliTim, umur: 2.6 });
+      peluru.push({ pihak: 'musuh', jenis: 'spora', dari: e, x: e.x, y: e.y - 6, vx: Math.cos(sd) * 125, vy: Math.sin(sd) * 125, r: 7, dmg: 8, pengaliTim: e.pengaliTim, umur: 2.6 });
       Snd.main('sembur');
     },
   },
@@ -90,7 +90,7 @@ const SERANGAN_M = {
 
 // ---- Tawon: lingkaran di posisi sasaran, lalu menukik ke sana ----
 SERANGAN_M.sengat = {
-  jarak: 130, siap: 0.75, pulih: 0.5, jeda: 1.7,
+  jarak: 130, siap: 0.75, pulih: 0.5, jeda: 1.7, pindah: true,
   mulai(e, a) { a.zx = a.sasaran.x; a.zy = a.sasaran.y; buatBahaya(a.zx, a.zy, 24, siapM(this), 7, e); },
   lepas(e, a) { e.vx += (a.zx - e.x) * 5.5; e.vy += (a.zy - e.y) * 5.5; Snd.main('sembur'); },
 };
@@ -101,7 +101,7 @@ SERANGAN_M.putar = {
   lepas(e) { Snd.main('putar'); efek.push({ jenis: 'putar', ikut: e, r: 80, t: 0, tMax: 0.35 }); },
 };
 SERANGAN_M.terjang = {
-  jarak: 380, siap: 1.1, pulih: 0.8, jeda: 1.3,
+  jarak: 380, siap: 1.1, pulih: 0.8, jeda: 1.3, pindah: true,
   boleh: (e, t, d) => d > 110,
   mulai(e, a) {
     a.zx = a.sasaran.x; a.zy = a.sasaran.y;
@@ -110,10 +110,11 @@ SERANGAN_M.terjang = {
   },
   // 40% terakhir ancang-ancang: melompat menuju titik sasaran, mendarat tepat saat lingkaran penuh.
   tiap(e, a, dt, siap) {
-    if (a.t < siap * 0.6 || a.t > siap) return;
+    if (a.t < siap * 0.6 || dt <= 0) return;
     const sisa = Math.max(dt, siap - a.t), f = Math.min(1, dt / sisa);
     const nx = lerp(e.x, a.zx, f), ny = lerp(e.y, a.zy, f);
-    if (!tabrak(nx, ny, e.r * 0.6)) { e.x = nx; e.y = ny; }
+    if (jalanLurusBebas({ x: e.x, y: e.y, r: e.r * 0.6 }, nx, ny) &&
+        batasTempurBebas(e, { x: nx, y: ny })) { e.x = nx; e.y = ny; }
     e.lompatTinggi = Math.sin(clamp((a.t - siap * 0.6) / (siap * 0.4), 0, 1) * Math.PI) * 40;
   },
   lepas(e) { e.lompatTinggi = 0; G.goyang = 0.3; Snd.main('dentum'); },
@@ -122,15 +123,15 @@ SERANGAN_M.terjang = {
 // ---- Level 3 ----
 SERANGAN_M.capit = {
   jarak: 40, siap: 0.55, pulih: 0.45, jeda: 1.0,
-  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 22, e.y + Math.sin(a.a) * 22, 26, siapM(this), 10, e); },
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 22, e.y + Math.sin(a.a) * 22, 26, siapM(this), 10, e, { melee: true }); },
   lepas() { Snd.main('tebas'); },
 };
 SERANGAN_M.capitKecil = {
   jarak: 32, siap: 0.5, pulih: 0.4, jeda: 1.1,
-  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 16, e.y + Math.sin(a.a) * 16, 20, siapM(this), 6, e); },
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 16, e.y + Math.sin(a.a) * 16, 20, siapM(this), 6, e, { melee: true }); },
 };
 SERANGAN_M.tukik = { // camar menukik ke titik sasaran
-  jarak: 150, siap: 0.7, pulih: 0.5, jeda: 1.6,
+  jarak: 150, siap: 0.7, pulih: 0.5, jeda: 1.6, pindah: true,
   mulai(e, a) { a.zx = a.sasaran.x; a.zy = a.sasaran.y; buatBahaya(a.zx, a.zy, 24, siapM(this), 8, e); },
   lepas(e, a) { e.vx += (a.zx - e.x) * 5.5; e.vy += (a.zy - e.y) * 5.5; Snd.main('sembur'); },
 };
@@ -138,7 +139,7 @@ SERANGAN_M.semburAir = { // 3 tetes air menyebar
   jarak: 250, siap: 0.65, pulih: 0.5, jeda: 2.1,
   lepas(e, a) {
     const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
-    for (const da of [-0.28, 0, 0.28]) peluru.push({ pihak: 'musuh', jenis: 'air', x: e.x, y: e.y - 6, vx: Math.cos(sd + da) * 140, vy: Math.sin(sd + da) * 140, r: 6, dmg: 6, pengaliTim: e.pengaliTim, umur: 2.2 });
+    for (const da of [-0.28, 0, 0.28]) peluru.push({ pihak: 'musuh', jenis: 'air', dari: e, x: e.x, y: e.y - 6, vx: Math.cos(sd + da) * 140, vy: Math.sin(sd + da) * 140, r: 6, dmg: 6, pengaliTim: e.pengaliTim, umur: 2.2 });
     Snd.main('sembur');
   },
 };
@@ -198,13 +199,13 @@ SERANGAN_M.ombak = {
   },
 };
 SERANGAN_M.pancur = {
-  jarak: 470, siap: 0.5, pulih: 0.6, jeda: 1.3,
+  jarak: 470, siap: 0.5, dampak: 1.4, pulih: 0.6, jeda: 1.3,
   boleh: (e, t, d) => d > 80 && e.giliran,
   mulai(e) {
     e.giliran = false;
     const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
     const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
-    for (const p of hidup) buatBahaya(p.x, p.y, 38, 1.4 * KES().siap, 13, e, { air: true });
+    for (const p of hidup) buatBahaya(p.x, p.y, 38, this.dampak * KES().siap, 13, e, { air: true });
     Snd.main('sembur');
   },
 };
@@ -288,8 +289,7 @@ const TIAP = {
     const batas = [0.7, 0.4];
     if (e.cangkangN >= batas.length || e.hp >= e.hpMax * batas[e.cangkangN] || e.aksi) return; // tunggu serangan yang sedang berjalan selesai
     e.cangkangN++;
-    e.aksi = { nama: 'cangkang', t: 0, lepas: false, a: e.hadap, sasaran: e.target };
-    SERANGAN_M.cangkang.mulai(e, e.aksi);
+    mulaiAksiMusuh(e, 'cangkang', e.target);
   },
   rajaGoblin(e) { panggilBantuan(e, [0.66, 0.33], [['goblin', 2], ['tawon', 1]], 'Raja Goblin memanggil pasukan!'); },
   // Golem memanggil lendir saat nyawanya turun ke 66% dan 33%.

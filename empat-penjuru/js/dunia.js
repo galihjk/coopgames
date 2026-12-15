@@ -23,7 +23,7 @@ function muatLevel(idx) {
     idx, def: d, peta, w: peta[0].length, h: peta.length,
     zona: d.zona.map(z => ({ ...z, status: 'tunggu' })), // tunggu | aktif | beres
     zonaAktif: -1, gel: 0, gelT: 0,
-    pos: null, // titik bangkit tim (checkpoint)
+    pos: null, bungaPakai: [false, false, false, false], // satu kesempatan per slot dalam perjalanan level
     mulai: { x: 0, y: 0 }, bosXY: null, gerbang: {},
     pengaliJumlah: 1, pengaliNyawa: 1, pengaliKerusakanTim: 1,
     tugu: null, kabut: [], arenaTutup: false, tuguFase: 'padam', tuguT: 0, // Tugu Segel (tugu.js)
@@ -76,7 +76,7 @@ function lantai(tx, ty) { return !padat(tx, ty); }
 
 // Apakah lingkaran (x, y, r) menabrak petak padat? terbang = air bukan halangan.
 function tabrak(x, y, r, terbang) {
-  const halang = terbang ? halangiTembak : padat;
+  const halang = typeof terbang === 'function' ? terbang : terbang ? halangiGerakTerbang : padat;
   const x0 = Math.floor((x - r) / T), x1 = Math.floor((x + r) / T);
   const y0 = Math.floor((y - r) / T), y1 = Math.floor((y + r) / T);
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
@@ -86,9 +86,10 @@ function tabrak(x, y, r, terbang) {
   }
   return false;
 }
+const halangiGerakTerbang = (x, y) => halangiTembak(x, y) || petak(x, y) === 'T';
 // Gerak dengan tabrakan, sumbu dipisah agar bisa meluncur di sepanjang dinding.
-function gerakkan(e, dx, dy) {
-  const tb = e.d && (e.d.terbang || e.d.renang); // renang: kepiting melintasi air & pasir pasang
+function gerakkan(e, dx, dy, halang) {
+  const tb = halang || (e.d && (e.d.terbang || e.d.renang)); // renang: kepiting melintasi air & pasir pasang
   if (dx) {
     if (!tabrak(e.x + dx, e.y, e.r, tb)) e.x += dx;
     else if (!tabrak(e.x + dx * 0.5, e.y, e.r, tb)) e.x += dx * 0.5;
@@ -97,6 +98,11 @@ function gerakkan(e, dx, dy) {
     if (!tabrak(e.x, e.y + dy, e.r, tb)) e.y += dy;
     else if (!tabrak(e.x, e.y + dy * 0.5, e.r, tb)) e.y += dy * 0.5;
   }
+}
+function gerakPaksa(e, dx, dy, halang) {
+  const n = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / (T / 4));
+  if (!Number.isFinite(n)) return;
+  for (let i = 0; i < n; i++) gerakkan(e, dx / n, dy / n, halang);
 }
 // Garis pandang bebas pohon. Menelusuri SEMUA petak yang dilewati garis (bukan sampel per n px: sudut pohon yang
 // terpotong tipis bisa terlewat, padahal proyektil menabraknya → penembak diam membidik sasaran yang tak bisa dikenai).
@@ -119,11 +125,96 @@ function pandangBebas(a, b) {
   return garisBebas(a.x, a.y, b.x, b.y) && garisBebas(a.x + nx, a.y + ny, b.x + nx, b.y + ny) &&
     garisBebas(a.x - nx, a.y - ny, b.x - nx, b.y - ny);
 }
+// Fraksi kontak pertama, termasuk petak awal/akhir. Untuk benturan tempur;
+// garis pandang AI memakai pemeriksaan tiga garis di atas.
+function kontakPetak(a, b, halang) {
+  if (![a.x, a.y, b.x, b.y].every(Number.isFinite)) return 0;
+  let x = Math.floor(a.x / T), y = Math.floor(a.y / T);
+  if (halang(x, y)) return 0;
+  const dx = b.x - a.x, dy = b.y - a.y, sx = Math.sign(dx), sy = Math.sign(dy);
+  const tx = dx ? Math.abs(T / dx) : Infinity, ty = dy ? Math.abs(T / dy) : Infinity;
+  let mx = dx ? (T * (x + (sx > 0 ? 1 : 0)) - a.x) / dx : Infinity;
+  let my = dy ? (T * (y + (sy > 0 ? 1 : 0)) - a.y) / dy : Infinity;
+  while (Math.min(mx, my) <= 1) {
+    if (mx === my) {
+      if (halang(x + sx, y) || halang(x, y + sy) || halang(x + sx, y + sy)) return mx;
+      x += sx; y += sy; mx += tx; my += ty;
+    } else if (mx < my) {
+      x += sx;
+      if (halang(x, y)) return mx;
+      mx += tx;
+    } else {
+      y += sy;
+      if (halang(x, y)) return my;
+      my += ty;
+    }
+  }
+  return null;
+}
+
+const halangiProgres = (x, y) => penghalangProgres(petak(x, y));
+
+function wilayahTempur(halang) {
+  const { w, h } = L, wilayah = new Int16Array(w * h);
+  for (let i = 0, id = 0; i < wilayah.length; i++) {
+    const x = i % w, y = Math.floor(i / w);
+    if (wilayah[i] || halang(x, y)) continue;
+    const jarak = petaJarak(x, y, halang);
+    id++;
+    for (let j = i; j < wilayah.length; j++) if (jarak[j] >= 0) wilayah[j] = id;
+  }
+  return wilayah;
+}
+
+function wilayahDi(titik, terbuka, tertutup) {
+  const x = Math.floor(titik.x / T), y = Math.floor(titik.y / T), i = x + y * L.w;
+  if (terbuka[i]) return i;
+  // Serangan langit bisa berpusat di atas tembok. Pakai petak terdekat yang
+  // dapat ditempati untuk menentukan sisi batas progresnya.
+  let d = Infinity, dekat = i;
+  for (let ty = Math.max(0, y - 2); ty <= Math.min(L.h - 1, y + 2); ty++) {
+    for (let tx = Math.max(0, x - 2); tx <= Math.min(L.w - 1, x + 2); tx++) {
+      const j = tx + ty * L.w;
+      const jarak = ((tx + 0.5) * T - titik.x) ** 2 + ((ty + 0.5) * T - titik.y) ** 2;
+      if (tertutup[j] && jarak < d) { dekat = j; d = jarak; }
+    }
+  }
+  return dekat;
+}
+
+function batasTempurBebas(a, b) {
+  const diPeta = p => p.x >= 0 && p.y >= 0 && p.x < L.w * T && p.y < L.h * T;
+  if (!diPeta(a) || !diPeta(b)) return false;
+  const kunci = L.zona.reduce((n, z, i) => n | (z.status !== 'beres' && L.gerbang[i + 1] ? 1 << i : 0),
+    L.arenaTutup ? 1 << L.zona.length : 0);
+  if (kunci) {
+    // Hanya perbedaan konektivitas akibat gerbang/kabut yang membatasi keluarga
+    // penembus tembok. Label dihitung ulang saat progres berubah, bukan per hit.
+    const tembok = (x, y) => { const c = petak(x, y); return c === '#' || c === 'r'; };
+    if (!L.wilayahTempur || L.wilayahTempur.kunci !== kunci) {
+      L.wilayahTempur = { kunci, terbuka: L.wilayahTempur?.terbuka || wilayahTempur(tembok),
+        tertutup: wilayahTempur((x, y) => tembok(x, y) || halangiProgres(x, y)) };
+    }
+    const { terbuka, tertutup } = L.wilayahTempur;
+    const i = wilayahDi(a, terbuka, tertutup), j = wilayahDi(b, terbuka, tertutup);
+    if (terbuka[i] && terbuka[i] === terbuka[j] && tertutup[i] !== tertutup[j]) return false;
+  }
+  return kontakPetak(a, b, halangiProgres) === null;
+}
+
+function seranganBebas(a, b, horizontal) {
+  return batasTempurBebas(a, b) && (!horizontal || kontakPetak(a, b, halangiTembak) === null);
+}
+
+function lokasiTanamSah(a, b) {
+  return lantai(Math.floor(b.x / T), Math.floor(b.y / T)) && seranganBebas(a, b, true);
+}
+
 // Jalur jalan memakai tabrakan badan, termasuk air dan pasir yang sedang tergenang.
-function jalanLurusBebas(p, x, y) {
+function jalanLurusBebas(p, x, y, halang) {
   const dx = x - p.x, dy = y - p.y, n = Math.ceil(Math.hypot(dx, dy) / (T * 0.25));
   for (let i = 1; i <= n; i++) {
-    if (tabrak(p.x + dx * i / n, p.y + dy * i / n, p.r)) return false;
+    if (tabrak(p.x + dx * i / n, p.y + dy * i / n, p.r, halang)) return false;
   }
   return true;
 }

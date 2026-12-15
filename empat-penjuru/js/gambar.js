@@ -498,7 +498,7 @@ function gambarMusuh(e, wkt) {
     ctx.restore(); ctx.globalAlpha = 1;
     return;
   }
-  const siap = e.aksi && !e.aksi.lepas && e.aksi.nama !== 'cangkang' ? e.aksi.t / SERANGAN_M[e.aksi.nama].siap : 0;
+  const siap = e.aksi && !e.aksi.lepas && e.aksi.nama !== 'cangkang' ? e.aksi.t / e.aksi.lepasT : 0;
   ctx.save(); ctx.translate(e.x, e.y - (e.lompatTinggi || 0));
   GAMBAR_MUSUH[e.jenis](e, wkt, siap);
   ctx.restore();
