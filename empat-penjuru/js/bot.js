@@ -32,19 +32,7 @@ function arahJalan(p, tx, ty, dt) {
   j.t -= dt;
   if (j.t <= 0 || kx !== j.kx || ky !== j.ky) {
     j.t = 0.5; j.kx = kx; j.ky = ky;
-    const w = L.w, h = L.h, peta = j.peta = new Int16Array(w * h).fill(-1);
-    if (kx < 0 || ky < 0 || kx >= w || ky >= h) return null;
-    const antre = [kx + ky * w]; peta[antre[0]] = 0;
-    for (let i = 0; i < antre.length; i++) {
-      const c = antre[i], cx = c % w, cy = (c - cx) / w;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-        const n = nx + ny * w;
-        if (peta[n] >= 0 || padat(nx, ny)) continue;
-        peta[n] = peta[c] + 1; antre.push(n);
-      }
-    }
+    j.peta = petaJarak(kx, ky);
   }
   const w = L.w, px = Math.floor(p.x / T), py = Math.floor(p.y / T), d0 = j.peta[px + py * w];
   if (d0 <= 0) return null;

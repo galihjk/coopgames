@@ -83,7 +83,7 @@ const SERANGAN_M = {
       // Makin terdesak, makin banyak batu (1 → 2 → 3 sasaran).
       const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
       const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
-      for (const p of hidup) buatBahaya(p.x, p.y, 40, 1.5 * KES().siap, 14, e, { batu: true });
+      for (const p of hidup) buatBahaya(p.x, p.y, 40, 1.5 * KES().siap, 14, e, { batu: true, mandiri: true });
       Snd.main('lempar');
     },
   },

@@ -115,9 +115,19 @@ function updateKamuflase(p, dt) {
 // Kedip (Penyihir Df3): pindah ke titik terdekat di luar semua lingkaran merah.
 function kedipKeluar(p) {
   const aman = (x, y) => !tabrak(x, y, p.r) && !bahaya.some(z => dalamBahaya(z, x, y, p.r + 6));
+  const jagaProgres = L.arenaTutup || Object.keys(L.gerbang).some(gerbangTutup);
+  const halang = (tx, ty) => penghalangProgres(petak(tx, ty));
+  let jarakPetak;
   for (let d = 40; d <= 200; d += 14) for (let i = 0; i < 16; i++) {
     const a = p.hadap + Math.PI + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 16, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
     if (!aman(x, y)) continue;
+    if (jagaProgres) {
+      if (!garisBebas(p.x, p.y, x, y, halang)) continue;
+      // Tembok di samping gerbang juga tidak boleh menjadi jalan pintas ke zona yang terkunci.
+      // Pasir pasang tetap bagian dari jalur peta, meskipun tempat mendaratnya harus bebas tabrakan.
+      jarakPetak ||= petaJarak(Math.floor(p.x / T), Math.floor(p.y / T), (tx, ty) => petak(tx, ty) !== 'p' && padat(tx, ty));
+      if (jarakPetak[Math.floor(x / T) + Math.floor(y / T) * L.w] < 0) continue;
+    }
     efek.push({ jenis: 'kedip', x: p.x, y: p.y, t: 0, tMax: 0.45 }, { jenis: 'kedip', x, y, t: 0, tMax: 0.45 });
     p.x = x; p.y = y; p.kedipCd = 10; p.kebal = Math.max(p.kebal, 0.3);
     tambahTeks(x, y - 30, 'Kedip!', '#cfe0ff');
@@ -488,6 +498,7 @@ function pilihSasaran(e) {
 }
 
 function updateMusuh(e, dt) {
+  if (!e.hidup) return;
   e.animT += dt; e.kilat -= dt;
   if (e.muncul > 0) { e.muncul -= dt; return; }
   if (e.bakar) { // Api Biru: terbakar, kerusakan tiap 0,5 dtk
@@ -550,7 +561,7 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy) {
 // Monster kalah jadi konfeti, bukan mati.
 function kalahkanMusuh(e) {
   e.hidup = false;
-  bahaya = bahaya.filter(z => z.dari !== e); // ancang-ancangnya batal
+  bahaya = bahaya.filter(z => z.dari !== e || z.mandiri); // ancang-ancangnya batal, serangan terlepas tetap jalan
   // bos: gerak lambat, lalu tetap berdiri sebagai boneka (dimurnikan / pusing) untuk adegan setelah bos.
   // Penjahat (Raja Goblin) tidak jadi konfeti; ia kabur lewat aksi 'kabur' di naskah (sinema.js).
   if (e.d.bos) bosDikalahkan(e);

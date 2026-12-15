@@ -56,21 +56,21 @@ function gerbangTutup(c) {
   const z = L.zona[+c - 1];
   return !!z && z.status !== 'beres';
 }
+function penghalangProgres(c) {
+  if (c >= '1' && c <= '9') return gerbangTutup(c);
+  return c === 'K' && L.arenaTutup;
+}
 function padat(tx, ty) {
   const c = petak(tx, ty);
   if (c === '#' || c === '~' || c === 'T' || c === 'r') return true;
   if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
-  if (c >= '1' && c <= '9') return gerbangTutup(c);
-  if (c === 'K') return L.arenaTutup; // dinding kabut arena bos
-  return false;
+  return penghalangProgres(c);
 }
 // Penghalang pandangan / proyektil: pohon & gerbang tertutup (air tidak).
 function halangiTembak(tx, ty) {
   const c = petak(tx, ty);
   if (c === '#' || c === 'r') return true; // karang menghalangi tembakan; air & pasir pasang tidak
-  if (c >= '1' && c <= '9') return gerbangTutup(c);
-  if (c === 'K') return L.arenaTutup;
-  return false;
+  return penghalangProgres(c);
 }
 function lantai(tx, ty) { return !padat(tx, ty); }
 
@@ -101,7 +101,7 @@ function gerakkan(e, dx, dy) {
 // Garis pandang bebas pohon. Menelusuri SEMUA petak yang dilewati garis (bukan sampel per n px: sudut pohon yang
 // terpotong tipis bisa terlewat, padahal proyektil menabraknya → penembak diam membidik sasaran yang tak bisa dikenai).
 // Dicek 3 garis sejajar (tengah, ±3 px) karena proyektil punya ketebalan.
-function garisBebas(x0, y0, x1, y1) {
+function garisBebas(x0, y0, x1, y1, halang = halangiTembak) {
   let tx = Math.floor(x0 / T), ty = Math.floor(y0 / T);
   const ex = Math.floor(x1 / T), ey = Math.floor(y1 / T);
   const dx = x1 - x0, dy = y1 - y0, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
@@ -110,7 +110,7 @@ function garisBebas(x0, y0, x1, y1) {
   let my = dy ? ((sy > 0 ? (ty + 1) * T - y0 : y0 - ty * T) / Math.abs(dy)) : Infinity;
   for (let n = 0; n < 200 && (tx !== ex || ty !== ey); n++) {
     if (mx < my) { tx += sx; mx += lx; } else { ty += sy; my += ly; }
-    if ((tx !== ex || ty !== ey) && halangiTembak(tx, ty)) return false;
+    if ((tx !== ex || ty !== ey) && halang(tx, ty)) return false;
   }
   return true;
 }
@@ -118,6 +118,23 @@ function pandangBebas(a, b) {
   const d = jarak(a, b) || 1, nx = -(b.y - a.y) / d * 3, ny = (b.x - a.x) / d * 3;
   return garisBebas(a.x, a.y, b.x, b.y) && garisBebas(a.x + nx, a.y + ny, b.x + nx, b.y + ny) &&
     garisBebas(a.x - nx, a.y - ny, b.x - nx, b.y - ny);
+}
+// Jarak empat arah dari petak acuan. Nilai -1 menandai petak yang tidak terhubung.
+function petaJarak(kx, ky, halang = padat) {
+  const { w, h } = L, peta = new Int16Array(w * h).fill(-1);
+  if (kx < 0 || ky < 0 || kx >= w || ky >= h) return peta;
+  const antre = [kx + ky * w]; peta[antre[0]] = 0;
+  for (let i = 0; i < antre.length; i++) {
+    const c = antre[i], cx = c % w, cy = (c - cx) / w;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const n = nx + ny * w;
+      if (peta[n] >= 0 || halang(nx, ny)) continue;
+      peta[n] = peta[c] + 1; antre.push(n);
+    }
+  }
+  return peta;
 }
 // Titik lantai acak di dalam kotak zona, jauh dari pemain.
 function titikMuncul(z, jauhMin) {

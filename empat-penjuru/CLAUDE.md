@@ -38,7 +38,7 @@ mengubah kontrol, tata layar, atau upgrade.
   berubah: menghitung `PEMILIK` wilayah sentuh & `KODE_KB`), `IN[0..3]` (`mx, my, skill`), joystick mengambang per slot
   (`JOY`, `JARI`), ketuk 2× (`KETUK`, `MINTA_SKILL`), `slotPointer` (jari vs mouse), `bacaInput`, `layarTegak`.
 - `kontroler.js`: layar HTML pilih kontroler (`bukaKontroler(asal)`), layar Sambungkan HP (`bukaKoneksi`), HP sebagai
-  kontroler: `siapkanPad` (memuat PeerJS/QR/pad hanya bila perlu), `HP_SLOT` (id HP → slot), `bacaHP`, `aksiHP`,
+  kontroler: `siapkanPad` (memuat PeerJS/QR/pad hanya bila perlu), `HP_SLOT` (id HP → slot aktif), `bacaHP`, `aksiHP`,
   `SUSUNAN_HP` per mode + `aturSusunanHP` (tiap frame).
 - `gambar.js`: `gambarDunia` (kamera `cam`), tokoh chibi `gambarPahlawan` + `GAMBAR_PERAN`, `GAMBAR_MUSUH`.
 - `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `tekanSiap`, `pilihKartu`,
@@ -107,6 +107,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP: susunan `main` = satu zona `arah` selebar layar. Gerak = arah bidik zona itu (selalu kecepatan penuh), ketuk 2×
   = dua `onAksi` singkat (durasi diukur di HP) dalam `KETUK_JEDA + 150` ms. HP menampilkan nomor & warna slot game
   (`p.nomor`/`p.warna` ditimpa). HP terputus = tokoh diam (tetap menyerang otomatis), ikon 📱 di HUD redup.
+- Saat memilih kontroler, `KTR.draf` dan `KON.slot` memegang pilihan sementara. Konfirmasi koneksi atau Lanjut
+  tanpa HP menerapkan kontroler, mapping dan roster. HP lama dapat kembali ke slot aktifnya. Penggantian dengan
+  ID HP lain dilakukan melalui layar sambungkan HP.
 - Panel bot di layar pilih bisa diatur siapa pun lewat jari/mouse; pemain keyboard/HP: SIAP lalu atas/ATUR BOT.
   Mulai ditunda selama ada pemain yang masih mengatur bot.
 - Dunia digambar **tidak diputar** (satu kamera bersama). Tombol jeda di tengah atas.
@@ -116,8 +119,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 ## Keputusan desain
 - **"Di depan" = kerucut arah hadap** (`serang.kerucut`). Arah hadap = arah seret terakhir. Saat menyerang, badan
   mengunci ke sasaran. Musuh yang menempel badan selalu bisa diserang. Segitiga berwarna di kaki = arah depan.
-- **Semua serangan musuh pakai telegraf** lingkaran merah (`buatBahaya`), tanpa kerusakan sentuh badan. Musuh yang
-  kalah saat ancang-ancang membatalkan lingkarannya. Ini yang menjaga game "tidak terlalu susah".
+- Serangan musuh punya ancang-ancang tanpa kerusakan sentuh badan. Saat musuh kalah, `kalahkanMusuh` membuang
+  telegraf yang masih terikat padanya. Proyektil yang sudah meluncur dan batu yang sudah jatuh tetap diselesaikan.
 - **Ketuk 2× = skill:** ketukan = sentuhan < `KETUK_MAKS` ms dan bergeser < `KETUK_GESER` px; dua ketukan dalam
   `KETUK_JEDA` ms di wilayah slot yang sama. Jari kedua di wilayah yang sudah punya joystick tidak menggerakkan
   tapi ketukannya dihitung, jadi skill bisa dipakai sambil menyeret. Saat waktu tunggu belum habis muncul teks
@@ -252,6 +255,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Kontroler baru:** entri di `KONTROLER` (+ isi `IN[s]` di `bacaInput`). Logika tidak membaca sentuhan.
 
 ## Resep uji
+- Stabilisasi A1–A6 punya regresi yang dapat dijalankan dengan `node empat-penjuru/uji/stabilisasi.cjs` dari root.
+  Opsi `--edge` menguji halaman di Edge dan `--matriks` menjalankan matriks bot. Cakupan dan hasil ada di `PROGRESS.md`.
 - **Headless Node:** muat file sesuai urutan `<script src>` ke satu `vm` context, palsukan `document`
   (`getElementById`/`createElement` → elemen palsu, `getContext` → Proxy no-op dengan `measureText`),
   `innerWidth/innerHeight` (landscape, mis. 800×400), `localStorage`, `performance.now`. Lalu

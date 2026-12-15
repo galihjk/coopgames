@@ -5,7 +5,7 @@
 //
 // Pustaka pad (PeerJS, QR) baru dimuat bila ada slot yang memilih HP, supaya
 // main tanpa HP tidak perlu internet.
-// HP_SLOT: id perangkat HP → slot. HP yang memindai ulang kembali ke slot yang sama.
+// HP_SLOT: id perangkat HP → slot aktif. Pemetaan saat menyambungkan HP masih berupa draf.
 // Susunan kontrol HP mengikuti mode (aturSusunanHP dipanggil tiap frame):
 //   main    : satu zona 'arah' selebar layar (seret = jalan, ketuk 2× = skill)
 //   pilih   : ◀ ▶ SIAP + RESET (upgrade) + ATUR BOT
@@ -57,21 +57,29 @@ function segarkanKontroler() {
 function okKontroler() {
   Snd.siap();
   if (KTR.asal === 'menu') layarPenuh();
-  G.kontrol = KTR.draf.slice();
-  simpanan.kontrol = G.kontrol; tulisSimpanan();
-  // HP yang slotnya tidak lagi memakai HP dilepas dari slot itu.
-  for (const [id, s] of HP_SLOT) if (G.kontrol[s] !== 'hp') HP_SLOT.delete(id);
-  segarkanSlot();
+  const slot = new Map([...HP_SLOT].filter(([, s]) => KTR.draf[s] === 'hp'));
+  isiSlotHP(slot);
   tampil('kontroler', false);
-  const selesai = () => {
+  if (semuaHPTersambung(slot)) terapkanPilihanKontroler(slot);
+  else bukaKoneksi(slot);
+}
+function terapkanPilihanKontroler(slot) {
+  G.kontrol = KTR.draf;
+  KTR.draf = null;
+  HP_SLOT = new Map([...slot].filter(([, s]) => G.kontrol[s] === 'hp'));
+  HP_KETUK.fill(0);
+  for (const [id, s] of HP_SLOT) tandaiHP(pad.pemain.get(id), s);
+  simpanan.kontrol = G.kontrol; tulisSimpanan();
+  if (KTR.asal === 'menu') {
     segarkanSlot();
-    if (KTR.asal === 'menu') mulaiPilih();
-    else { terapkanKontrolerTengah(); tampil('jeda', true); }
-  };
-  if (G.kontrol.includes('hp') && !semuaHPTersambung()) bukaKoneksi(selesai);
-  else selesai();
+    mulaiPilih();
+  } else {
+    terapkanKontrolerTengah();
+    tampil('jeda', true);
+  }
 }
 function kembaliKontroler() {
+  KTR.draf = null;
   tampil('kontroler', false);
   if (KTR.asal === 'menu') { tampil('menu', true); segarkanMenu(); } else tampil('jeda', true);
 }
@@ -79,15 +87,15 @@ function kembaliKontroler() {
 // ---------------------------------------------------------------------
 // HP sebagai kontroler
 // ---------------------------------------------------------------------
-let pad = null, padMemuat = null;
-const HP_SLOT = new Map();
+let pad = null, padMemuat = null, HP_SLOT = new Map();
 const HP_KETUK = [0, 0, 0, 0];
-const KON = { lanjut: null, selesaiT: null };
+const KON = { slot: null, selesaiT: null };
 
 function muatSkrip(src) {
   return new Promise((ok, gagal) => {
     const el = document.createElement('script');
-    el.src = src; el.onload = ok; el.onerror = () => gagal(new Error('gagal memuat ' + src));
+    el.src = src; el.onload = ok;
+    el.onerror = () => { el.remove(); gagal(new Error('gagal memuat ' + src)); };
     document.head.appendChild(el);
   });
 }
@@ -97,8 +105,8 @@ function siapkanPad() {
   padMemuat = (async () => {
     if (!window.Peer) await muatSkrip('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
     if (!window.qrcode) await muatSkrip('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
-    if (!window.CoopNet) await muatSkrip('../pad/koneksi.js');
-    if (!window.CoopPad) await muatSkrip('../pad/kontrol.js');
+    if (typeof CoopNet === 'undefined') await muatSkrip('../pad/koneksi.js');
+    if (typeof CoopPad === 'undefined') await muatSkrip('../pad/kontrol.js');
     pad = CoopPad.host({
       susunan: susunanHP(),
       onSiap(kode, url) {
@@ -106,48 +114,66 @@ function siapkanPad() {
         document.getElementById('urlPad').textContent = url.replace(/^https?:\/\//, '').replace(/#.*$/, '');
         const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
         document.getElementById('qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
-        statusKoneksi(location.protocol === 'file:' ? 'Dibuka dari file lokal: QR hanya berguna di situs online.' : 'Menunggu HP…');
+        if (KON.slot && !semuaHPTersambung(KON.slot)) {
+          statusKoneksi(location.protocol === 'file:' ? 'Dibuka dari file lokal: QR hanya berguna di situs online.' : 'Menunggu HP…');
+        }
       },
       onMasuk: pasangHP, onKembali: pasangHP,
       onKeluar: () => segarkanKoneksi(),
       onGalat: err => statusKoneksi('Galat koneksi: ' + (err && err.type || err)),
       onAksi: aksiHP,
     });
-  })();
-  padMemuat.catch(err => statusKoneksi('Tidak bisa memuat pustaka HP (perlu internet). ' + err.message));
+  })().finally(() => { padMemuat = null; });
   return padMemuat;
 }
 
-function pasangHP(p) {
-  if (!HP_SLOT.has(p.id)) {
-    const dipakai = new Set(HP_SLOT.values());
-    const s = [0, 1, 2, 3].find(t => G.kontrol[t] === 'hp' && !dipakai.has(t));
-    if (s != null) HP_SLOT.set(p.id, s);
-  }
-  const s = HP_SLOT.get(p.id);
+function tandaiHP(p, s) {
   // HP menampilkan nomor & warna slot game (dikirim bersama ping berikutnya).
-  if (s != null) { p.nomor = s + 1; p.warna = WARNA_SLOT[s]; }
+  if (p) { p.nomor = s + 1; p.warna = WARNA_SLOT[s]; }
+}
+function pasangHP(p) {
+  const s = HP_SLOT.get(p.id);
+  if (s != null) { tandaiHP(p, s); HP_KETUK[s] = 0; }
   segarkanKoneksi();
 }
-function hpDiSlot(s) {
-  if (!pad) return null;
-  for (const [id, t] of HP_SLOT) if (t === s) return pad.pemain.get(id) || null;
+// Prioritaskan slot kosong, lalu slot yang HP lamanya terputus. Slot aktif baru berubah saat dikonfirmasi.
+function isiSlotHP(slot) {
+  if (!pad) return;
+  const idDiSlot = new Map([...slot].map(([id, s]) => [s, id]));
+  const kosong = [], putus = [];
+  KTR.draf.forEach((k, s) => {
+    if (k !== 'hp') return;
+    const id = idDiSlot.get(s);
+    if (id == null) kosong.push(s);
+    else if (!pad.pemain.get(id)?.tersambung) putus.push(s);
+  });
+  const tersedia = [...kosong, ...putus];
+  for (const p of pad.pemain.values()) {
+    if (!tersedia.length) break;
+    if (!p.tersambung || slot.has(p.id)) continue;
+    const s = tersedia.shift();
+    slot.delete(idDiSlot.get(s));
+    slot.set(p.id, s);
+  }
+}
+function hpDiSlot(s, slot = HP_SLOT) {
+  if (pad) for (const [id, t] of slot) if (t === s) return pad.pemain.get(id) || null;
   return null;
 }
-function semuaHPTersambung() {
-  return [0, 1, 2, 3].every(s => G.kontrol[s] !== 'hp' || (hpDiSlot(s) && hpDiSlot(s).tersambung));
+function semuaHPTersambung(slot) {
+  return KTR.draf.every((k, s) => k !== 'hp' || hpDiSlot(s, slot)?.tersambung);
 }
 
 // Dipanggil bacaInput untuk slot HP.
 function bacaHP(s, v) {
   const p = hpDiSlot(s);
-  if (!p || !p.aktif || G.mode !== 'main') return;
+  if (!p || !p.tersambung || !p.aktif || G.mode !== 'main') return;
   const g = p.input.gerak;
   if (g && g.tahan && (g.x || g.y)) { v.mx = g.x; v.my = g.y; }
 }
 function aksiHP(p, id, arah, info) {
   const s = HP_SLOT.get(p.id);
-  if (s == null) return;
+  if (s == null || !p.tersambung) return;
   if (G.mode === 'main' && id === 'gerak') {
     // ketuk = sentuhan singkat tanpa geser (durasi diukur di HP); dua ketukan berdekatan = skill
     if (info.durasi >= KETUK_MAKS || info.geser > 0.05) return;
@@ -198,48 +224,62 @@ function aturSusunanHP() {
 }
 
 // ---------- layar "Sambungkan HP" ----------
-function bukaKoneksi(lanjut) {
-  KON.lanjut = lanjut;
-  clearTimeout(KON.selesaiT);
+function bukaKoneksi(slot) {
+  KON.slot = slot;
   tampil('koneksi', true);
+  statusKoneksi(pad ? 'Menunggu HP…' : 'Memuat…');
   segarkanKoneksi();
-  siapkanPad().then(segarkanKoneksi, () => {});
+  siapkanPad().then(() => {
+    if (KON.slot === slot) segarkanKoneksi();
+  }, err => {
+    if (KON.slot === slot) statusKoneksi('Tidak bisa memuat pustaka HP. Periksa internet, tekan Kembali, lalu OK untuk mencoba lagi. ' + err.message);
+  });
 }
 function statusKoneksi(t) { document.getElementById('statusHP').textContent = t; }
 function segarkanKoneksi() {
-  const el = document.getElementById('daftarHP');
-  if (!el) return;
+  const slot = KON.slot;
+  if (!slot) return;
+  const sempatSiap = KON.selesaiT !== null;
+  clearTimeout(KON.selesaiT);
+  KON.selesaiT = null;
+  isiSlotHP(slot);
   let html = '';
   for (let s = 0; s < 4; s++) {
-    if (G.kontrol[s] !== 'hp') continue;
-    const p = hpDiSlot(s), ok = p && p.tersambung;
+    if (KTR.draf[s] !== 'hp') continue;
+    const p = hpDiSlot(s, slot), ok = p && p.tersambung;
     html += '<div style="color:' + WARNA_SLOT[s] + '"><b>P' + (s + 1) + '</b> 📱 ' + (ok ? '✔ tersambung' : p ? 'terputus…' : 'menunggu…') + '</div>';
   }
-  el.innerHTML = html;
-  const terbuka = !document.getElementById('koneksi').hidden;
-  if (terbuka && semuaHPTersambung()) {
+  document.getElementById('daftarHP').innerHTML = html;
+  if (semuaHPTersambung(slot)) {
     statusKoneksi('Semua HP tersambung!');
-    clearTimeout(KON.selesaiT);
     KON.selesaiT = setTimeout(selesaiKoneksi, 900);
-  }
+  } else if (sempatSiap) statusKoneksi('Menunggu HP…');
+}
+function tutupKoneksi() {
+  clearTimeout(KON.selesaiT);
+  KON.selesaiT = null; KON.slot = null;
+  tampil('koneksi', false);
 }
 function selesaiKoneksi() {
-  if (document.getElementById('koneksi').hidden) return;
-  tampil('koneksi', false);
-  const f = KON.lanjut; KON.lanjut = null;
-  if (f) f();
+  const slot = KON.slot;
+  if (!slot) return;
+  if (!semuaHPTersambung(slot)) { segarkanKoneksi(); return; }
+  tutupKoneksi();
+  terapkanPilihanKontroler(slot);
 }
 // Slot HP yang belum tersambung diisi bot.
 function lanjutTanpaHP() {
-  for (let s = 0; s < 4; s++) if (G.kontrol[s] === 'hp' && !(hpDiSlot(s) && hpDiSlot(s).tersambung)) G.kontrol[s] = 'bot';
-  if (!G.kontrol.some((k, s) => slotManusia(s))) G.kontrol[0] = 'sentuh';
-  simpanan.kontrol = G.kontrol; tulisSimpanan();
+  const slot = KON.slot;
+  if (!slot) return;
+  isiSlotHP(slot);
+  KTR.draf = KTR.draf.map((k, s) => k === 'hp' && !hpDiSlot(s, slot)?.tersambung ? 'bot' : k);
+  if (!KTR.draf.some(k => KONTROLER[k].manusia)) KTR.draf[0] = 'sentuh';
   selesaiKoneksi();
 }
 function kembaliKoneksi() {
-  clearTimeout(KON.selesaiT);
-  tampil('koneksi', false);
-  bukaKontroler(KTR.asal);
+  tutupKoneksi();
+  segarkanKontroler();
+  tampil('kontroler', true);
 }
 
 function pasangKontroler() {

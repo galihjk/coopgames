@@ -397,15 +397,27 @@ const AKSI_CERITA = {
 
 // ---------- Lendi ----------
 function buatLendi(x, y) { return { lendi: true, x, y, r: 10, d: {}, hadap: 0, gerak: 0, wajah: 'senang' }; }
+const posisiLendiValid = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < L.w * T && y < L.h * T;
 function updateLendi(dt) {
-  const q = L.lendi, hidup = timBerdiri();
-  if (!q || !hidup.length) return;
+  const q = L.lendi;
+  if (!q) return;
+  const hidup = timBerdiri().filter(p => posisiLendiValid(p.x, p.y));
   let cx = 0, cy = 0;
   for (const p of hidup) { cx += p.x; cy += p.y; }
-  cx /= hidup.length; cy /= hidup.length;
+  cx = hidup.length ? cx / hidup.length : L.mulai.x;
+  cy = hidup.length ? cy / hidup.length : L.mulai.y;
+  if (!posisiLendiValid(q.x, q.y)) { lendiLoncat(cx, cy + 20); return; }
+  if (!hidup.length) return;
   // bersembunyi di sisi tim yang menjauhi musuh terdekat
   let tx = cx, ty = cy + 26, bd = 220;
-  for (const e of musuh) if (e.hidup) { const d = Math.hypot(e.x - cx, e.y - cy); if (d < bd) { bd = d; tx = cx - (e.x - cx) / d * 38; ty = cy - (e.y - cy) / d * 38; } }
+  for (const e of musuh) if (e.hidup && posisiLendiValid(e.x, e.y)) {
+    const dx = e.x - cx, dy = e.y - cy, d = Math.hypot(dx, dy);
+    if (d < bd) {
+      bd = d;
+      tx = d > 0 ? cx - dx / d * 38 : cx;
+      ty = d > 0 ? cy - dy / d * 38 : cy + 26;
+    }
+  }
   const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy);
   if (d > 600) { lendiLoncat(cx, cy + 20); return; }
   q.gerak = d > 14 ? q.gerak + dt : 0;
@@ -421,10 +433,11 @@ function updateLendi(dt) {
 }
 // Lendi meloncat ke (x, y). Posisi logika langsung pindah; gambarnya menempuh busur dari posisi lama (q.loncat).
 function lendiLoncat(x, y) {
-  const q = L.lendi; if (!q) return;
+  const q = L.lendi; if (!q || !posisiLendiValid(x, y)) return;
   const t = titikBebasDekat(x, y, q.r);
-  if (Math.hypot(t.x - q.x, t.y - q.y) < 20) return;
-  q.loncat = { x0: q.x, y0: q.y, k: 0 };
+  const asalValid = posisiLendiValid(q.x, q.y);
+  if (asalValid && Math.hypot(t.x - q.x, t.y - q.y) < 20) return;
+  q.loncat = asalValid ? { x0: q.x, y0: q.y, k: 0 } : null;
   q.x = t.x; q.y = t.y; q.macetT = 0; q.botJalan = null;
   Snd.main('pop');
 }

@@ -113,7 +113,7 @@ function taruhTim(titik) {
   const off = [[-20, 8], [20, 8], [-20, -26], [20, -26]];
   tim.forEach((p, i) => {
     const q = titikBebasDekat(titik.x + off[i][0], titik.y + off[i][1], p.r);
-    p.x = q.x; p.y = q.y; p.vx = p.vy = 0;
+    p.x = q.x; p.y = q.y; p.vx = p.vy = 0; p.hanyut = null;
     p.hadap = -Math.PI / 2;
   });
 }
@@ -200,6 +200,8 @@ function updateAlur(dt) {
   }
   if (musuh.some(e => e.hidup)) return;
   if (L.gel < z.gelombang.length - 1) { L.gel++; L.gelT = 1.0; return; }
+  // Batu yang sudah jatuh masih bisa mengenai tim. Selesaikan dampaknya sebelum pos bos ditutup.
+  if (z.bos && bahaya.some(b => b.mandiri)) return;
   // zona beres
   z.status = 'beres';
   L.zonaAktif = -1;
