@@ -1,5 +1,19 @@
 # Progres Empat Penjuru
 
+## Serah terima sesi · 16 Desember 2026 (WIB)
+
+- Gunakan HEAD `empat-penjuru/stabilisasi-fondasi`. Rantai baseline mencakup audit `2027364`, A1–A6 `d74f3ae`, fondasi gameplay `3451d46`, dan Tahap 3 `22dd40c`. Commit serah terima berikutnya mengonsolidasikan dokumentasi.
+- Keputusan Q1–Q5 dan kontrak yang sudah aktif tercatat di [MEKANIK_TAHAP_3.md](MEKANIK_TAHAP_3.md). Perilaku double-tap A8 tetap berlaku. Data live masih memakai versi upgrade reguler lama. Status baru dan profil counter telah tersedia untuk fixture.
+- Paket Arunika dicocokkan dengan ZIP pemilik. Keempat Markdown dalam workspace sudah identik dengan paket sebelum konsolidasi roadmap. Gunakan [PETA_ARUNIKA.md](PETA_ARUNIKA.md), `CERITA.md` dan naskah terbaru untuk peta hidup, persinggahan istana Lv3/5/7/9 dan pemisahan Gerbang istana, Tugu Gerbang, segel dan portal. Tahap 7A menangani peta/menu/transisi dan 7B menyelaraskan prolog/Lv1–3. Persinggahan berikutnya serta ending mengikuti milestone level masing-masing.
+- Bukti baseline Tahap 3 adalah 32 regresi VM, 5 adapter tiruan, satu smoke Edge desktop dan 36/36 skenario bot asli. Benih 3110 dan 3012 tamat dalam 114,9 dan 160,5 detik simulasi tanpa wipe. Finalisasi ini memeriksa dokumen dan Git tanpa menjalankan ulang uji gameplay.
+- Risiko yang dibawa ke sesi berikutnya meliputi Android fisik dan PeerJS dua perangkat yang belum diverifikasi, collision badan proyektil pada akhir langkah, serta tuning status dan shield yang masih perlu playtest.
+
+### Mulai Tahap 4 saat sesi dilanjutkan
+
+1. Baca `AGENTS.md`, `UPGRADE.md`, `MEKANIK.md`, `MEKANIK_TAHAP_3.md` dan gerbang Tahap 4 di `RENCANA.md`. `PROMPT_CODEX.md` merekam tugas historis Tahap 2. Audit historis tersedia di [AUDIT_PROYEK.md](../AUDIT_PROYEK.md) bila perlu menelusuri asal temuan.
+2. Jalankan `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` sebagai baseline sesi. Cocokkan 36 definisi reguler dengan `js/data-upgrade.js`, jalur benturan/status/revive di `js/entitas.js`, kartu upgrade, dan penggunaan skill bot. Implementasikan per peran dengan regresi per efek. Perubahan Berkah dasar menuju revive bertahap masuk Tahap 4 dan memakai resolver yang sudah ada.
+3. Gunakan angka definitif dari desain. Tandai parameter uji dan angka terbuka. Warisan Legenda, Peri, 9+1, Tanda Penjuru, peta dan perluasan level mengikuti gate masing-masing. Pertahankan kompatibilitas save dan 36 benih asli.
+
 ## Tahap 3 · Fondasi gameplay
 
 15 Desember 2026 (WIB) · Baseline `3451d46` · Branch `empat-penjuru/stabilisasi-fondasi`
@@ -35,6 +49,18 @@ Matriks saat integrasi sempat gagal pada 3012, 3110 dan 3112. Pemeriksaan wilaya
 3. Di Android landscape dengan dua HP pada WiFi yang sama, ulangi pairing dari jeda, batalkan draf, lalu coba konfirmasi pertukaran perangkat. Dengan build Bunga Kehidupan, bangkitkan slot tersebut sebelum Bunga selesai, coba lagi sesudah retry, lalu keluarkan dan masukkan slot yang sama. Android fisik dan PeerJS antarperangkat memerlukan verifikasi terpisah.
 4. Refleksi, resistansi, imunitas status dan aplikasi slow/root baru tersedia pada fixture. Rasa permainan, angka final dan keterbacaan status di perangkat masih perlu divalidasi saat kemampuan terkait diaktifkan.
 5. Sweep proyektil menguji petak sepanjang lintasan. Kontak badan lawan tetap diperiksa di posisi akhir langkah, sehingga proyektil yang sangat cepat dan korban kecil memerlukan kasus khusus jika kecepatan atau ukuran berubah pada tahap mendatang.
+
+## Review teknis Tahap 2
+
+15 Desember 2026 (WIB) · Baseline `3451d46` · Branch `empat-penjuru/stabilisasi-fondasi`
+
+- Paket desain pemilik telah ditelaah, termasuk referensi Tanda Penjuru. Versi domain terbaru menjadi acuan. `RENCANA.md` sudah berubah sebelum review. Paket desain, referensi, dan `AUDIT_PROYEK.md` masih untracked saat review dimulai.
+- [RENCANA_TEKNIS_TAHAP_3.md](RENCANA_TEKNIS_TAHAP_3.md) mencocokkan 48 definisi desain dengan 36 upgrade reguler runtime, mendokumentasikan selisih collision A10, progres 9+1, batas Lv11, dan titik integrasi POSE/HUD. Proposal mencakup waktu aksi/status, collision dan sumber damage, serta revive/lifecycle. Build spesial, revisi efek reguler, ilustrasi Tanda/HUD, serta kampanye tetap pada tahap yang ditentukan roadmap.
+- Probe baca-saja menemukan Ayun Goblin dapat memberi damage satu frame sebelum `aksi.lepas`, Berkah instan menyisakan timer Bunga tertunda, dan wipe menang atas tie sebelum hasil bos dikunci. Alokasi jatah hipotetis 10 terhenti pada 9 reguler. Detail dan skenario regresi ada di rencana teknis.
+- Verifikasi baseline `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` lulus 25/25. Cakupan terdiri dari 23 regresi Node/adapter, smoke Edge desktop dengan pemeriksaan Canvas, dan matriks 36/36 bot benih asli. Benih 3110 tamat 110,7 dtk dan 3012 226,8 dtk simulasi. Android fisik dan pairing antarperangkat belum diuji.
+- Setelah persetujuan Tahap 3, playtest perlu memeriksa sinkronisasi damage/telegraf saat status, collision dekat gerbang/kabut, interaksi Bunga dan revive, serta roster/HP setelah retry dan jeda. Pertanyaan pemilik yang masih terbuka meliputi cue pelepasan Tirta, stack/imunitas status, cakupan A10, resolusi refleksi, dan kebijakan revive/retry/tie.
+- Pengerjaan berhenti pada Tahap 2. Source, aset, konfigurasi, save dan desain pemilik tetap sebagaimana saat review dimulai. Tidak ada commit atau push. Mulai Tahap 3 setelah rencana dan keputusan terkait disetujui.
+
 
 ## Penyempurnaan fondasi gameplay
 
