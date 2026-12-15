@@ -2,6 +2,8 @@
 
 15 Desember 2026 (WIB) · Review Tahap 2 · Baseline `3451d46` · Branch `empat-penjuru/stabilisasi-fondasi`
 
+Dokumen ini merekam review sebelum implementasi. Keputusan Q1–Q5 yang disahkan ada di [MEKANIK_TAHAP_3.md](MEKANIK_TAHAP_3.md). Status pengembangan, bukti uji dan titik mulai sesi berikutnya ada di [PROGRESS.md](PROGRESS.md).
+
 ## Kesimpulan
 
 Tahap 3 dapat dikerjakan dengan Canvas 2D, skrip klasik, dan state global yang sekarang. Titik perubahan utama ada di `entitas.js` dan urutan `main.js:update`. Ganti kepemilikan waktu aksi secara bertahap, lalu sambungkan status, collision dan sumber damage, serta penyelesaian revive. Setiap bagian harus tetap dapat dimainkan dan diuji secara terpisah.

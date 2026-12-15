@@ -228,7 +228,8 @@ function ulangDariPos() {
     bangkitkanPemain(p, 1, 2);
     p.hp = p.hpMax; p.kebal = 2; p.status = null; p.bangkit = 0; p.bungaT = 0;
     p.gelembung = false; p.perisai = p.perisaiT = 0;
-    p.anginT = p.cahayaT = p.kilat = p.ayun = p.diamT = p.samarT = 0;
+    p.dashAngin = null; p.perisaiBerkah = false;
+    p.cahayaT = p.kilat = p.ayun = p.diamT = p.samarT = 0;
     p.samar = p.bergerak = false; p.target = null;
   }
   taruhTim(L.pos);
@@ -329,8 +330,9 @@ function update(dt) {
   musuh = musuh.filter(e => e.hidup);
   pisahkanBadan();
   updatePeluru(dt);
-  updateJadwal(dt); // kejadian tertunda: meteor jatuh, kawah api, putaran kedua, panah pantul
+  updateJadwal(dt); // kejadian tertunda: meteor jatuh, kawah api, putaran kedua, pantulan sinar
   updateBahaya(dt);
+  updatePerangkap(dt);
   updateBarang(dt);
   updateEfek(dt);
   ikatTim();

@@ -14,11 +14,13 @@ const BOT_SKILL = {
   putar: (p, s) => hitungMusuhDekat(p.x, p.y, s.jarak) >= 2 || musuh.some(e => e.hidup && e.d.bos && jarak(e, p) < s.jarak + e.r),
   hujanPanah: p => { const t = cariTarget(p); return !!t && (t.d.bos || hitungMusuhDekat(t.x, t.y, 90) >= 2); },
   meteor: p => { const t = cariTarget(p); return !!t && (t.d.bos || hitungMusuhDekat(t.x, t.y, 80) >= 2); },
-  // Berkah: ada yang tumbang / ada teman (bukan diri sendiri) di bawah 65%; dengan Berkah Perisai juga saat
-  // musuh mendekati teman (perisai dipasang sebelum pukulan datang).
+  // Berkah membantu revive jika seseorang sudah dekat, atau Penyembuh hampir sampai.
   berkah: (p, s) => {
-    const dekat = tim.filter(q => jarak(p, q) < s.jarak);
-    if (dekat.some(q => q.tumbang)) return true;
+    const r = s.jarak * Math.sqrt(p.kuat.skill);
+    const dekat = tim.filter(q => jarak(p, q) <= r && batasTempurBebas(p, q));
+    if (dekat.some(q => q.tumbang && q.bangkit < 1 - ATURAN_REGULER.berkahBangkit.tambah &&
+      tim.some(a => !a.tumbang && jarak(a, q) < a.r + q.r + JARAK_BANGKIT + (a === p ? 30 : 0) &&
+        batasTempurBebas(a, q)))) return true;
     if (dekat.some(q => q !== p && !q.tumbang && q.hp < q.hpMax * 0.65)) return true;
     return p.fitur.has('berkahPerisai') && dekat.some(q => q !== p && !q.tumbang && hitungMusuhDekat(q.x, q.y, 70) >= 1);
   },
@@ -123,7 +125,9 @@ function botUpdate(p, dt) {
   }
   // 2. bangkitkan teman terdekat yang tumbang
   let tumbang = null, td = 1e9;
-  for (const q of tim) if (q.tumbang && q !== p) { const d = jarak(p, q); if (d < td) { td = d; tumbang = q; } }
+  for (const q of tim) if (q.tumbang && q !== p && batasTempurBebas(p, q)) {
+    const d = jarak(p, q); if (d < td) { td = d; tumbang = q; }
+  }
   if (tumbang && td < 400) {
     if (td > p.r + tumbang.r + JARAK_BANGKIT * 0.6) botArah(v, tumbang.x - p.x, tumbang.y - p.y);
     return botCekMacet(p, v, dt);

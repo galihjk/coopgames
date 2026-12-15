@@ -1,6 +1,41 @@
 # Progres Empat Penjuru
 
-## Serah terima sesi · 16 Desember 2026 (WIB)
+## Tahap 4 · Revisi upgrade reguler
+
+16 Desember 2026 (WIB) · Basis kerja `1df5bcc`, fondasi gameplay `22dd40c` · Branch `empat-penjuru/stabilisasi-fondasi`
+
+### Implementasi
+
+| Peran | Perilaku aktif dan titik masuk |
+| --- | --- |
+| Ksatria | `SERANG.tebas` menjadwalkan ayunan balik ke korban awal. Pada serangan ketiga Pedang Petir mengganti susulan dengan tebasan 360° yang memberi stun per korban yang terjangkau. `pasangKuat` mengaktifkan counter Perisai Tangkis dan `lukaiPemain` tetap memberi mitigasi frontal saat counter cooldown. Zirah Emas mengaktifkan 5 detik imunitas damage, slow dan stun. Angin Puyuh memberi slow pada tiap tik yang sah. |
+| Pemanah | `SERANG.panah` menghitung proyektil serangan dasar, termasuk setiap panah dalam Tembakan Ganda. Panah keempat pecah sekali, dan serpihannya memberi slow. `mulaiLangkahAngin` mencegah damage pemicu ketika ada input gerak dan ruang untuk melesat. Langkah dilacak per bagian dan berhenti di penghalang badan/batas progres. `SKILL.hujanPanah` mempertahankan kipas dan meluncurkan satu panah perangkap. Perangkap ditanam pada titik tujuan atau sebelum penghalang jika tanah sah, lalu melukai dan memberi stun pada satu musuh darat yang menyentuhnya. Hujan Langit menambah slow. |
+| Penyihir | `SKILL.meteor` mengunci titik dekat, utama dan jauh pada garis bidik saat cast. `jatuhkanMeteor` menyimpan posisi, damage, jenis benturan dan flag kawah; titik di luar wilayah sah dilewati. Meteor Raksasa memberi stun saat jatuh, lalu kawah mengikuti jam dunia. |
+| Penyembuh | `SKILL.berkah` memberi progres kepada pemain tumbang. `updateBangkit` memakai resolver yang sama untuk bantuan manual dan Bunga Kehidupan. Bunga membungkus pemain saat menunggu, mekar saat bangkit, lalu memulihkan teman hidup di wilayah sah. Shield Berkah membersihkan slow/stun pada saat diberikan dan menolaknya selama shield aktif. Taman mengurangi sisa slow tiap tik, termasuk saat HP penerima penuh. `BOT_SKILL.berkah` memperhitungkan radius sebenarnya, wilayah progres dan jarak penolong. |
+
+Nama dan efek kartu menggunakan `UPGRADE` dan diperiksa untuk keempat peran. `gambar.js` menampilkan kesiapan Tangkis, Zirah dan Langkah Angin, penanda slow/stun, perangkap, serta gelombang Bunga. `main.js` membersihkan status, dash dan isi encounter pada retry. Jatah Bunga, cooldown, pengenal slot, serta build tiga tingkat tetap mengikuti kontrak Tahap 3.
+
+### Keputusan sementara untuk playtest
+
+- `ATURAN_REGULER` di `js/data-upgrade.js` mengumpulkan tuning yang dipakai. Zirah Emas memakai ambang baseline di bawah 35% HP, cooldown 30 detik dan pengaman fatal yang menyisakan 1 HP. Durasi 5 detik dan imunitas damage/slow/stun mengikuti D12. Ambang dan pengaman fatal masih perlu keputusan pemilik.
+- Ayunan balik biasa memakai 55% damage ayunan utama setelah 0,12 detik. Petir memakai 90% dan stun 0,6 detik. Counter 4 detik dengan stun melee 0,8 detik. Bos menerima separuh durasi stun dan 1 detik imunitas setelahnya. Nilai slow, dash dan perangkap dirujuk langsung dari `ATURAN_REGULER`.
+- Panah perangkap memakai jarak sampai 145 px, usia perangkap 7 detik dan batas 3 perangkap per slot. Perangkap menyimpan kredit objek pemain asal; penggantian slot menggunakan batas yang sama. Serangan yang sudah dilepas dan trap memakai jam dunia.
+- Berkah menambah 35 poin persentase progres hingga 90% dan membiarkan progres yang sudah lebih tinggi. Bantuan dekat memakai HP bangkit baseline 50%. Bunga memakai HP bangkit baseline 60% dan memulihkan 24 HP bagi teman dalam radius aura. Shield Berkah dapat diberikan kepada teman hidup dengan HP penuh; target tumbang menerima progres bantuan. Taman memotong sisa slow 0,4 detik tiap denyut 0,5 detik.
+
+### Verifikasi dan playtest
+
+- Baseline awal `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` mencatat 37 regresi, smoke Edge, dan 36/36 benih bot. Benih 3110 tamat 114,9 detik dan 3012 tamat 160,5 detik simulasi, keduanya tanpa wipe.
+- Verifikasi final dengan perintah yang sama lulus **47/47**. Terdiri dari 40 regresi VM, 5 adapter tiruan, smoke Edge desktop headless dengan pemeriksaan piksel telegraf, ombak dan perangkap, serta matriks **36/36** benih bot asli. Semua skenario matriks tamat tanpa wipe. Benih 3110 tamat 114,9 detik dan 3012 tamat 160,5 detik simulasi.
+- Regresi Tahap 4 mencakup kartu, ayunan dan status, counter, dash di empat penghalang, panah dan perangkap, titik dan urutan meteor, Berkah dan penyelesaian revive, shield serta Bunga/Taman. Fixture memakai input skill yang dikonsumsi `updatePemain`. Uji lokal pertama lulus 44/45 karena musuh di belakang pada fixture tebasan masih berada dalam radius pemilihan sasaran jarak dekat. Setelah penempatan korban diperbaiki, regresi lulus.
+- Android fisik dan PeerJS antarperangkat masih perlu diuji. Di level yang sudah terbuka, periksa K-D2/D3 saat diserang dari depan, P-D2 di tepi karang atau area sempit, M-S3 di tepi kabut, serta dua Penyembuh dengan Berkah, Bunga dan bantuan manual. Uji keterbacaan penanda status di layar landscape dan pairing dua HP pada WiFi yang sama. Kontak badan proyektil reguler masih memakai posisi akhir langkah seperti di Tahap 3.
+
+### Titik mulai Tahap 5
+
+1. Baca aturan 9+1 di [UPGRADE.md](UPGRADE.md), batas kampanye di [RENCANA.md](RENCANA.md), kontrak tempur di [MEKANIK_TAHAP_3.md](MEKANIK_TAHAP_3.md), serta hasil verifikasi di atas.
+2. Jalankan harness dengan `--edge --matriks` dari root repo. Telusuri alokasi `ui.js` dan `data-upgrade.js`, snapshot di `main.js`/ritual, serta perpindahan build ketika slot atau peran berubah. Konfirmasi representasi pasangan Warisan sebelum migrasi data.
+3. Mulai dari eligibility, jatah, pilihan, snapshot/retry dan fixture build penuh. Sediakan metadata progres agar Lv10 menerima pilihan kesepuluh pada ritual dan Lv11 memakai total 10 sejak awal. Jaga kompatibilitas save lama. Tambahkan 12 Warisan per peran sesuai gate Tahap 5.
+
+## Serah terima sebelum Tahap 4 · 16 Desember 2026 (WIB)
 
 - Gunakan HEAD `empat-penjuru/stabilisasi-fondasi`. Rantai baseline mencakup audit `2027364`, A1–A6 `d74f3ae`, fondasi gameplay `3451d46`, dan Tahap 3 `22dd40c`. Commit serah terima berikutnya mengonsolidasikan dokumentasi.
 - Keputusan Q1–Q5 dan kontrak yang sudah aktif tercatat di [MEKANIK_TAHAP_3.md](MEKANIK_TAHAP_3.md). Perilaku double-tap A8 tetap berlaku. Data live masih memakai versi upgrade reguler lama. Status baru dan profil counter telah tersedia untuk fixture.

@@ -5,10 +5,8 @@ Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mend
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
 4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 3 level, 3 tingkat kesulitan, upgrade sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
-**Rencana desain ke depan (landscape + kuadran, kontroler, cerita, upgrade unik, 10 level) ada di `RENCANA.md`**;
-§8 langkah 1 (landscape + kuadran + kontroler), 2 (pilih peran + pohon/reset/jatah + transisi), 3 (Tugu Segel), 4 (upgrade unik
-Lv1–2), 5 (peta landscape + musik) dan 6 (Level 3 Pantai Karang + upgrade Lv3) sudah dikodekan; upgrade spesial & level 4–10 belum. Baca itu sebelum
-mengubah kontrol, tata layar, atau upgrade.
+Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md) untuk efek dan jatah build, serta
+[PROGRESS.md](PROGRESS.md) untuk status implementasi, parameter sementara dan pekerjaan berikutnya.
 
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
 - `inti.js`: matematika, kanvas (`W`,`H`,`DPR`), **kuadran**: `kuadran(s)`, `kuadranDi`, `dibalik(s)`, `keLokal`/`keLayar`,
@@ -29,8 +27,11 @@ mengubah kontrol, tata layar, atau upgrade.
   `p` pasir basah padat hanya saat `pasangTutup()`), `pandangBebas`, gerbang (`gerbangTutup`),
   gambar dasar peta (sekali per level, palet `GAYA_BAKU` ditimpa `LEVEL[i].gaya`).
 - `entitas.js`: pemain (`updatePemain`, `cariTarget`, `SERANG`, `PASIF`, `SKILL`, `lukaiPemain`, `updateBangkit`;
-  perilaku upgrade dicari lewat `p.fitur.has('…')`, proyektil memantul `pantulkan`),
-  kejadian tertunda `jadwalkan`/`updateJadwal` (meteor),
+  perilaku upgrade dicari lewat `p.fitur.has('…')`). `bangkitkanPemain` menutup revive satu kali. Berkah
+  mengisi progres bangkit atau memberi heal/shield sesuai kondisi penerima. Status, proyektil dan efek
+  terjadwal memakai pembagian waktu dari `MEKANIK_TAHAP_3.md`. Referensi objek pelaku pada perangkap,
+  proyektil dan meteor menjaga kredit saat roster berubah. Angka reguler sementara berada di `ATURAN_REGULER`.
+  Kejadian tertunda memakai `jadwalkan`/`updateJadwal`,
   musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`/`dalamBahaya` (lingkaran atau
   jalur `garis {ax,ay,bx,by,lebar}`), proyektil, barang, efek. Musuh `e.kebal` (cangkang Tirta) menolak semua kerusakan.
 - `bot.js`: `botUpdate` (hanya menulis `IN[slot]`), kapan memakai skill `BOT_SKILL[jenis]`, `botCekMacet`.
@@ -137,11 +138,10 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Penyembuh memulihkan dirinya sendiri hanya `PULIH_DIRI` (±⅓)** dari aura & Berkah, perisai Berkah ½. Alasan
   (uji pemilik 13-12-2026): solo, Penyembuh bisa mengalahkan bos hanya dengan diam + skill. Kekuatannya harus datang
   dari menolong teman. Patokan sim "solo diam di depan bos" (`sim13`): Penyembuh tumbang, tidak menang.
-- **Upgrade harus terasa juga saat melawan bos sendirian** (bos kebal dorongan): teks skill memakai nama upgrade skill
-  tertinggi (`namaSkill`), panah/sinar pantul tanpa musuh lain menusuk sasaran yang sama lagi, upgrade angka Lv1
-  juga menaikkan kerusakan, bukan hanya jangkauan.
-- **Kejadian tertunda lewat `jadwalkan`** (meteor, kawah, putaran kedua Pusaran, tusukan ulang Panah Pantul) hanya
-  jalan karena `update()` memanggil `updateJadwal(dt)`. Panggilan itu sempat tidak ada sejak skill dibuat, jadi meteor
+- **Upgrade harus terasa juga saat melawan bos sendirian.** Teks skill memakai nama upgrade skill tertinggi
+  (`namaSkill`). Sinar dan serpihan kristal punya dampak susulan pada sasaran semula jika tidak ada sasaran pantul.
+- **Kejadian tertunda lewat `jadwalkan`** (meteor, kawah, putaran kedua Pusaran, dampak susulan) berjalan dari
+  `updateJadwal(dt)` dalam loop utama. Panggilan itu sempat tidak ada sejak skill dibuat, jadi meteor
   tak pernah melukai (ketahuan dari video pemilik 13-12-2026). Uji `sim14` mengukur kerusakan tiap skill lewat loop
   `update` biasa. Bola meteor digambar di atas tokoh (`gambarBolaMeteor`), jatuh k², lalu efek `dentum`.
 - **Ikon perisai di angka kerusakan pemain** (`tambahTeks(..., perisai)`, `gambarIkonPerisai`): hanya bila pukulan
@@ -222,8 +222,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (`p.poseLv`, dibaca `gambarPemain`) sampai kilat, baru wujud baru, supaya perubahan rupa terlihat. `p.poseAngkat`
   = tinggi terangkat. Bunyinya khusus (`tandaNaik`, `tandaTiba(i)`, `tandaPuncak`, `ubah`; `Snd.main(nama, arg)`),
   bukan `tanda` yang dipakai sebagai bunyi peringatan serangan musuh.
-- **Upgrade Lv3** (draf Claude 14-12-2026, nama skill Lv3 karangan Claude): Zirah Emas juga menahan pukulan yang
-  mematikan (nyawa disisakan ≥1, lalu kebal 3 dtk), karena perisai yang muncul setelah tumbang tidak berguna.
+- **Upgrade Lv3.** Zirah Emas mempertahankan pengaman fatal baseline sebagai parameter sementara. D12
+  mendefinisikan perlindungan damage dan status aktif. Lihat `PROGRESS.md` untuk keputusan tuning ini.
   Bunga Kehidupan: selama `p.bungaT` berjalan tokoh belum dihitung tumbang (cek kalah di main.js), supaya tim satu
   orang tidak langsung kalah. Kamuflase: bos tetap mengincar pemain tersamar bila tak ada sasaran lain (bos tidak
   boleh diam selamanya melawan Pemanah solo). Kedip memakai `dalamBahaya`, jadi berlaku juga untuk jalur ombak.

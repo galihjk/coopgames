@@ -4,9 +4,10 @@
 
 ## 1. Kondisi terakhir
 
-- Game Canvas 2D statis, 4 peran, 1–4 tokoh, co-op satu layar, bot, pengendali HP, 3 kesulitan, 3 level, 36 reguler versi awal, dialog/sinema dan ritual sudah berjalan menurut audit. 12 Warisan Legenda, revisi efek, Level 4–11 dan ending belum tersedia pada baseline audit.
+- Game Canvas 2D statis, 4 peran, 1–4 tokoh, co-op satu layar, bot, pengendali HP, 3 kesulitan dan 3 level dengan dialog/sinema serta ritual. Tahap 4 merevisi 36 upgrade reguler. Dua belas Warisan Legenda, Level 4–11 dan ending mengikuti milestone masing-masing.
 - Audit: `2027364`. Stabilisasi A1–A6 dilaporkan selesai pada `d74f3ae`. Penyempurnaan navigasi bot, A7/A9, A8 dipertahankan dan inventaris A10 dilaporkan pada `3451d46`. Branch `empat-penjuru/stabilisasi-fondasi`.
 - Tahap 3 selesai pada `22dd40c`. Pengujian mencatat 37 regresi, smoke Edge, dan 36/36 skenario bot dengan benih asli. Lihat `PROGRESS.md` untuk bukti, hasil per jenis uji dan risiko.
+- Tahap 4 selesai dengan 45 regresi, smoke Edge, dan 36/36 skenario bot asli. Parameter playtest dan panduan melanjutkan Tahap 5 ada di [PROGRESS.md](PROGRESS.md).
 - Risiko terbuka: navigasi sudut sempit, keterbacaan ombak sangat pendek, Android fisik/multi-touch/PeerJS, pergantian roster dan berlindung rapat di karang. Lihat `PROGRESS.md` lokal terbaru; jangan timpa dengan versi unggahan sebelumnya.
 
 ## 2. Visi yang tidak berubah
@@ -68,4 +69,4 @@ Q1–Q5 telah disahkan dan tercatat di `MEKANIK_TAHAP_3.md`. Ambang HP dan coold
 
 ## 7. Pelaporan
 
-Gunakan `PROGRESS.md` sebagai catatan hidup. Milestone berikut adalah **Tahap 4 · Revisi 36 upgrade reguler** saat pemilik meminta sesi dilanjutkan. Perintah uji dan cakupan commit mengikuti `AGENTS.md`.
+Gunakan `PROGRESS.md` sebagai catatan hidup. Milestone berikut adalah **Tahap 5 · Data build dan 12 Warisan Legenda**. Perintah uji dan cakupan commit mengikuti `AGENTS.md`.

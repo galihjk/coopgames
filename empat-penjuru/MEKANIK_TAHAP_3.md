@@ -2,6 +2,8 @@
 
 Keputusan ini melengkapi `MEKANIK.md` dan `RENCANA_TEKNIS_TAHAP_3.md`. Implementasi Tahap 3 memakai aturan berikut pada mekanik aktif dan menyediakan jalur uji bagi mekanik yang baru diaktifkan pada tahap berikutnya.
 
+Bagian tentang efek yang masih opt-in dan Berkah seketika mencatat kondisi akhir Tahap 3. Untuk aktivasi reguler dan perubahan Berkah pada Tahap 4, gunakan [PROGRESS.md](PROGRESS.md#tahap-4--revisi-upgrade-reguler) dan [UPGRADE.md](UPGRADE.md).
+
 ## Q1 · Pelaku, persiapan, dan pelepasan
 
 - Satu instance aksi musuh mengendalikan persiapan, isi telegraf, pelepasan dan pemulihan. Dampak lingkaran dan lajur terjadi satu kali pada tick pelepasan. Jika pelaku kalah sebelum pelepasan, persiapan terikat dibuang.
