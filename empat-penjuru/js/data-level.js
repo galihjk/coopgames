@@ -20,9 +20,26 @@
 //   Zona terakhir selesai = level tamat.
 // =====================================================================
 
+// Jatah per slot sebelum level dan setelah kesempatan upgrade di level itu.
+// Definisi level menunjuk entri ini agar pergantian urutan menu tidak mengubah jatah.
+const PROGRES_TUGU = {
+  1: { awal: 0, akhir: 1 },
+  2: { awal: 1, akhir: 2 },
+  3: { awal: 2, akhir: 3 },
+  4: { awal: 3, akhir: 4 },
+  5: { awal: 4, akhir: 5 },
+  6: { awal: 5, akhir: 6 },
+  7: { awal: 6, akhir: 7 },
+  8: { awal: 7, akhir: 8 },
+  9: { awal: 8, akhir: 9 },
+  10: { awal: 9, akhir: 10 },
+  11: { awal: 10, akhir: 10 },
+};
+
 const LEVEL = [
   {
     nama: 'Lembah Bunga',
+    progres: PROGRES_TUGU[1],
     musik: { jelajah: 'lembah', bos: 'bos' }, // nama lagu di LAGU (suara.js)
     // 1 Padang → 2 Tepi sungai (jembatan) → 3 Kebun jamur → 4 Tugu Segel + Golem
     peta: [
@@ -57,6 +74,7 @@ const LEVEL = [
   },
   {
     nama: 'Hutan Gugur',
+    progres: PROGRES_TUGU[2],
     musik: { jelajah: 'gugur', bos: 'bosGoblin' },
     // daun jingga-merah-kuning; rumput agak keemasan
     gaya: {
@@ -113,6 +131,7 @@ const LEVEL = [
   },
   {
     nama: 'Pantai Karang',
+    progres: PROGRES_TUGU[3],
     musik: { jelajah: 'pantai', bos: 'bosTirta' },
     // pasir, laut biru-hijau, pohon kelapa
     gaya: {

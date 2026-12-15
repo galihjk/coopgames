@@ -14,12 +14,14 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `data-peran.js`: `PERAN` (statistik + `serang` + `pasif` + `skill`), `URUT_PERAN`.
 - `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`.
 - `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
-  `fitur`), bantu `upgradeBerikut`/`jalurTersedia`/`daftarUpgrade`/`totalLv`, dan `pasangKuat(p, lv)`.
+  `fitur`), `WARISAN[peran][pasangan]`, validasi `opsiUpgrade`/`ambilUpgrade`, dan `pasangKuat(p, lv)`.
+  `G.upgrade` dan snapshot memuat build per slot di memori. Prototipe `lv.warisan` menyimpan pasangan jalur.
 - `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bangun[n], bos[n]); pemilik boleh mengubahnya.
   Baris boleh punya `aksi` (nama fungsi di `AKSI_CERITA`, dijalankan saat baris tampil, juga bila dilewati);
   `musik: '@bos'` = lagu bos level itu.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
-- `data-level.js`: `LEVEL` (peta ASCII + daftar zona & gelombang + `gaya` palet opsional). Legenda petak di komentar file.
+- `data-level.js`: `LEVEL` (peta ASCII, zona, gelombang, dan palet). `progres` menunjuk jatah kampanye
+  dari `PROGRES_TUGU`. `awal` dipakai layar pilih peran dan `akhir` membatasi pilihan ritual.
 - `suara.js`: `Snd.main(nama)` efek bunyi, `Snd.musik(nama, redam)` lagu latar (sequencer, lagu = akor + melodi teks
   di `LAGU`), `Snd.atur(musik, efek)`. Semua sintetis.
 - `dunia.js`: `muatLevel`, daftar isi dunia (`tim`, `musuh`, `peluru`, `bahaya`, `partikel`, `efek`, `teksApung`, `barang`),
@@ -82,11 +84,11 @@ Semua tumbang → seluruh tim bangkit penuh di **pos** (titik saat zona aktif) d
 muncul lagi). Bos kalah → `pulih` (warna kembali melebar dari tugu). Bot ikut masuk lingkaran bila pemimpinnya sudah di
 sana (`tujuanTim` juga menunjuk tugu). Peta tanpa `T`: alur lama (kotak zona bos + upgrade sebelumnya).
 
-**Upgrade:** `G.upgrade[slot]` = level tiap jalur `{ ofensif, defensif, skill }`, terbawa ke level berikutnya (per
-slot; isi tiap level ditentukan peran yang dipakai, jadi ganti peran = wujud upgrade ikut berganti).
-**Jatah** = nomor level − 1. Di layar pilih, pemain yang upgradenya kurang dari jatah menekan SIAP → tahap `kartu`
-(pilih satu per satu, "Upgrade (1/N)") lalu otomatis SIAP. Bot & slot kosong diisi acak (`lengkapiJatah`, juga di
-`mulaiLevel` untuk sim). Reset = tekan 2× (konfirmasi), lalu pilih ulang. Upgrade sebelum bos tetap lewat mode `upgrade`.
+**Upgrade:** `G.upgrade[slot]` memuat build yang terbawa ke level berikutnya. Tingkat reguler ditafsirkan menurut
+peran yang dipakai. Aturan sementara ganti peran dengan Warisan dicatat di `PROGRESS.md`.
+**Jatah** diambil dari metadata level. Menekan SIAP membuka tahap `kartu` jika pemain masih punya pilihan pra-level.
+Bot dan slot kosong diisi acak (`lengkapiJatah`). Tekan Reset dua kali untuk mengonfirmasi. Ritual memberi satu pilihan
+melalui mode `upgrade` di level yang memiliki jatah tambahan.
 Menu awal → `resetUpgrade()`. `G.snapUpgrade` = keadaan saat level dimulai: MAIN LAGI (`mulaiLevel(true)`) dan
 "Ganti peran" (`G.ulangLevel` di `mulaiPilih`) memulihkannya agar upgrade bos tidak menumpuk. Level terbuka =
 level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.

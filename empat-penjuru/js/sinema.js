@@ -178,11 +178,13 @@ const POSE = () => ({
     for (const p of tb) {
       p.hadap = Math.PI / 2;
       const lama = (G.upgradeSblm || [])[p.slot] || {}, kini = G.upgrade[p.slot] || {};
-      const j = URUT_JALUR.find(j => (kini[j] || 0) > (lama[j] || 0));
-      const u = j && UPGRADE[p.peranId] && UPGRADE[p.peranId][j] && UPGRADE[p.peranId][j][kini[j] - 1];
-      p.poseLv = { ofensif: lama.ofensif || 0, defensif: lama.defensif || 0, skill: lama.skill || 0 }; // wujud lama dulu
-      p.poseJ = j || null;
-      if (u) this.nama.push({ p, teks: u.nama, ikon: JALUR[j].ikon, lv: kini[j], warna: JALUR[j].warna });
+      const baru = daftarUpgrade(p.peranId, kini).find(({ j, n }) => n ? n > (lama[j] || 0) : j !== lama.warisan);
+      p.poseLv = salinBuild(lama);
+      p.poseJ = baru?.j || null;
+      if (baru) {
+        const { ikon, warna } = gayaUpgrade(baru.j);
+        this.nama.push({ p, teks: baru.u.nama, ikon, lv: baru.n, warna });
+      }
     }
     if (tb.length) {
       const cx = tb.reduce((t, p) => t + p.x, 0) / tb.length, cy = tb.reduce((t, p) => t + p.y, 0) / tb.length;
@@ -194,7 +196,7 @@ const POSE = () => ({
     const tb = timBerdiri();
     for (const p of tb) {
       if (p.kilat > 0) p.kilat -= dt; // updatePemain tidak jalan selama sinema
-      const w = (p.poseJ && JALUR[p.poseJ].warna) || WARNA_SLOT[p.slot];
+      const w = p.poseJ ? gayaUpgrade(p.poseJ).warna : WARNA_SLOT[p.slot];
       // terangkat sampai kilat, lalu mendarat memantul
       p.poseAngkat = k < POSE_KILAT ? Math.sin(Math.min(1, k / POSE_KILAT) * Math.PI / 2) * 16
         : 16 * Math.max(0, 1 - (k - POSE_KILAT) / 0.12) + (k < POSE_KILAT + 0.25 ? Math.abs(Math.sin((k - POSE_KILAT) * 25)) * 4 * (1 - (k - POSE_KILAT) / 0.25) : 0);
@@ -207,7 +209,7 @@ const POSE = () => ({
       this.kilat = true; G.kilat = 0.3; G.goyang = 0.25;
       Snd.main('ubah');
       for (const p of tb) {
-        const w = (p.poseJ && JALUR[p.poseJ].warna) || WARNA_SLOT[p.slot];
+        const w = p.poseJ ? gayaUpgrade(p.poseJ).warna : WARNA_SLOT[p.slot];
         p.poseLv = null; p.kilat = 0.18; // wujud baru, siluet putih sesaat
         efek.push({ jenis: 'aura', ikut: p, r: 46, t: 0, tMax: 0.5 });
         for (let i = 0; i < 26; i++) partikel.push(percikan(p.x, p.y - 10, i % 3 ? w : '#fff6b0', 210));
@@ -217,7 +219,7 @@ const POSE = () => ({
   selesai() { for (const p of tim) { p.poseLv = null; p.poseAngkat = 0; p.poseJ = null; p.kilat = 0; } G.fokus = null; },
   dunia(k, wkt) {
     for (const p of timBerdiri()) {
-      const w = (p.poseJ && JALUR[p.poseJ].warna) || WARNA_SLOT[p.slot];
+      const w = p.poseJ ? gayaUpgrade(p.poseJ).warna : WARNA_SLOT[p.slot];
       // pilar cahaya dari langit: menebal menjelang kilat, memudar sesudahnya
       const a = k < POSE_KILAT ? k / POSE_KILAT : Math.max(0, 1 - (k - POSE_KILAT) / 0.3);
       if (a > 0) {
@@ -252,7 +254,7 @@ const POSE = () => ({
       ns.forEach((n, i) => {
         const y = atas - (ns.length - 1 - i) * 17, sk = 1 + 0.35 * Math.max(0, 1 - kn / 0.12) * Math.sin(Math.min(1, kn / 0.12) * Math.PI);
         ctx.save(); ctx.translate(cx, y); ctx.scale(sk, sk);
-        teksTepi(n.ikon + ' ' + n.teks + '  Lv' + n.lv, 0, 0, '#fff', n.warna, 3);
+        teksTepi(n.ikon + ' ' + n.teks + (n.lv ? '  Lv' + n.lv : ''), 0, 0, '#fff', n.warna, 3);
         ctx.restore();
       });
     }

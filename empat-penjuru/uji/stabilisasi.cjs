@@ -1169,6 +1169,138 @@ test('Tahap 4 · Berkah Perisai melindungi selama shield, Taman melepas slow dan
   `);
 });
 
+const fixtureJatah = `
+  // Gunakan arena uji yang sudah ada dengan metadata jatah kampanye mendatang.
+  LEVEL[9] = { ...LEVEL[0], progres: PROGRES_TUGU[10] };
+  LEVEL[10] = { ...LEVEL[0], progres: PROGRES_TUGU[11] };
+  const regulerPenuh = () => ({ ofensif: 3, defensif: 3, skill: 3, warisan: null });
+  const totalSlot = () => G.upgrade.map(totalLv);
+  const selesaikanSinema = () => {
+    for (let i = 0; i < 8 && G.mode === 'sinema'; i++) updateSinema(4);
+  };
+  const ketukKartuUji = (s, area, j, opsi, ketuk) => {
+    const kunci = kunciKartu(opsi), b = kartuDi(area, kunci.indexOf(j), kunci.length);
+    const [x, y] = keLayar(s, b.x + b.w / 2, b.y + b.h / 2);
+    ketuk(x, y, { pointerType: 'touch' });
+  };
+`;
+
+test('Tahap 5A · satu Warisan paling awal pilihan ketujuh, 48 definisi dan batas 9+1', () => {
+  buatGame()(`
+    const nama = new Set(), idWarisan = new Set();
+    for (const peran of URUT_PERAN) {
+      for (const j of URUT_JALUR) for (const u of UPGRADE[peran][j]) nama.add(u.nama);
+      const lv = { ofensif: 3, defensif: 3, skill: 0 };
+      assert.deepEqual(opsiUpgrade(peran, lv, 6), []);
+      assert.deepEqual(opsiUpgrade(peran, lv, 7), ['skill', 'AD']);
+      assert.equal(ambilUpgrade(peran, lv, 'AS', 7), false);
+      assert.equal(ambilUpgrade(peran, lv, 'AD', 7), true);
+      assert.equal(totalLv(lv), 7);
+      for (const j of URUT_WARISAN) assert.equal(ambilUpgrade(peran, lv, j, 10), false);
+      for (let i = 0; i < 3; i++) assert.equal(ambilUpgrade(peran, lv, 'skill', 10), true);
+      assert.equal(totalLv(lv), 10); assert.deepEqual(opsiUpgrade(peran, lv, 11), []);
+      assert.equal(daftarUpgrade(peran, lv).at(-1).u.id, WARISAN[peran].AD.id);
+      assert.deepEqual(opsiUpgrade(peran, { ofensif: 3, defensif: 3, skill: 3 }, 10), ['AD', 'AS', 'DS']);
+      for (const j of URUT_WARISAN) {
+        nama.add(WARISAN[peran][j].nama);
+        idWarisan.add(WARISAN[peran][j].id);
+      }
+    }
+    assert.equal(nama.size, 48); assert.equal(idWarisan.size, 12);
+    assert.deepEqual(salinBuild({ ofensif: 3, defensif: 2, skill: 3, warisan: 'AD' }), { ofensif: 3, defensif: 2, skill: 3, warisan: null });
+  `);
+});
+
+test('Tahap 5A · jatah Lv10 dan ritual kesepuluh lewat keyboard serta sentuh, retry tidak menggandakan', () => {
+  buatGame()(`
+    ${fixtureJatah}
+    G.levelIdx = 9; simpanan.tamat = { mudah: [8] };
+    G.kontrol = ['kb1', 'bot', 'sentuh', 'kosong']; segarkanSlot(); resetUpgrade();
+    segarkanMenu();
+    assert.match(document.getElementById('catatanUpgrade').textContent, /9 upgrade/);
+    mulaiPilih(); gambarPilih(); tekanSiap(0); tekanSiap(2);
+    for (let i = 0; i < 9; i++) {
+      tombolPilih(0, 'skill');
+      const opsi = opsiPraLevel(2), j = opsi[0];
+      ketukKartuUji(2, tataPanel(2).tengah, j, opsi, ketukPilih);
+    }
+    assert.deepEqual(totalSlot(), [9, 9, 9, 9]);
+    updatePilih(1);
+    assert.equal(G.mode, 'transisi');
+    assert.deepEqual(tim.map(p => p.slot), [0, 1, 2]);
+    assert.equal(G.snapUpgrade[0].warisan, null);
+    taruhTim(L.tugu);
+    mulaiTugu(); selesaikanSinema();
+    assert.equal(G.mode, 'upgrade');
+    assert.deepEqual(G.up.opsi[0], ['AD', 'AS', 'DS']);
+    assert.deepEqual(G.up.opsi[2], ['AD', 'AS', 'DS']);
+    tombolUpgrade(0, 'kanan'); tombolUpgrade(0, 'skill');
+    ketukKartuUji(2, areaUpgrade(tataPanel(2)), 'DS', G.up.opsi[2], ketukUpgrade);
+    assert.deepEqual(totalSlot(), [9, 9, 9, 9]);
+    updateUpgrade(0.71);
+    assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
+    assert.equal(pemainSlot(0).lv.warisan, 'AS');
+    assert.equal(pemainSlot(2).lv.warisan, 'DS');
+    assert.equal(G.upgradeSblm[2].warisan, null);
+    assert.equal(G.sinema.nama.find(a => a.p.slot === 2).teks, 'Penyihir Waktu');
+    assert.equal(G.sinema.nama.find(a => a.p.slot === 2).lv, null);
+    selesaikanSinema();
+    ulangDariPos(); taruhTim(L.tugu);
+    mulaiTugu(); selesaikanSinema();
+    assert.equal(G.up, null); assert.equal(G.mode, 'main');
+    assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
+    mulaiLevel(true);
+    assert.deepEqual(totalSlot(), [9, 9, 9, 9]); assert.equal(pemainSlot(2).lv.warisan, null);
+    assert.notEqual(G.upgrade[2], G.snapUpgrade[2]);
+  `);
+});
+
+test('Tahap 5A · mulai langsung Lv11, reset, ganti peran dan slot kosong memakai jatah penuh', () => {
+  buatGame()(`
+    ${fixtureJatah}
+    G.levelIdx = 10; simpanan.tamat = { sulit: [9] };
+    G.kontrol = ['hp', 'kosong', 'bot', 'kosong']; segarkanSlot(); resetUpgrade();
+    mulaiPilih(); tombolPilih(0, 'skill');
+    for (let i = 0; i < 9; i++) tombolPilih(0, 'skill');
+    assert.deepEqual(opsiPraLevel(0), ['AD', 'AS', 'DS']);
+    tombolPilih(0, 'kanan'); tombolPilih(0, 'skill');
+    assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
+    tombolPilih(0, 'skill'); // batal siap
+    tombolPilih(0, 'reset'); tombolPilih(0, 'skill'); // konfirmasi reset dari HP
+    assert.equal(totalLv(G.upgrade[0]), 0);
+    tombolPilih(0, 'skill');
+    for (let i = 0; i < 10; i++) tombolPilih(0, 'skill');
+    updatePilih(1);
+    assert.deepEqual(tim.map(p => p.slot), [0, 2]);
+    assert.equal(pemainSlot(0).lv.warisan, 'AD'); assert.ok(htmlDaftarUpgrade().includes('Pendekar Mentari'));
+    const lama = salinUpgrade(G.upgrade);
+    G.kontrol[3] = 'bot'; terapkanKontrolerTengah(); assert.deepEqual(pemainSlot(3).lv, lama[3]);
+    G.kontrol[3] = 'kosong'; terapkanKontrolerTengah(); assert.equal(pemainSlot(3), null);
+    G.ulangLevel = true; mulaiPilih(); tombolPilih(0, 'kanan'); tombolPilih(0, 'skill'); updatePilih(1);
+    assert.equal(pemainSlot(0).peranId, 'pemanah'); assert.deepEqual(pemainSlot(0).lv, lama[0]);
+    assert.ok(htmlDaftarUpgrade().includes('Pemburu Rimba'));
+    assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
+    assert.equal(simpanan.upgrade, undefined);
+  `);
+});
+
+test('Tahap 5A · Lv11 tanpa tugu tidak menjadwalkan upgrade fallback', () => {
+  buatGame()(`
+    ${fixtureJatah}
+    G.levelIdx = 10; G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot();
+    G.upgrade = Array.from({ length: 4 }, regulerPenuh);
+    mulaiLevel(false);
+    assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
+    L.tugu = null; L.zonaAktif = L.zona.findIndex(z => !z.bos);
+    const zona = L.zona[L.zonaAktif];
+    for (const z of L.zona) z.status = z.bos ? 'tunggu' : 'beres';
+    zona.status = 'aktif'; L.gel = zona.gelombang.length - 1; L.gelT = 0; musuh = [];
+    updateAlur(0.05);
+    assert.equal(zona.status, 'beres'); assert.equal(G.upgradeT, 0); assert.equal(G.up, null);
+    assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
+  `);
+});
+
 if (process.argv.includes('--matriks')) {
   test('Matriks 36 kombinasi bot dari audit', t => {
     const gagal = [];
@@ -1230,7 +1362,15 @@ if (process.argv.includes('--edge')) {
         const pelepasan = [hp > p.hp];
         updateMusuh(e, 0.03); updateBahaya(0.03);
         pelepasan.push(hp > p.hp);
-        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, pelepasan });
+        G.upgrade[0] = { ofensif: 3, defensif: 3, skill: 3, warisan: null };
+        bukaUpgrade(10, 'Tugu uji', () => { G.mode = 'main'; });
+        render();
+        const opsiWarisan = G.up.opsi[0].slice();
+        tombolUpgrade(0, 'kanan'); tombolUpgrade(0, 'skill');
+        render();
+        updateUpgrade(0.71); render();
+        const build = [opsiWarisan, p.lv.warisan, totalLv(p.lv)];
+        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, pelepasan, build });
       }, 2900);
     </script>`;
     fs.writeFileSync(salinan, html.replace('<head>', '<head>' + kepala).replace('</body>', ekor + '</body>'));
@@ -1247,6 +1387,7 @@ if (process.argv.includes('--edge')) {
     assert.deepEqual(laporan, {
       mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true,
       telegraf: [true, false], ombak: [true, false], perangkap: [true, false], pelepasan: [false, true],
+      build: [['AD', 'AS', 'DS'], 'AS', 10],
     });
     t.diagnostic(JSON.stringify(laporan));
   });

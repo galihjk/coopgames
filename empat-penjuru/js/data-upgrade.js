@@ -3,10 +3,10 @@
 // data-upgrade.js — upgrade reguler per peran (UPGRADE.md).
 //
 // Tiap peran punya 3 JALUR (ofensif, defensif, skill), masing-masing bertingkat
-// (Lv1, Lv2, …: indeks array). Yang disimpan per slot hanya LEVEL tiap jalur:
-//   G.upgrade[s] = { ofensif: n, defensif: n, skill: n }
-// Isinya ditentukan peran yang sedang dipakai, jadi saat ganti peran levelnya tetap
-// tapi wujudnya ikut peran baru.
+// (Lv1, Lv2, …: indeks array). Bentuk build:
+//   G.upgrade[s] = { ofensif: n, defensif: n, skill: n, warisan: kodePasangan }
+// Build berjalan disimpan per slot di memori. Tingkat reguler tetap saat ganti
+// peran. Kode pasangan Warisan sementara dipakai fixture untuk aturan 9+1.
 //
 // Entri upgrade:
 //   nama, ket     : tampil di kartu & pohon upgrade
@@ -14,7 +14,6 @@
 //   stat          : tambahan { tahan, cepat, hp (pengali) }
 //   fitur         : nama perilaku baru; kodenya di entitas.js (cari p.fitur.has('…'))
 // Tiap level jalur juga menambah sedikit angka umum (lihat pasangKuat).
-// Tingkat yang belum ditulis (spesial) otomatis belum bisa dipilih.
 // =====================================================================
 
 const JALUR = {
@@ -113,11 +112,68 @@ const UPGRADE = {
   },
 };
 
-const lvKosong = () => ({ ofensif: 0, defensif: 0, skill: 0 });
-const totalLv = lv => URUT_JALUR.reduce((n, j) => n + (lv[j] || 0), 0);
+const PASANGAN_WARISAN = {
+  AD: ['ofensif', 'defensif'],
+  AS: ['ofensif', 'skill'],
+  DS: ['defensif', 'skill'],
+};
+const URUT_WARISAN = Object.keys(PASANGAN_WARISAN);
+const GAYA_WARISAN = { ikon: '◆', warna: '#966316' };
+const WARISAN = {
+  ksatria: {
+    AD: { id: 'K-AD', nama: 'Pendekar Mentari', ket: 'Gelombang petir menembus musuh dan melindungi teman' },
+    AS: { id: 'K-AS', nama: 'Pendekar Badai', ket: 'Berputar sambil bergerak dengan pusaran petir' },
+    DS: { id: 'K-DS', nama: 'Penjaga Benteng', ket: 'Counter hembusan angin dan kubah pembelok proyektil' },
+  },
+  pemanah: {
+    AD: { id: 'P-AD', nama: 'Pemburu Rimba', ket: 'Elang menyambar saat kristal pecah, gerak menebar jebakan' },
+    AS: { id: 'P-AS', nama: 'Pemanah Bintang', ket: 'Serpihan tembus dan panah raksasa berjejak bintang' },
+    DS: { id: 'P-DS', nama: 'Penjaga Hutan', ket: 'Kamuflase dan Hujan Panah menumbuhkan akar' },
+  },
+  penyihir: {
+    AD: { id: 'M-AD', nama: 'Penyihir Naga', ket: 'Naga api mengorbit, lalu menyambar saat Gelembung atau Kedip terpicu' },
+    AS: { id: 'M-AS', nama: 'Penyihir Bintang Jatuh', ket: 'Meteor kecil berkala dan hujan meteor susulan' },
+    DS: { id: 'M-DS', nama: 'Penyihir Waktu', ket: 'Kedip meninggalkan zona waktu. Skill memperlambat musuh' },
+  },
+  penyembuh: {
+    AD: { id: 'H-AD', nama: 'Pendeta Mentari', ket: 'Tombak memulihkan teman, memicu denyut cahaya, dan aura melukai musuh' },
+    AS: { id: 'H-AS', nama: 'Druid Badai', ket: 'Petir berantai dan badai hijau yang mengikuti penyembuh' },
+    DS: { id: 'H-DS', nama: 'Peri Kehidupan', ket: 'Melayang, membantu revive otomatis dan membangkitkan dengan skill' },
+  },
+};
+
+const lvKosong = () => ({ ofensif: 0, defensif: 0, skill: 0, warisan: null });
+const syaratWarisan = (lv, j) => URUT_WARISAN.includes(j) && PASANGAN_WARISAN[j].every(jalur => lv[jalur] === 3);
+const punyaWarisan = lv => syaratWarisan(lv, lv.warisan);
+const totalLv = lv => URUT_JALUR.reduce((n, j) => n + (lv[j] || 0), punyaWarisan(lv) ? 1 : 0);
+const gayaUpgrade = j => JALUR[j] || GAYA_WARISAN;
+
+function salinBuild(lv) {
+  const hasil = lvKosong();
+  for (const j of URUT_JALUR) {
+    const n = lv?.[j];
+    if (Number.isInteger(n)) hasil[j] = clamp(n, 0, 3);
+  }
+  if (syaratWarisan(hasil, lv?.warisan)) hasil.warisan = lv.warisan;
+  return hasil;
+}
+
 // Upgrade berikutnya di jalur j untuk peran itu (null = sudah tertinggi yang tersedia).
-const upgradeBerikut = (peran, lv, j) => UPGRADE[peran][j][lv[j] || 0] || null;
+const upgradeBerikut = (peran, lv, j) => UPGRADE[peran]?.[j]?.[lv[j] || 0] || null;
 const jalurTersedia = (peran, lv) => URUT_JALUR.filter(j => upgradeBerikut(peran, lv, j));
+function opsiUpgrade(peran, lv, jatah) {
+  if (!(totalLv(lv) < jatah) || !UPGRADE[peran]) return [];
+  const opsi = jalurTersedia(peran, lv);
+  if (!punyaWarisan(lv)) opsi.push(...URUT_WARISAN.filter(j => syaratWarisan(lv, j)));
+  return opsi;
+}
+function ambilUpgrade(peran, lv, j, jatah) {
+  if (!opsiUpgrade(peran, lv, jatah).includes(j)) return false;
+  if (URUT_JALUR.includes(j)) lv[j] = (lv[j] || 0) + 1;
+  else lv.warisan = j;
+  return true;
+}
+
 // Semua upgrade yang dimiliki (untuk pohon/daftar): [{ j, n (level), u }]
 function daftarUpgrade(peran, lv) {
   const hasil = [];
@@ -125,6 +181,7 @@ function daftarUpgrade(peran, lv) {
     const u = UPGRADE[peran][j][n];
     if (u) hasil.push({ j, n: n + 1, u });
   }
+  if (punyaWarisan(lv)) hasil.push({ j: lv.warisan, n: null, u: WARISAN[peran][lv.warisan] });
   return hasil;
 }
 
@@ -132,9 +189,8 @@ function daftarUpgrade(peran, lv) {
 //   p.sr / p.sk / p.ps = data serang / skill / pasif setelah upgrade
 //   p.tahan, p.cepat, p.fitur (Set), p.kuat = { dmg, hp, skill } pengali umum
 function pasangKuat(p, lv) {
-  lv = lv || lvKosong();
   const d = p.d, hpLama = p.hpMax;
-  p.lv = { ofensif: lv.ofensif || 0, defensif: lv.defensif || 0, skill: lv.skill || 0 };
+  p.lv = salinBuild(lv);
   p.kuat = { dmg: 1 + 0.1 * p.lv.ofensif, hp: 1 + 0.15 * p.lv.defensif, skill: 1 + 0.1 * p.lv.skill };
   p.sr = { ...d.serang }; p.sk = { ...d.skill }; p.ps = d.pasif ? { ...d.pasif } : null;
   p.tahan = d.tahan || 0; p.cepat = d.cepat; p.fitur = new Set();

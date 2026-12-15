@@ -22,8 +22,7 @@ const G = {
   banner: null, mulaiT: 0, waktu: 0, kalahT: 0, menangT: 0, goyang: 0,
   levelIdx: 0,
   kesulitan: 'mudah',
-  upgrade: [[], [], [], []], // daftar id upgrade per slot (terbawa antar-level)
-  jumlahUpgrade: 0,          // berapa kali tim sudah memilih upgrade
+  upgrade: Array.from({ length: 4 }, lvKosong), // build per slot, terbawa antar-level
   snapUpgrade: null,         // keadaan upgrade di awal level (untuk "main lagi")
   up: null, upgradeT: 0,
 };
@@ -39,13 +38,13 @@ const pemainSlot = s => tim.find(p => p.slot === s) || null;
 function mulaiPilih() {
   G.mode = 'pilih';
   // "Ganti peran" setelah level: upgrade kembali ke keadaan awal level itu
-  if (G.ulangLevel && G.snapUpgrade) { G.upgrade = salinUpgrade(G.snapUpgrade.daftar); G.jumlahUpgrade = G.snapUpgrade.jumlah; }
+  if (G.ulangLevel && G.snapUpgrade) G.upgrade = salinUpgrade(G.snapUpgrade);
   const lama = simpanan.peran || [];
   G.pilih = [];
   for (let s = 0; s < 4; s++) {
     const i = URUT_PERAN.indexOf(lama[s]);
     // bot langsung siap; perannya tetap bisa diganti teman
-    G.pilih.push({ i: i >= 0 ? i : s % URUT_PERAN.length, siap: !slotManusia(s), tahap: 'peran', kursor: 0, tanyaReset: 0 });
+    G.pilih.push({ i: i >= 0 ? i : s % URUT_PERAN.length, siap: !slotManusia(s), tahap: 'peran', kursor: null, tanyaReset: 0 });
     if (!slotManusia(s)) lengkapiJatah(s, URUT_PERAN[G.pilih[s].i]);
   }
   G.atur = [-1, -1, -1, -1]; G.pilihT = 0;
@@ -66,25 +65,22 @@ function mulaiMain() {
 }
 
 // Upgrade direset dari menu awal; "main lagi" mengembalikan keadaan awal level.
-function resetUpgrade() { G.upgrade = [0, 1, 2, 3].map(lvKosong); G.jumlahUpgrade = 0; G.snapUpgrade = null; }
-const salinUpgrade = d => d.map(o => ({ ...o }));
+function resetUpgrade() { G.upgrade = Array.from({ length: 4 }, lvKosong); G.snapUpgrade = null; }
+const salinUpgrade = daftar => daftar.map(salinBuild);
 
 function mulaiLevel(ulang) {
-  if (ulang && G.snapUpgrade) {
-    G.upgrade = salinUpgrade(G.snapUpgrade.daftar);
-    G.jumlahUpgrade = G.snapUpgrade.jumlah;
-  }
+  if (ulang && G.snapUpgrade) G.upgrade = salinUpgrade(G.snapUpgrade);
   G.ulangLevel = false;
   muatLevel(G.levelIdx);
   for (let s = 0; s < 4; s++) {
     const id = PERAN[G.peran[s]] ? G.peran[s] : URUT_PERAN[s % URUT_PERAN.length];
     G.peran[s] = id;
-    // jatah upgrade (nomor level − 1): manusia memilihnya di layar pilih peran; sisanya acak
+    // Manusia memilih jatah pra-level di layar pilih peran. Alokasi acak melengkapi slot lainnya.
     lengkapiJatah(s, id);
     if (slotAktif(s)) tim.push(buatPemain(s, id, !slotManusia(s), G.upgrade[s]));
   }
-  G.jumlahUpgrade = Math.max(G.jumlahUpgrade, G.levelIdx);
-  if (!ulang) G.snapUpgrade = { daftar: salinUpgrade(G.upgrade), jumlah: G.jumlahUpgrade };
+  if (!ulang || !G.snapUpgrade) G.snapUpgrade = salinUpgrade(G.upgrade);
+  G.up = null; G.upgradeT = 0; G.upgradeSblm = null;
   taruhTim(L.mulai);
   G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0; G.fokus = null; G.lambatT = 0; G.kilat = 0; G.sinema = null;
   G.mulaiT = 3;
@@ -161,7 +157,7 @@ function updateAlur(dt) {
   if (G.mulaiT > 0) { G.mulaiT -= dt; }
   if (G.upgradeT > 0) {
     G.upgradeT -= dt;
-    if (G.upgradeT <= 0) bukaUpgrade(1, 'Upgrade sebelum bos!', () => { G.mode = 'main'; pasangBanner('Siap melawan bos!'); });
+    if (G.upgradeT <= 0) bukaUpgrade(L.def.progres.akhir, 'Upgrade sebelum bos!', () => { G.mode = 'main'; pasangBanner('Siap melawan bos!'); });
   }
 
   // Hasil sah sudah dikunci selama jeda menuju sinematik.
@@ -214,7 +210,9 @@ function updateAlur(dt) {
     Snd.main('buka');
     // peta tanpa tugu: upgrade sebelum bos tetap muncul setelah zona sebelumnya beres
     const berikut = L.zona.find(q => q.status !== 'beres');
-    if (berikut && berikut.bos && !L.tugu && !L.sudahUpgradeBos) { L.sudahUpgradeBos = true; G.upgradeT = 1.6; }
+    if (berikut?.bos && !L.tugu && !L.sudahUpgradeBos && adaJatahTugu(L.def)) {
+      L.sudahUpgradeBos = true; G.upgradeT = 1.6;
+    }
   }
 }
 
@@ -444,6 +442,7 @@ function layarPenuh() {
 
 // Level terbuka = level 1 + satu setelah tiap level yang pernah ditamatkan (kesulitan apa pun).
 function levelTerbuka(i) {
+  if (!LEVEL[i]) return false;
   if (i === 0) return true;
   return Object.values(simpanan.tamat || {}).some(t => t.includes(i - 1));
 }
@@ -463,7 +462,7 @@ function segarkanMenu() {
     kotak.appendChild(b);
   });
   document.querySelectorAll('#pilihKesulitan button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === G.kesulitan)));
-  const kurang = G.levelIdx;
+  const kurang = jatahUpgrade();
   document.getElementById('catatanUpgrade').textContent = kurang > 0 ? 'Mulai dari level ini: tiap pemain memilih ' + kurang + ' upgrade di awal.' : '';
 }
 

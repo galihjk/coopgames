@@ -19,6 +19,7 @@ const LAMA_PULIH = 1.3;     // lama gelombang warna kembali
 const LAMA_KARTU = 3.2;     // kartu nama bos
 
 const dalamLingkaranTugu = p => !!L.tugu && jarak(p, L.tugu) <= TUGU_R;
+const adaJatahTugu = def => !!def.progres && def.progres.akhir > def.progres.awal;
 // Zona bos berikutnya yang sedang menunggu tim berkumpul di tugu (−1 = tidak ada).
 function zonaTuguMenunggu() {
   if (!L.tugu || L.zonaAktif >= 0) return -1;
@@ -48,13 +49,17 @@ function mulaiTugu() {
   // Rangkaian (sinema.js): kabut naik → [dialog → Tanda bangkit → upgrade → pose] → tugu menyala → bos bangun
   // → [dialog bos] → kartu nama. Bagian [ ] hanya pertama kali; setelah tumbang langsung menyala & bangun.
   const pertama = !L.sudahUpgradeBos, n = L.idx + 1, kz = L.zona.findIndex(z => z.bos);
+  const beriJatah = pertama && adaJatahTugu(L.def);
   L.sudahUpgradeBos = true;
   urutan([
     sinema(KABUT_NAIK()),
     pertama && (next => mulaiCerita(CERITA.tugu[n], next)),
     pertama && sinema(TANDA_BANGKIT()),
-    pertama && (next => { G.upgradeSblm = G.upgrade.map(u => ({ ...u })); bukaUpgrade(1, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; next(); }); }),
-    pertama && sinema(POSE()),
+    beriJatah && (next => {
+      G.upgradeSblm = salinUpgrade(G.upgrade);
+      bukaUpgrade(L.def.progres.akhir, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; next(); });
+    }),
+    beriJatah && sinema(POSE()),
     sinema(NYALA()),
     L.bosTidur ? sinema(BANGUN(kz)) : (next => { aktifkanZona(kz); L.tuguFase = 'bos'; next(); }),
     pertama && (next => mulaiCerita(CERITA.bangun[n], next)),

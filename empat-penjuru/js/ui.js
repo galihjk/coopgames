@@ -46,36 +46,35 @@ function bolehKetuk(s, e) {
 // ---------- layar pilih peran ----------
 // G.pilih[s] = { i (indeks URUT_PERAN), siap, tahap: 'peran'|'kartu', kursor, tanyaReset (dtk) }
 // G.atur[s] = slot bot yang sedang diatur pemain keyboard/HP s setelah SIAP (-1 = tidak).
-// Jatah upgrade = nomor level − 1. Bila upgrade pemain kurang dari jatah, SIAP membuka
-// tahap 'kartu': memilih upgrade satu per satu ("Upgrade (1/3)") sampai jatah habis.
-const jatahUpgrade = () => G.levelIdx;
+// SIAP membuka tahap 'kartu' sampai jatah pra-level terpenuhi.
+const jatahUpgrade = () => LEVEL[G.levelIdx]?.progres?.awal ?? 0;
 const peranPilih = s => URUT_PERAN[G.pilih[s].i];
-const butuhUpgrade = s => jatahUpgrade() - totalLv(G.upgrade[s]);
+const opsiPraLevel = s => opsiUpgrade(peranPilih(s), G.upgrade[s], jatahUpgrade());
 
 // Bot (dan slot kosong) langsung diberi upgrade acak sampai jatah habis.
 function lengkapiJatah(s, peran) {
-  while (totalLv(G.upgrade[s]) < jatahUpgrade()) {
-    const ada = jalurTersedia(peran, G.upgrade[s]);
-    if (!ada.length) break;
-    G.upgrade[s][acak(ada)]++;
+  const lv = G.upgrade[s], jatah = jatahUpgrade();
+  let ada = opsiUpgrade(peran, lv, jatah);
+  while (ada.length) {
+    ambilUpgrade(peran, lv, acak(ada), jatah);
+    ada = opsiUpgrade(peran, lv, jatah);
   }
 }
 
 function tekanSiap(s) {
   const ps = G.pilih[s];
   if (ps.siap) { ps.siap = false; G.atur[s] = -1; return; }
-  if (butuhUpgrade(s) > 0 && jalurTersedia(peranPilih(s), G.upgrade[s]).length) {
-    ps.tahap = 'kartu';
-    ps.kursor = URUT_JALUR.indexOf(jalurTersedia(peranPilih(s), G.upgrade[s])[0]);
-  } else ps.siap = true;
+  const [awal] = opsiPraLevel(s);
+  if (awal) { ps.tahap = 'kartu'; ps.kursor = awal; }
+  else ps.siap = true;
 }
 function pilihKartu(s, j) {
   const ps = G.pilih[s];
-  if (!upgradeBerikut(peranPilih(s), G.upgrade[s], j)) return;
-  G.upgrade[s][j]++;
+  if (ps.tahap !== 'kartu' || !ambilUpgrade(peranPilih(s), G.upgrade[s], j, jatahUpgrade())) return;
   Snd.main('pilih');
-  if (butuhUpgrade(s) <= 0 || !jalurTersedia(peranPilih(s), G.upgrade[s]).length) { ps.tahap = 'peran'; ps.siap = true; }
-  else ps.kursor = URUT_JALUR.indexOf(jalurTersedia(peranPilih(s), G.upgrade[s])[0]);
+  const [berikut] = opsiPraLevel(s);
+  ps.kursor = berikut || null;
+  if (!berikut) { ps.tahap = 'peran'; ps.siap = true; }
 }
 const bisaReset = s => jatahUpgrade() > 0 && totalLv(G.upgrade[s]) > 0 && !G.pilih[s].siap && G.pilih[s].tahap === 'peran';
 // Reset perlu dua kali tekan (konfirmasi), lalu memilih ulang lewat tahap kartu.
@@ -86,11 +85,9 @@ function mintaReset(s) {
   else ps.tanyaReset = 3;
 }
 function tambahTeksPanel() { Snd.main('buka'); } // bunyi tanda reset
-function geserKursor(s, arah) {
-  const ps = G.pilih[s], ada = jalurTersedia(peranPilih(s), G.upgrade[s]);
-  if (!ada.length) return;
-  const i = ada.indexOf(URUT_JALUR[ps.kursor]);
-  ps.kursor = URUT_JALUR.indexOf(ada[(Math.max(0, i) + arah + ada.length) % ada.length]);
+function geserKursor(ada, kunci, arah) {
+  const i = Math.max(0, ada.indexOf(kunci));
+  return ada[(i + arah + ada.length) % ada.length] || null;
 }
 
 function ketukPilih(sx, sy, e) {
@@ -105,7 +102,7 @@ function ketukPilih(sx, sy, e) {
   } else if (ps.tahap === 'kartu') {
     if (dalamKotak(P.kembali, x, y)) ps.tahap = 'peran';
     else {
-      const j = URUT_JALUR.find((jj, i) => dalamKotak(kartuDi(P.tengah, i), x, y));
+      const j = kartuDisentuh(P.tengah, opsiPraLevel(s), x, y);
       if (!j) return;
       pilihKartu(s, j);
     }
@@ -142,9 +139,8 @@ function tombolPilih(s, aksi) {
     } else if ((aksi === 'kiri' || aksi === 'kanan') && t >= 0) gantiPeran(t, aksi === 'kiri' ? -1 : 1);
     else return;
   } else if (ps.tahap === 'kartu') {
-    if (aksi === 'kiri') geserKursor(s, -1);
-    else if (aksi === 'kanan') geserKursor(s, 1);
-    else if (aksi === 'skill') pilihKartu(s, URUT_JALUR[ps.kursor]);
+    if (aksi === 'kiri' || aksi === 'kanan') ps.kursor = geserKursor(opsiPraLevel(s), ps.kursor, aksi === 'kiri' ? -1 : 1);
+    else if (aksi === 'skill') pilihKartu(s, ps.kursor);
     else if (aksi === 'atas' || aksi === 'bawah' || aksi === 'reset') ps.tahap = 'peran';
     else return;
   } else {
@@ -200,14 +196,19 @@ function posTokoh(s) {
   const c = tataPanel(s).tengah, uk = clamp(c.h / 46, 1, 2.2);
   return { x: c.x + 18 * uk + 2, y: c.y + c.h * 0.62, uk };
 }
-// Kotak kartu ke-i di dalam area a (3 kartu berjajar, di bawah baris judul).
-function kartuDi(a, i) {
-  const n = URUT_JALUR.length, top = a.y + 18, cw = a.w / n;
+// Tiga kartu reguler memakai posisi lama. Saat Warisan tersedia, tampilkan opsi yang sah.
+const kunciKartu = opsi => opsi.some(j => URUT_WARISAN.includes(j)) ? opsi : URUT_JALUR;
+function kartuDi(a, i, n) {
+  const top = a.y + 18, cw = a.w / n;
   return { x: a.x + i * cw + 3, y: top, w: cw - 6, h: a.y + a.h - top };
+}
+function kartuDisentuh(a, opsi, x, y) {
+  const kunci = kunciKartu(opsi);
+  return kunci.find((j, i) => opsi.includes(j) && dalamKotak(kartuDi(a, i, kunci.length), x, y));
 }
 // Satu kartu upgrade: ikon jalur + level, nama, keterangan.
 function gambarKartu(b, j, u, lv, dipilih, sorot) {
-  const J = JALUR[j];
+  const J = gayaUpgrade(j);
   ctx.globalAlpha = u ? 1 : 0.35;
   ctx.fillStyle = dipilih ? J.warna : '#f1e3c4';
   kotakBulat(b.x, b.y, b.w, b.h, 10); ctx.fill();
@@ -217,7 +218,8 @@ function gambarKartu(b, j, u, lv, dipilih, sorot) {
   ctx.font = (kecil ? 14 : 18) + 'px system-ui, sans-serif'; ctx.fillStyle = '#000';
   ctx.fillText(J.ikon, b.x + b.w / 2 - 12, b.y + (kecil ? 11 : 16));
   ctx.fillStyle = dipilih ? '#fff' : J.warna; ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.fillText('Lv' + lv, b.x + b.w / 2 + 10, b.y + (kecil ? 11 : 16));
+  const tingkat = JALUR[j] ? 'Lv' + lv : PASANGAN_WARISAN[j].map(k => JALUR[k].ikon).join('');
+  ctx.fillText(tingkat, b.x + b.w / 2 + 10, b.y + (kecil ? 11 : 16));
   ctx.fillStyle = dipilih ? '#fff' : '#3a3226';
   ctx.font = 'bold ' + clamp(b.w * 0.11, 10, 14) + 'px system-ui, sans-serif';
   tulisBaris(u ? u.nama : 'Penuh', b.x + b.w / 2, b.y + (kecil ? 27 : 36), b.w - 8, 13, 2);
@@ -227,10 +229,18 @@ function gambarKartu(b, j, u, lv, dipilih, sorot) {
   }
   ctx.globalAlpha = 1;
 }
+function gambarKartuUpgrade(a, peran, lv, opsi, dipilih, sorot) {
+  const kunci = kunciKartu(opsi);
+  kunci.forEach((j, i) => {
+    const u = opsi.includes(j) ? WARISAN[peran][j] || upgradeBerikut(peran, lv, j) : null;
+    gambarKartu(kartuDi(a, i, kunci.length), j, u, (lv[j] || 0) + 1, dipilih === j, sorot === j && !!u);
+  });
+}
 // Pohon upgrade kecil: kolom = jalur, baris = level (Lv1 di bawah).
 function gambarPohon(a, peran, lv) {
   const maks = Math.max(...URUT_JALUR.map(j => UPGRADE[peran][j].length));
-  const cw = a.w / 3, top = a.y + 16, rh = (a.y + a.h - top) / maks;
+  const warisan = punyaWarisan(lv) && WARISAN[peran][lv.warisan];
+  const cw = a.w / 3, top = a.y + 16, rh = (a.y + a.h - top - (warisan ? 16 : 0)) / maks;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   URUT_JALUR.forEach((j, ci) => {
     const J = JALUR[j], x = a.x + ci * cw;
@@ -246,6 +256,10 @@ function gambarPohon(a, peran, lv) {
       tulisBaris(u ? u.nama : '—', b.x + b.w / 2, b.y + b.h / 2 - (b.h > 30 ? 5 : 0), b.w - 6, 11, 2);
     }
   });
+  if (warisan) {
+    ctx.fillStyle = GAYA_WARISAN.warna; ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.fillText(GAYA_WARISAN.ikon + ' ' + warisan.nama, a.x + a.w / 2, a.y + a.h - 7, a.w);
+  }
 }
 
 // tanpaTokoh: dipakai transisi (tokoh digambar terbang terpisah).
@@ -269,10 +283,7 @@ function gambarPilih(tanpaTokoh) {
         // memilih upgrade sampai jatah habis
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = w; ctx.font = 'bold 13px system-ui, sans-serif';
         ctx.fillText('P' + (s + 1) + ' · ' + d.nama + ' · Upgrade (' + (totalLv(lv) + 1) + '/' + jatahUpgrade() + ')', c.x + 2, c.y + 6);
-        URUT_JALUR.forEach((j, i) => {
-          const u = upgradeBerikut(id, lv, j);
-          gambarKartu(kartuDi(c, i), j, u, (lv[j] || 0) + 1, false, !!(K.tombol || G.kontrol[s] === 'hp') && ps.kursor === i && u);
-        });
+        gambarKartuUpgrade(c, id, lv, opsiPraLevel(s), null, K.tombol || G.kontrol[s] === 'hp' ? ps.kursor : null);
         tombolPanel(P.kembali, '◀ Peran', '#f1e3c4', '#6b5536', 15);
         ctx.fillStyle = '#7a6c55'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
         const tb = K.tombol;
@@ -291,7 +302,7 @@ function gambarPilih(tanpaTokoh) {
       }
       if (bot) tombolPanel(P.siap, '🤖 BOT', '#e6dcc6', '#6b5f4c', Math.min(16, P.siap.w * 0.16));
       else {
-        const perlu = butuhUpgrade(s) > 0 && !ps.siap;
+        const perlu = !ps.siap && opsiPraLevel(s).length > 0;
         tombolPanel(P.siap, ps.siap ? '✔ SIAP' : perlu ? 'UPGRADE ▶' : 'SIAP', ps.siap ? '#3fbf5f' : w, '#fff', Math.min(perlu ? 15 : 18, P.siap.w * 0.15));
       }
       // kiri: tokoh + nama · kanan: pohon upgrade
@@ -365,34 +376,23 @@ function gambarTransisi() {
 }
 
 // ---------- layar upgrade sebelum bos ----------
-// G.up = { ke, total, judul, pilih: [jalur|null per slot], kursor: [indeks URUT_JALUR per slot], tunggu, lanjut() }
+// Satu kesempatan per slot. Pilihan manusia dikomit bersama setelah masa konfirmasi.
 const peranSlotIni = s => { const p = pemainSlot(s); return p ? p.peranId : (G.peran[s] || URUT_PERAN[s % URUT_PERAN.length]); };
-function bukaUpgrade(total, judul, lanjut) {
-  if (total <= 0) { lanjut(); return; }
-  G.up = { ke: 1, total, judul, pilih: [null, null, null, null], kursor: [0, 0, 0, 0], tunggu: 0, lanjut };
-  siapkanPilihanUpgrade();
+function bukaUpgrade(jatah, judul, lanjut) {
+  const opsi = G.upgrade.map((lv, s) => opsiUpgrade(peranSlotIni(s), lv, jatah));
+  if (!opsi.some(ada => ada.length)) { lanjut(); return; }
+  G.up = { jatah, judul, opsi, pilih: [null, null, null, null], kursor: opsi.map(ada => ada[0] || null), tunggu: 0, lanjut };
   G.modeSebelum = G.mode;
   G.mode = 'upgrade';
   lepasSemuaJari();
   Snd.main('tanda');
-  while (G.manusia === 0 && G.up) pilihanUpgradeLengkap(); // uji tanpa manusia: bot memilih semua
-  if (G.up && upgradeLengkap()) G.up.tunggu = 0.01;          // tak ada lagi yang bisa dipilih
+  if (upgradeLengkap()) pilihanUpgradeLengkap();
 }
-// Pemain yang semua jalurnya sudah tertinggi otomatis dilewati.
-function siapkanPilihanUpgrade() {
-  const u = G.up;
-  for (let s = 0; s < 4; s++) {
-    const ada = jalurTersedia(peranSlotIni(s), G.upgrade[s]);
-    u.pilih[s] = slotManusia(s) && !ada.length ? 'penuh' : null;
-    u.kursor[s] = ada.length ? URUT_JALUR.indexOf(ada[0]) : 0;
-  }
-}
-const upgradeLengkap = () => G.up && [0, 1, 2, 3].every(s => !slotManusia(s) || G.up.pilih[s]);
+const upgradeLengkap = () => G.up?.opsi.every((ada, s) => !slotManusia(s) || !ada.length || !!G.up.pilih[s]);
 function pilihUpgrade(s, j) {
-  if (!G.up || !slotManusia(s) || G.up.pilih[s] === 'penuh') return;
-  if (!upgradeBerikut(peranSlotIni(s), G.upgrade[s], j)) return;
+  if (!G.up || !slotManusia(s) || !G.up.opsi[s].includes(j)) return;
   G.up.pilih[s] = j;
-  G.up.kursor[s] = URUT_JALUR.indexOf(j);
+  G.up.kursor[s] = j;
   Snd.main('pilih');
   if (upgradeLengkap()) G.up.tunggu = 0.7; // jeda singkat: masih boleh berubah pikiran
 }
@@ -405,39 +405,35 @@ function updateUpgrade(dt) {
 }
 function pilihanUpgradeLengkap() {
   const u = G.up;
+  if (!upgradeLengkap()) return;
   for (let s = 0; s < 4; s++) {
-    const peran = peranSlotIni(s);
-    let j = slotManusia(s) ? u.pilih[s] : null;
-    if (!slotManusia(s)) { const ada = jalurTersedia(peran, G.upgrade[s]); j = ada.length ? acak(ada) : null; } // bot & slot kosong: acak
-    if (JALUR[j]) G.upgrade[s][j]++;
+    const ada = u.opsi[s];
+    if (!ada.length) continue;
+    const j = slotManusia(s) ? u.pilih[s] : acak(ada);
+    if (!ambilUpgrade(peranSlotIni(s), G.upgrade[s], j, u.jatah)) continue;
     const p = pemainSlot(s);
     if (p) pasangKuat(p, G.upgrade[s]);
   }
-  G.jumlahUpgrade++;
-  if (u.ke < u.total) { u.ke++; siapkanPilihanUpgrade(); return; }
   G.up = null;
   u.lanjut();
 }
-function kartuUpgrade(P, i) { return kartuDi({ x: P.x + 6, y: P.y + 12, w: P.w - 12, h: P.h - 20 }, i); }
+const areaUpgrade = P => ({ x: P.x + 6, y: P.y + 12, w: P.w - 12, h: P.h - 20 });
 function ketukUpgrade(sx, sy, e) {
   if (!G.up) return;
   const s = kuadranDi(sx, sy);
   if (!slotManusia(s) || !bolehKetuk(s, e)) return;
   const [x, y] = keLokal(s, sx, sy), P = tataPanel(s);
-  for (let i = 0; i < URUT_JALUR.length; i++) {
-    if (dalamKotak(kartuUpgrade(P, i), x, y)) { pilihUpgrade(s, URUT_JALUR[i]); return; }
-  }
+  const j = kartuDisentuh(areaUpgrade(P), G.up.opsi[s], x, y);
+  if (j) pilihUpgrade(s, j);
 }
 // Keyboard: kiri/kanan memindah sorotan, skill = pilih.
 function tombolUpgrade(s, aksi) {
   const u = G.up;
   if (!u) return;
-  const ada = jalurTersedia(peranSlotIni(s), G.upgrade[s]);
+  const ada = u.opsi[s];
   if (!ada.length) return;
-  const i = Math.max(0, ada.indexOf(URUT_JALUR[u.kursor[s]]));
-  if (aksi === 'kiri') u.kursor[s] = URUT_JALUR.indexOf(ada[(i + ada.length - 1) % ada.length]);
-  else if (aksi === 'kanan') u.kursor[s] = URUT_JALUR.indexOf(ada[(i + 1) % ada.length]);
-  else if (aksi === 'skill') pilihUpgrade(s, URUT_JALUR[u.kursor[s]]);
+  if (aksi === 'kiri' || aksi === 'kanan') u.kursor[s] = geserKursor(ada, u.kursor[s], aksi === 'kiri' ? -1 : 1);
+  else if (aksi === 'skill') pilihUpgrade(s, u.kursor[s]);
 }
 function gambarUpgrade() {
   const u = G.up;
@@ -448,14 +444,11 @@ function gambarUpgrade() {
       const P = tataPanel(s), w = WARNA_SLOT[s], K = KONTROLER[G.kontrol[s]];
       const peran = peranSlotIni(s), lv = G.upgrade[s], keyb = !!K.tombol || G.kontrol[s] === 'hp';
       kartuPanel(P, w);
-      URUT_JALUR.forEach((j, i) => {
-        const up = upgradeBerikut(peran, lv, j);
-        gambarKartu(kartuUpgrade(P, i), j, up, (lv[j] || 0) + 1, u.pilih[s] === j, keyb && !u.pilih[s] && u.kursor[s] === i && up);
-      });
-      const judul = u.judul + (u.total > 1 ? ' (' + u.ke + '/' + u.total + ')' : '');
+      gambarKartuUpgrade(areaUpgrade(P), peran, lv, u.opsi[s], u.pilih[s], keyb ? u.kursor[s] : null);
+      const judul = !u.opsi[s].length ? 'Jatah penuh' : u.pilih[s] ? (upgradeLengkap() ? 'Siap!' : 'Menunggu teman…') : u.judul;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillStyle = w; ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText('P' + (s + 1) + ' · ' + PERAN[peran].nama + ' · ' + (u.pilih[s] ? (upgradeLengkap() ? 'Siap!' : 'Menunggu teman…') : judul), P.x + 10, P.y + 16);
+      ctx.fillText('P' + (s + 1) + ' · ' + PERAN[peran].nama + ' · ' + judul, P.x + 10, P.y + 16);
     });
   }
 }
@@ -466,7 +459,7 @@ function htmlDaftarUpgrade() {
   for (const p of tim) {
     const d = daftarUpgrade(p.peranId, p.lv);
     h += '<div style="margin:4px 0"><b style="color:' + WARNA_SLOT[p.slot] + '">P' + (p.slot + 1) + '</b> ' + p.d.nama + ': ' +
-      (d.length ? d.map(x => JALUR[x.j].ikon + ' ' + x.u.nama).join(' · ') : '<i>belum ada upgrade</i>') + '</div>';
+      (d.length ? d.map(x => gayaUpgrade(x.j).ikon + ' ' + x.u.nama).join(' · ') : '<i>belum ada upgrade</i>') + '</div>';
   }
   return h;
 }
@@ -583,7 +576,7 @@ function gambarTermometer(s, p, wkt) {
   ctx.textAlign = sx > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 13px system-ui, sans-serif';
   teksTepi(p.tumbang ? 'P' + (s + 1) + ' tumbang' : 'P' + (s + 1), bx + sx * (R + 8), by - sy * 6, p.tumbang ? '#ffd0c8' : '#fff', 'rgba(40,40,40,0.8)', 3);
-  const ups = URUT_JALUR.map(j => JALUR[j].ikon.repeat(p.lv[j] || 0)).join('');
+  const ups = URUT_JALUR.map(j => JALUR[j].ikon.repeat(p.lv[j] || 0)).join('') + (punyaWarisan(p.lv) ? GAYA_WARISAN.ikon : '');
   if (ups) { ctx.font = '11px system-ui, sans-serif'; ctx.fillText(ups, bx + sx * (R + 8), by + sy * 12); }
   // lingkaran skill di ujung batang + ikon kontroler
   const K = KONTROLER[G.kontrol[s]];

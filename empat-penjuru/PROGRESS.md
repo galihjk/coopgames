@@ -1,5 +1,29 @@
 # Progres Empat Penjuru
 
+## Tahap 5A · Fondasi build 9+1
+
+16 Desember 2026 (WIB) · Branch `empat-penjuru/stabilisasi-fondasi` · HEAD `1df5bcc` dengan perubahan Tahap 4 yang sudah ada di working tree
+
+| Bagian | Titik masuk dan perilaku |
+| --- | --- |
+| Definisi dan syarat | `js/data-upgrade.js` memuat 36 reguler dan 12 definisi kartu Warisan. `opsiUpgrade` dan `ambilUpgrade` dipakai pilihan manusia serta alokasi acak bot/slot kosong. Dua jalur Lv3 membuka Warisan pada kesempatan ketujuh atau sesudahnya. Jika ketiganya Lv3 sebelum memilih, ada tiga opsi. Batas satu Warisan dan sembilan reguler berlaku per slot. |
+| Jatah kampanye | `js/data-level.js:PROGRES_TUGU` menetapkan total pra-level dan setelah ritual. Definisi level menunjuk metadata tersebut. Lv10 punya jatah 9→10 dan Lv11 10→10. `main.js` membuka fallback sebelum bos hanya di level yang mempunyai jatah ritual. `tugu.js` memakai batas yang sama dan membagikan satu pilihan per slot pada ritual pertama. |
+| Pemilihan dan tampilan | `ui.js` menggunakan daftar opsi yang sama untuk sentuh, mouse, keyboard dan alur tombol HP. Ritual menerapkan pilihan bersama setelah konfirmasi. Pohon build, daftar jeda, HUD dan label POSE menampilkan Warisan yang dipilih. `sinema.js:POSE` membandingkan snapshot sebelum/sesudah per slot, sehingga Warisan muncul dengan nama dan ikon tanpa tingkat reguler. |
+| Lifecycle | `G.upgrade` dan snapshot awal level menyimpan nilai build per slot. Ulang pos mempertahankan pilihan ritual. Main Lagi memulihkan snapshot pra-level. Slot kosong menerima jatah yang sama, lalu memakai build itu jika pengendali masuk di tengah level. `localStorage.empatpenjuru` tetap menyimpan preferensi dan catatan tamat. |
+
+### Keputusan sementara
+
+- `warisan` di build berjalan berisi salah satu kode pasangan `AD`, `AS`, `DS` atau `null`. Di fixture, ganti peran memetakan pasangan yang sama ke definisi peran baru dan menjaga total jatah. Ini menguji usulan di `UPGRADE.md` dengan penyimpanan sesi saja. Kebijakan lintas peran untuk rilis dan skema simpan permanen masih menunggu keputusan pemilik.
+- Dua belas Warisan tersedia sebagai data, pilihan dan presentasi build. Efek pertarungan serta bentuk unik per Warisan menjadi pekerjaan berikutnya. Kampanye saat ini memainkan Lv1–3. Harness memakai salinan arena Lv1 dengan metadata Lv10/Lv11 untuk menguji alur pilihan dan retry tanpa membuka konten kampanye baru.
+
+### Verifikasi dan kelanjutan
+
+- Baseline Tahap 4 lulus 47/47 pada `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks`. Empat regresi Tahap 5A menambah cakupan syarat 9+1, ritual kesepuluh, sentuh dan keyboard, input tombol HP yang diwakili VM, reset, ganti peran, slot kosong, serta penghapusan bonus fallback Lv11.
+- Uji lengkap pertama lulus 50/51. Smoke Edge menangkap referensi `butuhUpgrade` yang tertinggal di tombol SIAP. Layar pilih peran sekarang memakai validator yang sama dengan kartu, dengan regresi render di fixture Lv10. Uji ulang terfokus dengan `--edge` lulus 50/50 dan memilih Warisan AS dari tiga kartu, menghasilkan total 10, tanpa galat halaman.
+- Uji final `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` lulus **51/51**, mencakup 44 regresi VM, 5 adapter tiruan, satu smoke Edge dan matriks **36/36** benih asli. Semua skenario bot tamat tanpa wipe. Benih 3110 tamat 114,9 detik dan 3012 tamat 160,5 detik simulasi.
+- Tahap berikutnya adalah efek dan penampilan 12 Warisan, per peran. Gunakan `p.lv.warisan` untuk memilih definisi pada build yang sudah sah, lalu pasang efek pada titik masuk di `SERANG`, `SKILL`, benturan dan revive yang relevan. Gunakan fixture build penuh untuk membuktikan perilaku, batas progres, keputusan bot, dan komposisi 1–4 tokoh. Catat parameter tuning dan hasil uji di sini.
+- Playtest fisik masih terbuka. Di Lv2/Lv3, pilih kartu pra-level lewat sentuh dan HP, ubah satu peran, ulang pos setelah ritual, lalu pilih MAIN LAGI. Periksa jatah dan orientasi kartu dengan Android landscape serta dua HP di WiFi yang sama.
+
 ## Tahap 4 · Revisi upgrade reguler
 
 16 Desember 2026 (WIB) · Basis kerja `1df5bcc`, fondasi gameplay `22dd40c` · Branch `empat-penjuru/stabilisasi-fondasi`
