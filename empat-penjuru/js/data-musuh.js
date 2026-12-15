@@ -12,9 +12,8 @@
 //   renang  : true = melintasi air & pasir pasang (kepiting); digambar setengah terendam di air
 //   kebal   : (keadaan) e.kebal = true → tak bisa dilukai (Tirta di dalam cangkang)
 //
-// Serangan musuh SELALU ditandai dulu (telegraf): lingkaran merah di tanah
-// (buatBahaya) yang mengisi penuh lalu baru melukai. Pemain cukup keluar
-// dari lingkaran. Ini yang membuat game tidak terlalu susah.
+// Serangan musuh memiliki ancang-ancang. Serangan area memakai telegraf merah
+// (buatBahaya) yang mengisi penuh sebelum melukai.
 //   siap  : lama ancang-ancang (musuh diam di tempat)
 //   pulih : jeda diam setelah serangan
 //   jeda  : waktu tunggu sebelum boleh menyerang lagi
@@ -60,7 +59,7 @@ const SERANGAN_M = {
     lepas(e, a) {
       const t = a.sasaran;
       const sd = Math.atan2(t.y - e.y, t.x - e.x);
-      peluru.push({ pihak: 'musuh', jenis: 'spora', x: e.x, y: e.y - 6, vx: Math.cos(sd) * 125, vy: Math.sin(sd) * 125, r: 7, dmg: 8, umur: 2.6 });
+      peluru.push({ pihak: 'musuh', jenis: 'spora', x: e.x, y: e.y - 6, vx: Math.cos(sd) * 125, vy: Math.sin(sd) * 125, r: 7, dmg: 8, pengaliTim: e.pengaliTim, umur: 2.6 });
       Snd.main('sembur');
     },
   },
@@ -139,7 +138,7 @@ SERANGAN_M.semburAir = { // 3 tetes air menyebar
   jarak: 250, siap: 0.65, pulih: 0.5, jeda: 2.1,
   lepas(e, a) {
     const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
-    for (const da of [-0.28, 0, 0.28]) peluru.push({ pihak: 'musuh', jenis: 'air', x: e.x, y: e.y - 6, vx: Math.cos(sd + da) * 140, vy: Math.sin(sd + da) * 140, r: 6, dmg: 6, umur: 2.2 });
+    for (const da of [-0.28, 0, 0.28]) peluru.push({ pihak: 'musuh', jenis: 'air', x: e.x, y: e.y - 6, vx: Math.cos(sd + da) * 140, vy: Math.sin(sd + da) * 140, r: 6, dmg: 6, pengaliTim: e.pengaliTim, umur: 2.2 });
     Snd.main('sembur');
   },
 };
@@ -150,6 +149,32 @@ SERANGAN_M.sapu = {
   mulai(e) { buatBahaya(e.x, e.y, 98, siapM(this), 15, e, { dorong: 240 }); },
   lepas(e) { G.goyang = 0.3; Snd.main('ombak'); efek.push({ jenis: 'putar', ikut: e, r: 98, t: 0, tMax: 0.35, biru: true }); },
 };
+// Ujung lajur = kontak pertama antara seluruh muka ombak dan petak penghalang.
+function panjangOmbak(x, y, c, s, lebar, maks) {
+  const setengah = lebar / 2, sx = Math.abs(s) * setengah, sy = Math.abs(c) * setengah;
+  const tujuanX = x + c * maks, tujuanY = y + s * maks;
+  const x0 = Math.floor((Math.min(x, tujuanX) - sx) / T), x1 = Math.floor((Math.max(x, tujuanX) + sx) / T);
+  const y0 = Math.floor((Math.min(y, tujuanY) - sy) / T), y1 = Math.floor((Math.max(y, tujuanY) + sy) / T);
+  const setengahPetak = T / 2, rentangMaju = (Math.abs(c) + Math.abs(s)) * setengahPetak;
+  let panjang = maks;
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (!halangiTembak(tx, ty) && petak(tx, ty) !== 'T') continue;
+    const dx = (tx + 0.5) * T - x, dy = (ty + 0.5) * T - y;
+    // Cari selang tumpang tindih pada sumbu X, Y, dan arah maju ombak.
+    let masuk = 0, keluar = panjang;
+    for (const [laju, jarak, rentang] of [[c, dx, setengahPetak + sx], [s, dy, setengahPetak + sy], [1, dx * c + dy * s, rentangMaju]]) {
+      if (Math.abs(laju) < 1e-10) {
+        if (Math.abs(jarak) > rentang) { keluar = -1; break; }
+      } else {
+        const tengah = jarak / laju, sisi = rentang / Math.abs(laju);
+        masuk = Math.max(masuk, tengah - sisi);
+        keluar = Math.min(keluar, tengah + sisi);
+      }
+    }
+    if (masuk <= keluar && keluar > 0) panjang = masuk;
+  }
+  return panjang;
+}
 SERANGAN_M.ombak = {
   jarak: 640, siap: 1.25, pulih: 0.9, jeda: 1.5,
   boleh: (e, t, d) => d > 100 && !e.giliran,
@@ -157,14 +182,13 @@ SERANGAN_M.ombak = {
     e.giliran = true;
     // nyawa < 50%: dua jalur berkipas
     const arah = e.hp < e.hpMax * 0.5 ? [a.a - 0.33, a.a + 0.33] : [a.a];
-    // jalur berhenti di penghalang pertama (pohon, dinding kabut, batu karang): berlindung di balik karang aman
-    a.jalur = arah.map(s => {
-      const c = Math.cos(s), sn = Math.sin(s);
-      let l = e.r;
-      while (l < 600 && !halangiTembak(Math.floor((e.x + c * l) / T), Math.floor((e.y + sn * l) / T))) l += 8;
-      l = Math.max(e.r + 90, l);
-      return { ax: e.x + c * e.r, ay: e.y + sn * e.r, bx: e.x + c * l, by: e.y + sn * l, lebar: 66 };
-    });
+    a.jalur = [];
+    for (const sudut of arah) {
+      const c = Math.cos(sudut), s = Math.sin(sudut), lebar = 66;
+      const ax = e.x + c * e.r, ay = e.y + s * e.r;
+      const l = panjangOmbak(ax, ay, c, s, lebar, 600 - e.r);
+      if (l > 0) a.jalur.push({ ax, ay, bx: ax + c * l, by: ay + s * l, lebar });
+    }
     for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 17, e, { garis: g, dorong: 260 });
     Snd.main('tanda');
   },

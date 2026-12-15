@@ -49,6 +49,23 @@ function botArah(v, dx, dy, kuat) {
   v.mx = dx / d * (kuat || 1); v.my = dy / d * (kuat || 1);
 }
 
+function botHindari(p, v, dx, dy, dt) {
+  botArah(v, dx, dy);
+  const jarakCek = T / 2, bebas = (x, y) => jalanLurusBebas(p, p.x + x * jarakCek, p.y + y * jarakCek);
+  if (!bebas(v.mx, v.my)) {
+    // Bila arah menjauh terhalang, cari pijakan menyamping sebelum terpojok di dinding.
+    const a = Math.atan2(dy, dx);
+    for (const geser of [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2]) {
+      const x = Math.cos(a + geser), y = Math.sin(a + geser);
+      if (!bebas(x, y)) continue;
+      v.mx = x; v.my = y;
+      p.botMacet.t = p.botMacet.belok = 0;
+      return;
+    }
+  }
+  botCekMacet(p, v, dt);
+}
+
 // Titik yang diikuti bot: pemain manusia pertama yang masih berdiri;
 // bila semua manusia tumbang / tak ada manusia, tujuan tim berikutnya.
 function botPemimpin(p) {
@@ -69,13 +86,11 @@ function botUpdate(p, dt) {
     if (z.garis) { // jalur ombak: menyingkir tegak lurus jalur
       if (!dalamBahaya(z, p.x, p.y, p.r + 12)) continue;
       const g = z.garis, gx = g.bx - g.ax, gy = g.by - g.ay, sisi = (p.x - g.ax) * gy - (p.y - g.ay) * gx >= 0 ? 1 : -1;
-      botArah(v, gy * sisi, -gx * sisi);
-      return botCekMacet(p, v, dt);
+      return botHindari(p, v, gy * sisi, -gx * sisi, dt);
     }
     const dx = p.x - z.x, dy = p.y - z.y, d = Math.hypot(dx, dy);
     if (d < z.r + p.r + 6) {
-      if (d < 1) botArah(v, 1, 0); else botArah(v, dx, dy);
-      return botCekMacet(p, v, dt);
+      return d < 1 ? botHindari(p, v, 1, 0, dt) : botHindari(p, v, dx, dy, dt);
     }
   }
   // 1b. air akan pasang: keluar dari pasir basah lebih dulu
@@ -103,11 +118,15 @@ function botUpdate(p, dt) {
     const ingin = s.jarak > 100 ? s.jarak * 0.7 : sasaran.r + p.r + 8;
     const dx = sasaran.x - p.x, dy = sasaran.y - p.y;
     const lihat = pandangBebas(p, sasaran);
-    if (!lihat || sd > 420) {
-      // tak terlihat (di balik penghalang) / jauh: ikuti jalan memutar
+    const berhenti = Math.max(ingin + 12, s.jarak + sasaran.r - 8);
+    const maju = sd > berhenti ? (sd - berhenti) / sd : 0;
+    // Cek jalan hanya sampai jarak serang, bukan sampai ke petak yang ditempati musuh.
+    const jalan = maju > 0 && lihat && sd <= 420 && jalanLurusBebas(p, p.x + dx * maju, p.y + dy * maju);
+    if (jalan) botArah(v, dx, dy);
+    else if (!lihat || sd > 420 || (maju > 0 && (s.jarak <= 100 || sd > s.jarak + sasaran.r))) {
       const a = arahJalan(p, sasaran.x, sasaran.y, dt);
       if (a) botArah(v, a[0], a[1]); else botArah(v, dx, dy);
-    } else if (sd > ingin + 12 && sd > s.jarak + sasaran.r - 8) botArah(v, dx, dy);
+    }
     // (sudah dalam jangkauan serang → berhenti & menyerang, walau belum di jarak nyaman: mis. tawon di atas air)
     else if (s.jarak > 100 && sd < ingin * 0.45) botArah(v, -dx, -dy);
     else if (Math.abs(sudutBeda(p.hadap, Math.atan2(dy, dx))) > s.kerucut * 0.8) {

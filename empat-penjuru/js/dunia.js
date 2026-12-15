@@ -119,6 +119,14 @@ function pandangBebas(a, b) {
   return garisBebas(a.x, a.y, b.x, b.y) && garisBebas(a.x + nx, a.y + ny, b.x + nx, b.y + ny) &&
     garisBebas(a.x - nx, a.y - ny, b.x - nx, b.y - ny);
 }
+// Jalur jalan memakai tabrakan badan, termasuk air dan pasir yang sedang tergenang.
+function jalanLurusBebas(p, x, y) {
+  const dx = x - p.x, dy = y - p.y, n = Math.ceil(Math.hypot(dx, dy) / (T * 0.25));
+  for (let i = 1; i <= n; i++) {
+    if (tabrak(p.x + dx * i / n, p.y + dy * i / n, p.r)) return false;
+  }
+  return true;
+}
 // Jarak empat arah dari petak acuan. Nilai -1 menandai petak yang tidak terhubung.
 function petaJarak(kx, ky, halang = padat) {
   const { w, h } = L, peta = new Int16Array(w * h).fill(-1);

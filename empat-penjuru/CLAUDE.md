@@ -153,11 +153,14 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   `pengaliNyawa`; bos tidak dikali jumlahnya. **Nyawa naik lebih tajam dari jumlah** untuk tim 3–4: menambah jumlah
   musuh justru menguntungkan skill yang mengenai banyak sasaran (uji pemilik 13-12-2026: tim lengkap L2 Sulit terasa
   seperti L1 Mudah). `KES().nyawaTim` memberi pengali tambahan untuk nyawa musuh dan bos di Normal/Sulit berdasarkan
-  ukuran tim di awal level, termasuk bot. Persentase tambahan damage musuh karena ukuran tim adalah setengah
-  persentase tambahan nyawanya. Hati jatuh dibatasi `HATI_PER_GELOMBANG` (1) (`L.hatiGel`, direset tiap
+  ukuran tim saat `panggilGelombang`, termasuk bot. Persentase tambahan damage musuh karena ukuran tim adalah
+  setengah persentase tambahan nyawanya. Serangan yang masih berjalan membawa pengali gelombang asalnya.
+  Hati jatuh dibatasi `HATI_PER_GELOMBANG` (1) (`L.hatiGel`, direset tiap
   gelombang; anak buah bos ikut gelombang bos).
-- **Bot mencari jalan** (`arahJalan`, BFS petak 4 arah, dihitung ulang tiap 0,5 dtk) bila musuh tak terlihat atau
-  jauh; selama zona aktif musuh sejauh apa pun didatangi. Dulu bot solo macet karena Jamur di balik penghalang.
+- **Bot mencari jalan** (`arahJalan`, BFS petak 4 arah, cache 0,5 dtk pemakaian atau sampai petak sasaran berubah)
+  bila musuh tak terlihat, jauh, atau pendekatan langsung terhalang collision badan (`jalanLurusBebas`). Air
+  dapat dilalui tembakan, sehingga bot jarak jauh yang sudah berada dalam jangkauan bisa menyerang dari seberang.
+  Untuk menghindari telegraf, `botHindari` mencoba menyingkir menyamping saat arah menjauh terhalang.
 - Aura Teduh hanya untuk teman (bukan Penyembuh sendiri), sesuai prinsip PULIH_DIRI.
 - **Sinar Kasih** (`pantulkan` dengan `b.kasih`): total 2 pantulan, tujuan = musuh ATAU teman yang belum penuh
   (Penyembuh sendiri pulih × PULIH_DIRI), yang terdekat; hanya sasaran yang baru saja terkena (`b.terakhir`) yang
@@ -227,8 +230,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Air pasang-surut tidak melukai**, hanya menyeret ke darat terdekat (`hanyutkan`): tujuannya mengubah jalur dan
   memutus pulau, bukan menghukum. Bot meninggalkan pasir basah sejak fase `tanda`. Musuh `renang` (kepiting) tidak
   terhalang air dan digambar setengah terendam.
-- **Tirta:** ombak (jalur) dan semburan (lingkaran di bawah pemain) bergantian (`e.giliran`), supaya tidak ada dua
-  telegraf besar bertumpuk. Jalur ombak berhenti di penghalang pertama: karang/pohon jadi tempat berlindung.
+- **Tirta** memakai ombak (jalur) dan semburan (lingkaran di bawah pemain) bergantian (`e.giliran`), supaya tidak ada dua
+  telegraf besar bertumpuk. `panjangOmbak` memotong lajur pada kontak pertama muka ombak dengan penghalang.
+  Telegraf, animasi dan damage memakai lajur yang sama. Inventaris collision serangan ada di `PROGRESS.md`.
   Cangkang (`kebal`) di 70% & 40% (`TIAP.tirta`, hanya saat tidak sedang menyerang), selesai lebih cepat bila semua
   anak kepiting kalah, supaya tim yang cepat tidak menunggu.
 - Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti: ia jadi

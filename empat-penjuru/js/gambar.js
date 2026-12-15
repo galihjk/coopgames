@@ -159,6 +159,7 @@ function gambarBahaya(z) {
   if (z.garis) { // jalur lurus (ombak): mengisi dari pangkal ke ujung
     const g = z.garis, a = Math.atan2(g.by - g.ay, g.bx - g.ax), l = Math.hypot(g.bx - g.ax, g.by - g.ay), w = g.lebar;
     ctx.save(); ctx.translate(g.ax, g.ay); ctx.rotate(a);
+    ctx.beginPath(); ctx.rect(0, -w / 2, l, w); ctx.clip();
     ctx.fillStyle = 'rgba(255,70,60,0.16)'; ctx.fillRect(0, -w / 2, l, w);
     ctx.fillStyle = 'rgba(255,70,60,' + (0.2 + f * 0.25) + ')'; ctx.fillRect(0, -w / 2, l * f, w);
     ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
@@ -863,6 +864,7 @@ function gambarOmbak(f, k) {
   const g = f.g, a = Math.atan2(g.by - g.ay, g.bx - g.ax), l = Math.hypot(g.bx - g.ax, g.by - g.ay), w = g.lebar;
   const x = l * Math.min(1, k * 1.15), ekor = Math.min(x, 140);
   ctx.save(); ctx.translate(g.ax, g.ay); ctx.rotate(a);
+  ctx.beginPath(); ctx.rect(0, -w / 2, l, w); ctx.clip();
   ctx.globalAlpha = Math.min(1, (1 - k) * 3);
   const gr = ctx.createLinearGradient(x - ekor, 0, x, 0);
   gr.addColorStop(0, 'rgba(92,195,234,0)'); gr.addColorStop(1, 'rgba(92,195,234,0.7)');

@@ -392,26 +392,229 @@ test('A6 · pustaka gagal dapat dimuat ulang setelah kembali dan OK', async () =
   `);
 });
 
+test('Navigasi · Ksatria memutari danau dengan BFS yang dipakai ulang', () => {
+  buatGame()(`
+    G.levelIdx = 1;
+    ${mulai}
+    const p = tim[0], e = buatMusuh('goblin', 1357, 365, 1);
+    p.x = 1138; p.y = 242; e.muncul = 0;
+    musuh = [e]; L.zonaAktif = 2;
+    assert.equal(pandangBebas(p, e), true);
+    assert.equal(jalanLurusBebas(p, e.x, e.y), false);
+    botUpdate(p, 1 / 60);
+    const peta = p.botJalan.peta;
+    assert.ok(peta instanceof Int16Array);
+    const [dx, dy] = arahJalan(p, e.x, e.y, 0), d = Math.hypot(dx, dy);
+    assert.deepEqual([IN[p.slot].mx, IN[p.slot].my], [dx / d, dy / d]);
+    assert.ok(Math.abs(IN[p.slot].mx * (e.y - p.y) - IN[p.slot].my * (e.x - p.x)) > 30);
+    for (let i = 0; i < 20; i++) botUpdate(p, 1 / 60);
+    assert.equal(p.botJalan.peta, peta);
+    for (let i = 0; i < 12; i++) botUpdate(p, 1 / 60);
+    assert.notEqual(p.botJalan.peta, peta);
+  `);
+});
+
+test('Navigasi · Pemanah menembak melewati air saat sasaran masuk jangkauan', () => {
+  buatGame()(`
+    G.levelIdx = 1; G.peran[0] = 'pemanah';
+    ${mulai}
+    const p = tim[0], e = buatMusuh('goblin', 1357, 365, 1);
+    p.x = 1138; p.y = 242; p.hadap = Math.atan2(e.y - p.y, e.x - p.x); e.muncul = 0;
+    musuh = [e]; L.zonaAktif = 2;
+    assert.equal(cariTarget(p), e);
+    assert.equal(jalanLurusBebas(p, e.x, e.y), false);
+    botUpdate(p, 1 / 60);
+    assert.deepEqual([IN[0].mx, IN[0].my], [0, 0]);
+    assert.equal(p.botJalan, undefined);
+    updatePemain(p, 1 / 60);
+    for (let i = 0; i < 40; i++) updatePeluru(1 / 60);
+    assert.ok(e.hp < e.hpMax);
+  `);
+});
+
+test('Navigasi · bot menyingkir menyamping bila arah menjauh tertutup tembok', () => {
+  buatGame()(`
+    ${mulai}
+    const p = tim[0];
+    L.peta = ['#######', '#.#...#', '#.#...#', '#.#...#', '#.....#', '#######'].map(r => r.split(''));
+    L.w = 7; L.h = L.peta.length;
+    p.x = 3 * T + p.r + 1; p.y = 80;
+    buatBahaya(p.x + 35, p.y, 55, 1, 1, null);
+    assert.equal(jalanLurusBebas(p, p.x - T / 2, p.y), false);
+    botUpdate(p, 1 / 60);
+    const v = IN[0];
+    assert.ok(Math.abs(v.my) > 0.5);
+    assert.ok(jalanLurusBebas(p, p.x + v.mx * T / 2, p.y + v.my * T / 2));
+  `);
+});
+
+for (const [awal, akhir, hpBaru, jumlahBaru, dmgLama, dmgBaru] of [
+  [4, 1, 46, 3, 1.4, 1], [1, 4, 287, 7, 1, 1.4],
+]) {
+  test('A7 · perubahan ' + awal + ' → ' + akhir + ' anggota berlaku saat gelombang baru lahir', () => {
+    buatGame()(`
+      const susunan = n => ['kb1', ...Array.from({length: 3}, (_, i) => i < n - 1 ? 'bot' : 'kosong')];
+      G.kontrol = susunan(${awal}); G.kesulitan = 'sulit';
+      segarkanSlot(); resetUpgrade(); mulaiLevel(false);
+      L.zona[1].gelombang = [[['goblin', 4]], [['goblin', 4]]];
+      aktifkanZona(1); updateAlur(1.21);
+      const p = tim[0], e = musuh[0];
+      e.hp -= 3;
+      const lama = [e.hp, e.hpMax, e.d.cepat, L.pengaliJumlah, L.pengaliNyawa, e.pengaliTim];
+      const klik = id => document.getElementById(id).click();
+      jeda(); klik('tGantiKontroler'); KTR.draf = susunan(${akhir}); klik('tKontrolerOK'); klik('tLanjut');
+      assert.equal(tim.length, ${akhir});
+      assert.deepEqual([e.hp, e.hpMax, e.d.cepat, L.pengaliJumlah, L.pengaliNyawa, L.pengaliKerusakanTim], lama);
+      const jamur = buatMusuh('jamur', p.x - 26, p.y + 6, L.pengaliNyawa);
+      SERANGAN_M.sembur.lepas(jamur, { sasaran: p });
+      const spora = peluru[0];
+      assert.equal(spora.pengaliTim, ${dmgLama});
+      buatBahaya(p.x, p.y, 25, 0.5, 8, e);
+      assert.equal(bahaya[0].pengaliTim, ${dmgLama});
+      const hpSebelum = p.hp;
+      musuh = [];
+      updateAlur(0.1);
+      assert.equal(L.pengaliKerusakanTim, ${dmgLama});
+      updateAlur(1.01);
+      assert.equal(musuh.length, ${jumlahBaru});
+      assert.ok(musuh.every(m => m.hp === ${hpBaru} && m.hpMax === ${hpBaru} && m.pengaliTim === ${dmgBaru}));
+      assert.deepEqual([e.hp, e.hpMax, e.d.cepat, e.pengaliTim], [...lama.slice(0, 3), ${dmgLama}]);
+      assert.equal(L.pengaliKerusakanTim, ${dmgBaru});
+      Object.assign(spora, { x: p.x, y: p.y, vx: 0, vy: 0 });
+      updatePeluru(1 / 60);
+      assert.equal(p.hp, hpSebelum - Math.round(8 * KES().dmg * ${dmgLama} * (1 - p.tahan)));
+      p.hp = hpSebelum; p.kebal = 0;
+      updateBahaya(0.5);
+      assert.equal(p.hp, hpSebelum - Math.round(8 * KES().dmg * ${dmgLama} * (1 - p.tahan)));
+    `);
+  });
+}
+
+test('A7 · pergantian manusia menjadi bot dengan ukuran tim tetap tidak mengubah skala', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kb2', 'bot', 'kosong']; G.kesulitan = 'normal';
+    segarkanSlot(); resetUpgrade(); mulaiLevel(false);
+    aktifkanZona(1); updateAlur(1.21);
+    const skala = () => [L.pengaliJumlah, L.pengaliNyawa, L.pengaliKerusakanTim];
+    const awal = skala(), p = tim[1];
+    jeda(); bukaKontroler('jeda'); KTR.draf[1] = 'bot'; okKontroler(); lanjut();
+    assert.equal(tim[1], p); assert.equal(p.bot, true);
+    assert.deepEqual(skala(), awal);
+    musuh = []; updateAlur(0.1); updateAlur(1.01);
+    assert.deepEqual(skala(), awal);
+  `);
+});
+
+const ombak = `
+  G.levelIdx = 2;
+  ${mulai}
+  for (let y = 1; y < L.h - 1; y++) for (let x = 1; x < L.w - 1; x++) L.peta[y][x] = '.';
+  const tirta = buatMusuh('tirta', 290, 240, 1);
+`;
+
+test('A9 · ombak pendek berhenti tepat di karang dan menepati telegraf, animasi, serta damage', () => {
+  buatGame()(`
+    ${ombak}
+    L.peta[7][11] = 'r';
+    const a = { a: 0 };
+    SERANGAN_M.ombak.mulai(tirta, a);
+    assert.equal(a.jalur.length, 1);
+    const g = a.jalur[0], z = bahaya[0];
+    assert.equal(z.garis, g);
+    assert.deepEqual([g.ax, g.bx, g.lebar], [328, 352, 66]);
+    assert.equal(dalamBahaya(z, 349, 240, 13), true);
+    assert.equal(dalamBahaya(z, 353, 240, 13), false);
+    assert.equal(dalamBahaya(z, 396, 240, 13), false);
+    const depan = tim[0], belakang = buatPemain(1, 'pemanah', false, lvKosong());
+    Object.assign(depan, { x: 336, y: 240 }); Object.assign(belakang, { x: 400, y: 240 }); tim.push(belakang);
+    const hpDepan = depan.hp, hpBelakang = belakang.hp;
+    const potong = [];
+    ctx.rect = (...r) => potong.push(r);
+    gambarBahaya(z);
+    SERANGAN_M.ombak.lepas(tirta, a);
+    const f = efek.find(e => e.jenis === 'ombak');
+    assert.equal(f.g, g);
+    gambarOmbak(f, 0.9);
+    assert.deepEqual(potong, [[0, -33, 24, 66], [0, -33, 24, 66]]);
+    updateBahaya(z.tMax);
+    assert.ok(depan.hp < hpDepan);
+    assert.equal(belakang.hp, hpBelakang);
+  `);
+});
+
+test('A9 · muka ombak juga mengenai halangan di tepi lajur, dengan gerbang terbuka dan air dapat dilewati', () => {
+  buatGame()(`
+    ${ombak}
+    // Petak y=6 di luar garis tengah y=240, tetapi di dalam lebar muka ombak.
+    for (const tile of ['r', '#', 'T', '1', 'K']) {
+      L.peta[6][11] = tile;
+      L.arenaTutup = true;
+      L.zona[0].status = 'tunggu';
+      assert.equal(panjangOmbak(328, 240, 1, 0, 66, 562), 24);
+    }
+    L.arenaTutup = false;
+    assert.equal(panjangOmbak(328, 240, 1, 0, 66, 562), 562);
+    L.peta[6][11] = '1'; L.zona[0].status = 'beres';
+    assert.equal(panjangOmbak(328, 240, 1, 0, 66, 562), 562);
+    L.peta[6][11] = '~'; L.peta[7][11] = 'p'; L.pasang.fase = 'pasang';
+    assert.equal(panjangOmbak(328, 240, 1, 0, 66, 562), 562);
+    L.peta[7][10] = 'r';
+    const a = { a: 0 };
+    SERANGAN_M.ombak.mulai(tirta, a);
+    assert.deepEqual(a.jalur, []);
+    assert.equal(bahaya.length, 0);
+  `);
+});
+
+test('A9 · tepi ombak diagonal berhenti pada sudut karang', () => {
+  buatGame()(`
+    ${ombak}
+    L.peta[7][11] = 'r';
+    const c = Math.SQRT1_2;
+    // Garis tengah dari (320,256) lewat di bawah karang. Tepi lajur menyentuh sisi kiri karang.
+    const potong = panjangOmbak(320, 256, c, c, 66, 300);
+    assert.ok(Math.abs(potong - (32 / c - 33)) < 1e-9);
+    const g = { ax: 320, ay: 256, bx: 320 + potong * c, by: 256 + potong * c, lebar: 66 };
+    assert.equal(dalamBahaya({ garis: g }, 327, 263, 13), true);
+    assert.equal(dalamBahaya({ garis: g }, 340, 276, 13), false);
+  `);
+});
+
+function simulasiBot(level, nama, jumlah, benih) {
+  const run = buatGame(benih);
+  return run(`(() => {
+    G.levelIdx = ${level}; G.kesulitan = '${nama}';
+    G.kontrol = Array.from({ length: 4 }, (_, s) => s < ${jumlah} ? 'bot' : 'kosong');
+    segarkanSlot(); resetUpgrade(); mulaiLevel(false);
+    let n = 0, wipe = 0, kalah = false;
+    for (; n < 43200 && G.mode !== 'akhir'; n++) {
+      maju(1000 / 60); update(1 / 60);
+      assert.ok(tim.every(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.hp)));
+      if (G.kalahT > 0 && !kalah) wipe++;
+      kalah = G.kalahT > 0;
+    }
+    return { tamat: G.mode === 'akhir', detik: (n / 60).toFixed(1), wipe };
+  })()`);
+}
+
+test('Navigasi · Hutan Gugur solo dengan benih 3110 serta tiga benih tambahan', t => {
+  const gagal = [];
+  for (const benih of [3110, 3111, 3117, 3129]) {
+    const hasil = simulasiBot(1, 'mudah', 1, benih);
+    t.diagnostic('Benih ' + benih + ' · ' + hasil.detik + ' dtk · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
+    if (!hasil.tamat) gagal.push(benih);
+  }
+  assert.deepEqual(gagal, []);
+});
+
 if (process.argv.includes('--matriks')) {
   test('Matriks 36 kombinasi bot dari audit', t => {
     const gagal = [];
     const kesulitan = ['mudah', 'normal', 'sulit'];
     for (const level of [0, 1, 2]) for (const [i, nama] of kesulitan.entries()) for (const jumlah of [1, 2, 3, 4]) {
-      const run = buatGame(3000 + 100 * level + 10 * jumlah + i);
-      const hasil = run(`(() => {
-        G.levelIdx = ${level}; G.kesulitan = '${nama}';
-        G.kontrol = Array.from({ length: 4 }, (_, s) => s < ${jumlah} ? 'bot' : 'kosong');
-        segarkanSlot(); resetUpgrade(); mulaiLevel(false);
-        let n = 0, wipe = 0, kalah = false;
-        for (; n < 43200 && G.mode !== 'akhir'; n++) {
-          maju(1000 / 60); update(1 / 60);
-          assert.ok(tim.every(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.hp)));
-          if (G.kalahT > 0 && !kalah) wipe++;
-          kalah = G.kalahT > 0;
-        }
-        return { tamat: G.mode === 'akhir', detik: (n / 60).toFixed(1), wipe };
-      })()`);
-      const namaSkenario = 'Lv' + (level + 1) + ' ' + nama + ' ' + jumlah + ' bot';
+      const benih = 3000 + 100 * level + 10 * jumlah + i;
+      const hasil = simulasiBot(level, nama, jumlah, benih);
+      const namaSkenario = 'Lv' + (level + 1) + ' ' + nama + ' ' + jumlah + ' bot · benih ' + benih;
       t.diagnostic(namaSkenario + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe + ' · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
       if (!hasil.tamat) gagal.push(namaSkenario);
     }
@@ -442,7 +645,18 @@ if (process.argv.includes('--edge')) {
       setTimeout(() => {
         if (G.mode === 'transisi') { G.transT = LAMA_TRANSISI; langkah(performance.now()); }
         render(); modeSmoke.push(G.mode);
-        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar });
+        const g = { ax: 328, ay: 240, bx: 352, by: 240, lebar: 66 };
+        function ukurLajur(gambar) {
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          gambar();
+          return [340, 360].map(x => ctx.getImageData(x, 240, 1, 1).data[3] > 0);
+        }
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const telegraf = ukurLajur(() => gambarBahaya({ garis: g, t: 1, tMax: 1 }));
+        const ombak = ukurLajur(() => gambarOmbak({ g }, 0.9));
+        ctx.restore(); render();
+        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak });
       }, 2900);
     </script>`;
     fs.writeFileSync(salinan, html.replace('<head>', '<head>' + kepala).replace('</body>', ekor + '</body>'));
@@ -456,7 +670,10 @@ if (process.argv.includes('--edge')) {
     const isi = hasil.stdout.match(/<pre id="hasil-smoke">([^<]*)<\/pre>/)?.[1];
     assert.ok(isi, 'Edge belum menghasilkan keluaran smoke test');
     const laporan = JSON.parse(isi);
-    assert.deepEqual(laporan, { mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true });
+    assert.deepEqual(laporan, {
+      mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true,
+      telegraf: [true, false], ombak: [true, false],
+    });
     t.diagnostic(JSON.stringify(laporan));
   });
 }

@@ -85,15 +85,6 @@ function mulaiLevel(ulang) {
   }
   G.jumlahUpgrade = Math.max(G.jumlahUpgrade, G.levelIdx);
   if (!ulang) G.snapUpgrade = { daftar: salinUpgrade(G.upgrade), jumlah: G.jumlahUpgrade };
-  // Musuh disesuaikan dengan ukuran tim dan kesulitan. Solo lebih ringan, tim 3–4 lebih berat
-  // (analisa balancing 13-12-2026: tim 4 hampir tak pernah tumbang, solo hanya Ksatria yang andal).
-  // Nyawa naik lebih tajam dari jumlah: musuh yang lebih banyak justru menguntungkan skill yang mengenai banyak sasaran.
-  const kesulitan = KES();
-  const nyawaTim = kesulitan.nyawaTim[tim.length];
-  L.pengaliJumlah = (PENGALI_JUMLAH_TIM[tim.length] || 1) * kesulitan.jumlah;
-  L.pengaliNyawa = (PENGALI_NYAWA_TIM[tim.length] || 1) * kesulitan.nyawa * nyawaTim;
-  // Tambahan damage karena ukuran tim = setengah tambahan nyawa musuh.
-  L.pengaliKerusakanTim = 1 + (nyawaTim - 1) / 2;
   taruhTim(L.mulai);
   G.mode = 'main'; G.waktu = 0; G.kalahT = 0; G.menangT = 0; G.goyang = 0; G.fokus = null; G.lambatT = 0; G.kilat = 0; G.sinema = null;
   G.mulaiT = 3;
@@ -148,6 +139,11 @@ function aktifkanZona(k) {
 
 function panggilGelombang() {
   const z = L.zona[L.zonaAktif];
+  // Ambil ukuran roster saat gelombang lahir. Anak buah memakai skala gelombang yang sedang berjalan.
+  const kesulitan = KES(), jumlah = tim.length, nyawaTim = kesulitan.nyawaTim[jumlah];
+  L.pengaliJumlah = PENGALI_JUMLAH_TIM[jumlah] * kesulitan.jumlah;
+  L.pengaliNyawa = PENGALI_NYAWA_TIM[jumlah] * kesulitan.nyawa * nyawaTim;
+  L.pengaliKerusakanTim = 1 + (nyawaTim - 1) / 2;
   L.hatiGel = 0; // hati yang sudah jatuh di gelombang ini (anak buah bos ikut gelombang bos)
   if (L.gel === 0) lahirkanSarang(L.zonaAktif);
   for (const [jenis, n0] of z.gelombang[L.gel]) {
@@ -155,7 +151,7 @@ function panggilGelombang() {
     const n = bos ? n0 : Math.max(1, Math.round(n0 * L.pengaliJumlah));
     for (let i = 0; i < n; i++) {
       const q = bos && L.bosXY ? L.bosXY : titikMuncul(z, 150);
-      musuh.push(buatMusuh(jenis, q.x, q.y, bos ? L.pengaliNyawa : L.pengaliNyawa));
+      musuh.push(buatMusuh(jenis, q.x, q.y, L.pengaliNyawa));
     }
   }
   if (L.gel > 0) pasangBanner('Gelombang ' + (L.gel + 1) + '!', 1.6);

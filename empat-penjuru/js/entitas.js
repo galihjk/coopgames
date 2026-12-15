@@ -381,7 +381,7 @@ function updateJadwal(dt) {
   for (const j of siap) j.fn();
 }
 
-function lukaiPemain(p, dmg, dariX, dariY, dorong) {
+function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusakanTim) {
   if (p.tumbang || p.kebal > 0) return;
   // Gelembung Mana menyerap satu pukulan utuh
   if (p.gelembung) {
@@ -391,7 +391,7 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong) {
     Snd.main('pop');
     return;
   }
-  dmg = dmg * KES().dmg * L.pengaliKerusakanTim * (1 - p.tahan);
+  dmg = dmg * KES().dmg * pengaliTim * (1 - p.tahan);
   // tertahan = dikurangi pertahanan yang aktif saat itu (bukan potongan tetap `tahan`) → ikon perisai di angka
   let tertahan = false;
   // Perisai Tangkis: saat diam, pukulan dari arah depan berkurang setengah
@@ -479,6 +479,7 @@ function buatMusuh(jenis, x, y, pengaliNyawa) {
   const hp = Math.round(d.hp * (pengaliNyawa || 1));
   return {
     jenis, d, x, y, r: d.r, hp, hpMax: hp, hidup: true, muncul: 0.7,
+    pengaliTim: L.pengaliKerusakanTim,
     hadap: Math.PI / 2, cd: rnd(0.6, 1.4), aksi: null, target: null, cariT: 0,
     vx: 0, vy: 0, kilat: 0, animT: Math.random() * 10, lompatT: Math.random(),
   };
@@ -584,14 +585,15 @@ function kalahkanMusuh(e) {
 // ---------------------------------------------------------------------
 // Telegraf: lingkaran (x, y, r), atau jalur lurus bila o.garis = { ax, ay, bx, by, lebar } (ombak Tirta).
 function buatBahaya(x, y, r, waktu, dmg, dari, o) {
-  bahaya.push({ x, y, r, t: 0, tMax: waktu, dmg, dari, ...(o || {}) });
+  bahaya.push({ x, y, r, t: 0, tMax: waktu, dmg, dari, pengaliTim: dari?.pengaliTim, ...(o || {}) });
 }
 // Apakah lingkaran (x, y, r) berada di dalam telegraf z? (dipakai kerusakan, bot, Kedip)
 function dalamBahaya(z, x, y, r) {
   if (!z.garis) return Math.hypot(x - z.x, y - z.y) < z.r + r * 0.5;
-  const g = z.garis, dx = g.bx - g.ax, dy = g.by - g.ay, l2 = dx * dx + dy * dy || 1;
-  const k = clamp(((x - g.ax) * dx + (y - g.ay) * dy) / l2, 0, 1);
-  return Math.hypot(x - (g.ax + dx * k), y - (g.ay + dy * k)) < g.lebar / 2 + r * 0.5;
+  const g = z.garis, dx = g.bx - g.ax, dy = g.by - g.ay, l = Math.hypot(dx, dy);
+  const px = x - g.ax, py = y - g.ay, sejajar = px * dx + py * dy;
+  // Badan bisa bersinggungan dengan sisi lajur. Ujung lajur tetap rata di depan penghalang.
+  return l > 0 && sejajar >= 0 && sejajar < l * l && Math.abs(py * dx - px * dy) < (g.lebar / 2 + r * 0.5) * l;
 }
 function updateBahaya(dt) {
   for (const z of bahaya) {
@@ -602,8 +604,8 @@ function updateBahaya(dt) {
       if (p.tumbang || !dalamBahaya(z, p.x, p.y, p.r)) continue;
       if (z.garis) { // ombak: terdorong searah jalur
         const g = z.garis, d = Math.hypot(g.bx - g.ax, g.by - g.ay) || 1;
-        lukaiPemain(p, z.dmg, p.x - (g.bx - g.ax) / d * 20, p.y - (g.by - g.ay) / d * 20, z.dorong || 90);
-      } else lukaiPemain(p, z.dmg, z.x, z.y, z.dorong || 90);
+        lukaiPemain(p, z.dmg, p.x - (g.bx - g.ax) / d * 20, p.y - (g.by - g.ay) / d * 20, z.dorong || 90, z.pengaliTim);
+      } else lukaiPemain(p, z.dmg, z.x, z.y, z.dorong || 90, z.pengaliTim);
     }
     if (z.garis) continue; // percikan ombak digambar efeknya sendiri
     const n = z.batu ? 10 : 6;
@@ -663,7 +665,7 @@ function updatePeluru(dt) {
     } else {
       for (const p of tim) {
         if (p.tumbang) continue;
-        if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) { b.mati = true; lukaiPemain(p, b.dmg, b.x - b.vx, b.y - b.vy, 60); break; }
+        if (Math.hypot(p.x - b.x, p.y - b.y) < p.r + b.r) { b.mati = true; lukaiPemain(p, b.dmg, b.x - b.vx, b.y - b.vy, 60, b.pengaliTim); break; }
       }
     }
   }

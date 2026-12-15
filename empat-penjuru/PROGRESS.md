@@ -1,8 +1,69 @@
-# Progres Empat Penjuru — stabilisasi fondasi
+# Progres Empat Penjuru
+
+## Penyempurnaan fondasi gameplay
+
+15 Desember 2026 (WIB) · Baseline `d74f3ae` · Branch `empat-penjuru/stabilisasi-fondasi`
+
+| Cakupan | Implementasi |
+| --- | --- |
+| Navigasi bot | `botUpdate` di `js/bot.js` membedakan `pandangBebas` untuk garis tembak dari `jalanLurusBebas` di `js/dunia.js` untuk gerak badan. Saat mendekat, jalur diperiksa sampai posisi yang cukup dekat untuk menyerang. Air, pasir yang tergenang dan penghalang badan dapat memicu rute memutar. Penembak masih dapat berhenti dan menembak dari seberang air. `arahJalan` memakai cache BFS per bot seperti sebelumnya, dengan penyegaran sekitar 0,5 detik pemakaian atau saat petak sasaran berubah. `botHindari` mencoba langkah serong atau menyamping ketika arah menjauh bertabrakan dengan medan. |
+| A7 · Scaling tim | `panggilGelombang` di `js/main.js` mengambil jumlah tokoh aktif saat musuh baru mulai lahir, termasuk pada gelombang bos dan ulang dari pos. Jumlah musuh, HP, damage, sarang, dan anak buah mengikuti skala gelombang itu. Selama gelombang berjalan, perubahan roster tidak menulis ulang HP, damage atau statistik musuh yang sudah ada. Musuh menyimpan pengali damage-nya di `buatMusuh`, diteruskan ke telegraf dan proyektil. Serangan yang masih meluncur saat gelombang berikutnya tiba memakai pengali asal. Manusia menjadi bot dengan jumlah tokoh tetap menghasilkan pengali yang sama. |
+| A8 · Double-tap | Keputusan pemilik dicatat. Implementasi input yang sekarang dipertahankan. |
+| A9 · Ombak Tirta | `panjangOmbak` di `js/data-musuh.js` memotong seluruh muka lajur pada kontak pertama dengan penghalang, termasuk penghalang yang hanya menyentuh tepinya. Batu karang, pohon/dinding, tugu, gerbang tertutup, kabut arena tertutup, dan tepi peta menghentikannya. Air dan pasir pasang dapat dilalui. Bila muka ombak langsung terhalang, lajur tidak terbentuk. `gambarBahaya`, `gambarOmbak` dan `dalamBahaya` memakai geometri yang sama. Buih diklip dalam lajur, dan damage berhenti di ujung rata. Sisi lajur masih mempertimbangkan irisan badan pemain. |
+| A10 · Serangan dan tembok | Inventaris perilaku aktual dicatat di bawah sebagai bahan spesifikasi. Perubahan collision pada serangan dibatasi pada ombak Tirta di A9. |
+
+### A10 · Inventaris collision saat ini
+
+`padat` (`js/dunia.js`) menahan badan di pohon/dinding (`#`), air (`~`), tugu (`T`), karang (`r`), pasir saat pasang (`p`), gerbang dan kabut arena tertutup. `halangiTembak` menahan garis tembak dan proyektil pada pohon/dinding, karang, gerbang dan kabut tertutup, termasuk di luar peta. Air, pasir dan tugu dapat dilewati proyektil. Gerbang terbuka dan kabut arena yang terbuka dapat dilewati keduanya.
+
+| Jenis serangan atau efek pemain | Perilaku terhadap penghalang | Rujukan `js/entitas.js` |
+| --- | --- | --- |
+| Tebasan Ksatria, Pedang Baja, Tebasan Beruntun, Pedang Petir | Target utama auto-attack harus lolos garis pandang. Sektor tebas, termasuk tebasan ke belakang, tidak memeriksa dinding per korban. Musuh lain yang berada di seberang dinding bisa ikut terkena. Petir susulan mengenai korban tebasan yang masih hidup tanpa pemeriksaan garis kedua. | `cariTarget`, `SERANG.tebas`, `tebasArah`. |
+| Putaran Pedang dan Putaran Lebar, Pusaran Penarik, Angin Puyuh | Kedua putaran, pancingan, dan damage/tarikan berkala dari pusaran memakai jarak tanpa pemeriksaan dinding. Perpindahan badan akibat dorong atau tarik tetap memakai collision gerak. | `SKILL.putar`, `lukaiMusuh`, `updateMusuh`; `dunia.js` `gerakkan`. |
+| Panah biasa, Panah Tajam, Tembakan Ganda, Panah Kristal | Panah dan serpihan berhenti saat pusat proyektil mencapai tile penghalang tembakan. Tembus berlaku antarentitas. Pemilihan tujuan serpihan memakai jarak, sehingga serpihan bisa mencoba menuju musuh di balik dinding. Jika tidak ada kandidat lain, tusukan susulan pada korban semula merupakan damage terjadwal tanpa pemeriksaan dinding baru. | `SERANG.panah`, `updatePeluru`, `pecahKristal`. |
+| Hujan Panah, Hujan Lebat, Panah Pantul, Hujan Langit | Kipas panah dan panah yang membelok tetap mengikuti penghalang proyektil. Pencarian tujuan pantul memakai jarak. Tusukan ulang ke sasaran yang sama terjadi langsung lewat jadwal. Zona jatuhnya panah Hujan Langit melukai berkala melalui radius walau dinding berada di antara pusat zona dan korban. | `SKILL.hujanPanah`, `updatePeluru`, `pantulkan`. |
+| Bola Api, Api Besar, Api Beruntun, Api Biru | Proyektil berhenti dan meledak saat mencapai penghalang, mengenai musuh atau habis umur. Radius ledakan tidak dioklusi dinding. Bakar yang sudah menempel pada musuh ditangani sebagai kerusakan berkala, tanpa garis tembak baru. | `SERANG.bolaApi`, `updatePeluru`, `ledakkan`, `updateMusuh`. |
+| Meteor, Meteor Raksasa, Kawah Api, Meteor Beruntun | Pemilihan titik jatuh memakai jangkauan dan arah hadap tanpa garis pandang. Benturan meteor dan tik kawah memakai radius yang juga dapat mengenai musuh di balik dinding. Meteor susulan mengikuti sasaran atau lokasi yang dipilih tanpa collision peluncuran. | `SKILL.meteor`, `jatuhkanMeteor`, `ledakkan`. |
+| Sinar Penyembuh, Sinar Terang, Sinar Kasih, Tombak Cahaya | Sinar, pantulan ke musuh/teman dan Tombak berhenti pada penghalang tembakan. Tombak menembus entitas. Pencarian kandidat pantulan berdasarkan jarak, termasuk teman yang akan dipulihkan. Tusukan ulang yang memakai jadwal tidak mengulangi pemeriksaan dinding. | `SERANG.sinar`, `pantulkan`, `updatePeluru`. |
+| Aura Pulih, Aura Teduh, Berkah, Berkah Melimpah, Berkah Perisai, Taman Berkah, revive | Efek bantuan memakai jarak ke teman atau pusat zona, termasuk revive dekat, perlindungan Aura Teduh, dan perisai Berkah. Dinding tidak memotong radius bantuan. Gelembung Mana, Zirah Emas, Perisai Tangkis, Langkah Angin, Bunga Kehidupan dan Kamuflase bekerja pada diri pemain. Kedip tetap mengikuti batas progres A3. | `PASIF.auraPulih`, `SKILL.berkah`, `lukaiPemain`, `updateBangkit`, `kedipKeluar`. |
+
+| Jenis serangan atau efek musuh | Perilaku terhadap penghalang | Rujukan |
+| --- | --- | --- |
+| Lendir `loncat`; Goblin `ayun`; kepiting `capit` dan `capitKecil` | Lingkaran dekat pelaku mengenai korban menurut radius tanpa pemeriksaan penghalang. Gerak dorongan atau lompatan badan mengikuti collision gerak; kepiting dapat bergerak melalui air. | `data-musuh.js` `SERANGAN_M`; `entitas.js` `updateBahaya`, `updateMusuh`; `dunia.js` `gerakkan`. |
+| Tawon `sengat` dan Camar `tukik` | Awal aksi jarak jauh perlu garis pandang ke sasaran. Lingkaran memakai titik sasaran dan radius tanpa clip dinding. Badan penyerang terbang melalui air dan memakai penghalang tembakan untuk movement. | `data-musuh.js` `sengat`, `tukik`; `entitas.js` `updateMusuh`, `updateBahaya`. |
+| Jamur `sembur` dan Kerang `semburAir` | Spora dan tiga tetes air mengikuti penghalang tembakan sepanjang lintasan titik pusat proyektil. Proyektil yang sudah terlepas dapat terus berjalan setelah penyerang kalah. | `data-musuh.js` `sembur`, `semburAir`; `entitas.js` `updatePeluru`. |
+| Golem `hantam` dan `lempar` | Hantam memakai radius badan bos tanpa potongan dinding. Lempar memerlukan garis pandang untuk memulai aksi ke sasaran utama, lalu memunculkan batu jatuh pada posisi anggota tim yang dipilih, termasuk anggota lain di balik penghalang. Radius benturan tidak dipotong. Batu yang sudah jatuh tetap aktif sesudah bos kalah. | `data-musuh.js` `hantam`, `lempar`; `entitas.js` `updateMusuh`, `kalahkanMusuh`, `updateBahaya`. |
+| Raja Goblin `putar` dan `terjang` | Putaran dan radius pendaratan memakai telegraf lingkaran tanpa clip. Terjang perlu garis pandang untuk memulai. Perpindahan visual/logika bos menguji `tabrak` pada langkah lompatan dengan radius diperkecil, sedangkan lingkaran yang sudah dipasang tetap di titik awal bidikan. | `data-musuh.js` `SERANGAN_M.putar`, `terjang`; `entitas.js` `dalamBahaya`. |
+| Tirta `sapu`, `pancur`, `ombak` | Sapu dan pancur memakai radius tanpa clip dinding. Pancur memulai dari sasaran utama yang lolos garis pandang dan bisa menandai anggota lain di balik halangan. Ombak yang sudah disesuaikan A9 memakai lajur yang berhenti di penghalang. | `data-musuh.js` `sapu`, `pancur`, `ombak`, `panjangOmbak`; `entitas.js` `dalamBahaya`. |
+| Pemanggilan bantuan Golem/Raja Goblin, sarang tawon, cangkang Tirta | Pemanggilan dan cangkang tidak menimbulkan damage langsung. Titik kemunculan bantuan bos diuji dengan `tabrak`; anak kepiting memakai aturan lintas air. Sarang memunculkan tawon dekat sarang tanpa tes tabrakan tambahan di titik lahir. | `data-musuh.js` `TIAP.golem`, `panggilBantuan`, `cangkang`; `rintangan.js` `TIAP.sarang`. |
+| Kontak badan, angin, dan pasang | Kontak hanya memisahkan badan. Angin bisa ditahan petak padat di sisi datangnya angin dan memakai collision badan; pasang menyeret ke darat. Angin dan pasang tidak menimbulkan damage langsung. | `entitas.js` `pisahkanBadan`; `rintangan.js` `terlindung`, `updateAngin`, `hanyutkan`. |
+
+Catatan untuk spesifikasi lanjutan. Garis auto-attack hanya menyaring sasaran awal. Ia tidak menetapkan apa yang terjadi saat ledakan, tebasan tambahan, pantulan, atau zona berkala mencapai korban lain. Pemeriksaan proyektil saat ini memakai posisi pusat per frame, sehingga lintasan pada frame yang panjang belum dijamin menyapu seluruh jalur di dekat sudut. Collision semua efek itu dicatat sebagai perilaku saat ini.
+
+### Verifikasi tahap gameplay
+
+- **Node dengan DOM/Canvas tiruan.** 18 uji regresi lulus. Kasus terarah tahap ini mencakup garis pandang dan jalur jalan, cache BFS, penembak di seberang air, langkah menghindar di dekat tembok, scaling 4→1/1→4, penggantian manusia ke bot, serta ombak dekat karang, di tepi lajur, dan diagonal.
+- **Adapter tiruan.** Lima uji pengendali HP dan pemuatan pustaka dari tahap A1–A6 lulus.
+- **Edge desktop headless.** Mode panel kontroler sampai main lulus tanpa error halaman. Pemeriksaan piksel Canvas mengonfirmasi telegraf dan buih terlihat di dalam lajur pendek, dengan piksel tepat di belakang ujung tetap transparan. Pairing fisik dan rasa permainan di Android masih perlu playtest.
+- **Matriks.** Semua 36 skenario audit dengan benih asli mencapai layar akhir. Benih 3110 tamat dalam 110,7 detik simulasi. Pada Lv2 Mudah dengan satu bot, benih tambahan 3111, 3117 dan 3129 masing-masing tamat dalam 133,1, 114,0 dan 103,6 detik. Pada iterasi awal, benih 3012 (Lv1 Sulit satu bot) gagal karena Ksatria berulang kali mencoba menjauh ke dinding saat hantaman Golem. Setelah arah menyamping tersedia, benih yang sama tamat dalam 226,8 detik. Skenario terlama pada revisi ini adalah Lv2 Sulit empat bot, benih 3142, 560,0 detik dengan dua wipe. Waktu simulasi bot tidak mengukur kenyamanan pemain manusia.
+
+### Playtest tahap gameplay
+
+1. Di Hutan Gugur, bawa Ksatria bot dan Pemanah ke sisi danau. Lihat apakah Ksatria mengambil rute darat sementara Pemanah tetap bisa menembak saat jarak memungkinkan. Coba memancing Golem di dekat dinding untuk melihat arah menghindar bot.
+2. Di tengah gelombang, ubah roster dari empat menjadi satu, lalu coba arah sebaliknya pada run lain. Bandingkan HP dan damage musuh yang sudah muncul dengan musuh pada gelombang berikutnya. Uji juga manusia menjadi bot dengan jumlah yang sama.
+3. Di Pantai Karang, berlindung rapat di belakang karang atau tugu saat Tirta melepas ombak, lalu lakukan percobaan pembanding di lajur yang terbuka. Periksa ombak tunggal dan kipas ganda saat HP Tirta rendah, termasuk puncak animasi dan batas telegraf.
+
+### Risiko yang tersisa
+
+- BFS empat arah masih berbasis tile. Target di tengah air tanpa tetangga yang dapat dicapai dan sudut sempit bisa memerlukan perilaku tambahan. Pemeriksaan jalur langsung memakai langkah sampel radius badan, bukan sweep kontinu.
+- Ombak menghentikan seluruh muka ketika tepi menyentuh penghalang. Lajur bisa habis sangat dini ketika Tirta berdiri dekat dinding atau tugu. Geometri ditetapkan saat ancang-ancang dan dipakai sampai dampak. Pengujian otomatis belum mengukur seberapa mudah pemain membaca lajur pendek saat main di ponsel.
+- Inventaris A10 menyisakan perbedaan antarproyektil, area, dan efek susulan sebagai bahan spesifikasi baru. A8 tetap sesuai keputusan pemilik.
+
+## Stabilisasi fondasi A1–A6
 
 15 Desember 2026 (WIB) · Baseline audit `2027364` · Cakupan A1–A6
 
-## Perubahan
+### Perubahan
 
 | Temuan | Perubahan | Berkas dan fungsi |
 | --- | --- | --- |
@@ -15,7 +76,7 @@
 
 Format `localStorage.empatpenjuru` tetap kompatibel. Uji memakai simpanan lama dengan daftar level tamat, level pilihan dan pengaturan suara. Pembatalan mempertahankan isi save, sedangkan konfirmasi hanya memperbarui pilihan kontroler. Tidak ada perubahan pada protokol bersama `pad/`. A7–A10 di luar tahap ini.
 
-## Pengujian
+### Cara menjalankan pengujian dan hasil tahap A1–A6
 
 Jalankan dari root repositori menggunakan Node.js. Pengujian regresi permanen ada di `uji/stabilisasi.cjs` agar bisa dijalankan ulang pada revisi berikutnya. Skrip diagnosis dan profil browser dibuat di luar repositori.
 
@@ -35,13 +96,13 @@ Jika Edge terpasang di lokasi lain, set `EDGE_EXE` ke path `msedge.exe` sebelum 
 | Matriks bot berbenih, Node | **35/36 tamat** pada batas 720 detik simulasi. Lv1 12/12, Lv2 11/12, dan Lv3 12/12. Sebanyak 34 kasus tamat dalam 360 detik. Lv1 Sulit dengan tiga bot selesai dalam 374,9 detik. Perintah matriks keluar dengan status gagal karena satu kasus mencapai batas waktu. |
 | Android fisik dan PeerJS antarperangkat | Belum diuji dalam tahap ini. Smoke Edge memakai alur lokal. Uji HP terarah memakai adapter dan timer tiruan. |
 
-### Temuan matriks yang masih terbuka
+### Temuan matriks saat tahap A1–A6
 
 Benih **3110**, Lv2 Hutan Gugur, Mudah, satu bot Ksatria, berhenti di Perkemahan Goblin pada gelombang kedua. Setelah 720 detik, bot berada di petak (35,7), goblin terakhir di (42,11) dengan 23 HP, dan garis pandang di antaranya melintasi air. `pandangBebas` bernilai benar, sehingga `botUpdate` mencoba mendekat langsung. `arahJalan` memberi arah memutar jika dipanggil.
 
 Pada baseline, benih yang sama tamat dalam 136,2 detik. Menonaktifkan sementara hanya guard A1 di salinan proses uji mengembalikan hasil baseline. Guard tersebut mengubah jumlah pemanggilan angka acak dari entitas yang kalah, sehingga susunan gelombang kemudian berbeda dan memunculkan kondisi navigasi ini. Benih pemeriksaan tambahan 3111 dengan konfigurasi identik tamat dalam 144,8 detik. Navigasi tempur bot berada di luar A1–A6; skenario 3110 tetap ada dalam matriks agar kegagalannya terlihat.
 
-## Playtest pemilik
+### Playtest tahap A1–A6
 
 1. **Lembah Bunga, bos dan penembak.** Kalahkan Golem saat batu sudah di udara dan kalahkan jamur setelah spora terlepas. Pastikan serangan yang terlepas masih bisa mengenai pemain, ancang-ancang yang dibatalkan hilang, serta Golem tidak memunculkan lendir baru setelah kalah.
 2. **Hutan Gugur, Lendi dan danau.** Bermain dengan satu pemain dan satu bot. Berhenti dekat Lendi saat tawon mendekati pusat rombongan, lalu lewatkan lorong dan danau. Periksa kelancaran Lendi mengikuti tim dan kemungkinan bot bertahan terlalu lama mengejar musuh di seberang air. Benih 3110 dapat direproduksi tepat lewat matriks.
