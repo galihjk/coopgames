@@ -1080,6 +1080,71 @@ test('Tahap 4 · Perisai Tangkis dan Zirah Emas aktif dari build reguler', () =>
   `);
 });
 
+test('Perisai Tangkis · parry menahan dorongan, meredam damage dan hanya berbunyi tangkis', () => {
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'ksatria', { defensif: 2 }, 240);
+    const e = musuhUji(280); tim = [p]; musuh = [e];
+    const suara = []; Snd.main = nama => suara.push(nama);
+    const kena = { jenis: 'melee', dari: e };
+    const awal = p.hp;
+    p.counterCd = 1;
+    lukaiPemain(p, 40, e.x, e.y, 120, 1, kena);
+    const damageBlok = awal - p.hp;
+    assert.ok(damageBlok > 0); assert.equal(p.vx, -120);
+    assert.deepEqual(suara, ['sakit']);
+
+    p.hp = awal; p.kebal = p.kilat = p.counterCd = 0; p.vx = 12; p.vy = -3;
+    suara.length = 0; teksApung.length = 0;
+    lukaiPemain(p, 40, e.x, e.y, 120, 1, kena);
+    assert.ok(Math.abs(awal - p.hp - damageBlok / 2) <= 1 && awal - p.hp < damageBlok);
+    assert.deepEqual([p.vx, p.vy], [12, -3]);
+    assert.deepEqual(suara, ['tangkis']);
+    assert.deepEqual(teksApung.map(t => t.isi), ['tangkis']);
+    assert.equal(p.kilat, 0);
+    assert.equal(p.counterCd, 5);
+    assert.equal(e.status.stun, ATURAN_REGULER.tangkis.stun);
+
+    p.kebal = p.counterCd = 0; p.hadap = Math.PI;
+    lukaiPemain(p, 40, e.x, e.y, 120, 1, kena);
+    assert.equal(p.counterCd, 0); assert.equal(p.vx, 12 - 120);
+  `);
+});
+
+test('Perisai Tangkis · hantam, putar dan sapu bos bisa ditangkis dengan stun singkat', () => {
+  for (const [bos, serang] of [['golem', 'hantam'], ['rajaGoblin', 'putar'], ['tirta', 'sapu']]) buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'ksatria', { defensif: 2 }, 240);
+    const e = musuhUji(290, 240, '${bos}'); tim = [p]; musuh = [e];
+    const lakukan = () => {
+      mulaiAksiMusuh(e, '${serang}', p);
+      updateMusuh(e, e.aksi.lepasT + 0.001);
+      updateBahaya(0.016);
+    };
+    const hp = p.hp;
+    lakukan();
+    const stun = ATURAN_REGULER.tangkis.stun * (1 - ATURAN_REGULER.bos.resistansiStun);
+    assert.equal(e.status.stun, stun);
+    assert.equal(p.vx, 0); assert.ok(p.hp < hp);
+    assert.ok(e.aksi.lepas); assert.equal(bahaya.length, 0);
+    const saat = e.aksi.t;
+    updateMusuh(e, stun / 2);
+    assert.equal(e.aksi.t, saat);
+
+    beriImunitasStatus(e, 'stun', 4);
+    e.aksi = null;
+    p.counterCd = p.kebal = 0;
+    lakukan();
+    assert.equal(e.status.stun, 0);
+    assert.equal(p.counterCd, ATURAN_REGULER.tangkis.jeda); assert.equal(p.vx, 0);
+
+    p.counterCd = p.kebal = 0;
+    buatBahaya(p.x, p.y, 30, 0.01, 15, e, { batu: true, mandiri: true });
+    updateBahaya(0.02);
+    assert.equal(p.counterCd, 0);
+  `);
+});
+
 test('Tahap 4 · Langkah Angin membatalkan hit pemicu dan berhenti sebelum penghalang', () => {
   for (const petak of ['#', '~', '1', 'K']) buatGame()(`
     ${arenaUpgrade}
@@ -1241,19 +1306,24 @@ test('Tombak Cahaya memberi satu stun per korban yang ditembus', () => {
   `);
 });
 
-test('Kedip memakai indikator cooldown pasif setelah berhasil berpindah', () => {
+test('Gelembung Mana dan Kedip memakai indikator cooldown terpisah', () => {
   buatGame()(`
     ${arenaUpgrade}
     const p = pemainUji(0, 'penyihir', { defensif: 3 }, 240);
     tim = [p];
+    updatePemain(p, 0);
     assert.equal(kedipKeluar(p), true);
     const meter = [];
     gambarSiapPasif = (...arg) => meter.push(arg);
     gambarPemain(p, 0);
-    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[10, 10]]);
+    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[0, 8], [10, 10]]);
+    assert.ok(meter[0][0] < meter[1][0]);
+    p.kebal = 0;
+    lukaiPemain(p, 10, p.x + 30, p.y, 0);
     updatePemain(p, 2);
     gambarPemain(p, 0);
-    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[10, 10], [8, 10]]);
+    assert.deepEqual(meter.slice(2).map(([, , sisa, jeda]) => [sisa, jeda]), [[6, 8], [8, 10]]);
+    assert.ok(efek.some(f => f.jenis === 'pecahMana'));
   `);
 });
 
@@ -1605,6 +1675,12 @@ if (process.argv.includes('--edge')) {
         const taman = ukurLajur(() => gambarEfek({ jenis: 'taman', x: 340, y: 240, r: 74, t: 1, tMax: 4.2 }), [[390, 240], [425, 240]]);
         const parry = ukurLajur(() => gambarEfek({ jenis: 'tangkis', ikut: {x: 320, y: 244, r: 14}, a: 0, macam: 'parry', t: 0, tMax: 0.5 }), [[344, 240], [375, 240]]);
         const slow = ukurLajur(() => gambarStatusTempur({ x: 340, y: 235, r: 14, status: { slow: [{ t: 1 }] } }, 0), [[359, 246], [340, 210]]);
+        const panah = { jenis: 'panah', x: 340, y: 240, vx: 1, vy: 0 };
+        const tajam = [panah, { ...panah, tajam: true }]
+          .map(b => ukurLajur(() => gambarPeluru(b), [[324, 240]])[0]);
+        const riakMana = ukurLajur(() => gambarEfek({
+          jenis: 'pecahMana', ikut: { x: 340, y: 244, r: 14 }, t: 0, tMax: 0.48,
+        }), [[362, 240], [375, 240]]);
         ctx.restore(); render();
         const p = tim[0];
         p.x = 240; p.y = 240; p.kebal = 0;
@@ -1625,7 +1701,7 @@ if (process.argv.includes('--edge')) {
         render();
         updateUpgrade(0.71); render();
         const build = [opsiWarisan, p.lv.warisan, totalLv(p.lv)];
-        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, kristal, taman, parry, slow, pelepasan, build });
+        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, kristal, taman, parry, slow, tajam, riakMana, pelepasan, build });
       }, 2900);
     </script>`;
     const laporan = bacaSmokeEdge(ekor);
@@ -1633,6 +1709,7 @@ if (process.argv.includes('--edge')) {
       mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true,
       telegraf: [true, false], ombak: [true, false], perangkap: [true, false], pelepasan: [false, true],
       kristal: [true, false], taman: [true, false], parry: [true, false], slow: [true, false],
+      tajam: [false, true], riakMana: [true, false],
       build: [['AD', 'AS', 'DS'], 'AS', 10],
     });
     t.diagnostic(JSON.stringify(laporan));

@@ -34,7 +34,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   terjadwal memakai pembagian waktu dari `MEKANIK_TAHAP_3.md`. Referensi objek pelaku pada perangkap,
   proyektil dan meteor menjaga kredit saat roster berubah. Angka reguler sementara berada di `ATURAN_REGULER`.
   `pecahKristal` menyelesaikan area dari kontak pertama, dan `lemparPerangkap` menjadwalkan pelepasan
-  serta pendaratan pada jam dunia. Kejadian tertunda memakai `jadwalkan`/`updateJadwal`,
+  serta pendaratan pada jam dunia. Di jalur parry, keberhasilan tangkisan ditentukan oleh jenis dan arah
+  benturan serta kesiapan pemain. Stun penyerang diproses terpisah supaya imunitas stun bos tetap berlaku.
+  Kejadian tertunda memakai `jadwalkan`/`updateJadwal`,
   musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`/`dalamBahaya` (lingkaran atau
   jalur `garis {ax,ay,bx,by,lebar}`), proyektil, barang, efek. Musuh `e.kebal` (cangkang Tirta) menolak semua kerusakan.
 - `bot.js`: `botUpdate` (hanya menulis `IN[slot]`), kapan memakai skill `BOT_SKILL[jenis]`, `botCekMacet`.
@@ -45,6 +47,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   kontroler: `siapkanPad` (memuat PeerJS/QR/pad hanya bila perlu), `HP_SLOT` (id HP → slot aktif), `bacaHP`, `aksiHP`,
   `SUSUNAN_HP` per mode + `aturSusunanHP` (tiap frame).
 - `gambar.js`: `gambarDunia` (kamera `cam`), tokoh chibi `gambarPahlawan` + `GAMBAR_PERAN`, `GAMBAR_MUSUH`.
+  Rupa senjata dan pakaian memakai tingkat jalur. Efek sesaat memakai metadata serangan atau keadaan yang
+  sudah diputuskan simulasi. Gambar telegraf meteor tetap terlihat selama giliran menunggu, tubuh meteor baru muncul saat jatuh.
 - `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `tekanSiap`, `pilihKartu`,
   `mintaReset`, `lengkapiJatah`, `gambarPohon`, `gambarPilih`), transisi masuk (`catatAsalTransisi`, `gambarTransisi`),
   layar upgrade sebelum bos (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`; kartu `gambarKartu`

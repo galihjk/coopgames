@@ -27,13 +27,14 @@ const URUT_JALUR = Object.keys(JALUR);
 const ATURAN_REGULER = {
   susulanTebas: { tunda: 0.12, dmg: 0.55 },
   petirPedang: { jenis: 'stun', durasi: 1.05 },
-  tangkis: { jeda: 4, stun: 1.25 },
+  tangkis: { jeda: 5, stun: 1.25, dmg: 0.25 },
   zirahEmas: { ambang: 0.35, jeda: 30, lama: 5 },
   puyuh: { jenis: 'slow', durasi: 0.65, laju: 0.45 },
   kristal: { jenis: 'slow', durasi: 2.2, laju: 0.42, radius: 110, dmg: 0.45 },
   langkahAngin: { jeda: 4, lama: 0.22, laju: 360 },
   perangkap: { lama: 12, batas: 3, radius: 24, jarak: 145, dmg: 0.9, stun: 1.4 },
   hujanLangit: { jenis: 'slow', durasi: 0.7, laju: 0.45 },
+  gelembung: { jeda: 8 },
   kedip: { jeda: 10 },
   meteor: { jenis: 'stun', durasi: 1.3 },
   tombak: { jenis: 'stun', durasi: 1.05 },
@@ -52,7 +53,7 @@ const UPGRADE = {
     ],
     defensif: [
       { nama: 'Zirah Perak', ket: 'Zirah perak, kerusakan diterima berkurang', stat: { tahan: 0.12 } },
-      { nama: 'Perisai Tangkis', ket: 'Diam: tahan pukulan depan. Saat siap, stun penyerang atau pantulkan proyektil', fitur: 'tangkis' },
+      { nama: 'Perisai Tangkis', ket: 'Diam: blok serangan depan. Saat siap, tangkis melee tanpa terpental atau pantulkan proyektil', fitur: 'tangkis' },
       { nama: 'Zirah Emas', ket: 'Saat nyawa rendah, kebal kerusakan, slow dan stun selama 5 dtk', fitur: 'zirahEmas' },
     ],
     skill: [

@@ -1,5 +1,31 @@
 # Progres Empat Penjuru
 
+## Audit visual reguler dan perbaikan tangkisan · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `7d891a9`
+
+Audit 36 upgrade memeriksa rupa saat diam dan tanda saat efek aktif. Rupa senjata dan pakaian tetap bertingkat per jalur. Tanda skill mengikuti area, waktu, atau sasaran yang dipakai simulasi.
+
+| Peran dan jalur | Lv1 | Lv2 | Lv3 |
+|---|---|---|---|
+| Ksatria ofensif | Pedang Baja berbilah lebar dengan jejak biru | Tebasan balik berjejak ungu dan bergerak dari arah sebaliknya | Bilah emas dan petir bercabang 360° |
+| Ksatria defensif | Helm, pelat bahu, dan zirah perak | Perisai berujung, diangkat saat diam. Kilatan dan bunyi tangkisan | Helm dan pelat emas serta kilatan saat kubah menahan benturan |
+| Ksatria skill | Dua lengkung biru membentang pada Putaran Lebar | Lengkung hijau kebiruan dengan panah ke dalam selama tarikan | Pusaran terang berlapis dan tanda slow pada korban |
+| Pemanah ofensif | Busur emas dan mata panah panjang | Ujung busur ganda dan dua panah berbulu ungu | Busur sian, panah berbatang kristal dan pecahan area |
+| Pemanah defensif | Jubah berlapis daun | Jubah hijau mint dan dua jejak dash dari titik berangkat | Tudung rimbun dan daun mengitari sosok samar |
+| Pemanah skill | Kipas pancaran emas dan bulu panah terang | Tiga lemparan melengkung dengan tanda mendarat dan picu | Area biru dengan panah jatuh dan kilat saat mendekati tanah |
+| Penyihir ofensif | Api pada tongkat dan topi, bola serta cincin ledak lebih jelas | Tiga api kecil di perlengkapan dan tiga bola berjejak | Api sian dan lidah api biru pada tubuh korban selama burn |
+| Penyihir defensif | Jubah berpotongan bintang | Gelembung sian, riak saat pecah, dan meter isi ulang | Jubah bertepi ungu, riak di asal dan tujuan, meter sendiri |
+| Penyihir skill | Meteor batu besar berpijar, penanda tanah dan benturan | Kawah gelap berurat menyala dan lidah api | Tiga sasaran dengan satu sampai tiga bintang, meteor baru terlihat saat gilirannya jatuh |
+| Penyembuh ofensif | Tongkat berbintang dan jejak pantulan emas | Sinar merah muda dengan jejak hijau menuju kawan | Ujung tongkat berbentuk tombak, proyektil emas tebal dan stun terlihat |
+| Penyembuh defensif | Tudung berbunga kecil dan batas aura | Kerah daun, penanda keliling, dan riak saat aura meredam pukulan kawan | Bunga besar menutup tubuh lalu mekar saat bangkit |
+| Penyembuh skill | Kelopak di tepi area dan di atas penerima | Selubung emas berbintang dan riak saat menerima atau menyerap benturan | Taman berbunga menetap dengan denyut pemulihan |
+
+- Perisai Tangkis tetap memicu saat diam dan menghadap serangan. Tangkisan melee menampilkan “tangkis” dan bunyi logam saja sebagai umpan balik pukulan. Tidak ada angka damage mengambang, kilat sakit, atau impuls knockback dari pukulan yang ditangkis. HP yang terpotong tetap masuk log Tester. Pengali sementara 0,25 sebelum perisai dan zirah. Counter berbagi cooldown 5 detik dengan pantulan proyektil, sebelumnya 4 detik. Blok biasa memakai jalur pengurangan semula.
+- Hantam Golem Lumut, Putar Raja Goblin, dan Sapu Tirta bisa ditangkis. Stun 1,25 detik pada musuh biasa dan 0,625 detik pada bos berkat resistansi 50%. Imunitas stun bos tetap berlaku. Tangkisan dan pengurangan damage tetap terjadi selama imunitas itu. Serangan jarak jauh dan bahaya area tetap memakai jenis benturan masing-masing.
+- Baseline lulus 60/60. Verifikasi dengan `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` lulus 62/62 dan 36/36 skenario bot pada benih asli, tanpa wipe. Edge juga memeriksa piksel panah tajam, riak pecah Gelembung Mana, serta efek yang sudah diuji sebelumnya. Pada uji awal, fixture cooldown masih mengharapkan satu meter dan fixture bos masih menyimpan aksi sebelumnya. Keduanya disesuaikan dengan lifecycle game. Satu proses Edge awal habis waktu, lalu pengulangan lulus.
+- Empat lembar sementara di Edge menampilkan sembilan tingkat per peran memakai fungsi gambar game. Untuk mengulang playtest, pilih satu jalur dan tingkat di Arena Tester, arahkan karakter menghadap dummy, lalu bandingkan serangan dasar, pemicu defensif, atau skill dengan tingkat sebelumnya. Untuk parry bos, gunakan Ksatria Defensif Lv2 dan dummy aktif Golem, Raja Goblin, atau Tirta. Hadap bos dan diam dalam jangkauan melee sampai serangan dilepas. Coba lagi saat indikator masih mengisi untuk melihat blok biasa. Uji Android fisik masih terbuka.
+
 ## Tuning dan keterbacaan efek tempur · 16 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `119c7b1` · Tindak lanjut playtest pemilik

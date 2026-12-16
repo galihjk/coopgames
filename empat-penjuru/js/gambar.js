@@ -226,10 +226,17 @@ function gambarCincinPemain(p, wkt) {
   ctx.beginPath(); ctx.ellipse(p.x, p.y + p.r * 0.7, p.r + 3, (p.r + 3) * 0.42, 0, 0, TAU); ctx.stroke();
   ctx.globalAlpha = 1;
   if (p.tumbang) return;
-  // Aura Teduh aktif (Penyembuh diam): lingkaran hijau tipis
-  if (p.fitur.has('auraTeduh') && !p.bergerak) {
-    ctx.fillStyle = 'rgba(120,230,140,0.10)';
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.ps.jarak, 0, TAU); ctx.fill();
+  const teduh = p.fitur.has('auraTeduh');
+  if (p.peranId === 'penyembuh' && p.lv.defensif > 0 && !p.bergerak && (teduh || !(p.status?.stun > 0))) {
+    const r = p.ps.jarak;
+    ctx.fillStyle = teduh ? 'rgba(26,111,104,0.22)' : 'rgba(77,178,111,0.14)';
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(37,97,86,0.62)'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.strokeStyle = teduh ? '#91efcb' : '#bdeba5'; ctx.lineWidth = 1.6; ctx.stroke();
+    if (teduh) for (let i = 0; i < 8; i++) {
+      const a = i * TAU / 8 + wkt * 0.12;
+      gambarDaun(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 5, a, '#d0ffe1');
+    }
   }
   // penanda arah hadap (= arah serangan)
   const a = p.hadap, r = p.r + 10;
@@ -256,17 +263,11 @@ function gambarPemain(p, wkt) {
   if (p.tumbang) {
     ctx.save(); ctx.globalAlpha = 0.75;
     ctx.translate(p.x, p.y + 4); ctx.rotate(Math.PI / 2);
-    gambarPahlawan(p.peranId, 0, 0, 1, Math.PI / 2, 0, 0);
+    gambarPahlawan(p.peranId, 0, 0, 1, Math.PI / 2, 0, 0, { lv: p.lv, diam: false });
     ctx.restore();
     if (p.bungaT > 0) {
-      const tutup = Math.min(1, (1 - p.bungaT / WAKTU_BUNGA) * 3);
-      for (let i = 0; i < 6; i++) {
-        const a = i * TAU / 6, d = p.r * (1.2 - tutup * 0.75);
-        ctx.fillStyle = i % 2 ? '#ff9cc4' : '#ffd0e5';
-        ctx.beginPath();
-        ctx.ellipse(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 6 + tutup * 6, 4 + tutup * 3, a, 0, TAU);
-        ctx.fill();
-      }
+      const tutup = clamp(1 - p.bungaT / WAKTU_BUNGA, 0, 1);
+      gambarMahkotaBunga(p.x, p.y, 13 + tutup * 4, -tutup, '#ff92c4');
     }
     // cincin progres bangkit
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4;
@@ -283,43 +284,96 @@ function gambarPemain(p, wkt) {
     teksTepi('Tolong!', p.x, p.y - 32, '#fff', 'rgba(150,40,40,0.9)', 3);
     return;
   }
-  const kedip = p.kebal > 0 && p.cahayaT <= 0 && p.kilat <= 0 && Math.floor(wkt * 20) % 2 === 0;
-  ctx.globalAlpha = p.samar ? 0.35 : kedip ? 0.55 : 1; // tersamar (Kamuflase): tembus pandang
+  const kedip = p.kebal > 0 && p.cahayaT <= 0 && p.kilat <= 0 && !(p.tangkisT > 0) && Math.floor(wkt * 20) % 2 === 0;
+  if (p.dashAngin) gambarJejakAngin(p);
+  ctx.globalAlpha = p.samar ? 0.56 : kedip ? 0.55 : 1;
   const lompat = (p.bergerak ? Math.abs(Math.sin(p.jalanT)) * 2.5 : 0) + (p.poseAngkat || 0); // poseAngkat: transformasi upgrade
   gambarPahlawan(p.peranId, p.x, p.y - lompat, 1, p.hadap, p.ayun > 0 ? p.ayun / 0.2 : 0, p.kilat > 0 ? 1 : 0, { lv: p.poseLv || p.lv, diam: !p.bergerak });
   ctx.globalAlpha = 1;
-  // Gelembung Mana siap
-  if (p.gelembung) {
-    ctx.strokeStyle = 'rgba(150,210,255,0.85)'; ctx.lineWidth = 2;
-    ctx.fillStyle = 'rgba(190,230,255,0.18)';
-    ctx.beginPath(); ctx.arc(p.x, p.y - 3 - lompat, p.r + 7, 0, TAU); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.beginPath(); ctx.arc(p.x - 7, p.y - 12 - lompat, 2.5, 0, TAU); ctx.fill();
-  }
+  if (p.gelembung) gambarGelembungMana(p.x, p.y - 3 - lompat, p.r + 8);
   // Zirah Emas: kubah cahaya
   if (p.cahayaT > 0) {
     const a = Math.min(1, p.cahayaT / 0.4);
     ctx.fillStyle = 'rgba(255,225,120,' + 0.22 * a + ')'; ctx.strokeStyle = 'rgba(255,215,90,' + (0.6 + 0.3 * Math.sin(wkt * 10)) * a + ')'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y - 4, p.r + 12, 0, TAU); ctx.fill(); ctx.stroke();
   }
-  if (p.samar) { // daun kecil berputar: penanda tersamar
-    for (let i = 0; i < 3; i++) { const a = wkt * 2 + i * 2.1; ctx.fillStyle = 'rgba(110,190,80,0.7)'; ctx.beginPath(); ctx.ellipse(p.x + Math.cos(a) * 16, p.y - 4 + Math.sin(a) * 6, 4, 2, a, 0, TAU); ctx.fill(); }
+  if (p.samar) {
+    ctx.strokeStyle = '#75b98f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, p.r + 8, 9, 0, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const a = wkt * 2 + i * TAU / 5;
+      gambarDaun(p.x + Math.cos(a) * 21, p.y - 2 + Math.sin(a) * 11, 5, a, '#a7f2a5');
+    }
   }
-  // perisai dari Berkah Perisai
   if (p.perisai > 0) {
-    ctx.strokeStyle = 'rgba(255,215,90,' + (0.5 + 0.3 * Math.sin(wkt * 8)) + ')'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(p.x, p.y - 3, p.r + 9, 0, TAU); ctx.stroke();
+    if (p.perisaiBerkah) gambarSelubungBerkah(p.x, p.y - 3, p.r + 9, wkt);
+    else {
+      ctx.strokeStyle = '#ffe383'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 3, p.r + 9, 0, TAU); ctx.stroke();
+    }
   }
   const fitur = p.fitur;
   if (fitur.has('tangkis')) gambarSiapPasif(p.x - 9, p.y + 18, p.counterCd, ATURAN_REGULER.tangkis.jeda, '#dfe9ff');
   if (fitur.has('zirahEmas')) gambarSiapPasif(p.x + 9, p.y + 18, p.zirahCd, ATURAN_REGULER.zirahEmas.jeda, '#ffe27a');
   if (fitur.has('langkahAngin')) gambarSiapPasif(p.x, p.y + 18, p.anginCd, ATURAN_REGULER.langkahAngin.jeda, '#b9e27a');
-  if (fitur.has('kedip')) gambarSiapPasif(p.x, p.y + 18, p.kedipCd, ATURAN_REGULER.kedip.jeda, '#b8d8ff');
+  if (fitur.has('gelembung')) gambarSiapPasif(p.x - 9, p.y + 18, p.gelembungT, ATURAN_REGULER.gelembung.jeda, '#85f0ef');
+  if (fitur.has('kedip')) gambarSiapPasif(p.x + 9, p.y + 18, p.kedipCd, ATURAN_REGULER.kedip.jeda, '#c2b5ff');
   gambarStatusTempur(p, wkt);
   // skill siap: bintang kecil berkelip di samping kepala
   if (p.skillCd <= 0) {
     const s = 3.5 + Math.sin(wkt * 6) * 1;
     gambarBintang(p.x + 13, p.y - 18 - lompat, s, '#ffe04a');
+  }
+}
+
+function gambarDaun(x, y, r, sudut, warna) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(sudut);
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.quadraticCurveTo(0, -r, r, 0);
+  ctx.quadraticCurveTo(0, r, -r, 0); ctx.closePath();
+  ctx.fillStyle = warna; ctx.fill();
+  ctx.strokeStyle = '#37664c'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+
+function gambarMahkotaBunga(x, y, r, putar, warna) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(putar);
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6, d = r * 0.68;
+    ctx.beginPath(); ctx.ellipse(Math.cos(a) * d, Math.sin(a) * d, r * 0.59, r * 0.31, a, 0, TAU);
+    ctx.fillStyle = i % 2 ? '#ffd3ed' : warna; ctx.fill();
+    ctx.strokeStyle = '#984c7b'; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+  gambarBintang(0, 0, r * 0.4, '#fff596');
+  ctx.restore();
+}
+
+function gambarJejakAngin(p) {
+  const a = p.dashAngin, langkah = Math.hypot(p.x - a.x, p.y - a.y);
+  ctx.save(); ctx.translate(p.x, p.y + 3); ctx.rotate(p.hadap); ctx.lineCap = 'round';
+  for (const sisi of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(-langkah, sisi * 6);
+    ctx.quadraticCurveTo(-langkah * 0.3, sisi * 20, 8, sisi * 12);
+    ctx.strokeStyle = 'rgba(31,88,82,0.72)'; ctx.lineWidth = 7; ctx.stroke();
+    ctx.strokeStyle = '#c5ffdf'; ctx.lineWidth = 3; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function gambarGelembungMana(x, y, r) {
+  ctx.fillStyle = 'rgba(117,217,252,0.16)'; ctx.strokeStyle = '#436eac'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#aeecff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r - 4, -2.75, -1.7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y, r - 4, 0.18, 0.6); ctx.stroke();
+}
+
+function gambarSelubungBerkah(x, y, r, wkt) {
+  ctx.fillStyle = 'rgba(255,202,112,0.14)'; ctx.strokeStyle = '#76523f'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#ffe3a1'; ctx.lineWidth = 2; ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const a = wkt * 1.6 + i * TAU / 3;
+    gambarBintang(x + Math.cos(a) * r, y + Math.sin(a) * r, 4, '#fff0bc');
   }
 }
 
@@ -408,19 +462,43 @@ const GAMBAR_PERAN = {
       ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(9, -2); ctx.lineTo(11, 12); ctx.lineTo(-11, 12); ctx.closePath(); ctx.fill();
     },
     kepala(h, kanan, blk) { // helm perak berjambul
-      ctx.fillStyle = '#d5dde8';
-      ctx.beginPath(); ctx.arc(0, -9, 9, Math.PI, 0); ctx.lineTo(9, -6); ctx.lineTo(-9, -6); ctx.closePath(); ctx.fill();
+      const def = lvR('defensif');
+      ctx.fillStyle = def >= 3 ? '#f6ce69' : def >= 1 ? '#eef8ff' : '#d5dde8';
+      ctx.beginPath(); ctx.arc(0, -9, def ? 10 : 9, Math.PI, 0); ctx.lineTo(9, -6); ctx.lineTo(-9, -6); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#8b97a8'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#e8434f';
-      ctx.beginPath(); ctx.ellipse(0, -18, 3, 5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = def >= 3 ? '#ac253d' : '#e8434f';
+      ctx.beginPath(); ctx.ellipse(0, -18, 3, def >= 3 ? 7 : 5, 0, 0, TAU); ctx.fill();
+      if (def >= 1) {
+        ctx.fillStyle = def >= 3 ? '#fff0a8' : '#c0d6ec';
+        ctx.fillRect(-10, -9, 20, 3);
+      }
+    },
+    badan() {
+      const def = lvR('defensif');
+      if (!def) return;
+      ctx.fillStyle = def >= 3 ? '#ffe69a' : '#e3f2ff';
+      ctx.strokeStyle = def >= 3 ? '#a36c36' : '#647d9e'; ctx.lineWidth = 1.2;
+      for (const x of [-9, 9]) {
+        ctx.beginPath(); ctx.ellipse(x, 1, 5, 4, x * 0.03, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+      ctx.fillRect(-5, 7, 10, 3);
     },
     depan(h, ayun) {
-      const baja = lvR('ofensif') >= 1, petir = lvR('ofensif') >= 3;
-      senjata(h, ayun, baja ? 22 : 18, p => {
-        if (petir) { ctx.fillStyle = 'rgba(255,230,80,0.45)'; ctx.fillRect(2, -4.5, p + 4, 9); } // Pedang Petir: menyala kuning
-        ctx.fillStyle = petir ? '#fff6b0' : '#eef3f8'; ctx.fillRect(4, -2, p, 4);
-        if (baja) { ctx.fillStyle = petir ? 'rgba(255,200,40,0.95)' : 'rgba(150,215,255,0.9)'; ctx.fillRect(6, -1, p - 4, 1.5); }
-        ctx.fillStyle = '#c9a43a'; ctx.fillRect(2, -5, 3, 10);
+      const atk = lvR('ofensif'), baja = atk >= 1, petir = atk >= 3;
+      senjata(h, ayun, baja ? 26 : 20, p => {
+        const lebar = petir ? 4.5 : baja ? 3.5 : 2.3;
+        ctx.fillStyle = petir ? '#fff178' : '#e8f6ff';
+        ctx.strokeStyle = petir ? '#a45b2a' : '#486989'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(4, -lebar); ctx.lineTo(p - 4, -lebar);
+        ctx.lineTo(p + 3, 0); ctx.lineTo(p - 4, lebar); ctx.lineTo(4, lebar); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = petir ? '#ffab36' : atk >= 2 ? '#727acb' : '#9ed2ed';
+        if (baja) ctx.fillRect(6, -0.8, p - 9, 1.6);
+        ctx.fillStyle = '#c9a43a'; ctx.fillRect(1, -5, 4, 10);
+        if (atk >= 2) {
+          ctx.fillStyle = '#c9f3ff'; ctx.fillRect(1, -7, 4, 2); ctx.fillRect(1, 5, 4, 2);
+          if (petir) gambarBintang(p - 1, 0, 5, '#fffacb');
+        }
       });
       // perisai (Perisai Tangkis: lebih besar, terangkat ke depan saat diam)
       // Posisi di depan perut searah hadap (tidak diputar dari tengah badan, supaya tidak naik ke kepala).
@@ -428,9 +506,16 @@ const GAMBAR_PERAN = {
       const maju = angkat ? 10 : 5, sx = Math.cos(h) * maju, sy = 4 + Math.sin(h) * maju * 0.6;
       const r = tangkis ? 8 : 6;
       ctx.save(); ctx.translate(sx, sy);
-      ctx.fillStyle = '#3b63c9'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
-      ctx.strokeStyle = tangkis ? '#ffd24a' : 'rgba(0,0,0,0.3)'; ctx.lineWidth = tangkis ? 1.6 : 1; ctx.stroke();
-      ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = tangkis ? '#284b91' : '#3b63c9';
+      ctx.beginPath();
+      if (tangkis) {
+        ctx.moveTo(-r, -r * 0.72); ctx.lineTo(0, -r - 1); ctx.lineTo(r, -r * 0.72);
+        ctx.quadraticCurveTo(r + 1, r * 0.42, 0, r + 2);
+        ctx.quadraticCurveTo(-r - 1, r * 0.42, -r, -r * 0.72); ctx.closePath();
+      } else ctx.arc(0, 0, r, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = tangkis ? '#ffe086' : '#30447c'; ctx.lineWidth = tangkis ? 2 : 1; ctx.stroke();
+      gambarBintang(0, -1, tangkis ? 4 : 2.8, '#ffe086');
       ctx.restore();
     },
   },
@@ -445,18 +530,26 @@ const GAMBAR_PERAN = {
         for (const [x, y, a] of [[-7, -15, -0.6], [-2, -19, 0.2], [5, -17, 0.8]]) { ctx.beginPath(); ctx.ellipse(x, y, 4, 2, a, 0, TAU); ctx.fill(); }
       }
     },
-    belakang(h, kanan) { // Jubah Daun
-      if (lvR('defensif') < 1) return;
-      ctx.fillStyle = '#5fa83f';
-      for (const [x, y] of [[-9, 4], [9, 4], [-6, 11], [6, 11], [0, 12]]) { ctx.beginPath(); ctx.ellipse(x, y, 4.5, 2.6, x * 0.08, 0, TAU); ctx.fill(); }
+    belakang() {
+      const def = lvR('defensif');
+      if (!def) return;
+      for (const [x, y, a] of [[-9, 4, -0.8], [9, 4, 0.8], [-7, 10, -0.25], [7, 10, 0.25], [0, 13, 1.5]]) {
+        gambarDaun(x, y, 7, a, def >= 2 ? '#83dfaa' : '#8dca59');
+      }
     },
     depan(h, ayun) {
-      const baru = lvR('ofensif') >= 1, kristal = lvR('ofensif') >= 3, r = baru ? 11.5 : 10; // busur baru keemasan / kristal
+      const atk = lvR('ofensif'), kristal = atk >= 3, r = atk > 0 ? 12 : 10;
       senjata(h, 0, 0, () => {
-        ctx.strokeStyle = kristal ? '#8fe0ff' : baru ? '#d9a53a' : '#8a5a2b'; ctx.lineWidth = baru ? 3 : 2.5;
+        const ujung = Math.cos(1.3) * r, y = Math.sin(1.3) * r;
+        ctx.strokeStyle = '#453449'; ctx.lineWidth = atk > 0 ? 6 : 4;
         ctx.beginPath(); ctx.arc(6, 0, r, -1.3, 1.3); ctx.stroke();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.8;
-        ctx.beginPath(); ctx.moveTo(6 + Math.cos(-1.3) * r, Math.sin(-1.3) * r); ctx.lineTo(6 - ayun * 4 + 2, 0); ctx.lineTo(6 + Math.cos(1.3) * r, Math.sin(1.3) * r); ctx.stroke();
+        ctx.strokeStyle = kristal ? '#77e9ff' : atk > 0 ? '#ffd46a' : '#a56a37';
+        ctx.lineWidth = atk > 0 ? 3.5 : 2.4; ctx.stroke();
+        ctx.strokeStyle = '#fff7d6'; ctx.lineWidth = 1.15;
+        ctx.beginPath(); ctx.moveTo(6 + ujung, -y); ctx.lineTo(8 - ayun * 4, 0); ctx.lineTo(6 + ujung, y); ctx.stroke();
+        if (atk >= 2) for (const sisi of [-1, 1]) {
+          gambarBintang(9 + ujung, sisi * y, kristal ? 4.5 : 3.4, kristal ? '#d7ffff' : '#ffeaaa');
+        }
       });
     },
   },
@@ -474,16 +567,24 @@ const GAMBAR_PERAN = {
       }
     },
     badan() { // Jubah Bintang
-      if (lvR('defensif') < 1) return;
-      ctx.fillStyle = '#ffe9a0';
-      for (const [x, y] of [[-5, 1], [4, -1], [1, 7], [-3, 9], [6, 6]]) ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
+      const def = lvR('defensif');
+      if (!def) return;
+      ctx.fillStyle = def >= 3 ? '#7f64c6' : '#665cb1';
+      ctx.beginPath(); ctx.moveTo(-7, 1); ctx.lineTo(0, 7); ctx.lineTo(7, 1);
+      ctx.lineTo(9, 10); ctx.lineTo(0, 15); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fill();
+      for (const [x, y, r] of [[-5, 4, 2], [5, 5, 2], [1, 9, 3.6]]) gambarBintang(x, y, r, '#ffeda7');
+      if (def >= 2) {
+        ctx.strokeStyle = def >= 3 ? '#d6bfff' : '#a0edf8'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-9, 8); ctx.lineTo(0, 14); ctx.lineTo(9, 8); ctx.stroke();
+      }
     },
     depan(h, ayun) {
       senjata(h, ayun * 0.4, 0, () => {
-        ctx.strokeStyle = '#7a4f2a'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(16, -4); ctx.stroke();
-        ctx.fillStyle = lvR('ofensif') >= 3 ? (ayun ? '#e0f4ff' : '#4a9aff') : (ayun ? '#fff3a0' : '#ff9a3a');
-        ctx.beginPath(); ctx.arc(17, -5, 4 + ayun * 2, 0, TAU); ctx.fill();
+        const atk = lvR('ofensif'), biru = atk >= 3;
+        ctx.strokeStyle = atk > 0 ? '#a96a4d' : '#7a4f2a'; ctx.lineWidth = atk > 0 ? 4 : 2.5;
+        ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(17, -4); ctx.stroke();
+        gambarLidahApi(17, -6, 4 + ayun * 2 + (atk > 0 ? 2 : 0), biru);
+        if (atk >= 2) for (const sisi of [-1, 1]) gambarLidahApi(14 + sisi * 7, -10, 3, biru);
       });
       if (lvR('defensif') >= 3) { // Kedip: bintang kecil mengitari
         const a = performance.now() / 300;
@@ -496,15 +597,18 @@ const GAMBAR_PERAN = {
       ctx.fillStyle = '#9fdc8c';
       ctx.beginPath(); ctx.arc(0, -9, 9.8, Math.PI * 0.9, Math.PI * 2.1); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#e0b43a'; ctx.lineWidth = 1.5; ctx.stroke();
-      if (lvR('defensif') >= 3) { // Bunga Kehidupan: satu bunga besar (redup setelah dipakai)
-        ctx.fillStyle = '#ff7fb0';
-        for (let i = 0; i < 5; i++) { const a = i * TAU / 5; ctx.beginPath(); ctx.arc(Math.cos(a) * 3.6, -19 + Math.sin(a) * 3.6, 2.8, 0, TAU); ctx.fill(); }
-        ctx.fillStyle = '#fff27a'; ctx.beginPath(); ctx.arc(0, -19, 2.2, 0, TAU); ctx.fill();
-      } else if (lvR('defensif') >= 1) { // Tudung Bunga
-        for (const [x, y, w] of [[-6, -16, '#ff8fb8'], [0, -19, '#fff27a'], [6, -16, '#ff8fb8']]) {
-          ctx.fillStyle = w; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, TAU); ctx.fill();
-        }
+      const def = lvR('defensif');
+      if (def >= 3) gambarMahkotaBunga(0, -20, 7, 0.25, '#fb7db5');
+      else if (def >= 1) for (const x of [-6, 0, 6]) {
+        gambarMahkotaBunga(x, x ? -16 : -20, 3.5, x * 0.08, '#ff9bbf');
       }
+    },
+    badan() {
+      if (lvR('defensif') < 2) return;
+      ctx.fillStyle = '#287c6e';
+      ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(0, 6); ctx.lineTo(9, 0);
+      ctx.lineTo(8, 8); ctx.lineTo(0, 12); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill();
+      gambarDaun(0, 7, 5, -Math.PI / 4, '#b7f4b5');
     },
     belakang() { // selempang emas
       ctx.strokeStyle = '#e0b43a'; ctx.lineWidth = 2;
@@ -512,12 +616,18 @@ const GAMBAR_PERAN = {
     },
     depan(h, ayun) {
       senjata(h, ayun * 0.4, 0, () => {
-        ctx.strokeStyle = '#c9a43a'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(16, -4); ctx.stroke();
-        if (lvR('ofensif') >= 3) { ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(15, -12); ctx.lineTo(24, -8); ctx.lineTo(16, -3); ctx.closePath(); ctx.fill(); } // ujung tombak cahaya
-        ctx.save(); ctx.translate(18, -6);
-        gambarBentukHati(0, 0, 4.5 + ayun * 1.5, '#ff6f91');
-        ctx.restore();
+        const atk = lvR('ofensif');
+        ctx.strokeStyle = atk >= 2 ? '#b87d5d' : '#c9a43a'; ctx.lineWidth = atk >= 3 ? 4 : 2.5;
+        ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(18, -4); ctx.stroke();
+        if (atk >= 3) {
+          ctx.fillStyle = '#fff0ab'; ctx.strokeStyle = '#a47538'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(15, -12); ctx.lineTo(28, -10); ctx.lineTo(20, 0); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          gambarBintang(21, -7, 4, '#fffdf0');
+        } else {
+          if (atk >= 1) gambarBintang(18, -6, 8 + ayun, '#fff0a1');
+          gambarBentukHati(18, -6, 4.5 + ayun * 1.5, atk >= 2 ? '#ff9bbb' : '#ff6f91');
+        }
       });
     },
   },
@@ -557,6 +667,11 @@ function gambarMusuh(e, wkt) {
   if (e.kilat > 0) {
     ctx.fillStyle = 'rgba(255,255,255,0.6)';
     ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
+  }
+  if (e.bakar) for (let i = 0; i < 3; i++) {
+    const a = wkt * 3 + i * TAU / 3;
+    gambarLidahApi(e.x + Math.cos(a) * (e.r + 2),
+      e.y + Math.sin(a) * e.r * 0.4 + 4 - (e.lompatTinggi || 0), 5 + Math.sin(a * 2), true);
   }
   gambarStatusTempur(e, wkt);
   if (siap > 0 && !(e.status?.stun > 0)) { // tanda seru saat ancang-ancang
@@ -791,6 +906,18 @@ function gambarNyawaMusuh(e) {
 }
 
 // ---------- proyektil & efek ----------
+function gambarLidahApi(x, y, r, biru) {
+  ctx.fillStyle = biru ? '#398bfa' : '#f27531';
+  ctx.strokeStyle = biru ? '#254e9a' : '#8e472e'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(x, y - r * 1.6);
+  ctx.quadraticCurveTo(x + r * 1.65, y, x + r * 0.55, y + r * 0.55);
+  ctx.quadraticCurveTo(x - r * 1.35, y + r, x - r * 0.88, y - r * 0.45);
+  ctx.quadraticCurveTo(x - r * 0.12, y - r * 0.1, x, y - r * 1.6);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = biru ? '#bcf4ff' : '#fff296';
+  ctx.beginPath(); ctx.ellipse(x, y, r * 0.4, r * 0.54, 0, 0, TAU); ctx.fill();
+}
+
 function gambarPeluru(b) {
   const a = Math.atan2(b.vy, b.vx);
   if (b.dipantulkan || b.dibelokkan) {
@@ -812,29 +939,51 @@ function gambarPeluru(b) {
       ctx.strokeStyle = '#197bb1'; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.fillStyle = '#a9faff'; ctx.fillRect(-18, -4, 6, 8);
     } else {
-      ctx.strokeStyle = '#7a4f2a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(6, 0); ctx.stroke();
-      ctx.fillStyle = '#dfe6ee'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(5, -3); ctx.lineTo(5, 3); ctx.fill();
-      ctx.fillStyle = b.emas ? '#ffcf3a' : '#e74c3c'; ctx.fillRect(-11, -2.5, 4, 5);
+      const panjang = b.emas || b.tajam ? 17 : 11, warna = b.emas ? '#ffda71' : b.ganda ? '#eac7ff' : '#eea052';
+      ctx.beginPath(); ctx.moveTo(-panjang, 0); ctx.lineTo(8, 0);
+      ctx.strokeStyle = '#664831'; ctx.lineWidth = 3.5; ctx.stroke();
+      ctx.strokeStyle = b.emas || b.tajam ? '#fff0ba' : '#b88045'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = b.tajam ? '#d3f1ff' : '#e4e7f5';
+      ctx.beginPath(); ctx.moveTo(b.tajam ? 14 : 11, 0); ctx.lineTo(4, -4); ctx.lineTo(4, 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = warna; ctx.beginPath(); ctx.moveTo(-panjang + 1, -4); ctx.lineTo(-panjang + 8, 0);
+      ctx.lineTo(-panjang + 1, 4); ctx.lineTo(-panjang - 2, 0); ctx.closePath(); ctx.fill();
     }
     ctx.restore();
   } else if (b.jenis === 'api') {
-    ctx.fillStyle = b.biru ? 'rgba(60,140,255,0.45)' : 'rgba(255,150,40,0.45)'; ctx.beginPath(); ctx.arc(b.x - b.vx * 0.03, b.y - b.vy * 0.03, 8, 0, TAU); ctx.fill();
-    ctx.fillStyle = b.biru ? '#3a8aff' : '#ff8a2a'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, TAU); ctx.fill();
-    ctx.fillStyle = b.biru ? '#e0f4ff' : '#fff3a0'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.5, 0, TAU); ctx.fill();
+    const r = b.besar ? 10 : b.beruntun ? 6.5 : 7, panjang = b.beruntun ? 25 : r * 2.4;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
+    ctx.fillStyle = b.biru ? 'rgba(67,142,250,0.68)' : 'rgba(255,143,54,0.7)';
+    ctx.beginPath(); ctx.moveTo(-panjang, 0); ctx.quadraticCurveTo(-r, -r, 1, -r);
+    ctx.lineTo(1, r); ctx.quadraticCurveTo(-r, r, -panjang, 0); ctx.fill();
+    gambarLidahApi(0, 0, r, b.biru);
+    if (b.beruntun) gambarBintang(-panjang * 0.58, 0, 3, b.biru ? '#b7ecff' : '#ffe8a1');
+    ctx.restore();
   } else if (b.jenis === 'tombak') { // Tombak Cahaya
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
-    ctx.fillStyle = 'rgba(255,240,150,0.45)'; ctx.fillRect(-26, -5, 34, 10);
-    ctx.fillStyle = '#fff6c8'; ctx.fillRect(-24, -2, 28, 4);
-    ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(3, -6); ctx.lineTo(3, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#996b39';
+    ctx.beginPath(); ctx.moveTo(-38, 0); ctx.lineTo(-12, -5); ctx.lineTo(2, -5);
+    ctx.lineTo(6, -10); ctx.lineTo(22, 0); ctx.lineTo(6, 10); ctx.lineTo(2, 5); ctx.lineTo(-12, 5);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff2a3'; ctx.fillRect(-27, -2.6, 33, 5.2);
+    ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(6, -7); ctx.lineTo(4, 0); ctx.lineTo(6, 7); ctx.closePath(); ctx.fill();
+    gambarBintang(10, 0, 4, '#fffdf2');
     ctx.restore();
   } else if (b.jenis === 'air') { // tetes air (Kerang Sembur)
     ctx.fillStyle = 'rgba(120,200,255,0.4)'; ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, TAU); ctx.fill();
     ctx.fillStyle = '#5cb8f0'; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, TAU); ctx.fill();
     ctx.fillStyle = '#e8f8ff'; ctx.beginPath(); ctx.arc(b.x - 1.5, b.y - 1.5, 1.8, 0, TAU); ctx.fill();
   } else if (b.jenis === 'sinar') {
-    ctx.fillStyle = 'rgba(255,240,150,0.5)'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.5, 0, TAU); ctx.fill();
+    if (b.terang) {
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a); ctx.lineCap = 'round';
+      ctx.strokeStyle = b.kePemain ? '#5fbca1' : b.kasih ? '#df89af' : '#c49a46'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-19, 0); ctx.lineTo(0, 0); ctx.stroke();
+      ctx.strokeStyle = '#fff4ad'; ctx.lineWidth = 2.4; ctx.stroke();
+      gambarBintang(0, 0, b.kasih ? 6 : 5.3, '#fffde1');
+      ctx.restore();
+    } else {
+      ctx.fillStyle = 'rgba(255,240,150,0.5)'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(b.x, b.y, 3.5, 0, TAU); ctx.fill();
+    }
   } else if (b.jenis === 'spora') {
     ctx.fillStyle = 'rgba(200,90,255,0.35)'; ctx.beginPath(); ctx.arc(b.x, b.y, 10, 0, TAU); ctx.fill();
     ctx.fillStyle = '#b25ae8'; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, TAU); ctx.fill();
@@ -843,8 +992,10 @@ function gambarPeluru(b) {
 }
 // Meteor jatuh makin cepat (k²) dan menyentuh tanah tepat saat kerusakannya dihitung.
 function gambarBolaMeteor(f) {
-  const k = f.t / f.tMax, j = 1 - k * k, h = j * 300, x = f.x + h * 0.45, y = f.y - h;
-  const besar = f.besar ? 1.35 : 1, biru = f.biru;
+  const jeda = f.jeda || 0;
+  if (f.t < jeda) return;
+  const k = (f.t - jeda) / (f.tMax - jeda), h = (1 - k * k) * 300;
+  const x = f.x + h * 0.45, y = f.y - h, besar = f.besar ? 1.45 : 1, biru = f.biru;
   ctx.lineCap = 'round';
   ctx.strokeStyle = biru ? 'rgba(60,140,255,0.45)' : 'rgba(255,140,40,0.45)'; ctx.lineWidth = 14 * besar;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 45 * besar, y - 100 * besar); ctx.stroke();
@@ -852,56 +1003,87 @@ function gambarBolaMeteor(f) {
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 25 * besar, y - 55 * besar); ctx.stroke();
   ctx.lineCap = 'butt';
   ctx.fillStyle = biru ? 'rgba(60,140,255,0.5)' : 'rgba(255,150,40,0.5)'; ctx.beginPath(); ctx.arc(x, y, 17 * besar, 0, TAU); ctx.fill();
-  ctx.fillStyle = biru ? '#3a8aff' : '#ff7a2a'; ctx.beginPath(); ctx.arc(x, y, 12 * besar, 0, TAU); ctx.fill();
-  ctx.fillStyle = biru ? '#e0f4ff' : '#fff3a0'; ctx.beginPath(); ctx.arc(x, y, 5.5 * besar, 0, TAU); ctx.fill();
+  ctx.fillStyle = biru ? '#4c75bc' : '#a64030'; ctx.strokeStyle = biru ? '#a9edff' : '#ffd17c'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8 + k, r = besar * (i % 2 ? 11 : 13);
+    ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  gambarBintang(x, y, 7 * besar, biru ? '#d9fcff' : '#fff3ac');
 }
 function gambarEfek(f) {
   const k = f.t / f.tMax;
   if (f.jenis === 'tebas') {
-    ctx.strokeStyle = (f.petir ? 'rgba(255,230,90,' : f.kilau ? 'rgba(170,225,255,' : 'rgba(255,255,255,') + (1 - k) + ')'; ctx.lineWidth = 6 * (1 - k) + 1;
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.7 + k * 0.3), f.a - f.busur / 2, f.a + f.busur / 2); ctx.stroke();
+    gambarJejakTebas(f, k);
   } else if (f.jenis === 'aura' || f.jenis === 'gelombangPulih') {
     const p = f.ikut || f;
     ctx.strokeStyle = 'rgba(120,230,140,' + (0.7 * (1 - k)) + ')'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.3 + k * 0.7), 0, TAU); ctx.stroke();
   } else if (f.jenis === 'putar') {
     const p = f.ikut;
-    ctx.strokeStyle = (f.biru ? 'rgba(110,180,255,' : 'rgba(255,255,255,') + (1 - k) + ')'; ctx.lineWidth = 8 * (1 - k) + 2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.5 + k * 0.5), k * 8, k * 8 + 5); ctx.stroke();
-    if (f.tarik) { // Pusaran Penarik: 3 lengkung biru menyusut ke tengah
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(150,200,255,' + (1 - k) + ')';
-      for (let i = 0; i < 3; i++) {
-        const a = i * TAU / 3 - k * 6;
-        ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (1.6 - k * 1.2), a, a + 1.4); ctx.stroke();
+    const r = f.r * (f.tarik ? 1 - k * 0.62 : 0.56 + k * 0.44), a = k * (f.tarik ? -6 : 8);
+    ctx.save(); ctx.globalAlpha = 1 - k;
+    const n = f.tarik ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const sudut = a + i * TAU / n;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, sudut, sudut + (f.tarik ? 1.45 : 2.55));
+      ctx.strokeStyle = f.tarik ? '#184f66' : '#385d85'; ctx.lineWidth = 11 - k * 6; ctx.stroke();
+      ctx.strokeStyle = f.tarik ? '#83f5e9' : f.biru ? '#a3d7ff' : '#f3f7ff'; ctx.lineWidth = 6 - k * 3; ctx.stroke();
+      if (f.tarik) {
+        const t = sudut + 0.7, x = p.x + Math.cos(t) * r, y = p.y + Math.sin(t) * r;
+        ctx.beginPath(); ctx.moveTo(x - Math.sin(t) * 7, y + Math.cos(t) * 7);
+        ctx.lineTo(x - Math.cos(t) * 12, y - Math.sin(t) * 12);
+        ctx.lineTo(x + Math.sin(t) * 7, y - Math.cos(t) * 7); ctx.stroke();
       }
     }
+    ctx.restore();
   } else if (f.jenis === 'tangkis') {
     gambarTangkis(f, k);
   } else if (f.jenis === 'kawah') {
-    const a = Math.min(1, (1 - k) * 3);
-    ctx.fillStyle = (f.biru ? 'rgba(50,120,255,' : 'rgba(255,110,30,') + (0.28 * a) + ')';
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
-    ctx.fillStyle = (f.biru ? 'rgba(170,220,255,' : 'rgba(255,200,80,') + (0.5 * a) + ')';
+    ctx.save(); ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+    ctx.fillStyle = f.biru ? 'rgba(28,47,98,0.54)' : 'rgba(111,64,53,0.48)';
+    ctx.strokeStyle = f.biru ? '#5d90bc' : '#9b6949'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = f.biru ? '#83c9f3' : '#ffc36f'; ctx.lineWidth = 2.3;
     for (let i = 0; i < 6; i++) {
-      const s = i * 1.7 + f.t * 3, rr = f.r * (0.3 + 0.5 * ((i * 37) % 10) / 10);
-      ctx.beginPath(); ctx.arc(f.x + Math.cos(s) * rr, f.y + Math.sin(s) * rr, 3 + Math.sin(f.t * 9 + i) * 1.5, 0, TAU); ctx.fill();
+      const a = i * TAU / 6, r = f.r;
+      const x = f.x + Math.cos(a) * r * 0.25, y = f.y + Math.sin(a) * r * 0.25;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a + 0.36) * r * 0.36, y + Math.sin(a + 0.36) * r * 0.36);
+      ctx.lineTo(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r); ctx.stroke();
+      const d = r * (0.46 + (i % 2) * 0.34);
+      gambarLidahApi(f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 4 + (Math.sin(f.t * 11 + i) + 1) * 2, f.biru);
     }
+    ctx.restore();
   } else if (f.jenis === 'berkah') {
-    const p = f.ikut;
+    const p = f;
     ctx.fillStyle = 'rgba(140,255,150,' + (0.3 * (1 - k)) + ')';
     ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.fill();
+    const r = f.r * (0.4 + k * 0.6);
     ctx.strokeStyle = 'rgba(80,220,110,' + (1 - k) + ')'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.stroke();
+    if (f.limpah) {
+      ctx.save(); ctx.globalAlpha = 1 - k;
+      for (let i = 0; i < 9; i++) {
+        const a = i * TAU / 9 + k * 0.4;
+        gambarDaun(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 7, a + Math.PI / 3, '#ffd1e9');
+      }
+      ctx.restore();
+    }
   } else if (f.jenis === 'meteor') {
-    // tanda biru di tanah (bolanya digambar terpisah: gambarBolaMeteor)
-    ctx.fillStyle = 'rgba(90,150,255,' + (0.12 + 0.18 * k) + ')';
+    const jeda = f.jeda || 0, maju = Math.max(0, (f.t - jeda) / (f.tMax - jeda));
+    ctx.fillStyle = 'rgba(71,122,214,' + (0.12 + 0.18 * maju) + ')';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(90,150,255,0.85)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.stroke();
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * k * k, 0, TAU); ctx.stroke();
-    // bayangan meteor yang membesar
-    ctx.fillStyle = 'rgba(20,20,40,' + (0.35 * k) + ')';
-    ctx.beginPath(); ctx.ellipse(f.x, f.y, 6 + 14 * k, 3 + 6 * k, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#96dbff'; ctx.lineWidth = f.t >= jeda ? 2.5 : 1.5;
+    if (f.t < jeda) ctx.setLineDash([5, 6]);
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r * maju * maju, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(20,20,40,' + (0.45 * maju) + ')';
+    ctx.beginPath(); ctx.ellipse(f.x, f.y, 6 + 14 * maju, 3 + 6 * maju, 0, 0, TAU); ctx.fill();
+    for (let i = 0; i < f.urutan; i++) {
+      gambarBintang(f.x + (i - (f.urutan - 1) / 2) * 9, f.y - f.r * 0.5, 4, '#c1eeff');
+    }
   } else if (f.jenis === 'dentum') {
     // benturan meteor: kilat putih, gelombang kejut, cincin api
     if (k < 0.25) {
@@ -917,9 +1099,40 @@ function gambarEfek(f) {
   } else if (f.jenis === 'ledak') {
     ctx.fillStyle = (f.biru ? 'rgba(70,150,255,' : 'rgba(255,170,60,') + (0.5 * (1 - k)) + ')';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.4 + k * 0.6), 0, TAU); ctx.fill();
+    ctx.strokeStyle = (f.biru ? 'rgba(167,221,255,' : 'rgba(255,225,150,') + (1 - k) + ')';
+    ctx.lineWidth = 4 * (1 - k) + 1; ctx.stroke();
   } else gambarEfekLain(f, k);
 }
-// Ombak Tirta: gelombang berbuih melaju di sepanjang jalur, meninggalkan air surut di belakangnya.
+function gambarJejakTebas(f, k) {
+  const pudar = 1 - k, r = f.r * (f.balik ? 0.97 - k * 0.25 : 0.69 + k * 0.31);
+  ctx.save(); ctx.translate(f.x, f.y); ctx.globalAlpha = pudar; ctx.lineCap = 'round';
+  if (f.petir) {
+    ctx.beginPath();
+    for (let i = 0; i < 24; i++) {
+      const a = i * TAU / 24 + Math.sin(i * 2.4) * 0.1 + k;
+      const d = r * (0.96 + Math.sin(i * 2.5) * 0.12 + Math.cos(i * 1.5) * 0.07);
+      ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    ctx.closePath(); ctx.strokeStyle = '#a35a1e'; ctx.lineWidth = 10; ctx.stroke();
+    ctx.strokeStyle = '#ffe868'; ctx.lineWidth = 5.5; ctx.stroke();
+    ctx.strokeStyle = '#fffac6'; ctx.lineWidth = 2.1; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 + k * 2;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.88, Math.sin(a) * r * 0.88);
+      ctx.lineTo(Math.cos(a - 0.18) * r * 1.01, Math.sin(a - 0.18) * r * 1.01);
+      ctx.lineTo(Math.cos(a + 0.07) * r * 1.2, Math.sin(a + 0.07) * r * 1.2); ctx.stroke();
+      gambarBintang(Math.cos(a + 0.07) * r * 1.2, Math.sin(a + 0.07) * r * 1.2, 5 * pudar + 2, '#fff2a2');
+    }
+  } else {
+    const sapu = f.busur * (0.42 + k * 0.58), kiri = f.a - f.busur / 2, kanan = f.a + f.busur / 2;
+    ctx.beginPath(); ctx.arc(0, 0, r, f.balik ? kanan - sapu : kiri, f.balik ? kanan : kiri + sapu);
+    ctx.strokeStyle = f.balik ? '#704e90' : '#456480'; ctx.lineWidth = 10 - k * 5; ctx.stroke();
+    ctx.strokeStyle = f.balik ? '#eac3ff' : f.kilau ? '#a9eaff' : '#fff'; ctx.lineWidth = 6 - k * 3; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Ombak Tirta meninggalkan jalur air surut di belakang gelombang.
 function gambarOmbak(f, k) {
   const g = f.g, a = Math.atan2(g.by - g.ay, g.bx - g.ax), l = Math.hypot(g.bx - g.ax, g.by - g.ay), w = g.lebar;
   const x = l * Math.min(1, k * 1.15), ekor = Math.min(x, 140);
@@ -1030,6 +1243,18 @@ function gambarTamanBerkah(f, k) {
   ctx.restore();
 }
 
+function gambarRiakPasif(x, y, r, k, jumlah, terang, gelap) {
+  ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineCap = 'round';
+  for (let i = 0; i < jumlah; i++) {
+    const a = i * TAU / jumlah + k, busur = TAU / jumlah * 0.52;
+    ctx.beginPath(); ctx.arc(x, y, r, a, a + busur);
+    ctx.strokeStyle = gelap; ctx.lineWidth = 5; ctx.stroke();
+    ctx.strokeStyle = terang; ctx.lineWidth = 2.5; ctx.stroke();
+    gambarBintang(x + Math.cos(a) * r, y + Math.sin(a) * r, 4 + k * 3, terang);
+  }
+  ctx.restore();
+}
+
 function gambarEfekLain(f, k) {
   const wkt = performance.now() / 1000;
   if (f.jenis === 'petir') { // sambaran zig-zag dari langit
@@ -1056,28 +1281,69 @@ function gambarEfekLain(f, k) {
     const warna = f.jenis === 'denyutTaman' ? '177,255,211' : f.picu ? '255,158,64' : '255,220,122';
     ctx.strokeStyle = 'rgba(' + warna + ',' + (1 - k) + ')'; ctx.lineWidth = 5 - k * 3;
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.25 + k * 0.75), 0, TAU); ctx.stroke();
-  } else if (f.jenis === 'kedip') {
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + k * 3, r = 6 + k * 22; gambarBintang(f.x + Math.cos(a) * r, f.y - 6 + Math.sin(a) * r * 0.6, 3 * (1 - k) + 1, '#cfe0ff'); }
-  } else if (f.jenis === 'puyuh') { // pusaran angin di tanah
-    const a = Math.min(1, (1 - k) * 4);
-    ctx.strokeStyle = 'rgba(160,210,255,' + 0.7 * a + ')'; ctx.lineWidth = 3;
-    for (let i = 0; i < 4; i++) { const s = wkt * 9 + i * TAU / 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.35 + 0.15 * i), s, s + 1.8); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(190,225,255,' + 0.12 * a + ')'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill();
-  } else if (f.jenis === 'hujanArea') { // panah berjatuhan di satu area
-    const a = Math.min(1, (1 - k) * 4);
-    ctx.strokeStyle = 'rgba(255,215,90,' + 0.7 * a + ')'; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    for (let i = 0; i < 9; i++) {
-      const u = (wkt * 2.6 + i * 0.37) % 1, ax = f.x + Math.cos(i * 2.4) * f.r * 0.75 * ((i * 7) % 10) / 10, ay = f.y + Math.sin(i * 2.4) * f.r * 0.5 * ((i * 3) % 10) / 10;
-      const yy = ay - (1 - u) * 120;
-      ctx.globalAlpha = a; ctx.strokeStyle = '#7a4f2a'; ctx.beginPath(); ctx.moveTo(ax, yy - 12); ctx.lineTo(ax, yy); ctx.stroke();
-      ctx.fillStyle = '#ffcf3a'; ctx.fillRect(ax - 2, yy - 14, 4, 4); ctx.globalAlpha = 1;
+  } else if (f.jenis === 'kipasPanah') {
+    const r = 35 + k * 28;
+    ctx.save(); ctx.translate(f.ikut.x, f.ikut.y); ctx.globalAlpha = 1 - k;
+    ctx.beginPath(); ctx.arc(0, 0, r, f.a - f.busur / 2, f.a + f.busur / 2);
+    ctx.strokeStyle = '#813e32'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.strokeStyle = '#ffe381'; ctx.lineWidth = 3.2; ctx.stroke();
+    for (let i = -2; i <= 2; i++) {
+      const a = f.a + i * f.busur / 4.5;
+      gambarBintang(Math.cos(a) * r, Math.sin(a) * r, 4, '#fff6c7');
     }
+    ctx.restore();
+  } else if (f.jenis === 'kedip') {
+    gambarRiakPasif(f.x, f.y, 11 + k * 20, k, 4, '#c9b4ff', '#64528c');
+  } else if (f.jenis === 'pecahMana') {
+    const p = f.ikut;
+    gambarRiakPasif(p.x, p.y - 4, p.r + 8 + k * 16, k, 7, '#9ceeff', '#447295');
+  } else if (f.jenis === 'segelBerkah') {
+    const p = f.ikut;
+    gambarRiakPasif(p.x, p.y - 3, p.r + 6 + k * 12, k, 5,
+      f.teduh ? '#adffd5' : '#ffdf9a', f.teduh ? '#377e65' : '#936842');
+  } else if (f.jenis === 'pantulSinar' || f.jenis === 'kilauSinar') {
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineCap = 'round';
+    const terang = f.pulih ? '#b2ffcf' : '#fff3ac', gelap = f.pulih ? '#3d947b' : '#967043';
+    if (f.jenis === 'pantulSinar') {
+      ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(lerp(f.x, f.tx, 0.22 + k * 0.78), lerp(f.y, f.ty, 0.22 + k * 0.78));
+      ctx.strokeStyle = gelap; ctx.lineWidth = 6; ctx.stroke();
+      ctx.strokeStyle = terang; ctx.lineWidth = 2.5; ctx.stroke();
+    }
+    gambarBintang(f.x, f.y, 10 * (1 - k) + 3, terang); ctx.restore();
+  } else if (f.jenis === 'puyuh') {
+    const a = Math.min(1, (1 - k) * 5);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(49,141,170,0.26)'; ctx.strokeStyle = '#558dad'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, TAU); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const s = wkt * -8 + i * TAU / 5, r = f.r * (0.27 + 0.17 * i);
+      ctx.beginPath(); ctx.arc(f.x, f.y - 2 * i, r, s, s + 2);
+      ctx.strokeStyle = '#356e91'; ctx.lineWidth = 7; ctx.stroke();
+      ctx.strokeStyle = '#c5faff'; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.restore();
+  } else if (f.jenis === 'hujanArea') {
+    const a = Math.min(1, (1 - k) * 4), r = f.r;
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(59,97,123,0.17)'; ctx.strokeStyle = '#58708f'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#c8f3ff'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+    for (let i = 0; i < 12; i++) {
+      const u = (f.t * 2.6 + i * 0.37) % 1, arah = i * 2.4, d = r * Math.sqrt(i / 12) * 0.95;
+      const x = f.x + Math.cos(arah) * d, y = f.y + Math.sin(arah) * d - (1 - u) * 125;
+      gambarPeluru({ x, y, vx: 0, vy: 1, jenis: 'panah', emas: true });
+      if (u > 0.9) gambarBintang(x, y + 8, 6, '#d1faff');
+    }
+    ctx.restore();
   } else if (f.jenis === 'taman') {
     gambarTamanBerkah(f, k);
   } else if (f.jenis === 'bunga') { // Bunga Kehidupan mekar
-    ctx.globalAlpha = 1 - k;
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + k; ctx.fillStyle = '#ff9cc4'; ctx.beginPath(); ctx.ellipse(f.x + Math.cos(a) * 16 * (0.5 + k), f.y + Math.sin(a) * 10 * (0.5 + k), 7, 4, a, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = '#fff27a'; ctx.beginPath(); ctx.arc(f.x, f.y, 6, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.save(); ctx.globalAlpha = 1 - k;
+    gambarMahkotaBunga(f.x, f.y, 16 + k * 22, k, '#ff87c0');
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 + k, r = 22 + k * 36;
+      gambarBintang(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r, 5, '#fff0a8');
+    }
+    ctx.restore();
   } else if (f.jenis === 'ombak') gambarOmbak(f, k);
 }

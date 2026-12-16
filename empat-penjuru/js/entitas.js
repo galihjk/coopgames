@@ -19,7 +19,7 @@ function buatPemain(slot, peranId, bot, upgrade) {
     hadap: -Math.PI / 2, cd: 0, pasifT: 0.5, tumbang: false, bangkit: 0,
     kebal: 0, kilat: 0, ayun: 0, jalanT: 0, bergerak: false, target: null,
     vx: 0, vy: 0, hitung: 0, gelembung: false, gelembungT: 0,
-    dashAngin: null, anginCd: 0, perisai: 0, perisaiT: 0, perisaiBerkah: false, counterCd: 0,
+    dashAngin: null, anginCd: 0, perisai: 0, perisaiT: 0, perisaiBerkah: false, counterCd: 0, tangkisT: 0,
     zirahCd: 0, cahayaT: 0, diamT: 0, samar: false, samarT: 0, samarCd: 0, kedipCd: 0, bungaT: 0,
     stat: { dmg: 0, bangkit: 0, tumbang: 0, pulih: 0, skill: 0 },
   };
@@ -113,6 +113,7 @@ function updatePemain(p, dt) {
   p.kebal -= dt; p.kilat -= dt; p.ayun -= dt; p.cd -= dt; p.skillCd -= dt; p.tolakT -= dt;
   p.anginCd -= dt; p.perisaiT -= dt; p.zirahCd -= dt; p.cahayaT -= dt; p.samarCd -= dt; p.kedipCd -= dt;
   p.counterCd = Math.max(0, p.counterCd - dt);
+  p.tangkisT -= dt;
   p.pasifT -= dt;
   const waktu = tickStatus(p, dt);
   if (p.perisaiT <= 0) { p.perisai = 0; p.perisaiBerkah = false; }
@@ -244,7 +245,7 @@ const SERANG = {
             musuh, [ATURAN_REGULER.petirPedang], kuat);
           Snd.main('petir');
         } else {
-          tebasArah(p, Math.atan2(t.y - p.y, t.x - p.x), { ...s, dmg: s.dmg * dmg, dorong: 0, keterangan: 'Ayunan balik' }, [t], null, kuat);
+          tebasArah(p, Math.atan2(t.y - p.y, t.x - p.x), { ...s, dmg: s.dmg * dmg, dorong: 0, balik: true, keterangan: 'Ayunan balik' }, [t], null, kuat);
           Snd.main('tebas');
         }
       });
@@ -255,15 +256,15 @@ const SERANG = {
     const kristal = p.fitur.has('kristal') && p.hitung % 3 === 0;
     const ganda = p.fitur.has('ganda') && !kristal;
     const data = ganda ? { ...s, dmg: s.dmg * 0.65 } : s;
-    for (const sudut of ganda ? [-0.07, 0.07] : [0]) tembak(p, t, data, { jenis: 'panah', r: kristal ? 6 : 4, kristal }, sudut);
+    for (const sudut of ganda ? [-0.07, 0.07] : [0]) tembak(p, t, data, { jenis: 'panah', r: kristal ? 6 : 4, kristal, tajam: s.tembus > 0, ganda }, sudut);
     Snd.main('panah');
   },
   bolaApi(p, t, s) {
     // Api Beruntun: tiap serangan ke-3 = 3 bola api lebih kecil menyebar
     const biru = p.fitur.has('apiBiru'); // Api Biru: musuh yang kena ledakan terbakar
     if (p.fitur.has('apiBeruntun') && p.hitung % 3 === 0) {
-      for (const da of [-0.3, 0, 0.3]) tembak(p, t, { ...s, dmg: s.dmg * 0.6 }, { jenis: 'api', r: 6, ledak: s.ledak * 0.65, biru }, da);
-    } else tembak(p, t, s, { jenis: 'api', r: 7, ledak: s.ledak, biru });
+      for (const da of [-0.3, 0, 0.3]) tembak(p, t, { ...s, dmg: s.dmg * 0.6 }, { jenis: 'api', r: 6, ledak: s.ledak * 0.65, biru, beruntun: true }, da);
+    } else tembak(p, t, s, { jenis: 'api', r: 7, ledak: s.ledak, biru, besar: p.lv.ofensif >= 1 });
     Snd.main('api');
   },
   sinar(p, t, s) {
@@ -275,8 +276,8 @@ const SERANG = {
       Snd.main('sinar');
       return;
     }
-    const kasih = p.fitur.has('sinarKasih');
-    tembak(p, t, s, { jenis: 'sinar', r: 5, pantul: (p.fitur.has('sinarPantul') ? 1 : 0) + (kasih ? 1 : 0), kasih });
+    const kasih = p.fitur.has('sinarKasih'), terang = p.fitur.has('sinarPantul');
+    tembak(p, t, s, { jenis: 'sinar', r: 5, pantul: Number(terang) + Number(kasih), terang, kasih });
     Snd.main('sinar');
   },
 };
@@ -288,7 +289,7 @@ function tebasArah(p, a, s, sasaran = musuh, status = null, kuat = p.kuat.dmg) {
     if (d > e.r + p.r && Math.abs(sudutBeda(a, Math.atan2(dy, dx))) > s.busur / 2) continue;
     lukaiMusuh(e, s.dmg * kuat, p, dx / d * s.dorong, dy / d * s.dorong, { status, keterangan: s.keterangan || 'Tebasan utama' });
   }
-  efek.push({ jenis: 'tebas', x: p.x, y: p.y, a, r: s.jarak, busur: s.busur, t: 0, tMax: 0.2, kilau: p.lv.ofensif >= 1, petir: !!status });
+  efek.push({ jenis: 'tebas', x: p.x, y: p.y, a, r: s.jarak, busur: s.busur, t: 0, tMax: status ? 0.32 : s.balik ? 0.24 : 0.2, kilau: p.lv.ofensif >= 1, balik: s.balik, petir: !!status });
 }
 function tembak(p, t, s, o, geserSudut) {
   const a = p.hadap + (geserSudut || 0), c = Math.cos(a), sn = Math.sin(a);
@@ -339,7 +340,8 @@ const SKILL = {
         if (d > r * (tarik && dorong < 0 ? 1.6 : 1) + e.r || !seranganBebas(p, e, true)) continue;
         lukaiMusuh(e, s.dmg * p.kuat.dmg * k * kali, p, dx / d * dorong, dy / d * dorong);
       }
-      efek.push({ jenis: 'putar', ikut: p, r, t: 0, tMax: 0.35, biru, tarik: tarik && dorong < 0 });
+      const menarik = tarik && dorong < 0;
+      efek.push({ jenis: 'putar', ikut: p, r: menarik ? r * 1.6 : r, t: 0, tMax: 0.35, biru, tarik: menarik });
     };
     sekali(1, tarik ? -s.dorong * 1.3 : s.dorong);
     if (tarik) jadwalkan(0.4, () => { if (!p.tumbang) { sekali(1, s.dorong); Snd.main('putar'); } });
@@ -371,6 +373,7 @@ const SKILL = {
       peluru.push({ pihak: 'tim', dari: p, jenis: 'panah', r: 4, x: p.x, y: p.y, vx: Math.cos(a) * s.laju, vy: Math.sin(a) * s.laju,
         dmg: s.dmg * p.kuat.dmg, umur: s.jarak / s.laju, tembus: 2, emas });
     }
+    if (emas) efek.push({ jenis: 'kipasPanah', ikut: p, a: p.hadap, busur: s.sebar, t: 0, tMax: 0.34 });
     if (p.fitur.has('hujanPerangkap')) lemparPerangkap(p, t, s.dmg * p.kuat.dmg);
     // Hujan Langit: panah berjatuhan di satu area (sasaran, atau di depan) ±2 dtk
     const langit = { x: t ? t.x : p.x + Math.cos(p.hadap) * 150, y: t ? t.y : p.y + Math.sin(p.hadap) * 150 };
@@ -401,9 +404,9 @@ const SKILL = {
     if (p.fitur.has('meteorBeruntun')) {
       const d = Math.hypot(x - p.x, y - p.y), a = d ? Math.atan2(y - p.y, x - p.x) : p.hadap;
       const dekat = Math.min(60, d / 2), dx = Math.cos(a), dy = Math.sin(a);
-      jatuhkanMeteor(p, s, k, x - dekat * dx, y - dekat * dy, 0.6, pangkal);
-      jatuhkanMeteor(p, s, k, x, y, 1, pangkal, 0.35);
-      jatuhkanMeteor(p, s, k, x + 60 * dx, y + 60 * dy, 0.6, pangkal, 0.7);
+      jatuhkanMeteor(p, s, k, x - dekat * dx, y - dekat * dy, 0.6, pangkal, 1);
+      jatuhkanMeteor(p, s, k, x, y, 1, pangkal, 2);
+      jatuhkanMeteor(p, s, k, x + 60 * dx, y + 60 * dy, 0.6, pangkal, 3);
     } else jatuhkanMeteor(p, s, k, x, y, 1, pangkal);
     tambahTeks(p.x, p.y - 34, namaSkill(p), '#fff3a0');
     Snd.main('meteor');
@@ -423,6 +426,7 @@ const SKILL = {
         if (p.fitur.has('berkahPerisai')) {
           q.perisai = Math.round(30 * k * (q === p ? 0.5 : 1)); q.perisaiT = 5; q.perisaiBerkah = true;
           if (q.status) { q.status.slow = []; q.status.stun = 0; }
+          efek.push({ jenis: 'segelBerkah', ikut: q, t: 0, tMax: 0.55 });
         }
       }
       for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y, '#b9ffb0', 90));
@@ -433,7 +437,7 @@ const SKILL = {
           t: 0, tMax: rnd(1.2, 1.7), warna: acak(['#ff9cc4', '#ff7fb0', '#ffc2db']), uk: rnd(4.5, 6.5), jenis: 'kelopak', putar: rnd(0, 6) });
       }
     }
-    efek.push({ jenis: 'berkah', ikut: p, r, t: 0, tMax: 0.6 });
+    efek.push({ jenis: 'berkah', x: p.x, y: p.y, r, limpah: p.lv.skill >= 1, t: 0, tMax: 0.6 });
     // Taman Berkah: taman penyembuh ±4 dtk di tempat Berkah dipakai
     if (p.fitur.has('taman')) {
       const x = p.x, y = p.y, rt = r * 0.6;
@@ -461,14 +465,15 @@ function pulihkanTeman(p, q, jumlah) {
 }
 
 // Satu meteor jatuh di (x, y). kali = pengali kerusakan (meteor susulan lebih lemah).
-function jatuhkanMeteor(p, s, k, x, y, kali, pangkal = { x: p.x, y: p.y }, tunda = 0) {
+function jatuhkanMeteor(p, s, k, x, y, kali, pangkal = { x: p.x, y: p.y }, urutan = 0) {
   const titik = { x, y };
   if (!batasTempurBebas(pangkal, titik)) return;
   const r = s.r * Math.sqrt(k) * (kali < 1 ? 0.8 : 1), dmg = s.dmg * p.kuat.dmg * k * kali, biru = p.fitur.has('apiBiru');
   const besar = p.fitur.has('meteorRaksasa'), kawah = p.fitur.has('kawah');
   const status = besar ? [ATURAN_REGULER.meteor] : null;
-  efek.push({ jenis: 'meteor', x, y, r, t: 0, tMax: s.tunda + tunda, besar, biru });
-  jadwalkan(s.tunda + tunda, () => {
+  const jeda = Math.max(0, urutan - 1) * 0.35;
+  efek.push({ jenis: 'meteor', x, y, r, t: 0, tMax: s.tunda + jeda, jeda, besar, biru, urutan });
+  jadwalkan(s.tunda + jeda, () => {
     if (!batasTempurBebas(pangkal, titik)) return;
     ledakkan({ x, y, ledak: r, dmg, dari: p, biru, langit: true, status });
     efek.push({ jenis: 'dentum', x, y, r, t: 0, tMax: 0.5, biru });
@@ -541,7 +546,7 @@ function mulaiLangkahAngin(p) {
   const x = p.x + dx * 2, y = p.y + dy * 2;
   if (tabrak(x, y, p.r) || !batasTempurBebas(p, { x, y })) return false;
   const { lama, jeda } = ATURAN_REGULER.langkahAngin;
-  p.dashAngin = { dx, dy, t: lama };
+  p.dashAngin = { dx, dy, x: p.x, y: p.y, t: lama };
   p.anginCd = jeda;
   p.hadap = Math.atan2(dy, dx);
   tambahTeks(p.x, p.y - 26, 'Langkah Angin!', '#b9e27a');
@@ -572,14 +577,16 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     L?.catatTempur?.('blok', kena.dari, p, null, 'Proyektil dipantulkan');
     return true;
   }
-  const parry = counter && kena.jenis === 'melee' && kena.dari?.hidup &&
-    beriStatus(kena.dari, 'stun', p.counterTangkis.stun, undefined, p);
+  const parry = counter && kena.jenis === 'melee' && kena.dari?.hidup;
   if (parry) {
     p.counterCd = p.counterTangkis.jeda;
+    beriStatus(kena.dari, 'stun', p.counterTangkis.stun, undefined, p);
+    p.tangkisT = 0.35;
     efek.push({ jenis: 'tangkis', ikut: p, a: Math.atan2(dariY - p.y, dariX - p.x),
       macam: 'parry', t: 0, tMax: 0.5 });
-    tambahTeks(p.x, p.y - 34, 'Parry!', '#ffe29c');
-    Snd.main('tink');
+    tambahTeks(p.x, p.y - 34, 'tangkis', '#ffe29c');
+    Snd.main('tangkis');
+    L?.catatTempur?.('blok', kena.dari, p, null, 'Tangkis');
   }
   if (mulaiLangkahAngin(p)) {
     L?.catatTempur?.('blok', kena.dari, p, null, 'Langkah Angin');
@@ -587,7 +594,8 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
   }
   // Gelembung Mana menyerap satu pukulan utuh
   if (p.gelembung) {
-    p.gelembung = false; p.gelembungT = 8; p.kebal = 0.35;
+    p.gelembung = false; p.gelembungT = ATURAN_REGULER.gelembung.jeda; p.kebal = 0.35;
+    efek.push({ jenis: 'pecahMana', ikut: p, t: 0, tMax: 0.48 });
     tambahTeks(p.x, p.y - 22, '', WARNA_TERTAHAN, true);
     for (let i = 0; i < 10; i++) partikel.push(percikan(p.x, p.y - 4, '#bfe6ff', 110));
     Snd.main('pop');
@@ -595,14 +603,16 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     terapkanStatus();
     return;
   }
-  dmg *= KES().dmg * pengaliTim;
+  dmg *= KES().dmg * pengaliTim * (parry ? p.counterTangkis.dmg : 1);
   let tertahan = false;
   if (p.perisai > 0) {
+    if (p.perisaiBerkah) efek.push({ jenis: 'segelBerkah', ikut: p, t: 0, tMax: 0.4 });
     const serap = Math.min(p.perisai, dmg);
     p.perisai -= serap; dmg -= serap; tertahan = true;
     if (p.perisai <= 0) p.perisaiBerkah = false;
     if (dmg <= 0) {
-      p.kebal = 0.35; tambahTeks(p.x, p.y - 22, '', WARNA_TERTAHAN, true);
+      p.kebal = 0.35;
+      if (!parry) tambahTeks(p.x, p.y - 22, '', WARNA_TERTAHAN, true);
       L?.catatTempur?.('blok', kena.dari, p, null, 'Diserap perisai');
       terapkanStatus();
       return;
@@ -610,16 +620,20 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
   }
   dmg *= 1 - p.tahan;
   // Perisai Tangkis: saat diam, pukulan dari arah depan berkurang setengah
-  if (tangkis) {
+  if (tangkis && !parry) {
     dmg *= 0.5; tertahan = true;
-    if (!parry) efek.push({ jenis: 'tangkis', ikut: p, a: p.hadap, t: 0, tMax: 0.25 });
+    efek.push({ jenis: 'tangkis', ikut: p, a: p.hadap, t: 0, tMax: 0.25 });
   }
   // Aura Teduh: TEMAN di dalam aura Penyembuh yang sedang diam menerima kerusakan lebih kecil (bukan Penyembuh sendiri)
   if (tim.some(q => q !== p && q.fitur.has('auraTeduh') && !q.tumbang && !q.bergerak &&
-      jarak(q, p) <= q.ps.jarak && batasTempurBebas(q, p))) { dmg *= 0.75; tertahan = true; }
+      jarak(q, p) <= q.ps.jarak && batasTempurBebas(q, p))) {
+    dmg *= 0.75; tertahan = true;
+    efek.push({ jenis: 'segelBerkah', ikut: p, teduh: true, t: 0, tMax: 0.4 });
+  }
   dmg = Math.max(1, Math.round(dmg));
   const hpSebelum = p.hp;
-  p.hp -= dmg; p.kilat = 0.15; p.kebal = 0.35;
+  p.hp -= dmg; p.kebal = 0.35;
+  if (!parry) p.kilat = 0.15;
   if (p.samar) { p.samar = false; p.samarCd = KAMUFLASE.jeda; p.diamT = 0; } // terkena = penyamaran lepas
   const zirah = ATURAN_REGULER.zirahEmas;
   if (p.fitur.has('zirahEmas') && p.zirahCd <= 0 && p.hp < p.hpMax * zirah.ambang) {
@@ -630,12 +644,14 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     for (let i = 0; i < 16; i++) partikel.push(percikan(p.x, p.y - 6, '#ffe27a', 140));
     Snd.main('bangkit');
   }
-  tambahTeks(p.x, p.y - 22, '-' + dmg, tertahan ? WARNA_TERTAHAN : '#ff4a4a', tertahan);
-  if (dorong) {
-    const dx = p.x - dariX, dy = p.y - dariY, d = Math.hypot(dx, dy) || 1;
-    p.vx += dx / d * dorong; p.vy += dy / d * dorong;
+  if (!parry) {
+    tambahTeks(p.x, p.y - 22, '-' + dmg, tertahan ? WARNA_TERTAHAN : '#ff4a4a', tertahan);
+    if (dorong) {
+      const dx = p.x - dariX, dy = p.y - dariY, d = Math.hypot(dx, dy) || 1;
+      p.vx += dx / d * dorong; p.vy += dy / d * dorong;
+    }
+    Snd.main('sakit');
   }
-  Snd.main('sakit');
   L?.catatTempur?.('damage', kena.dari, p, hpSebelum - Math.max(0, p.hp));
   terapkanStatus();
   if (p.hp <= 0) tumbangkanPemain(p, kena.dari);
@@ -932,6 +948,7 @@ function updatePeluru(dt) {
             jadwalkan(0.2, () => {
               if (!sasaran.hidup) return;
               lukaiMusuh(sasaran, dmg, dari);
+              efek.push({ jenis: 'kilauSinar', x: sasaran.x, y: sasaran.y, t: 0, tMax: 0.34 });
               for (let i = 0; i < 6; i++) partikel.push(percikan(sasaran.x, sasaran.y - 6, '#fff3a0', 110));
             });
           }
@@ -946,6 +963,7 @@ function updatePeluru(dt) {
         b.kePemain = null;
         if (!q.tumbang) {
           pulihkanTeman(b.dari, q, SINAR_PULIH * (q === b.dari ? PULIH_DIRI : 1));
+          efek.push({ jenis: 'kilauSinar', x: q.x, y: q.y, pulih: true, t: 0, tMax: 0.42 });
           for (let i = 0; i < 5; i++) partikel.push(percikan(q.x, q.y - 4, '#b9ffb0', 80));
         }
         if (!(b.pantul > 0 && pantulkan(b, q))) b.mati = true;
@@ -992,6 +1010,8 @@ function pantulkan(b, e) {
     }
   }
   if (!f) return false;
+  efek.push({ jenis: 'pantulSinar', x: b.x, y: b.y, tx: f.x, ty: f.y,
+    pulih: !!b.kePemain, t: 0, tMax: 0.25 });
   const v = Math.hypot(b.vx, b.vy), d = bd || 1;
   b.vx = (f.x - b.x) / d * v; b.vy = (f.y - b.y) / d * v;
   b.umur = d / v + 0.15; b.pantul--;

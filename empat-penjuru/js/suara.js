@@ -102,6 +102,7 @@ const Snd = (() => {
     kedip()   { nada(1300, 0.12, 'sine', 0.08, 2); nada(700, 0.1, 'sine', 0.06, 0.5, 0.06); },
     kristal() { [1760, 2350, 2960].forEach((f, i) => nada(f, 0.12, 'sine', 0.05, 1, i * 0.03)); },
     tink()    { nada(1900, 0.09, 'triangle', 0.08, 0.9); },
+    tangkis() { nada(1450, 0.13, 'triangle', 0.1, 0.78); nada(2350, 0.18, 'sine', 0.07, 0.9, 0.025); },
     ombak()   { desis(1.1, 0.22, 380); desis(0.9, 0.12, 900, 0.2); },
     pasang()  { desis(1.6, 0.1, 320); nada(196, 0.5, 'sine', 0.05, 0.8, 0.1); },
     // saat musik menyala, fanfare lagu 'tenang' menggantikan bunyi menang

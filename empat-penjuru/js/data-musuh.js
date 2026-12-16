@@ -66,7 +66,7 @@ const SERANGAN_M = {
   // ---- bos: Golem Lumut ----
   hantam: {
     jarak: 85, siap: 1.1, pulih: 0.7, jeda: 0.8,
-    mulai(e) { buatBahaya(e.x, e.y, 92, siapM(this), 16, e, { dorong: 240 }); },
+    mulai(e) { buatBahaya(e.x, e.y, 92, siapM(this), 16, e, { dorong: 240, melee: true }); },
     lepas(e) {
       G.goyang = 0.35; Snd.main('dentum');
       for (let i = 0; i < 18; i++) {
@@ -97,7 +97,7 @@ SERANGAN_M.sengat = {
 // ---- bos: Raja Goblin ----
 SERANGAN_M.putar = {
   jarak: 70, siap: 0.95, pulih: 0.6, jeda: 0.9,
-  mulai(e) { buatBahaya(e.x, e.y, 80, siapM(this), 15, e, { dorong: 220 }); },
+  mulai(e) { buatBahaya(e.x, e.y, 80, siapM(this), 15, e, { dorong: 220, melee: true }); },
   lepas(e) { Snd.main('putar'); efek.push({ jenis: 'putar', ikut: e, r: 80, t: 0, tMax: 0.35 }); },
 };
 SERANGAN_M.terjang = {
@@ -147,7 +147,7 @@ SERANGAN_M.semburAir = { // 3 tetes air menyebar
 // Bergiliran: ombak (jalur lurus) ↔ pancur (semburan air di bawah pemain); sapu sirip bila didekati.
 SERANGAN_M.sapu = {
   jarak: 92, siap: 1.0, pulih: 0.7, jeda: 0.9,
-  mulai(e) { buatBahaya(e.x, e.y, 98, siapM(this), 15, e, { dorong: 240 }); },
+  mulai(e) { buatBahaya(e.x, e.y, 98, siapM(this), 15, e, { dorong: 240, melee: true }); },
   lepas(e) { G.goyang = 0.3; Snd.main('ombak'); efek.push({ jenis: 'putar', ikut: e, r: 98, t: 0, tMax: 0.35, biru: true }); },
 };
 // Ujung lajur = kontak pertama antara seluruh muka ombak dan petak penghalang.
