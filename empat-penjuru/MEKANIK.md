@@ -48,6 +48,8 @@ Slow memperlambat timer aksi terikat; stun musuh biasa membatalkan aksi terikat 
 
 Usulan teknis: klasifikasikan pemilik aksi, status lifecycle, momen komitmen/pelepasan, dan ID serangan. Gunakan waktu simulasi (`dt`), bukan waktu dinding, serta event/counter yang tidak tergantung FPS. Jangan menambah timer async yang masih bekerja setelah level dibongkar. Verifikasi `e.aksi`, `bahaya`, `peluru`, `jadwal` dan `TIAP` pada kode terbaru.
 
+Bos memilih jurus yang sah untuk sasaran saat ini. Jika ada alternatif, lewati jurus terakhir dan utamakan jurus yang belum muncul dalam tiga pilihan terakhir. Bila hanya jurus jauh yang sama tersedia, bos mencoba mendekat sejenak sebelum boleh mengulanginya. Masa cangkang Tirta mengikuti batas HP dan berjalan terpisah dari riwayat pilihan. Terjang Raja Goblin memeriksa jalur badan ke tepi sasaran dan memakai titik mendarat sebagai pusat benturan.
+
 ## 4. Damage, counter, cooldown dan revive
 
 - Refleksi (Perisai Tangkis/Tangkisan Angin) mengubah proyektil menjadi serangan balik yang sah, lintasan berbalik menurut desain, tidak auto-lock penembak. Dapat mengenai musuh lain. Bedakan refleksi dari defleksi kubah Penjaga Benteng yang membelokkan proyektil keluar tanpa menjanjikan damage balik. Hindari refleksi berulang, damage ganda dan pemicu loop antar counter; simpan sumber, tim, provenance dan ID proyektil.

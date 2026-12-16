@@ -1466,6 +1466,91 @@ const setelanArenaTester = `
   };
 `;
 
+test('Bos · jurus bervariasi saat pemain tetap dekat dan tercatat di Tester', () => {
+  const skenario = [
+    ['golem', ['Hantam', 'Lempar Batu']],
+    ['rajaGoblin', ['Putar', 'Terjang']],
+    ['tirta', ['Sapu', 'Ombak', 'Pancur']],
+  ];
+  for (const [bos, semua] of skenario) buatGame()(`
+    ${setelanArenaTester}
+    mulaiArenaTester({ ...setelan, lawan: ['${bos}'], kawan: [], lawanAktif: true });
+    const [p] = tim, [e] = musuh;
+    p.x = 320; p.y = e.y = 240; p.kebal = p.cd = Infinity;
+    for (let i = 0; i < 35 * 60; i++) {
+      if (!e.aksi) e.x = 256;
+      update(1 / 60);
+    }
+    const jurus = L.tester.log.filter(baris => baris.jenis === 'aksiBos').map(baris => baris.keterangan);
+    assert.ok(jurus.length >= 8, jurus.join(', '));
+    assert.deepEqual(new Set(jurus), new Set(${JSON.stringify(semua)}));
+    assert.ok(jurus.every((nama, i) => nama !== jurus[i - 1]), jurus.join(', '));
+    assert.ok(Math.abs(p.x - 320) < 1e-6);
+  `);
+});
+
+test('Bos · mendekat sebelum mengulang jurus jauh yang masih menjadi satu-satunya pilihan', () => {
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'ksatria', {}, 250);
+    const e = musuhUji(440, 240, 'golem'); tim = [p]; musuh = [e];
+    e.cd = 0; updateMusuh(e, 0.05);
+    assert.equal(e.aksi.nama, 'lempar');
+    updateMusuh(e, 2);
+    assert.equal(e.aksi, null);
+    const awal = e.x;
+    e.cd = 0; updateMusuh(e, 0.05);
+    assert.equal(e.aksi, null);
+    assert.ok(e.x < awal);
+    p.x = e.x - 62;
+    updateMusuh(e, 0.05);
+    assert.equal(e.aksi.nama, 'hantam');
+    assert.deepEqual(e.riwayatSerang, ['hantam', 'lempar']);
+
+    const tirta = musuhUji(820, 240, 'tirta');
+    p.x = 250; musuh = [tirta]; tirta.cd = 0;
+    updateMusuh(tirta, 0.05);
+    assert.equal(tirta.aksi.nama, 'ombak');
+    updateMusuh(tirta, 3);
+    assert.equal(tirta.aksi, null);
+    tirta.cd = -JEDA_ULANG_SERANG_BOS;
+    updateMusuh(tirta, 0.05);
+    assert.equal(tirta.aksi.nama, 'ombak');
+  `);
+});
+
+test('Bos · jalur Terjang perlu muat badannya dan Cangkang tidak mengubah riwayat serangan', () => {
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'ksatria', {}, 390, 250);
+    const e = musuhUji(240, 250, 'rajaGoblin'); tim = [p]; musuh = [e];
+    L.peta[8][10] = '#'; e.cd = 0;
+    assert.equal(pandangBebas(e, p), true);
+    updateMusuh(e, 0.05);
+    assert.equal(e.aksi, null);
+    L.peta[8][10] = '.';
+    updateMusuh(e, 0.05);
+    assert.equal(e.aksi.nama, 'terjang');
+    const z = bahaya[0];
+    assert.ok(dalamBahaya(z, p.x, p.y, p.r));
+    assert.equal(p.x - z.x, p.r + e.r);
+    updateMusuh(e, e.aksi.lepasT + 0.001);
+    assert.equal(e.x, z.x); assert.equal(e.y, z.y);
+
+    const tirta = musuhUji(320, 250, 'tirta'); musuh = [tirta];
+    tirta.cd = 0; updateMusuh(tirta, 0.05);
+    assert.equal(tirta.aksi.nama, 'sapu');
+    tirta.hp = tirta.hpMax * 0.65;
+    updateMusuh(tirta, 3);
+    updateMusuh(tirta, 0.05);
+    assert.equal(tirta.aksi.nama, 'cangkang');
+    assert.deepEqual(tirta.riwayatSerang, ['sapu']);
+    updateMusuh(tirta, 5);
+    tirta.cd = 0; updateMusuh(tirta, 0.05);
+    assert.ok(['ombak', 'pancur'].includes(tirta.aksi.nama));
+  `);
+});
+
 test('Tester · build asli menghasilkan dua hit tercatat meski HP dummy sudah minimum', () => {
   buatGame(42, { level: 1, tamat: { mudah: [0] } })(`
     ${setelanArenaTester}
@@ -1738,6 +1823,10 @@ if (process.argv.includes('--edge')) {
           pilih('Sasaran', 'L2'); pilih('Efek', 'stun'); el('Aksi').requestSubmit();
           pilih('Filter', 'stun');
           const log = el('Log').textContent.includes('L2 Tirta') && el('Log').textContent.includes('0,5 dtk');
+          musuh[1].status.stun = 0;
+          mulaiAksiMusuh(musuh[1], 'sapu', tim[0]);
+          pilih('Filter', 'aksiBos');
+          const logBos = el('Log').textContent.includes('L2 Tirta') && el('Log').textContent.includes('Sapu');
           el('HapusLog').click();
           const kosong = L.tester.log.length === 0;
           el('Jeda').click(); el('SiapSkill').click(); el('PakaiSkill').click(); update(0.05);
@@ -1753,7 +1842,7 @@ if (process.argv.includes('--edge')) {
           const ukuran = cv.parentElement === bidang && cv.clientWidth === bidang.clientWidth && panel.offsetTop > 0;
           bukti.textContent = JSON.stringify({
             galat: smokeGalat, arena: document.getElementById('menu').hidden && !!L.tester, ukuran, pengaturanDitutup: !el('Pengaturan').open,
-            tim: tim.map(p => p.peranId), lawan: jenisLawan, jeda, log, kosong,
+            tim: tim.map(p => p.peranId), lawan: jenisLawan, jeda, log, logBos, kosong,
             skipDummy, ujiLevel, skipLevel, skill, simpan: localStorage.getItem(SIMPAN) === simpanSebelum,
           });
         } catch (e) { bukti.textContent = JSON.stringify({ galat: [...smokeGalat, e.message] }); }
@@ -1763,7 +1852,7 @@ if (process.argv.includes('--edge')) {
     t.diagnostic(JSON.stringify(laporan));
     assert.deepEqual(laporan, {
       galat: [], arena: true, ukuran: true, pengaturanDitutup: true, tim: ['penyihir', 'ksatria', 'ksatria', 'ksatria'],
-      lawan: ['goblin', 'tirta'], jeda: true, log: true, kosong: true, skill: 1, simpan: true,
+      lawan: ['goblin', 'tirta'], jeda: true, log: true, logBos: true, kosong: true, skill: 1, simpan: true,
       skipDummy: true, ujiLevel: true, skipLevel: true,
     });
   });

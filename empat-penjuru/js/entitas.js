@@ -751,6 +751,10 @@ function mulaiAksiMusuh(e, nama, sasaran) {
   const lepasT = Math.max(siap, (sd.dampak || 0) * KES().siap);
   const a = e.aksi = { nama, t: 0, siap, lepasT, lepas: false, a: e.hadap, sasaran };
   if (sd.mulai) sd.mulai(e, a);
+  if (e.d.bos) {
+    if (e.d.serang.includes(nama)) e.riwayatSerang = [nama, ...(e.riwayatSerang || []).slice(0, 2)];
+    L.catatTempur?.('aksiBos', e, sasaran, null, sd.nama || nama);
+  }
 }
 
 function batalkanAksiMusuh(e) {
@@ -800,15 +804,35 @@ function updateMusuh(e, dt) {
   const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1;
   e.hadap = Math.atan2(dy, dx);
   if (e.cd <= 0) {
-    for (const n of e.d.serang) {
-      const sd = SERANGAN_M[n];
-      if ((!sd.pindah || waktu.gerak > 0) && d <= sd.jarak + t.r && (!sd.boleh || sd.boleh(e, t, d)) && (sd.jarak < 100 || pandangBebas(e, t))) {
-        mulaiAksiMusuh(e, n, t);
-        return;
-      }
+    const serang = pilihSeranganMusuh(e, t, d, waktu.gerak > 0);
+    if (serang) {
+      mulaiAksiMusuh(e, serang, t);
+      return;
     }
   }
   if (waktu.gerak > 0) GERAK[e.d.gerak](e, t, dx / d, dy / d, d, waktu.gerak);
+}
+
+function pilihSeranganMusuh(e, t, jarakSasaran, bisaGerak) {
+  const riwayat = e.riwayatSerang || [], terakhir = riwayat[0];
+  const alternatif = [];
+  let ulang = null;
+  for (const nama of e.d.serang) {
+    const sd = SERANGAN_M[nama];
+    if (jarakSasaran > sd.jarak + t.r || (sd.pindah && !bisaGerak) ||
+        (sd.jarak >= 100 && !pandangBebas(e, t)) || (sd.boleh && !sd.boleh(e, t, jarakSasaran))) continue;
+    if (!e.d.bos || !terakhir) return nama;
+    if (nama === terakhir) ulang = nama;
+    else alternatif.push(nama);
+  }
+  if (alternatif.length) {
+    const belumDipakai = alternatif.filter(nama => !riwayat.includes(nama));
+    const opsi = belumDipakai.length ? belumDipakai : alternatif;
+    return opsi.length === 1 ? opsi[0] : acak(opsi);
+  }
+  // Jika hanya jurus jauh yang sama masuk jangkauan, coba mendekat dulu.
+  if (ulang && bisaGerak && SERANGAN_M[ulang].jarak >= 100 && e.cd > -JEDA_ULANG_SERANG_BOS) return null;
+  return ulang;
 }
 
 function lukaiMusuh(e, dmg, dari, dvx, dvy, kena = {}) {

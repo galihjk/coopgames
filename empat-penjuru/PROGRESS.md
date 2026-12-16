@@ -1,5 +1,15 @@
 # Progres Empat Penjuru
 
+## Variasi jurus bos · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `26aa0e6`
+
+- Sebelumnya `updateMusuh` mengambil jurus pertama yang lolos. Pada jarak melee, syarat minimum Lempar Batu dan Terjang membuat Golem dan Raja Goblin cenderung mengulang Hantam dan Putar. Sapu mendahului jurus air Tirta. Syarat giliran Ombak dan Pancur juga bisa menahan pilihan ketika sasaran keluar dari jangkauan Pancur.
+- Golem kini bisa melempar batu dari dekat. Raja Goblin bisa melakukan Terjang dari dekat dengan lintasan pendek. Ia memeriksa jalur untuk lebar badan dan mendarat di tepi posisi sasaran saat jurus dimulai. Pusat telegraf dan benturan ada di titik mendarat. Tirta bisa memilih Sapu, Ombak, atau Pancur jika posisi memenuhi syarat masing-masing. Ombak mulai dari tepi badan Tirta dan tetap dipotong oleh penghalang.
+- `pilihSeranganMusuh` mendahulukan pilihan selain jurus terakhir jika ada. Di antara pilihan yang sah, jurus di luar tiga pilihan terakhir didahulukan. Bila hanya jurus jauh yang sama tersedia, bos mencoba mendekat hingga 1,2 detik setelah cooldown normal sebelum boleh mengulang. Nilai `JEDA_ULANG_SERANG_BOS` adalah parameter playtest. Cangkang Tirta tetap mengikuti fase HP tanpa mengubah riwayat jurus.
+- Baseline lulus 62/62. Verifikasi akhir dengan `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` lulus **65/65** dan **36/36** skenario bot pada benih asli, seluruhnya tanpa wipe. Uji mencakup variasi jarak dekat, pengulangan yang sah pada jarak jauh, jalur badan Terjang, fase Cangkang, dan filter Aksi bos di Edge.
+- Untuk playtest, pilih satu bos sebagai lawan aktif di Arena Tester dan pilih filter **Aksi bos**. Coba melawan dari dekat selama beberapa jurus, lalu jaga jarak. Log mencatat jurus ketika ancang-ancang dimulai. Fixture 35 detik per bos memeriksa seluruh jurusnya muncul saat pemain tetap dekat dan tak ada pengulangan langsung. Pengujian awal menemukan badan Raja Goblin mendorong pemain sebelum dampak Terjang. Titik mendarat dipindahkan ke tepi badan sasaran, lalu fixture lulus. Uji Android fisik masih terbuka.
+
 ## Audit visual reguler dan perbaikan tangkisan · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `7d891a9`

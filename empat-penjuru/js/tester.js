@@ -4,7 +4,7 @@
 const LABEL_EFEK_TESTER = {
   damage: 'Damage', stun: 'Stun', slow: 'Slow', root: 'Root', heal: 'Heal',
   blok: 'Tertahan', tumbang: 'Tumbang', bangkit: 'Bangkit', progres: 'Progres bangkit',
-  skip: 'Skip Wave',
+  aksiBos: 'Aksi bos', skip: 'Skip Wave',
 };
 const ANGKA_TESTER = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 const WAKTU_TESTER = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

@@ -241,11 +241,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Air pasang-surut tidak melukai**, hanya menyeret ke darat terdekat (`hanyutkan`): tujuannya mengubah jalur dan
   memutus pulau, bukan menghukum. Bot meninggalkan pasir basah sejak fase `tanda`. Musuh `renang` (kepiting) tidak
   terhalang air dan digambar setengah terendam.
-- **Tirta** memakai ombak (jalur) dan semburan (lingkaran di bawah pemain) bergantian (`e.giliran`), supaya tidak ada dua
-  telegraf besar bertumpuk. `panjangOmbak` memotong lajur pada kontak pertama muka ombak dengan penghalang.
-  Telegraf, animasi dan damage memakai lajur yang sama. Inventaris collision serangan ada di `PROGRESS.md`.
-  Cangkang (`kebal`) di 70% & 40% (`TIAP.tirta`, hanya saat tidak sedang menyerang), selesai lebih cepat bila semua
-  anak kepiting kalah, supaya tim yang cepat tidak menunggu.
+- **Pemilihan jurus bos** memakai `pilihSeranganMusuh` setelah cooldown normal dan mengikuti sasaran, jarak,
+  serta halangan. Jika ada alternatif, lewati jurus terakhir dan utamakan jurus di luar tiga pilihan terakhir.
+  Terjang Raja Goblin memeriksa jalur badan ke tepi sasaran. Titik mendarat juga menjadi pusat telegraf dan benturan.
+  `panjangOmbak` Tirta memotong lajur pada kontak pertama muka ombak dengan penghalang. Telegraf, animasi dan damage
+  memakai lajur yang sama. Cangkang di 70% dan 40% HP dipicu `TIAP.tirta` antara jurus tanpa mengubah riwayat serangan.
+  Cangkang selesai lebih cepat bila semua anak kepiting kalah. Filter **Aksi bos** di Arena Tester melihat urutan jurus.
 - Tema cerah: monster kalah jadi konfeti, bukan mati. Bos dengan `kabur` (Raja Goblin) tidak meledak konfeti: ia jadi
   boneka pusing, lalu berlari keluar (efek `kabur`) saat baris naskah `aksi:'kabur'`, sesuai cerita (ia kembali di level lain).
 - **Warna pudar** per zona belum beres (komposit `saturation` dengan Path2D per zona, tiap petak milik zona terdekat),
