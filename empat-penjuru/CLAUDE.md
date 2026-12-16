@@ -33,7 +33,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   mengisi progres bangkit atau memberi heal/shield sesuai kondisi penerima. Status, proyektil dan efek
   terjadwal memakai pembagian waktu dari `MEKANIK_TAHAP_3.md`. Referensi objek pelaku pada perangkap,
   proyektil dan meteor menjaga kredit saat roster berubah. Angka reguler sementara berada di `ATURAN_REGULER`.
-  Kejadian tertunda memakai `jadwalkan`/`updateJadwal`,
+  `pecahKristal` menyelesaikan area dari kontak pertama, dan `lemparPerangkap` menjadwalkan pelepasan
+  serta pendaratan pada jam dunia. Kejadian tertunda memakai `jadwalkan`/`updateJadwal`,
   musuh (`updateMusuh`, `pilihSasaran`, `kalahkanMusuh`), `buatBahaya`/`updateBahaya`/`dalamBahaya` (lingkaran atau
   jalur `garis {ax,ay,bx,by,lebar}`), proyektil, barang, efek. Musuh `e.kebal` (cangkang Tirta) menolak semua kerusakan.
 - `bot.js`: `botUpdate` (hanya menulis `IN[slot]`), kapan memakai skill `BOT_SKILL[jenis]`, `botCekMacet`.

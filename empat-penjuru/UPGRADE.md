@@ -21,8 +21,8 @@ Serangan dasar tebasan sektor; skill Putaran Pedang. Ketahanan bawaan dan ancama
 | K-A2 | Tebasan Beruntun | Setiap ayunan utama diikuti ayunan balik ke sasaran yang sama (bukan tebas belakang, bukan hanya ketiga). Susulan punya damage sendiri; jika terlalu kuat turunkan angka susulan, jangan hapus. |
 | K-A3 | Pedang Petir | Setiap serangan ketiga ayunan utama normal, ayunan balik diganti tebasan petir 360° yang melukai dan memberi stun singkat. Serangan lain tetap dua ayunan. Pedang menyala kuning. |
 | K-D1 | Zirah Perak | Damage diterima berkurang, zirah perak. |
-| K-D2 | Perisai Tangkis | Pertahankan pengurangan damage depan saat diam. Saat siap, serangan depan memicu counter: stun penyerang melee atau refleksi proyektil sesuai lintasan, bukan homing; dapat mengenai musuh lain. Cooldown counter terpisah dari pengurangan normal, indikator siap terlihat. |
-| K-D3 | Zirah Emas | Aktif otomatis ketika HP rendah, imun damage, slow dan stun 5 detik; tetap bisa bergerak, menyerang, skill. Visual emas, indikator cooldown. Ambang HP belum dikunci; 20% dan CD 30 detik adalah kandidat, bukan angka final. Kandidat proteksi pukulan fatal jika siap perlu persetujuan saat merinci trigger. |
+| K-D2 | Perisai Tangkis | Pertahankan pengurangan damage depan saat diam. Saat siap, serangan depan memicu counter: stun penyerang melee atau refleksi proyektil sesuai lintasan, yang dapat mengenai musuh lain. Cooldown counter terpisah dari pengurangan normal. Parry melee punya kilatan benturan, dan proyektil yang terpantul punya jejak terang. |
+| K-D3 | Zirah Emas | Aktif otomatis ketika HP rendah, imun damage, slow dan stun 5 detik; tetap bisa bergerak, menyerang, skill. Kubah emas berkilat di arah pukulan yang ditahan. Ada indikator cooldown. Ambang HP belum dikunci; 20% dan CD 30 detik adalah kandidat, bukan angka final. Kandidat proteksi pukulan fatal jika siap perlu persetujuan saat merinci trigger. |
 | K-S1 | Putaran Lebar | Putaran lebih luas dan kuat, jejak biru. |
 | K-S2 | Pusaran Penarik | Dua putaran; pertama menarik musuh ke tengah. |
 | K-S3 | Angin Puyuh | Pusaran tersisa memberi damage berkala dan slow; baseline tarikan ringan dapat dipertahankan. |
@@ -38,12 +38,12 @@ Serangan dasar panah jarak jauh; skill Hujan Panah (kipas panah ke depan, Lv3 ju
 |---|---|---|
 | P-A1 | Panah Tajam | Panah menembus satu musuh tambahan, busur baru. |
 | P-A2 | Tembakan Ganda | Dua panah sekaligus. |
-| P-A3 | Panah Kristal | Tiap panah keempat pecah menjadi serpihan ke musuh sekitar, serpihan memberi slow. |
+| P-A3 | Panah Kristal | Pola serangan berulang: dua panah, dua panah, lalu satu panah kristal dengan batang biru terang. Benturan pertama kristal menyebarkan pecahan yang melukai dan memperlambat semua musuh dalam area yang terjangkau dari titik benturan. Panah Tajam tetap memberi tembus terhadap musuh. |
 | P-D1 | Jubah Daun | Gerak lebih cepat, sedikit lebih tahan. |
 | P-D2 | Langkah Angin | Saat bergerak dan akan terkena damage, batalkan damage pemicu, otomatis dash sesuai arah gerak dan kebal damage selama dash. Tidak menembus dinding, jurang, gerbang terkunci atau batas progres. Indikator siap dan cooldown. Bukan lari cepat setelah menerima damage. |
 | P-D3 | Kamuflase | Diam 2 detik menjadi tersamar, musuh berhenti mengincar sementara sesuai aturan tipe musuh baseline (±4 detik lama); visual jelas. |
 | P-S1 | Hujan Lebat | Panah lebih banyak dan rapat, bulu emas. |
-| P-S2 | Hujan Perangkap | Menggantikan Panah Pantul. Saat skill, panah khusus menancap jadi trap sekali pakai; musuh menginjak terkena damage ringan dan stun, trap hilang setelah terpicu atau kedaluwarsa. Hujan Lebat tetap berlaku. |
+| P-S2 | Hujan Perangkap | Kipas Hujan Lebat diikuti tiga lemparan perangkap berurutan yang melengkung ke titik berbeda di depan. Jebakan melukai dan memberi stun sekali saat diinjak, lalu hilang. Jebakan juga hilang saat kedaluwarsa. Jika batas aktif tercapai, jebakan tertua hilang saat jebakan baru mendarat. |
 | P-S3 | Hujan Langit | Selain kipas, panah jatuh dari langit pada area; musuh dalam area mendapat damage dan slow. |
 | P-AD | Pemburu Rimba | A: elang menyambar saat Panah Kristal terpicu; semua musuh di lintasan serangan terkena slow, bukan saat hanya terbang mendampingi. D: bergerak meninggalkan trap stun berkala, jumlah trap aktif dibatasi. Skill reguler tetap. |
 | P-AS | Pemanah Bintang | A: serpihan bintang mengganti serpihan kristal, tetap slow dan menembus musuh. S: seluruh Hujan Lebat, Perangkap, Langit tetap aktif; tambahan satu panah bintang raksasa menembus musuh segaris dan meninggalkan jejak cahaya yang melukai serta slow. |
@@ -60,7 +60,7 @@ Serangan dasar bola api dengan ledakan; skill Meteor.
 | M-A3 | Api Biru | Api biru, musuh terbakar (damage berkala). |
 | M-D1 | Jubah Bintang | HP maksimal meningkat, jubah berbintang. |
 | M-D2 | Gelembung Mana | Menyerap satu pukulan, muncul kembali setelah cooldown (baseline 8 detik). |
-| M-D3 | Kedip | Otomatis pindah keluar telegraf lingkaran/lajur yang hampir aktif saat siap. Pertahankan perbaikan batas progres A3; rintangan biasa dapat dilompati sesuai konektivitas sah. Baseline cooldown 10 detik. |
+| M-D3 | Kedip | Otomatis pindah keluar telegraf lingkaran/lajur yang hampir aktif saat siap. Pertahankan perbaikan batas progres A3; rintangan biasa dapat dilompati sesuai konektivitas sah. Indikator cooldown terlihat saat kesiapan pulih. Baseline cooldown 10 detik. |
 | M-S1 | Meteor Raksasa | Meteor lebih besar dan kuat, benturan memberi stun. |
 | M-S2 | Kawah Api | Meteor menyisakan lantai api yang melukai berkala. |
 | M-S3 | Meteor Beruntun | Tiga meteor berbaris: tambahan dekat pemain, titik utama, tambahan lebih jauh pada garis yang sama. Ketiga titik ditetapkan saat cast, jatuh berurutan dekat ke jauh (tidak retarget/acak). Damage tiap benturan dapat mengenai target yang sama; stun pakai durasi tersisa terpanjang. Semua efek meteor reguler berlaku. |
@@ -76,13 +76,13 @@ Serangan dasar sinar cahaya; aura pulih saat diam dan revive normal lebih cepat.
 |---|---|---|
 | H-A1 | Sinar Terang | Sinar memantul ke satu musuh tambahan. |
 | H-A2 | Sinar Kasih | Tambahan satu pantulan; dapat memantul ke teman dan memulihkan. |
-| H-A3 | Tombak Cahaya | Setiap sinar ketiga diganti tombak besar menembus musuh. |
+| H-A3 | Tombak Cahaya | Setiap sinar ketiga diganti tombak besar yang menembus dan memberi stun pada tiap musuh yang terkena. |
 | H-D1 | Tudung Bunga | Jangkauan aura pulih bertambah. |
 | H-D2 | Aura Teduh | Teman dalam aura menerima damage lebih kecil. |
 | H-D3 | Bunga Kehidupan | Sekali per level saat tumbang, bunga besar membungkus lalu mekar dan membangkitkan Penyembuh. Gelombang kehidupan memulihkan teman sekitar. Tidak mengonsumsi upgrade lain. |
 | H-S1 | Berkah Melimpah | Berkah lebih sering dan luas, kelopak bunga. |
 | H-S2 | Berkah Perisai | Teman yang dipulihkan memperoleh shield; selama shield aktif kebal slow/stun. |
-| H-S3 | Taman Berkah | Taman di lokasi awal memulihkan berkala, mempercepat hilangnya slow. |
+| H-S3 | Taman Berkah | Taman di lokasi awal memulihkan berkala dan mempercepat hilangnya slow. Area bertabur bunga jelas terlihat dan berdenyut saat memulihkan. |
 | H-AD | Pendeta Mentari | A: Tombak Cahaya ketiga memulihkan teman yang dilewati. D: Aura Teduh tetap memulihkan/melindungi teman dan sekaligus melukai musuh. Saat Tombak keluar, denyut cahaya 360° melukai musuh dan memulihkan teman sekitar. Skill reguler tetap. |
 | H-AS | Druid Badai | A: Tombak ketiga memicu petir hijau berantai melukai musuh dan memulihkan teman. S: seluruh efek Berkah, perisai dan Taman tetap; tambahan badai petir hijau mengikuti Druid, memberi mini-stun. Taman tetap pada lokasi cast. |
 | H-DS | Peri Kehidupan | D: teman tumbang di dekat Peri yang hidup menjalani revive otomatis, setelah bangkit mendapat shield singkat; Bunga Kehidupan tetap untuk diri sendiri. S: seluruh Berkah tetap dan semua teman tumbang dalam jangkauan bangkit instan dengan sebagian HP; Taman juga menjalankan revive otomatis di areanya. Sayap memungkinkan melayang melewati air dan rintangan rendah tanpa penalti gerak medan ringan, bukan tembok, jurang atau gerbang terkunci. Tetap dapat diserang. |

@@ -23,18 +23,20 @@ const JALUR = {
 };
 const URUT_JALUR = Object.keys(JALUR);
 
-// Parameter playtest Tahap 4. Laju slow adalah fraksi dari laju normal.
+// Parameter playtest reguler. Laju slow adalah fraksi dari laju normal.
 const ATURAN_REGULER = {
   susulanTebas: { tunda: 0.12, dmg: 0.55 },
-  petirPedang: { jenis: 'stun', durasi: 0.6 },
-  tangkis: { jeda: 4, stun: 0.8 },
+  petirPedang: { jenis: 'stun', durasi: 1.05 },
+  tangkis: { jeda: 4, stun: 1.25 },
   zirahEmas: { ambang: 0.35, jeda: 30, lama: 5 },
-  puyuh: { jenis: 'slow', durasi: 0.4, laju: 0.7 },
-  kristal: { jenis: 'slow', durasi: 1.3, laju: 0.65 },
+  puyuh: { jenis: 'slow', durasi: 0.65, laju: 0.45 },
+  kristal: { jenis: 'slow', durasi: 2.2, laju: 0.42, radius: 110, dmg: 0.45 },
   langkahAngin: { jeda: 4, lama: 0.22, laju: 360 },
-  perangkap: { lama: 7, batas: 3, radius: 18, jarak: 145, dmg: 0.65, stun: 0.9 },
-  hujanLangit: { jenis: 'slow', durasi: 0.4, laju: 0.75 },
-  meteor: { jenis: 'stun', durasi: 0.8 },
+  perangkap: { lama: 12, batas: 3, radius: 24, jarak: 145, dmg: 0.9, stun: 1.4 },
+  hujanLangit: { jenis: 'slow', durasi: 0.7, laju: 0.45 },
+  kedip: { jeda: 10 },
+  meteor: { jenis: 'stun', durasi: 1.3 },
+  tombak: { jenis: 'stun', durasi: 1.05 },
   bos: { resistansiStun: 0.5, imunStun: 1 },
   berkahBangkit: { tambah: 0.35, batas: 0.9 },
   pulihBunga: 24,
@@ -63,7 +65,7 @@ const UPGRADE = {
     ofensif: [
       { nama: 'Panah Tajam', ket: 'Panah menembus 1 musuh, busur baru', serang: { tembus: 1 } },
       { nama: 'Tembakan Ganda', ket: 'Menembak 2 panah sekaligus', fitur: 'ganda' },
-      { nama: 'Panah Kristal', ket: 'Tiap panah ke-4 pecah menjadi serpihan yang memperlambat musuh', fitur: 'kristal' },
+      { nama: 'Panah Kristal', ket: 'Dua panah, dua panah, lalu satu kristal yang pecah dan memperlambat area', fitur: 'kristal' },
     ],
     defensif: [
       { nama: 'Jubah Daun', ket: 'Langkah lebih cepat, sedikit lebih tahan', stat: { cepat: 14, tahan: 0.08 } },
@@ -72,7 +74,7 @@ const UPGRADE = {
     ],
     skill: [
       { nama: 'Hujan Lebat', ket: 'Lebih banyak panah & lebih rapat, bulu panah emas', skill: { n: 4, sebar: -0.25 } },
-      { nama: 'Hujan Perangkap', ket: 'Panah khusus menanam perangkap sekali pakai yang melukai dan memberi stun', fitur: 'hujanPerangkap' },
+      { nama: 'Hujan Perangkap', ket: 'Selain kipas panah, lempar 3 perangkap berurutan. Setiap jebakan melukai dan memberi stun', fitur: 'hujanPerangkap' },
       { nama: 'Hujan Langit', ket: 'Panah juga berjatuhan di satu area, melukai dan memperlambat musuh', fitur: 'hujanLangit' },
     ],
   },
@@ -97,7 +99,7 @@ const UPGRADE = {
     ofensif: [
       { nama: 'Sinar Terang', ket: 'Sinar memantul ke 1 musuh lagi', fitur: 'sinarPantul' },
       { nama: 'Sinar Kasih', ket: 'Memantul 1× lagi, juga ke teman (memulihkan)', fitur: 'sinarKasih' },
-      { nama: 'Tombak Cahaya', ket: 'Tiap sinar ke-3 jadi tombak besar yang menembus', fitur: 'tombak' },
+      { nama: 'Tombak Cahaya', ket: 'Tiap sinar ke-3 jadi tombak besar yang menembus dan memberi stun', fitur: 'tombak' },
     ],
     defensif: [
       { nama: 'Tudung Bunga', ket: 'Tudung berbunga, aura pulih lebih luas', pasif: { jarak: 35 } },

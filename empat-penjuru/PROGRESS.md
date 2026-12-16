@@ -1,5 +1,16 @@
 # Progres Empat Penjuru
 
+## Tuning dan keterbacaan efek tempur · 16 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `119c7b1` · Tindak lanjut playtest pemilik
+
+- `entitas.js` dan `gambar.js` memberi efek tersendiri untuk refleksi, defleksi, parry melee, serta benturan yang ditahan Zirah Emas. Proyektil yang berubah arah membawa jejak sampai habis. Visual stun memakai bintang kuning lebih besar. Slow memakai bayangan ungu dan chevron turun agar mudah dibedakan dari penanda sasaran. Kedip memakai indikator cooldown pasif yang sama dengan Tangkis, dengan 10 detik.
+- `SERANG.panah` memakai ritme 2 → 2 → 1 pada Ofensif Lv3. Panah kristal berbatang sian memicu satu pecahan area saat kontak pertama, sambil mempertahankan tembus Panah Tajam. `pecahKristal` mengenai setiap musuh sah di radius 110 dan menghormati penghalang horizontal serta batas progres. Pecahan memberi 45% damage panah dan slow selama 2,2 detik pada 42% laju normal.
+- `lemparPerangkap` menjadwalkan tiga lemparan setelah kipas panah, masing-masing dengan sebaran dan waktu terbang sendiri. Stun atau tumbang membatalkan lemparan yang belum dilepas. Lemparan yang sudah lepas mengunci titik mendarat dan memeriksa tanah serta batas progres lagi saat ditanam. Perangkap bertahan 12 detik, radius 24, maksimum tiga per slot. Jebakan tertua diganti saat lemparan baru mendarat, dan setiap jebakan dipicu satu kali. Skip Wave membersihkan jebakan aktif serta lemparan tertunda.
+- Parameter playtest ada di `ATURAN_REGULER`. Angin Puyuh dan Hujan Langit menurunkan laju menjadi 45% selama 0,65 dan 0,7 detik per aplikasi. Stun reguler naik menjadi 1,05 detik untuk Pedang Petir, 1,25 untuk counter melee, 1,4 untuk perangkap dan 1,3 untuk Meteor Raksasa. Tombak Cahaya memberi 1,05 detik per korban. Resistansi stun bos 50% dan jeda imun 1 detik tetap berlaku. Taman Berkah menampilkan hamparan bunga dan denyut pada setiap tik pemulihan.
+- Baseline lulus 58/58. Verifikasi akhir `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` lulus **60/60**, termasuk **36/36** benih bot asli tanpa wipe. Regresi mengukur perpindahan musuh pada 42% laju normal, batas tembok pecahan, timing dan cap jebakan, stun Tombak, serta indikator Kedip. Edge headless memeriksa piksel pecahan, Taman, parry, slow dan perangkap. Preview lokal menyajikan build terbaru.
+- Playtest di Arena Tester. Pakai Goblin aktif untuk melihat perubahan gerak saat slow, Jamur Sembur untuk refleksi, dan Goblin yang sudah mendekat untuk parry. Untuk Zirah Emas, turunkan HP Ksatria kemudian beri dua pukulan dalam jendela 5 detik. Gunakan beberapa dummy berjajar untuk ritme kristal, lalu Hujan Perangkap dengan laju ¼× untuk melihat jeda lemparan. Uji Kedip melawan bos dengan telegraf dan Taman Berkah dengan kawan yang terluka. Perangkat Android fisik masih perlu diuji.
+
 ## Skip Wave di Arena Tester · 16 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `b355ade`

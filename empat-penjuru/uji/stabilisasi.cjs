@@ -897,6 +897,7 @@ test('Tahap 3 · refleksi sekali, kredit berpindah, dan defleksi tetap milik mus
     assert.equal(defleksikanPeluru(d, 1, 0), true);
     assert.equal(defleksikanPeluru(d, 1, 0), false);
     assert.equal(d.pihak, 'musuh'); assert.equal(d.dari, asal); assert.equal(d.vx, 100);
+    assert.equal(efek.filter(f => f.jenis === 'belokPeluru' && !f.pantul).length, 1);
     p.gelembung = true; p.perisai = 20;
     const hp = p.hp;
     peluru = [b]; musuh = [e]; updatePeluru(0.1);
@@ -1052,19 +1053,26 @@ test('Tahap 4 · Perisai Tangkis dan Zirah Emas aktif dari build reguler', () =>
     ${arenaUpgrade}
     const p = pemainUji(0, 'ksatria', { defensif: 3 }, 240);
     const e = musuhUji(272); tim = [p]; musuh = [e];
-    const b = { pihak: 'musuh', vx: -200, vy: 0, dari: e };
+    const b = { pihak: 'musuh', x: 257, y: 240, vx: -200, vy: 0, dari: e };
     const hp = p.hp;
     assert.equal(lukaiPemain(p, 20, e.x, e.y, 0, 1, { jenis: 'proyektil', proyektil: b }), true);
     assert.equal(b.dari, p); assert.equal(b.sumberAwal, e); assert.equal(b.vx, 200); assert.equal(p.hp, hp);
+    assert.ok(efek.some(f => f.jenis === 'belokPeluru' && f.pantul));
+    assert.ok(efek.some(f => f.macam === 'pantul'));
     lukaiPemain(p, 20, e.x, e.y, 0, 1, { jenis: 'melee', dari: e });
     assert.ok(p.hp < hp); assert.equal(e.status, undefined);
     p.counterCd = p.kebal = 0;
     lukaiPemain(p, 20, e.x, e.y, 0, 1, { jenis: 'melee', dari: e });
-    assert.ok(e.status.stun > 0);
+    assert.equal(e.status.stun, ATURAN_REGULER.tangkis.stun);
+    assert.ok(efek.some(f => f.macam === 'parry'));
     p.kebal = 0; p.hp = 20;
     beriStatus(p, 'slow', 8, 0.5); beriStatus(p, 'stun', 8);
     lukaiPemain(p, 8, e.x, e.y, 0, 1, { status: [{ jenis: 'stun', durasi: 2 }] });
     assert.equal(p.cahayaT, 5); assert.equal(p.kebal, 5); assert.equal(p.status.stun, 0);
+    const hpTerlindung = p.hp;
+    lukaiPemain(p, 99, e.x, e.y, 100, 1);
+    assert.equal(p.hp, hpTerlindung); assert.equal(p.vx, 0);
+    assert.ok(efek.some(f => f.macam === 'zirah'));
     assert.equal(p.status.slow.length, 0); assert.equal(beriStatus(p, 'slow', 2, 0.5), false);
     p.skillCd = 0; IN[0].skill = true; updatePemain(p, 0.05);
     assert.equal(p.stat.skill, 1);
@@ -1092,41 +1100,88 @@ test('Tahap 4 · Langkah Angin membatalkan hit pemicu dan berhenti sebelum pengh
   `);
 });
 
-test('Tahap 4 · panah keempat pecah sekali dan serpihan memberi slow', () => {
+test('Panah Kristal · pola 2 → 2 → 1 dan satu ledakan area memperlambat gerak', () => {
   buatGame()(`
     ${arenaUpgrade}
     const p = pemainUji(0, 'pemanah', { ofensif: 3 }, 240);
-    const e = musuhUji(280), lain = musuhUji(320, 200);
-    tim = [p]; musuh = [e, lain]; p.cd = 0;
-    updatePemain(p, 0.05); p.cd = 0; updatePemain(p, 0.05);
-    assert.deepEqual(peluru.map(b => b.kristal), [false, false, false, true]);
+    const e = musuhUji(280), lain = musuhUji(329, 200), bawah = musuhUji(275, 330);
+    const balikTembok = musuhUji(362), jauh = musuhUji(270, 400);
+    tim = [p]; musuh = [e, lain, bawah, balikTembok, jauh];
+    L.peta[7][10] = '#';
+    const jumlah = [];
+    for (let i = 0; i < 3; i++) {
+      const awal = peluru.length;
+      p.cd = 0; updatePemain(p, 0.05);
+      jumlah.push(peluru.length - awal);
+    }
+    assert.deepEqual(jumlah, [2, 2, 1]);
+    assert.deepEqual(peluru.map(b => b.kristal), [false, false, false, false, true]);
     updatePeluru(0.04);
-    assert.equal(peluru.filter(b => b.jenis === 'serpih').length, 1);
+    assert.equal(efek.filter(f => f.jenis === 'pecahKristal').length, 1);
+    for (const m of [e, lain, bawah]) {
+      assert.ok(m.hp < m.hpMax);
+      assert.equal(m.status.slow[0].t, 2.2);
+      assert.ok(Math.abs(m.status.slow[0].laju - 0.42) < 1e-9);
+    }
+    assert.equal(balikTembok.status, undefined); assert.equal(jauh.status, undefined);
+    const biasa = musuhUji(lain.x, lain.y), asal = { x: lain.x, y: lain.y };
+    for (const m of [lain, biasa]) { m.cd = 4; updateMusuh(m, 0.25); }
+    assert.ok(jarak(biasa, asal) > 5);
+    assert.ok(Math.abs(jarak(lain, asal) / jarak(biasa, asal) - 0.42) < 0.001);
     for (let i = 0; i < 12; i++) updatePeluru(1 / 60);
-    assert.ok(lain.status.slow[0].t > 0); assert.equal(peluru.filter(b => b.jenis === 'serpih').length, 0);
+    assert.equal(efek.filter(f => f.jenis === 'pecahKristal').length, 1);
   `);
 });
 
-test('Tahap 4 · hujan mempertahankan kipas, perangkap sekali pakai dan slow dari langit', () => {
+test('Hujan Perangkap · lempar bertahap, cap menggusur jebakan terlama, dan Hujan Langit tetap aktif', () => {
   buatGame()(`
     ${arenaUpgrade}
     const p = pemainUji(0, 'pemanah', { skill: 3 }, 240);
     const e = musuhUji(325), lain = musuhUji(328);
     tim = [p]; musuh = [e, lain];
     p.skillCd = 0; IN[0].skill = true; updatePemain(p, 0.05);
-    assert.equal(peluru.filter(b => b.perangkap).length, 1);
     assert.equal(peluru.filter(b => b.emas).length, Math.round(p.sk.n * p.kuat.skill));
-    updatePeluru(0.3); assert.equal(efek.filter(f => f.jenis === 'perangkap').length, 1);
-    updatePerangkap(0.05); updatePerangkap(0.05);
-    assert.ok(e.status.stun > 0); assert.equal(lain.status, undefined);
-    updateJadwal(0.21); assert.ok(lain.status.slow.length > 0);
+    assert.ok(efek.every(f => f.jenis !== 'lemparPerangkap' && f.jenis !== 'perangkap'));
+    const terbang = new Map(), ditanam = new Map();
+    for (let i = 0; i < 140; i++) {
+      updateJadwal(0.01);
+      for (const f of efek) {
+        const tahap = f.jenis === 'perangkap' ? ditanam : f.jenis === 'lemparPerangkap' ? terbang : null;
+        if (tahap && !tahap.has(f)) tahap.set(f, i);
+      }
+      updateEfek(0.01);
+    }
+    assert.equal(terbang.size, 3);
+    assert.equal(new Set(terbang.values()).size, 3);
+    assert.equal(new Set([...terbang.keys()].map(f => f.tMax)).size, 3);
+    assert.equal(ditanam.size, 3);
+    assert.equal(new Set([...ditanam.keys()].map(f => f.y)).size, 3);
+    assert.ok(lain.status.slow.some(s => Math.abs(s.laju - ATURAN_REGULER.hujanLangit.laju) < 1e-9));
     const b = { asal: p, x: 325, y: 240, dari: p, dmg: 2 };
-    for (let i = 0; i < 4; i++) tanamPerangkap(b);
-    assert.equal(efek.filter(f => f.jenis === 'perangkap' && f.t < f.tMax).length, ATURAN_REGULER.perangkap.batas);
+    const [tertua, kedua, ketiga] = ditanam.keys();
+    assert.ok(tertua.tMax >= 12);
+    tanamPerangkap(b);
+    assert.equal(tertua.t, tertua.tMax);
+    assert.ok(kedua.t < kedua.tMax && ketiga.t < ketiga.tMax);
+    const baru = efek.find(f => f.jenis === 'perangkap' && f.x === b.x && f.y === b.y);
+    assert.ok(baru);
+    const sebelum = e.hp;
+    picuPerangkap(baru); picuPerangkap(baru);
+    assert.equal(e.hp, sebelum - 2); assert.equal(e.status.stun, ATURAN_REGULER.perangkap.stun);
+    assert.equal(lain.status.stun, 0);
     updateEfek(ATURAN_REGULER.perangkap.lama);
     assert.ok(efek.every(f => f.jenis !== 'perangkap'));
     L.peta[7][9] = '1'; L.zona[0].status = 'aktif'; tanamPerangkap(b);
     assert.ok(efek.every(f => f.jenis !== 'perangkap'));
+
+    L.peta[7][9] = '.'; L.zona[0].status = 'beres'; jadwal = []; efek = [];
+    lemparPerangkap(p, e, 4);
+    updateJadwal(0.13);
+    assert.equal(efek.filter(f => f.jenis === 'lemparPerangkap').length, 1);
+    beriStatus(p, 'stun', 1); updateJadwal(0.8);
+    assert.equal(efek.filter(f => f.jenis === 'lemparPerangkap').length, 1);
+    assert.equal(efek.filter(f => f.jenis === 'perangkap').length, 1);
+    assert.equal(jadwal.length, 0);
   `);
 });
 
@@ -1143,7 +1198,7 @@ test('Tahap 4 · tiga meteor mengunci titik dan waktu, benturan memberi stun, ka
     updateJadwal(0.36); updateJadwal(0.35);
     assert.deepEqual(efek.filter(f => f.jenis === 'dentum').map(f => f.x), [300, 360, 420]);
     assert.equal(efek.filter(f => f.jenis === 'kawah').length, 3);
-    tickStatus(e, 0.41); assert.equal(beriStatus(e, 'stun', 1), false);
+    tickStatus(e, e.status.stun + 0.01); assert.equal(beriStatus(e, 'stun', 1), false);
   `);
 });
 
@@ -1161,11 +1216,44 @@ test('Tahap 4 · Berkah Perisai melindungi selama shield, Taman melepas slow dan
     q.hp = q.hpMax; p.x = 200;
     updateJadwal(0.51);
     assert.equal(q.status.slow[0].t, 4 - ATURAN_REGULER.peluruhanTaman);
+    assert.ok(efek.some(f => f.jenis === 'denyutTaman' && f.x === 240));
     p.kebal = 0; lukaiPemain(p, 10000, q.x, q.y, 0, 1);
     q.hp -= 30; const hp = q.hp;
     updateBangkit(1.4);
     assert.equal(p.tumbang, false); assert.equal(q.hp, hp + ATURAN_REGULER.pulihBunga);
     assert.equal(efek.filter(f => f.jenis === 'gelombangPulih').length, 1);
+  `);
+});
+
+test('Tombak Cahaya memberi satu stun per korban yang ditembus', () => {
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'penyembuh', { ofensif: 3 }, 240);
+    const e = musuhUji(285), lain = musuhUji(328);
+    tim = [p]; musuh = [e, lain];
+    p.hitung = 2; updatePemain(p, 0.05);
+    assert.equal(peluru[0].jenis, 'tombak');
+    for (let i = 0; i < 18; i++) updatePeluru(1 / 60);
+    for (const m of [e, lain]) {
+      assert.equal(m.status.stun, ATURAN_REGULER.tombak.durasi);
+      assert.ok(Math.abs((m.hpMax - m.hp) - p.sr.dmg * 2.2 * p.kuat.dmg) < 1e-8);
+    }
+  `);
+});
+
+test('Kedip memakai indikator cooldown pasif setelah berhasil berpindah', () => {
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'penyihir', { defensif: 3 }, 240);
+    tim = [p];
+    assert.equal(kedipKeluar(p), true);
+    const meter = [];
+    gambarSiapPasif = (...arg) => meter.push(arg);
+    gambarPemain(p, 0);
+    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[10, 10]]);
+    updatePemain(p, 2);
+    gambarPemain(p, 0);
+    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[10, 10], [8, 10]]);
   `);
 });
 
@@ -1503,16 +1591,20 @@ if (process.argv.includes('--edge')) {
         if (G.mode === 'transisi') { G.transT = LAMA_TRANSISI; langkah(performance.now()); }
         render(); modeSmoke.push(G.mode);
         const g = { ax: 328, ay: 240, bx: 352, by: 240, lebar: 66 };
-        function ukurLajur(gambar) {
+        function ukurLajur(gambar, titik = [[340, 240], [360, 240]]) {
           ctx.clearRect(0, 0, cv.width, cv.height);
           gambar();
-          return [340, 360].map(x => ctx.getImageData(x, 240, 1, 1).data[3] > 0);
+          return titik.map(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3] > 0);
         }
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         const telegraf = ukurLajur(() => gambarBahaya({ garis: g, t: 1, tMax: 1 }));
         const ombak = ukurLajur(() => gambarOmbak({ g }, 0.9));
         const perangkap = ukurLajur(() => gambarEfek({ jenis: 'perangkap', x: 340, y: 240, r: 18, t: 0, tMax: 7 }));
+        const kristal = ukurLajur(() => gambarEfek({ jenis: 'pecahKristal', x: 340, y: 240, r: 110, t: 0.25, tMax: 0.65 }), [[420, 240], [465, 240]]);
+        const taman = ukurLajur(() => gambarEfek({ jenis: 'taman', x: 340, y: 240, r: 74, t: 1, tMax: 4.2 }), [[390, 240], [425, 240]]);
+        const parry = ukurLajur(() => gambarEfek({ jenis: 'tangkis', ikut: {x: 320, y: 244, r: 14}, a: 0, macam: 'parry', t: 0, tMax: 0.5 }), [[344, 240], [375, 240]]);
+        const slow = ukurLajur(() => gambarStatusTempur({ x: 340, y: 235, r: 14, status: { slow: [{ t: 1 }] } }, 0), [[359, 246], [340, 210]]);
         ctx.restore(); render();
         const p = tim[0];
         p.x = 240; p.y = 240; p.kebal = 0;
@@ -1533,13 +1625,14 @@ if (process.argv.includes('--edge')) {
         render();
         updateUpgrade(0.71); render();
         const build = [opsiWarisan, p.lv.warisan, totalLv(p.lv)];
-        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, pelepasan, build });
+        hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, kristal, taman, parry, slow, pelepasan, build });
       }, 2900);
     </script>`;
     const laporan = bacaSmokeEdge(ekor);
     assert.deepEqual(laporan, {
       mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true,
       telegraf: [true, false], ombak: [true, false], perangkap: [true, false], pelepasan: [false, true],
+      kristal: [true, false], taman: [true, false], parry: [true, false], slow: [true, false],
       build: [['AD', 'AS', 'DS'], 'AS', 10],
     });
     t.diagnostic(JSON.stringify(laporan));

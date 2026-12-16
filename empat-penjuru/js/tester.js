@@ -131,7 +131,7 @@ function skipWaveTester() {
     kalahkanMusuh(e);
   }
   musuh = []; bahaya = []; peluru = []; jadwal = [];
-  efek = efek.filter(f => f.jenis !== 'perangkap');
+  efek = efek.filter(f => f.jenis !== 'perangkap' && f.jenis !== 'lemparPerangkap');
   const pesan = bos ? bos.d.nama + ' dikalahkan.' : namaGelombang + ' dilewati.';
   L.catatTempur('skip', null, bos || namaGelombang, lawan.length, pesan);
   if (zona) updateAlur(0);
