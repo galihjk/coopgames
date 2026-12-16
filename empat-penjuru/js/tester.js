@@ -4,6 +4,7 @@
 const LABEL_EFEK_TESTER = {
   damage: 'Damage', stun: 'Stun', slow: 'Slow', root: 'Root', heal: 'Heal',
   blok: 'Tertahan', tumbang: 'Tumbang', bangkit: 'Bangkit', progres: 'Progres bangkit',
+  skip: 'Skip Wave',
 };
 const ANGKA_TESTER = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 const WAKTU_TESTER = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -22,35 +23,46 @@ function petaArenaTester(medan) {
 }
 
 function mulaiArenaTester(setelan) {
-  muatLevel(0, { nama: 'Arena Tester', peta: petaArenaTester(setelan.medan), zona: [] });
+  const arenaDummy = !LEVEL[setelan.level];
+  G.levelIdx = arenaDummy ? 0 : setelan.level;
+  if (arenaDummy) muatLevel(0, { nama: 'Arena Tester', peta: petaArenaTester(setelan.medan), zona: [] });
+  else muatLevel(G.levelIdx);
   L.tester = {
-    waktuBangkit: setelan.waktuBangkit, laju: 1, jeda: false, log: [], revisi: 0,
+    arenaDummy, nomorLawan: 0, waktuBangkit: setelan.waktuBangkit, laju: 1, jeda: false, log: [], revisi: 0,
     total: { damage: 0, hit: 0, heal: 0 },
   };
   L.catatTempur = catatTempurTester;
   G.kontrol = ['kb1', ...[0, 1, 2].map(i => i < setelan.kawan.length ? 'bot' : 'kosong')];
+  G.peran = [setelan.peran, ...setelan.kawan];
   G.kesulitan = setelan.kesulitan;
   G.mode = 'main';
-  G.waktu = G.goyang = 0; G.banner = null;
+  G.waktu = G.goyang = G.mulaiT = G.kalahT = G.menangT = G.upgradeT = G.lambatT = G.kilat = 0;
+  G.banner = G.fokus = G.sinema = G.cerita = G.up = G.kartuBos = null;
   segarkanSlot();
   KB.clear();
   const p = buatPemain(0, setelan.peran, false, setelan.upgrade);
   Object.assign(p, L.mulai, { hadap: 0, skillCd: 0 });
   tim.push(p);
   const posisiKawan = [[-45, -57], [-45, 57], [-96, 0]];
+  const kawanAktif = !arenaDummy || setelan.kawanAktif;
   setelan.kawan.forEach((peran, i) => {
-    const kawan = buatPemain(i + 1, peran, setelan.kawanAktif, lvKosong());
+    const kawan = buatPemain(i + 1, peran, kawanAktif, lvKosong());
     const [dx, dy] = posisiKawan[i];
-    Object.assign(kawan, { x: p.x + dx, y: p.y + dy, hadap: 0, dummyPasif: !setelan.kawanAktif });
+    Object.assign(kawan, { x: p.x + dx, y: p.y + dy, hadap: 0, dummyPasif: !kawanAktif });
     tim.push(kawan);
   });
+  if (!arenaDummy) {
+    taruhTim(L.mulai);
+    aturKameraTester();
+    return;
+  }
   const posisiLawan = [[0, 0], [42, -79], [42, 79], [166, 0], [180, -85], [180, 85], [261, -36], [261, 47]];
   setelan.lawan.forEach((jenis, i) => {
     const [dx, dy] = posisiLawan[i];
     const x = p.x + Math.max(52, p.r + MUSUH[jenis].r + 9) + dx, y = p.y + dy;
     const posisi = titikBebasDekat(x, y, MUSUH[jenis].r);
     const e = buatMusuh(jenis, posisi.x, posisi.y, KES().nyawa);
-    Object.assign(e, { nomorTester: i + 1, muncul: 0, hadap: Math.PI, dummyPasif: !setelan.lawanAktif });
+    Object.assign(e, { muncul: 0, hadap: Math.PI, dummyPasif: !setelan.lawanAktif });
     musuh.push(e);
   });
   aturKameraTester();
@@ -58,12 +70,14 @@ function mulaiArenaTester(setelan) {
 
 function aturKameraTester() {
   if (!L?.tester) return;
+  if (!L.tester.arenaDummy) { aturKamera(true); return; }
   cam.x = L.w * T / 2; cam.y = L.h * T / 2;
   cam.z = Math.min(W / (L.w * T), H / (L.h * T));
 }
 
 function namaTester(o) {
   if (!o) return 'Arena';
+  if (typeof o === 'string') return o;
   return kodeTokohTester(o) + ' ' + o.d.nama;
 }
 
@@ -94,7 +108,42 @@ function updateArenaTester() {
   for (const p of tim) {
     if (p.tumbang && G.waktu >= p.bangkitTesterPada) bangkitkanPemain(p, 1, 1, null, 'Otomatis');
   }
-  gambarPanelTester();
+}
+
+function bisaSkipWaveTester() {
+  if (!L?.tester || G.mode !== 'main' || G.menangT > 0) return false;
+  return L.tester.arenaDummy ? musuh.some(e => e.hidup) : L.zonaAktif >= 0;
+}
+
+function skipWaveTester() {
+  if (!bisaSkipWaveTester()) return null;
+  const zona = L.zona[L.zonaAktif], namaGelombang = zona ? 'Gelombang ' + (L.gel + 1) : 'Lawan dummy';
+  // Gelombang yang sedang menunggu spawn tetap melewati jalur kelahiran normal,
+  // sehingga bos yang belum muncul juga menjalankan resolver kemenangan yang sama.
+  if (zona && L.gelT > 0) {
+    L.gelT = 0;
+    panggilGelombang();
+  }
+  const lawan = musuh.filter(e => e.hidup);
+  const bos = lawan.find(e => e.d.bos);
+  for (const e of lawan) {
+    e.hp = 0;
+    kalahkanMusuh(e);
+  }
+  musuh = []; bahaya = []; peluru = []; jadwal = [];
+  efek = efek.filter(f => f.jenis !== 'perangkap');
+  const pesan = bos ? bos.d.nama + ' dikalahkan.' : namaGelombang + ' dilewati.';
+  L.catatTempur('skip', null, bos || namaGelombang, lawan.length, pesan);
+  if (zona) updateAlur(0);
+  return pesan;
+}
+
+function statusGelombangTester() {
+  if (G.mode === 'akhir' || G.menangT > 0 || (L.zona.length && L.zona.every(z => z.status === 'beres'))) return 'Level selesai';
+  if (L.tester.arenaDummy) return musuh.some(e => e.hidup) ? 'Gelombang dummy' : 'Arena kosong';
+  const z = L.zona[L.zonaAktif];
+  if (z) return z.bos ? 'Gelombang bos' : 'Gelombang ' + (L.gel + 1) + ' / ' + z.gelombang.length;
+  return zonaTuguMenunggu() >= 0 ? 'Dekati Tugu Segel untuk memulai gelombang bos' : 'Masuk zona untuk memulai gelombang';
 }
 
 function jedaArenaTester(jeda) {
@@ -172,11 +221,25 @@ function gambarPanelTester(paksa = false) {
   const t = L.tester, kini = performance.now();
   if (!paksa && kini < uiTester.renderLagi) return;
   uiTester.renderLagi = kini + 125;
+  uiTester.skip.disabled = !bisaSkipWaveTester();
+  uiTester.jeda.disabled = G.mode !== 'main';
+  uiTester.pakaiSkill.disabled = t.jeda || G.mode !== 'main';
+  const gelombang = statusGelombangTester();
+  if (uiTester.gelombang.textContent !== gelombang) uiTester.gelombang.textContent = gelombang;
   const angka = uiTester.angka;
   angka[0].textContent = ANGKA_TESTER.format(t.total.damage);
   angka[1].textContent = ANGKA_TESTER.format(t.total.hit);
   angka[2].textContent = ANGKA_TESTER.format(t.total.heal);
-  uiTester.status.replaceChildren(...[...tim, ...musuh].map(o => {
+  const tokoh = [...tim, ...musuh.filter(e => e.hidup)];
+  const daftar = tokoh.map(o => [kodeTokohTester(o), namaTester(o)]);
+  const daftarKunci = daftar.map(([id]) => id).join(',');
+  if (daftarKunci !== uiTester.daftarKunci) {
+    const sasaran = uiTester.sasaran.value;
+    const awal = sasaran === 'tim' || daftar.some(([id]) => id === sasaran) ? sasaran : 'P1';
+    opsiTester(uiTester.sasaran, [['tim', 'Seluruh tim'], ...daftar], awal);
+    uiTester.daftarKunci = daftarKunci;
+  }
+  uiTester.status.replaceChildren(...tokoh.map(o => {
     const item = document.createElement('li');
     item.textContent = statusTokohTester(o);
     return item;
@@ -219,7 +282,10 @@ function pasangArenaTester() {
   ubahUkuran();
   new ResizeObserver(() => { ubahUkuran(); aturKameraTester(); }).observe(wadah);
   Snd.atur(false, simpanan.efek !== false);
-  uiTester = { jeda: $('Jeda'), pakaiSkill: $('PakaiSkill'), filter: $('Filter'), status: $('Status'), log: $('Log'), renderLagi: 0 };
+  uiTester = {
+    jeda: $('Jeda'), pakaiSkill: $('PakaiSkill'), skip: $('SkipWave'), gelombang: $('Gelombang'),
+    filter: $('Filter'), status: $('Status'), log: $('Log'), sasaran: $('Sasaran'), renderLagi: 0,
+  };
   uiTester.angka = ['Damage tim', 'Hit ke lawan', 'Heal tim'].map(nama => {
     const grup = document.createElement('div'), label = document.createElement('dt'), angka = document.createElement('dd');
     label.textContent = nama;
@@ -228,6 +294,8 @@ function pasangArenaTester() {
     return angka;
   });
   opsiTester($('Peran'), peran, 'ksatria');
+  const levelUji = LEVEL.slice(0, 10).map((d, i) => [i, 'Uji Level ' + (i + 1) + ' · ' + d.nama]);
+  opsiTester($('Level'), [['', 'Arena dummy'], ...levelUji], '');
   opsiTester($('Kesulitan'), URUT_KESULITAN.map(id => [id, KESULITAN[id].nama]), 'mudah');
   opsiTester($('JumlahLawan'), jumlah(8), 1);
   opsiTester($('JumlahKawan'), jumlah(3), 1);
@@ -252,9 +320,16 @@ function pasangArenaTester() {
   $('Peran').addEventListener('change', () => isiUpgrade(upgrade.map(s => s.value)));
   $('JumlahLawan').addEventListener('change', isiLawan);
   $('JumlahKawan').addEventListener('change', isiKawan);
+  $('Level').addEventListener('change', () => {
+    const ujiLevel = $('Level').value !== '';
+    $('AturLawan').hidden = ujiLevel;
+    $('AturMedan').hidden = ujiLevel;
+    $('AturPerilakuKawan').hidden = ujiLevel;
+  });
 
   function mulai() {
     mulaiArenaTester({
+      level: $('Level').value === '' ? null : Number($('Level').value),
       peran: $('Peran').value, kesulitan: $('Kesulitan').value, medan: $('Medan').value,
       upgrade: Object.fromEntries(URUT_JALUR.map((j, i) => [j, Number(upgrade[i].value)])),
       lawan: lawan.map(s => s.value), kawan: kawan.map(s => s.value),
@@ -263,9 +338,11 @@ function pasangArenaTester() {
     });
     const p = pemainSlot(0);
     const build = URUT_JALUR.filter(j => p.lv[j]).map(j => JALUR[j].nama + ' Lv' + p.lv[j]);
-    $('Skenario').textContent = [p.d.nama, ...build, musuh.length + ' lawan', (tim.length - 1) + ' kawan'].join(' · ');
+    const skenario = L.tester.arenaDummy ? musuh.length + ' lawan dummy' : L.def.nama;
+    $('Skenario').textContent = [p.d.nama, ...build, skenario, (tim.length - 1) + ' kawan'].join(' · ');
     L.tester.laju = Number($('Laju').value);
-    opsiTester($('Sasaran'), [['tim', 'Seluruh tim'], ...[...tim, ...musuh].map(o => [kodeTokohTester(o), namaTester(o)])], 'P1');
+    uiTester.daftarKunci = null;
+    $('Sasaran').replaceChildren();
     $('UmpanBalik').textContent = '';
     jedaArenaTester(false);
     gambarPanelTester(true);
@@ -278,6 +355,13 @@ function pasangArenaTester() {
     fokusArena();
   });
   $('Jeda').addEventListener('click', () => { jedaArenaTester(!L.tester.jeda); fokusArena(); });
+  $('SkipWave').addEventListener('click', () => {
+    const hasil = skipWaveTester();
+    if (!hasil) return;
+    $('UmpanBalik').textContent = hasil;
+    gambarPanelTester(true);
+    fokusArena();
+  });
   $('Laju').addEventListener('change', e => { L.tester.laju = Number(e.target.value); fokusArena(); });
   $('PakaiSkill').addEventListener('click', () => { Snd.siap(); MINTA_SKILL[0] = true; fokusArena(); });
   $('SiapSkill').addEventListener('click', () => {
@@ -291,7 +375,7 @@ function pasangArenaTester() {
     const kunci = $('Sasaran').value, efek = $('Efek').value;
     const sasaran = kunci === 'tim' ? tim : [...tim, ...musuh].filter(o => kodeTokohTester(o) === kunci);
     if (efek === 'tumbang' && sasaran.some(o => o.slot == null)) {
-      $('UmpanBalik').textContent = 'Lawan dummy tidak bisa tumbang.';
+      $('UmpanBalik').textContent = L.tester.arenaDummy ? 'Lawan dummy dikunci di 1 HP.' : 'Gunakan Skip Wave untuk melewati gelombang.';
       return;
     }
     for (const o of sasaran) efekArenaTester(o, efek);

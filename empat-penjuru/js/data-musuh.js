@@ -214,19 +214,20 @@ SERANGAN_M.cangkang = {
   jarak: 0, siap: 0.35, pulih: 4.2, jeda: 0.6,
   mulai(e, a) {
     e.kebal = true; e.anak = [];
-    const n = L.tester ? 0 : Math.max(2, Math.round(3 * L.pengaliJumlah));
+    const dummy = L.tester?.arenaDummy;
+    const n = dummy ? 0 : Math.max(2, Math.round(3 * L.pengaliJumlah));
     for (let i = 0; i < n; i++) {
       const s = i / n * TAU, x = e.x + Math.cos(s) * 70, y = e.y + Math.sin(s) * 70;
       if (tabrak(x, y, 10, true)) continue;
       const k = buatMusuh('kepitingKecil', x, y, L.pengaliNyawa); k.muncul = 0.5;
       e.anak.push(k); musuh.push(k);
     }
-    if (!L.tester) pasangBanner('Tirta masuk cangkang! Kalahkan anak kepiting');
+    if (!dummy) pasangBanner('Tirta masuk cangkang! Kalahkan anak kepiting');
     Snd.main('tink');
   },
   tiap(e, a, dt, siap) {
     const akhir = siap + this.pulih;
-    if (!L.tester && a.t > siap + 0.8 && a.t < akhir - 0.5 && !e.anak.some(k => k.hidup)) a.t = akhir - 0.5;
+    if (!L.tester?.arenaDummy && a.t > siap + 0.8 && a.t < akhir - 0.5 && !e.anak.some(k => k.hidup)) a.t = akhir - 0.5;
     if (a.t >= akhir - 0.4 && e.kebal) { e.kebal = false; Snd.main('raung'); }
   },
 };

@@ -1376,6 +1376,81 @@ test('Tester · lawan aktif menyerang dan jumlah dummy pilihan tetap saat HP bos
   `);
 });
 
+test('Tester · Skip Wave membersihkan arena dummy dan tidak bisa dipakai di kampanye biasa', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    mulaiArenaTester({ ...setelan, lawan: ['goblin', 'golem'] });
+    const [e, bos] = musuh;
+    bahaya.push({ dari: bos, mandiri: true });
+    peluru.push({ pihak: 'musuh', dari: e });
+    jadwalkan(1, () => assert.fail('Serangan gelombang lama seharusnya dibuang'));
+    assert.equal(skipWaveTester(), 'Golem Lumut dikalahkan.');
+    assert.ok(!e.hidup && !bos.hidup && bos.hp === 0);
+    assert.deepEqual([musuh.length, bahaya.length, peluru.length, jadwal.length], [0, 0, 0, 0]);
+    assert.equal(G.menangT, 0);
+    assert.equal(L.tester.log.at(-1).nilai, 2);
+    assert.equal(skipWaveTester(), null);
+
+    mulaiLevel(false); aktifkanZona(0); panggilGelombang();
+    assert.ok(musuh.length > 0);
+    assert.equal(skipWaveTester(), null);
+    assert.ok(musuh.every(o => o.hidup));
+  `);
+});
+
+test('Tester · satu klik melewati satu gelombang level, termasuk saat menunggu spawn', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    mulaiArenaTester({ ...setelan, level: 0 });
+    assert.equal(L.tester.arenaDummy, false);
+    assert.ok(tim.slice(1).every(p => p.bot));
+    assert.equal(bisaSkipWaveTester(), false);
+    const k = 1, zona = L.zona[k];
+    L.zona[0].status = 'beres'; aktifkanZona(k);
+    assert.equal(zona.gelombang.length, 2);
+    assert.ok(L.gelT > 0);
+    assert.equal(skipWaveTester(), 'Gelombang 1 dilewati.');
+    assert.equal(L.gel, 1); assert.ok(L.gelT > 0);
+    assert.equal(zona.status, 'aktif'); assert.equal(musuh.length, 0);
+    updateAlur(L.gelT);
+    assert.ok(musuh.length > 0);
+    const terakhir = musuh.slice();
+    assert.equal(skipWaveTester(), 'Gelombang 2 dilewati.');
+    assert.ok(terakhir.every(e => !e.hidup));
+    assert.equal(zona.status, 'beres'); assert.equal(L.zonaAktif, -1);
+    assert.equal(gerbangTutup('2'), false);
+  `);
+});
+
+test('Tester · Skip Wave mengalahkan bos kebal dan menutup level tanpa menulis save', () => {
+  buatGame(42, { level: 1, tamat: { mudah: [0] } })(`
+    ${setelanArenaTester}
+    const simpan = localStorage.getItem(SIMPAN);
+    mulaiArenaTester({ ...setelan, level: 2 });
+    const k = L.zona.findIndex(z => z.bos);
+    L.zona.slice(0, k).forEach(z => { z.status = 'beres'; });
+    aktifkanZona(k); L.gelT = 0; panggilGelombang();
+    L.bosTidur = null; L.tuguFase = 'bos'; L.arenaTutup = true;
+    const [bos] = musuh;
+    bos.kebal = true;
+    const anak = buatMusuh('kepitingKecil', bos.x, bos.y, 1);
+    musuh.push(anak);
+    bahaya.push({ dari: bos, mandiri: true });
+    peluru.push({ pihak: 'musuh', dari: anak });
+    assert.equal(skipWaveTester(), 'Tirta dikalahkan.');
+    assert.ok(!bos.hidup && !anak.hidup && !L.arenaTutup);
+    assert.equal(L.bosMurni.jenis, 'tirta');
+    assert.equal(L.zona[k].status, 'beres');
+    assert.equal(G.menangT, 2.5);
+    assert.equal(skipWaveTester(), null);
+    updateAlur(2.5);
+    if (G.mode === 'cerita') { updateCerita(0.5); lewatiCerita(); }
+    assert.equal(G.mode, 'akhir');
+    assert.equal(localStorage.getItem(SIMPAN), simpan);
+    assert.deepEqual(simpanan.tamat.mudah, [0]);
+  `);
+});
+
 if (process.argv.includes('--matriks')) {
   test('Matriks 36 kombinasi bot dari audit', t => {
     const gagal = [];
@@ -1497,12 +1572,19 @@ if (process.argv.includes('--edge')) {
           const kosong = L.tester.log.length === 0;
           el('Jeda').click(); el('SiapSkill').click(); el('PakaiSkill').click(); update(0.05);
           render();
+          const jenisLawan = musuh.map(e => e.jenis), skill = tim[0].stat.skill;
+          el('SkipWave').click();
+          const skipDummy = musuh.length === 0 && el('SkipWave').disabled && L.tester.log.at(-1).jenis === 'skip';
+          pilih('Level', '0'); el('Form').requestSubmit();
+          const ujiLevel = L.def.nama === 'Lembah Bunga' && el('AturLawan').hidden && el('SkipWave').disabled;
+          aktifkanZona(0); gambarPanelTester(true); el('SkipWave').click();
+          const skipLevel = L.zona[0].status === 'beres' && musuh.length === 0;
           const bidang = document.getElementById('bidangArena'), panel = document.getElementById('panelTester');
           const ukuran = cv.parentElement === bidang && cv.clientWidth === bidang.clientWidth && panel.offsetTop > 0;
           bukti.textContent = JSON.stringify({
             galat: smokeGalat, arena: document.getElementById('menu').hidden && !!L.tester, ukuran, pengaturanDitutup: !el('Pengaturan').open,
-            tim: tim.map(p => p.peranId), lawan: musuh.map(e => e.jenis), jeda, log, kosong,
-            skill: tim[0].stat.skill, simpan: localStorage.getItem(SIMPAN) === simpanSebelum,
+            tim: tim.map(p => p.peranId), lawan: jenisLawan, jeda, log, kosong,
+            skipDummy, ujiLevel, skipLevel, skill, simpan: localStorage.getItem(SIMPAN) === simpanSebelum,
           });
         } catch (e) { bukti.textContent = JSON.stringify({ galat: [...smokeGalat, e.message] }); }
       }, 700);
@@ -1512,6 +1594,7 @@ if (process.argv.includes('--edge')) {
     assert.deepEqual(laporan, {
       galat: [], arena: true, ukuran: true, pengaturanDitutup: true, tim: ['penyihir', 'ksatria', 'ksatria', 'ksatria'],
       lawan: ['goblin', 'tirta'], jeda: true, log: true, kosong: true, skill: 1, simpan: true,
+      skipDummy: true, ujiLevel: true, skipLevel: true,
     });
   });
 }

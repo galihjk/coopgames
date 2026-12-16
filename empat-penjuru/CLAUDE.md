@@ -65,7 +65,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
 - `tester.js`: `pasangArenaTester` untuk `?tester=1`, `mulaiArenaTester` untuk membuat skenario uji,
   dan `L.catatTempur` untuk menerima peristiwa dari simulasi. Tester berbagi loop tempur dengan kampanye.
-  Mode ini menangani jeda, laju, dan auto-bangkit sendiri setelah update tempur. Lihat `PROGRESS.md` untuk resep uji.
+  Mode ini menangani jeda, laju, dan auto-bangkit sendiri. Uji Level menjalankan zona dan tugu tanpa menyimpan tamat.
+  `skipWaveTester` memakai resolver kalah musuh dan alur zona yang sama. Lihat `PROGRESS.md` untuk resep uji.
 
 ## Alur
 `G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum

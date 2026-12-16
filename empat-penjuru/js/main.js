@@ -172,7 +172,7 @@ function updateAlur(dt) {
     if (G.kalahT <= 0) ulangDariPos();
     return;
   }
-  if (tim.length && tim.every(p => p.tumbang && !(p.bungaT > 0))) { // Bunga Kehidupan yang akan bangkit tidak dihitung
+  if (!L.tester && tim.length && tim.every(p => p.tumbang && !(p.bungaT > 0))) { // Bunga Kehidupan yang akan bangkit tidak dihitung
     G.kalahT = 2.8;
     pasangBanner('Semua tumbang… bangkit lagi!', 2.6);
     return;
@@ -210,7 +210,7 @@ function updateAlur(dt) {
     Snd.main('buka');
     // peta tanpa tugu: upgrade sebelum bos tetap muncul setelah zona sebelumnya beres
     const berikut = L.zona.find(q => q.status !== 'beres');
-    if (berikut?.bos && !L.tugu && !L.sudahUpgradeBos && adaJatahTugu(L.def)) {
+    if (!L.tester && berikut?.bos && !L.tugu && !L.sudahUpgradeBos && adaJatahTugu(L.def)) {
       L.sudahUpgradeBos = true; G.upgradeT = 1.6;
     }
   }
@@ -237,6 +237,7 @@ function ulangDariPos() {
 
 function selesaiLevel() {
   G.mode = 'akhir';
+  if (L.tester) return;
   // catat tamat per kesulitan; level berikutnya terbuka
   simpanan.tamat = simpanan.tamat || {};
   const t = simpanan.tamat[G.kesulitan] = simpanan.tamat[G.kesulitan] || [];
@@ -337,7 +338,10 @@ function update(dt) {
   updatePerangkap(dt);
   updateBarang(dt);
   updateEfek(dt);
-  if (L?.tester) { updateArenaTester(); return; }
+  if (L?.tester) {
+    updateArenaTester();
+    if (L.tester.arenaDummy) return;
+  }
   ikatTim();
   updateAlur(dt);
   updateTugu(dt);
@@ -389,7 +393,8 @@ function langkah(kini) {
   else if (G.mode === 'cerita') updateCerita(dt);
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
-  if (!L?.tester) pilihMusik();
+  if (L?.tester) gambarPanelTester();
+  else pilihMusik();
   requestAnimationFrame(langkah);
 }
 

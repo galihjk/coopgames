@@ -693,6 +693,7 @@ function buatMusuh(jenis, x, y, pengaliNyawa) {
   const hp = Math.round(d.hp * (pengaliNyawa || 1));
   return {
     jenis, d, x, y, r: d.r, hp, hpMax: hp, hidup: true, muncul: 0.7,
+    nomorTester: L.tester ? ++L.tester.nomorLawan : null,
     pengaliTim: L.pengaliKerusakanTim, aturanStatus: d.bos ? ATURAN_REGULER.bos : null,
     hadap: Math.PI / 2, cd: rnd(0.6, 1.4), aksi: null, target: null, cariT: 0,
     vx: 0, vy: 0, kilat: 0, animT: Math.random() * 10, lompatT: Math.random(),
@@ -748,7 +749,7 @@ function updateMusuh(e, dt) {
   e.cd -= dt;
   e.pancingT = (e.pancingT || 0) - dt;
   if (waktu.aksi <= 0) return;
-  if (e.d.tiap && (!L.tester || e.d.tiap === 'tirta') && (!e.d.bos || !e.aksi)) TIAP[e.d.tiap](e, waktu.aksi);
+  if (e.d.tiap && (!L.tester?.arenaDummy || e.d.tiap === 'tirta') && (!e.d.bos || !e.aksi)) TIAP[e.d.tiap](e, waktu.aksi);
 
   if (e.aksi) {
     const a = e.aksi, sd = SERANGAN_M[a.nama], akhir = Math.max(a.lepasT, a.siap + sd.pulih);
@@ -789,9 +790,10 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy, kena = {}) {
     L?.catatTempur?.('blok', dari, e, null, 'Kebal damage');
     return;
   }
-  const kenaHP = L.tester ? dmg : Math.min(dmg, e.hp);
+  const dummy = L.tester?.arenaDummy;
+  const kenaHP = dummy ? dmg : Math.min(dmg, e.hp);
   e.hp -= dmg; e.kilat = 0.1;
-  if (L.tester) e.hp = Math.max(1, e.hp);
+  if (dummy) e.hp = Math.max(1, e.hp);
   if (dari) dari.stat.dmg += kenaHP;
   L.catatTempur?.('damage', dari, e, kenaHP, kena.keterangan);
   if (!e.d.bos && !e.d.tetap && !e.dummyPasif && dvx != null) { e.vx += dvx; e.vy += dvy; }

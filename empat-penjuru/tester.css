@@ -33,6 +33,7 @@ html.mode-tester, body.mode-tester { touch-action: auto; }
 .kepala-tester h1 { color: var(--uji-tinta); font-size: 1.5rem; letter-spacing: -.025em; margin: 0; }
 .kepala-tester a { color: var(--uji-aksen); font-size: .8rem; }
 .skenario-tester { color: var(--uji-redup); margin: 4px 0 0; font-size: .79rem; }
+.panel-tester [hidden] { display: none; }
 .ringkasan-tester { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; margin: 12px 0; }
 .ringkasan-tester > div { border-radius: 6px; background: #e8eddf; padding: 5px 7px; min-width: 0; }
 .ringkasan-tester dt { font-size: .72rem; color: var(--uji-redup); }

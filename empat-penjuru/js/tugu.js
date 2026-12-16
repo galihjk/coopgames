@@ -49,7 +49,7 @@ function mulaiTugu() {
   // Rangkaian (sinema.js): kabut naik → [dialog → Tanda bangkit → upgrade → pose] → tugu menyala → bos bangun
   // → [dialog bos] → kartu nama. Bagian [ ] hanya pertama kali; setelah tumbang langsung menyala & bangun.
   const pertama = !L.sudahUpgradeBos, n = L.idx + 1, kz = L.zona.findIndex(z => z.bos);
-  const beriJatah = pertama && adaJatahTugu(L.def);
+  const beriJatah = pertama && !L.tester && adaJatahTugu(L.def);
   L.sudahUpgradeBos = true;
   urutan([
     sinema(KABUT_NAIK()),
