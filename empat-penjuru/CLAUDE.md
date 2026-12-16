@@ -63,6 +63,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `main.js` (terakhir): `G`, `pemainSlot(s)`, alur zona/gelombang (`updateAlur`), kalah/menang, upgrade antar-level
   (`resetUpgrade`, `G.snapUpgrade`), `terapkanKontrolerTengah` (ganti kontroler dari jeda), kamera (`aturKamera`,
   `ikatTim`), loop `langkah`, menu HTML (`segarkanMenu`, `levelTerbuka`), `layarPenuh` (+ kunci landscape).
+- `tester.js`: `pasangArenaTester` untuk `?tester=1`, `mulaiArenaTester` untuk membuat skenario uji,
+  dan `L.catatTempur` untuk menerima peristiwa dari simulasi. Tester berbagi loop tempur dengan kampanye.
+  Mode ini menangani jeda, laju, dan auto-bangkit sendiri setelah update tempur. Lihat `PROGRESS.md` untuk resep uji.
 
 ## Alur
 `G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum

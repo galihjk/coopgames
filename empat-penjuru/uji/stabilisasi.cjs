@@ -1301,6 +1301,81 @@ test('Tahap 5A · Lv11 tanpa tugu tidak menjadwalkan upgrade fallback', () => {
   `);
 });
 
+const setelanArenaTester = `
+  const setelan = {
+    peran: 'ksatria', upgrade: { ofensif: 2 }, lawan: ['goblin'], kawan: ['pemanah', 'ksatria', 'penyihir'],
+    lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2,
+  };
+`;
+
+test('Tester · build asli menghasilkan dua hit tercatat meski HP dummy sudah minimum', () => {
+  buatGame(42, { level: 1, tamat: { mudah: [0] } })(`
+    ${setelanArenaTester}
+    const simpan = localStorage.getItem(SIMPAN);
+    mulaiArenaTester(setelan);
+    const [e] = musuh, posisi = [e.x, e.y];
+    for (let i = 0; i < 120; i++) update(1 / 60);
+    const hit = L.tester.log.filter(x => x.jenis === 'damage');
+    assert.deepEqual(hit.slice(0, 2).map(x => x.keterangan), ['Tebasan utama', 'Ayunan balik']);
+    assert.ok(Math.abs(hit[1].waktu - hit[0].waktu - 0.12) < 0.025);
+    assert.ok(hit.every(x => x.sasaran === 'L1 Goblin' && x.dari === 'P1 Ksatria' && x.nilai > 0));
+    assert.equal(L.tester.total.hit, hit.length);
+    assert.equal(e.hp, 1); assert.equal(e.hidup, true); assert.deepEqual([e.x, e.y], posisi);
+    assert.equal(tim.length, 4); assert.equal(L.zona.length, 0); assert.equal(G.mode, 'main');
+    assert.equal(localStorage.getItem(SIMPAN), simpan);
+  `);
+});
+
+test('Tester · HP, heal, imun, stun, slow dan bangkit mengikuti efek tempur serta jam arena', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    mulaiArenaTester({ ...setelan, peran: 'penyembuh', upgrade: { skill: 2 }, lawan: ['tirta'] });
+    const [p, k] = tim, [e] = musuh;
+    efekArenaTester(k, 'damage');
+    assert.equal(k.hp, k.hpMax - 35);
+    MINTA_SKILL[0] = true; update(0.05);
+    assert.ok(k.hp > k.hpMax - 35);
+    assert.ok(L.tester.log.some(x => x.jenis === 'heal' && x.dari === 'P1 Penyembuh'));
+    efekArenaTester(k, 'stun');
+    assert.ok(L.tester.log.some(x => x.jenis === 'blok' && x.keterangan === 'Stun ditolak'));
+    efekArenaTester(e, 'stun'); efekArenaTester(e, 'slow');
+    assert.ok(L.tester.log.some(x => x.jenis === 'stun' && x.nilai === 0.5));
+    assert.ok(L.tester.log.some(x => x.jenis === 'slow' && x.keterangan === 0.5));
+    for (const o of tim) efekArenaTester(o, 'tumbang');
+    assert.ok(tim.every(o => o.tumbang));
+    const waktu = G.waktu;
+    jedaArenaTester(true); update(0.25);
+    assert.equal(G.waktu, waktu); assert.ok(tim.every(o => o.tumbang));
+    jedaArenaTester(false); L.tester.laju = 0.5;
+    for (let i = 0; i < 79; i++) update(0.05);
+    assert.ok(tim.every(o => o.tumbang));
+    for (let i = 0; i < 3; i++) update(0.05);
+    assert.ok(tim.every(o => !o.tumbang && o.hp === o.hpMax));
+    assert.equal(L.tester.log.filter(x => x.jenis === 'bangkit' && x.keterangan === 'Otomatis').length, 4);
+    assert.equal(G.kalahT, 0);
+  `);
+});
+
+test('Tester · lawan aktif menyerang dan jumlah dummy pilihan tetap saat HP bos rendah', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    mulaiArenaTester({ ...setelan, peran: 'penyembuh', upgrade: {}, lawanAktif: true,
+      lawan: ['goblin', 'golem', 'kerang', 'tirta'], kawanAktif: true, kawan: ['pemanah'] });
+    const [p, k] = tim, [goblin, golem, , tirta] = musuh;
+    assert.equal(k.bot, true);
+    p.hadap = Math.PI; k.hadap = Math.PI;
+    goblin.x = p.x + 30; goblin.cd = 0;
+    for (let i = 0; i < 25; i++) {
+      efekArenaTester(golem, 'damage'); efekArenaTester(tirta, 'damage');
+    }
+    assert.ok(golem.hp < golem.hpMax * 0.33);
+    for (let i = 0; i < 72; i++) update(1 / 60);
+    assert.ok(L.tester.log.some(x => x.jenis === 'damage' && x.dari === 'L1 Goblin' && x.sasaran === 'P1 Penyembuh'));
+    assert.equal(tirta.aksi.nama, 'cangkang'); assert.equal(tirta.kebal, true);
+    assert.equal(musuh.length, 4);
+  `);
+});
+
 if (process.argv.includes('--matriks')) {
   test('Matriks 36 kombinasi bot dari audit', t => {
     const gagal = [];
@@ -1317,13 +1392,26 @@ if (process.argv.includes('--matriks')) {
 }
 
 if (process.argv.includes('--edge')) {
-  test('Smoke browser Edge nyata dengan salinan halaman di folder sementara', t => {
+  function bacaSmokeEdge(ekor, query = '', ukuran = '960,480') {
     const edge = process.env.EDGE_EXE || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
     const sementara = fs.mkdtempSync(path.join(os.tmpdir(), 'empat-penjuru-smoke-'));
     const salinan = path.join(sementara, 'smoke.html');
     const kepala = '<base href="' + pathToFileURL(halaman).href + '"><script>' +
       'window.smokeGalat=[];addEventListener("error",e=>smokeGalat.push(e.message||"resource"));' +
       'addEventListener("unhandledrejection",e=>smokeGalat.push(String(e.reason)));</script>';
+    fs.writeFileSync(salinan, html.replace('<head>', '<head>' + kepala).replace('</body>', ekor + '</body>'));
+    const hasil = spawnSync(edge, [
+      '--headless=new', '--disable-background-networking', '--disable-gpu', '--no-first-run',
+      '--allow-file-access-from-files', '--window-size=' + ukuran, '--virtual-time-budget=4200',
+      '--user-data-dir=' + path.join(sementara, 'edge'), '--dump-dom', pathToFileURL(salinan).href + query,
+    ], { encoding: 'utf8', windowsHide: true, timeout: 30000, maxBuffer: 2000000 });
+    if (hasil.error) throw hasil.error;
+    assert.equal(hasil.status, 0, hasil.stderr);
+    const isi = hasil.stdout.match(/<pre id="hasil-smoke">([^<]*)<\/pre>/)?.[1];
+    assert.ok(isi, 'Edge belum menghasilkan keluaran smoke test');
+    return JSON.parse(isi);
+  }
+  test('Smoke browser Edge nyata dengan salinan halaman di folder sementara', t => {
     const ekor = `<script>
       const hasilSmoke = document.createElement('pre');
       hasilSmoke.id = 'hasil-smoke'; document.body.appendChild(hasilSmoke);
@@ -1373,22 +1461,57 @@ if (process.argv.includes('--edge')) {
         hasilSmoke.textContent = JSON.stringify({ mode: modeSmoke, galat: smokeGalat, tim: tim.length, pudar: !!L.pudar, telegraf, ombak, perangkap, pelepasan, build });
       }, 2900);
     </script>`;
-    fs.writeFileSync(salinan, html.replace('<head>', '<head>' + kepala).replace('</body>', ekor + '</body>'));
-    const hasil = spawnSync(edge, [
-      '--headless=new', '--disable-background-networking', '--disable-gpu', '--no-first-run',
-      '--allow-file-access-from-files', '--window-size=960,480', '--virtual-time-budget=4200',
-      '--user-data-dir=' + path.join(sementara, 'edge'), '--dump-dom', pathToFileURL(salinan).href,
-    ], { encoding: 'utf8', windowsHide: true, timeout: 30000, maxBuffer: 2000000 });
-    if (hasil.error) throw hasil.error;
-    assert.equal(hasil.status, 0, hasil.stderr);
-    const isi = hasil.stdout.match(/<pre id="hasil-smoke">([^<]*)<\/pre>/)?.[1];
-    assert.ok(isi, 'Edge belum menghasilkan keluaran smoke test');
-    const laporan = JSON.parse(isi);
+    const laporan = bacaSmokeEdge(ekor);
     assert.deepEqual(laporan, {
       mode: ['kontroler', 'cerita', 'pilih', 'transisi', 'main'], galat: [], tim: 2, pudar: true,
       telegraf: [true, false], ombak: [true, false], perangkap: [true, false], pelepasan: [false, true],
       build: [['AD', 'AS', 'DS'], 'AS', 10],
     });
     t.diagnostic(JSON.stringify(laporan));
+  });
+
+  test('Smoke Edge · panel tester, pilihan dummy, tombol, log dan kanvas di layar sempit', t => {
+    const ekor = `<script>
+      const bukti = document.createElement('pre');
+      bukti.id = 'hasil-smoke'; document.body.append(bukti);
+      setTimeout(() => {
+        try {
+          const el = id => document.getElementById('tester' + id);
+          const pilih = (id, nilai) => {
+            el(id).value = nilai;
+            el(id).dispatchEvent(new Event('change', { bubbles: true }));
+          };
+          const simpanSebelum = localStorage.getItem(SIMPAN);
+          el('Pengaturan').open = true;
+          pilih('JumlahLawan', '2'); pilih('JumlahKawan', '3'); pilih('Peran', 'penyihir');
+          el('JenisLawan').querySelectorAll('select')[1].value = 'tirta';
+          el('Form').requestSubmit();
+          el('Jeda').click();
+          const waktu = G.waktu;
+          update(1);
+          const jeda = G.waktu === waktu && el('PakaiSkill').disabled;
+          pilih('Sasaran', 'L2'); pilih('Efek', 'stun'); el('Aksi').requestSubmit();
+          pilih('Filter', 'stun');
+          const log = el('Log').textContent.includes('L2 Tirta') && el('Log').textContent.includes('0,5 dtk');
+          el('HapusLog').click();
+          const kosong = L.tester.log.length === 0;
+          el('Jeda').click(); el('SiapSkill').click(); el('PakaiSkill').click(); update(0.05);
+          render();
+          const bidang = document.getElementById('bidangArena'), panel = document.getElementById('panelTester');
+          const ukuran = cv.parentElement === bidang && cv.clientWidth === bidang.clientWidth && panel.offsetTop > 0;
+          bukti.textContent = JSON.stringify({
+            galat: smokeGalat, arena: document.getElementById('menu').hidden && !!L.tester, ukuran, pengaturanDitutup: !el('Pengaturan').open,
+            tim: tim.map(p => p.peranId), lawan: musuh.map(e => e.jenis), jeda, log, kosong,
+            skill: tim[0].stat.skill, simpan: localStorage.getItem(SIMPAN) === simpanSebelum,
+          });
+        } catch (e) { bukti.textContent = JSON.stringify({ galat: [...smokeGalat, e.message] }); }
+      }, 700);
+    </script>`;
+    const laporan = bacaSmokeEdge(ekor, '?tester=1', '520,780');
+    t.diagnostic(JSON.stringify(laporan));
+    assert.deepEqual(laporan, {
+      galat: [], arena: true, ukuran: true, pengaturanDitutup: true, tim: ['penyihir', 'ksatria', 'ksatria', 'ksatria'],
+      lawan: ['goblin', 'tirta'], jeda: true, log: true, kosong: true, skill: 1, simpan: true,
+    });
   });
 }

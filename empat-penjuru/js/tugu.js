@@ -90,7 +90,7 @@ function tampilkanKartuBos(z) {
 // Tiap petak dimiliki satu zona: zona yang kotaknya memuatnya, atau zona terdekat. Path2D dibuat sekali per level.
 function siapkanPudar() {
   L.pudar = null;
-  if (typeof Path2D === 'undefined') return; // uji headless
+  if (typeof Path2D === 'undefined' || !L.zona.length) return;
   const jarakKotak = (z, x, y) => Math.hypot(Math.max(z.x - x, 0, x - (z.x + z.w - 1)), Math.max(z.y - y, 0, y - (z.y + z.h - 1)));
   L.pudar = L.zona.map(() => new Path2D());
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {

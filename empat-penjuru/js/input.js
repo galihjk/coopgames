@@ -69,6 +69,7 @@ function segarkanSlot() {
 
 // Slot pemilik sebuah sentuhan/klik saat bermain (-1 = tidak ada).
 function slotPointer(e, x, y) {
+  if (L?.tester) return 0;
   if (e.pointerType === 'mouse') {
     const m = G.kontrol.indexOf('mouse');
     if (m >= 0) return m;
@@ -76,10 +77,15 @@ function slotPointer(e, x, y) {
   return PEMILIK[kuadranDi(x, y)];
 }
 
+function posisiPointer(e) {
+  const kotak = bidangKanvas && cv.getBoundingClientRect();
+  return [e.clientX - (kotak?.left || 0), e.clientY - (kotak?.top || 0)];
+}
+
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
   Snd.siap();
-  const x = e.clientX, y = e.clientY;
+  const [x, y] = posisiPointer(e);
   if (layarTegak()) return;
   if (G.mode === 'pilih') {
     if (Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 8) { keMenu(); return; }
@@ -87,8 +93,8 @@ cv.addEventListener('pointerdown', e => {
   }
   if (G.mode === 'upgrade') { ketukUpgrade(x, y, e); return; }
   if (G.mode === 'cerita') { ketukCerita(x, y); return; } // siapa pun boleh lanjut
-  if (G.mode !== 'main') return;
-  if (Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 10) { jeda(); return; }
+  if (G.mode !== 'main' || L?.tester?.jeda) return;
+  if (!L?.tester && Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 10) { jeda(); return; }
   const k = slotPointer(e, x, y);
   if (k < 0) return;
   const kini = performance.now(), kt = KETUK[k];
@@ -101,7 +107,7 @@ cv.addEventListener('pointerdown', e => {
 cv.addEventListener('pointermove', e => {
   const j = JARI.get(e.pointerId);
   if (!j) return;
-  j.x = e.clientX; j.y = e.clientY;
+  [j.x, j.y] = posisiPointer(e);
   j.geser = Math.max(j.geser, Math.hypot(j.x - j.sx, j.y - j.sy));
   // Pangkal joystick ikut tertarik bila jari melewati batas: arah baru langsung terasa.
   const dx = j.x - j.ox, dy = j.y - j.oy, d = Math.hypot(dx, dy);
@@ -125,6 +131,7 @@ function lepasSemuaJari() { JARI.clear(); JOY.fill(null); KETUK.fill(null); MINT
 const KB = new Set();
 const modeKanvas = () => G.mode === 'pilih' || G.mode === 'main' || G.mode === 'upgrade' || G.mode === 'transisi' || G.mode === 'cerita' || G.mode === 'sinema';
 window.addEventListener('keydown', e => {
+  if (L?.tester && e.target?.closest?.('#panelTester')) return;
   if (G.mode === 'cerita') { // adegan dialog: Esc = lewati, tombol skill pemain mana pun = lanjut
     const t = KODE_KB[e.code];
     if (e.code === 'Escape') lewatiCerita();
@@ -133,6 +140,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (L?.tester && e.repeat) return;
     if (G.mode === 'main') jeda(); else if (G.mode === 'jeda') lanjut();
     else if (G.mode === 'pilih' && e.code === 'Escape') keMenu();
     return;
@@ -177,4 +185,4 @@ function bacaInput() {
 
 // HP Android tegak: game ini butuh layar mendatar.
 const layarKasar = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
-const layarTegak = () => layarKasar && H > W;
+const layarTegak = () => !L?.tester && layarKasar && H > W;

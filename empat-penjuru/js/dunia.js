@@ -16,8 +16,7 @@ let efek = [];      // tebasan, aura, ledakan
 let teksApung = [];
 let barang = [];    // hati pemulih
 
-function muatLevel(idx) {
-  const d = LEVEL[idx];
+function muatLevel(idx, d = LEVEL[idx]) {
   const peta = d.peta.map(r => r.split(''));
   L = {
     idx, def: d, peta, w: peta[0].length, h: peta.length,

@@ -488,6 +488,7 @@ function gambarHUD() {
     ctx.beginPath(); ctx.arc(j.x, j.y, 20, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1;
   }
+  if (L?.tester) return; // HUD arena ada di panel HTML
   // tombol jeda (tengah atas)
   const b = TOMBOL_JEDA, jx = W / 2;
   ctx.fillStyle = 'rgba(255,255,255,0.75)';

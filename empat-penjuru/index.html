@@ -62,6 +62,7 @@
   #kodePad { font: 700 1.6rem ui-monospace, monospace; letter-spacing: .2em; color: #4a8a2a; }
   #daftarHP div { margin: 4px 0; }
 </style>
+<link rel="stylesheet" href="tester.css">
 </head>
 <body>
 <canvas id="layar"></canvas>
@@ -79,6 +80,7 @@
       <button data-k="mudah">Mudah</button><button data-k="normal">Normal</button><button data-k="sulit">Sulit</button>
     </div>
     <button class="btn utama" id="tombolMulai">MULAI</button>
+    <a class="btn tautan-tester" href="?tester=1">Arena Tester</a>
     <div class="dua"><button class="btn tMusik">🎵 Musik</button><button class="btn tEfek">🔊 Efek</button></div>
     <details class="cara">
       <summary>Cara main</summary>
@@ -154,6 +156,95 @@
   </div>
 </div>
 
+<main id="tester" hidden>
+  <div id="bidangArena" class="bidang-arena">
+    <div class="alat-arena" aria-label="Kontrol arena">
+      <button type="button" id="testerJeda" aria-pressed="false">Jeda</button>
+      <button type="button" id="testerPakaiSkill">Pakai skill</button>
+      <button type="button" id="testerSiapSkill">Isi skill</button>
+      <label><span>Laju</span>
+        <select id="testerLaju"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select>
+      </label>
+    </div>
+    <div id="testerPetunjuk" class="petunjuk-arena">WASD atau seret untuk bergerak. Diam untuk menyerang. Spasi atau ketuk 2× untuk skill.</div>
+  </div>
+  <aside id="panelTester" class="panel-tester">
+    <header class="kepala-tester">
+      <h1>Arena Tester</h1>
+      <a href="./">Kembali ke menu</a>
+    </header>
+    <p id="testerSkenario" class="skenario-tester"></p>
+    <dl id="testerRingkasan" class="ringkasan-tester" aria-label="Ringkasan pertarungan"></dl>
+    <details id="testerPengaturan" class="bagian-tester">
+      <summary>Pengaturan arena</summary>
+      <form id="testerForm">
+        <div class="grid-tester">
+          <label>Peran<select id="testerPeran"></select></label>
+          <label>Kesulitan<select id="testerKesulitan"></select></label>
+        </div>
+        <fieldset>
+          <legend>Upgrade reguler</legend>
+          <div id="testerUpgrade" class="grid-tester tiga"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Lawan dummy · HP minimum 1</legend>
+          <div class="grid-tester">
+            <label>Jumlah<select id="testerJumlahLawan"></select></label>
+            <label>Perilaku<select id="testerPerilakuLawan"><option value="pasif">Pasif</option><option value="aktif">Menyerang</option></select></label>
+          </div>
+          <div id="testerJenisLawan" class="grid-tester daftar-tester"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Kawan dummy</legend>
+          <div class="grid-tester">
+            <label>Jumlah<select id="testerJumlahKawan"></select></label>
+            <label>Perilaku<select id="testerPerilakuKawan"><option value="pasif">Pasif</option><option value="aktif">Bot</option></select></label>
+          </div>
+          <div id="testerPeranKawan" class="grid-tester daftar-tester"></div>
+        </fieldset>
+        <div class="grid-tester">
+          <label>Bangkit otomatis
+            <select id="testerWaktuBangkit"><option value="2">2 dtk</option><option value="4" selected>4 dtk</option><option value="8">8 dtk</option><option value="12">12 dtk</option></select>
+          </label>
+          <label>Medan<select id="testerMedan"><option value="terbuka">Terbuka</option><option value="karang">Karang dan air</option></select></label>
+        </div>
+        <button class="tombol-tester-utama" type="submit">Terapkan &amp; mulai ulang</button>
+      </form>
+    </details>
+    <section class="bagian-tester">
+      <h2>Aksi uji</h2>
+      <form id="testerAksi">
+        <div class="grid-tester">
+          <label>Sasaran<select id="testerSasaran"></select></label>
+          <label>Efek
+            <select id="testerEfek">
+              <option value="damage">Pukulan 35 damage</option><option value="tumbang">Tumbangkan</option>
+              <option value="heal">Pulihkan HP</option><option value="stun">Stun 1 dtk</option>
+              <option value="slow">Slow 50% · 2 dtk</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit">Jalankan efek</button>
+      </form>
+      <p id="testerUmpanBalik" role="status" class="umpan-tester"></p>
+      <ul id="testerStatus" class="status-tester" aria-label="HP dan status tokoh"></ul>
+    </section>
+    <section class="bagian-tester">
+      <div class="kepala-log-tester">
+        <h2>Catatan tempur</h2>
+        <button type="button" id="testerHapusLog">Bersihkan</button>
+      </div>
+      <label>Filter<select id="testerFilter"></select></label>
+      <div class="log-tester" tabindex="0">
+        <table aria-label="Peristiwa tempur terbaru">
+          <thead><tr><th>Waktu</th><th>Efek</th><th>Sumber → sasaran</th><th>Nilai</th></tr></thead>
+          <tbody id="testerLog"></tbody>
+        </table>
+      </div>
+    </section>
+  </aside>
+</main>
+
 <!-- Urutan muat penting: inti dulu, main terakhir. -->
 <script src="js/inti.js"></script>
 <script src="js/data-peran.js"></script>
@@ -174,6 +265,7 @@
 <script src="js/rintangan.js"></script>
 <script src="js/cerita.js"></script>
 <script src="js/sinema.js"></script>
+<script src="js/tester.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

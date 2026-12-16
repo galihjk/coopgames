@@ -1,5 +1,18 @@
 # Progres Empat Penjuru
 
+## Arena Tester · 16 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `780b9d1` · Permintaan pemilik untuk playtest build dan mekanik tempur
+
+- Buka **Arena Tester** dari menu Empat Penjuru atau tambahkan `?tester=1` ke URL game. Skenario awal langsung memperlihatkan Ksatria Ofensif Lv2 melawan satu Goblin pasif. Di **Pengaturan arena**, pilih peran P1 dan tingkat reguler tiap jalur, 0–8 lawan dengan jenis per dummy, serta 0–3 kawan dengan pilihan peran. Lawan bisa pasif atau memakai AI asli. Kawan bisa pasif atau dikendalikan bot. **Terapkan & mulai ulang** mengembalikan posisi, HP, cooldown, status, timer, dan catatan ke awal.
+- Lawan selalu punya minimal 1 HP dan setiap hit tetap tercatat. Pemanggilan anak buah dibatasi supaya jumlah lawan sesuai pengaturan. Tirta aktif tetap bisa masuk fase cangkang. P1 dan kawan bisa tumbang dan otomatis pulih penuh setelah 2, 4, 8, atau 12 detik simulasi. Bunga Kehidupan dan revive manual oleh pemain atau bot dapat menuntaskan revive lebih awal.
+- Aksi uji bisa memicu pukulan, tumbang, heal, stun, dan slow. Toolbar menyediakan jeda, laju 1×/½×/¼×, isi cooldown skill dan pakai skill. Log mencatat waktu simulasi hingga dua desimal, sumber, sasaran, dan nilai efek. Buffer berisi 180 peristiwa terbaru dan panel menampilkan hingga 60 baris sesuai filter. Hit ke lawan dan damage tim tetap terukur saat dummy berada di 1 HP.
+- `index.html` dan `tester.css` memuat panel arena. `tester.js` membuat peta tanpa zona kampanye, memakai build, bot, collision, status dan revive asli. `main.js:update` menjalankan simulasi tempur yang sama dan melewati alur zona, tugu dan akhir level selama tester aktif. Hook `L.catatTempur` dipasang hanya untuk sesi tester. Menu tester membaca pengaturan efek suara dan tidak menulis progres kampanye. Kartu Warisan masih mengikuti status Tahap 5A, sehingga pengaturan tester menawarkan upgrade reguler yang bisa dimainkan.
+- Baseline `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` lulus 51/51 sebelum perubahan. Regresi tester mengukur dua hit Ksatria pada dummy ber-HP minimum, stun dan slow efektif, heal dan shield, auto-bangkit mengikuti jam simulasi, perilaku lawan aktif, serta jumlah dummy saat HP bos rendah.
+- Verifikasi final dengan perintah yang sama lulus **55/55**, terdiri dari 47 regresi VM, 5 uji adapter tiruan, 2 smoke Edge desktop headless dan matriks kampanye **36/36** tanpa wipe. Smoke tester pada viewport sempit memeriksa konfigurasi, jeda, filter, skill, dan progres kampanye. Preview lokal juga memberi respons 200 untuk halaman, stylesheet dan skrip tester.
+- Playtest cepat. Periksa catatan **Tebasan utama** dan **Ayunan balik** di skenario awal dengan laju ¼×. Untuk heal, pakai Penyembuh dan beri pukulan pada kawan sebelum memakai Berkah. Pilih Tirta aktif untuk membandingkan durasi stun setelah resistansi dan fase cangkang. Coba aksi **Tumbangkan** pada tim lalu jeda untuk memastikan hitungan auto-bangkit ikut berhenti. Android fisik belum diuji.
+- Kelanjutan roadmap tetap tahap efek dan rupa unik Warisan Legenda. Gunakan Arena Tester untuk playtest kemampuan baru ketika efeknya sudah aktif di build.
+
 ## Tahap 5A · Fondasi build 9+1
 
 16 Desember 2026 (WIB) · Branch `empat-penjuru/stabilisasi-fondasi` · HEAD `1df5bcc` dengan perubahan Tahap 4 yang sudah ada di working tree

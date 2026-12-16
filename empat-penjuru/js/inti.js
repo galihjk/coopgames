@@ -33,10 +33,11 @@ function acakBenih(benih) {
 const cv = document.getElementById('layar');
 const ctx = cv.getContext('2d');
 let W = 0, H = 0, DPR = 1;
+let bidangKanvas = null; // tester menempatkan kanvas di bidangnya sendiri
 function ubahUkuran() {
   DPR = Math.min(2, window.devicePixelRatio || 1);
-  W = window.innerWidth;
-  H = window.innerHeight;
+  W = bidangKanvas?.clientWidth || window.innerWidth;
+  H = bidangKanvas?.clientHeight || window.innerHeight;
   cv.width = Math.round(W * DPR);
   cv.height = Math.round(H * DPR);
   cv.style.width = W + 'px';

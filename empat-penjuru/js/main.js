@@ -313,6 +313,10 @@ function ikatTim() {
 // ---------------------------------------------------------------------
 function update(dt) {
   if (G.mode === 'sinema') { updateSinema(dt); return; } // adegan efek (sinema.js): dunia berhenti
+  if (L?.tester) {
+    if (L.tester.jeda) return;
+    dt *= L.tester.laju;
+  }
   if (G.lambatT > 0) { // gerak lambat pukulan terakhir bos
     G.lambatT -= dt; dt *= 0.3;
     if (G.lambatT <= 0 && G.fokus && G.fokus.lambat) G.fokus = null;
@@ -333,6 +337,7 @@ function update(dt) {
   updatePerangkap(dt);
   updateBarang(dt);
   updateEfek(dt);
+  if (L?.tester) { updateArenaTester(); return; }
   ikatTim();
   updateAlur(dt);
   updateTugu(dt);
@@ -375,7 +380,7 @@ function langkah(kini) {
   const dt = Math.min(0.05, (kini - waktuLalu) / 1000 || 0);
   waktuLalu = kini;
   if (G.kilat > 0) G.kilat -= dt;
-  aturSusunanHP();
+  if (!L?.tester) aturSusunanHP();
   if (layarTegak()) { /* tunggu HP diputar mendatar */ }
   else if (G.mode === 'main' || G.mode === 'sinema') update(dt);
   else if (G.mode === 'pilih') updatePilih(dt);
@@ -384,7 +389,7 @@ function langkah(kini) {
   else if (G.mode === 'cerita') updateCerita(dt);
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
-  pilihMusik();
+  if (!L?.tester) pilihMusik();
   requestAnimationFrame(langkah);
 }
 
@@ -417,6 +422,7 @@ function segarkanTombolSuara() {
 function tampil(id, ya) { const el = document.getElementById(id); if (el) el.hidden = !ya; }
 function jeda() {
   if (G.mode !== 'main') return;
+  if (L?.tester) { jedaArenaTester(!L.tester.jeda); return; }
   G.mode = 'jeda'; lepasSemuaJari();
   document.getElementById('daftarUpgradeJeda').innerHTML = htmlDaftarUpgrade();
   tampil('jeda', true);
@@ -522,5 +528,6 @@ function pasangMenu() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) jeda(); });
 }
 
-pasangMenu();
+if (/(^\?|&)tester=1(?:&|$)/.test(location.search || '')) pasangArenaTester();
+else pasangMenu();
 requestAnimationFrame(langkah);

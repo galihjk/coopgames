@@ -49,6 +49,7 @@ function gambarDunia() {
     else if (o.lendi) gambarLendiDunia(o, wkt);
     else if (o.boneka) { gambarBonekaBawah(o); gambarMusuh(o.gemetar ? { ...o, x: o.x + Math.sin(wkt * 60) * 2 * o.gemetar } : o, wkt); gambarBonekaAtas(o, wkt); }
     else gambarMusuh(o, wkt);
+    if (L.tester && o.slot == null) gambarLabelTester(o);
   }
   for (const b of peluru) gambarPeluru(b);
   for (const f of efek) if (!EFEK_BAWAH.has(f.jenis)) gambarEfek(f);
