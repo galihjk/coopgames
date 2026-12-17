@@ -727,13 +727,43 @@ function mata(x, y, ox, uk) {
   ctx.beginPath(); ctx.arc(x - 4 + ox, y, uk * 0.55, 0, TAU); ctx.arc(x + 4 + ox, y, uk * 0.55, 0, TAU); ctx.fill();
 }
 // Salinan kelabu seorang pahlawan (Cermin Kelabu): gambar pahlawan biasa, dikelabukan, mata ungu.
+// Mode kelabu: selama aktif, setiap warna string yang dipasang ke fillStyle/strokeStyle diubah menjadi abu-abu
+// (setara grayscale + brightness 0,72 + contrast 1,15). Pengganti ctx.filter, yang sangat berat di Chrome Android
+// karena tiap panggilan gambar disaring terpisah (lag saat Cermin memanggil empat bayangan).
+const KELABU = { aktif: false, cache: new Map(), uji: null };
+function warnaKelabu(v) {
+  let w = KELABU.cache.get(v);
+  if (w) return w;
+  if (!KELABU.uji) KELABU.uji = document.createElement('canvas').getContext('2d');
+  const u = KELABU.uji;
+  if (!u) return v;
+  u.fillStyle = '#000'; u.fillStyle = v;
+  const s = String(u.fillStyle);
+  let r, g, b, a = 1, m;
+  if ((m = /^#([0-9a-f]{6})$/i.exec(s))) { const n = parseInt(m[1], 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+  else if ((m = /rgba?\(([^)]+)\)/.exec(s))) { [r, g, b, a = 1] = m[1].split(',').map(Number); }
+  else return v;
+  const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255 * 0.72;
+  const c = Math.round(clamp(((l - 0.5) * 1.15 + 0.5) * 255, 0, 255));
+  w = 'rgba(' + c + ',' + c + ',' + c + ',' + a + ')';
+  if (KELABU.cache.size < 500) KELABU.cache.set(v, w);
+  return w;
+}
+(function pasangKelabu() {
+  const proto = Object.getPrototypeOf(ctx);
+  for (const k of ['fillStyle', 'strokeStyle']) {
+    const d = proto && Object.getOwnPropertyDescriptor(proto, k);
+    if (!d || !d.set || !d.get) continue;
+    Object.defineProperty(ctx, k, { configurable: true, get() { return d.get.call(this); },
+      set(v) { d.set.call(this, KELABU.aktif && typeof v === 'string' ? warnaKelabu(v) : v); } });
+  }
+})();
 function gambarBayangan(e, wkt, siap) {
   ctx.save();
   ctx.globalAlpha *= 0.9;
-  const filter = 'filter' in ctx;
-  if (filter) ctx.filter = 'grayscale(1) brightness(0.72) contrast(1.15)';
-  gambarPahlawan(e.d.bayangan, 0, 0, 1, e.hadap, siap > 0 ? 1 - siap : 0, 0, { lv: {}, diam: !siap });
-  if (filter) ctx.filter = 'none';
+  KELABU.aktif = true;
+  try { gambarPahlawan(e.d.bayangan, 0, 0, 1, e.hadap, siap > 0 ? 1 - siap : 0, 0, { lv: {}, diam: !siap }); }
+  finally { KELABU.aktif = false; }
   ctx.restore();
   const ox = Math.cos(e.hadap) * 2.5;
   if (Math.sin(e.hadap) > -0.6) { // mata ungu menyala

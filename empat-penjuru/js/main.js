@@ -531,6 +531,11 @@ function pasangMenu() {
   document.getElementById('tGantiKontroler').addEventListener('click', () => bukaKontroler('jeda'));
   document.getElementById('tLanjut').addEventListener('click', lanjut);
   document.getElementById('tUlangPos').addEventListener('click', () => { lanjut(); ulangDariPos(); });
+  // Sama dengan "Ganti peran" di layar akhir: kembali ke pilih peran, build dipulihkan ke awal level.
+  document.getElementById('tUlangLevel').addEventListener('click', () => {
+    if (G.mode !== 'jeda') return;
+    Snd.siap(); G.ulangLevel = true; mulaiPilih();
+  });
   document.getElementById('tMenu').addEventListener('click', keMenu);
   document.getElementById('tMainLagi').addEventListener('click', () => { Snd.siap(); mulaiLevel(true); });
   document.getElementById('tGantiPeran').addEventListener('click', () => { G.ulangLevel = true; mulaiPilih(); });

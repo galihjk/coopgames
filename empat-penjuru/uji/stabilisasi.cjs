@@ -211,6 +211,25 @@ test('A4 · tombol Ulangi dari pos terakhir membuang hanyut dan momentum lama', 
   `);
 });
 
+test('A4 · tombol Ulangi level di jeda kembali ke pilih peran dengan build awal level', () => {
+  buatGame()(`
+    G.levelIdx = 1;
+    ${mulai}
+    const awal = JSON.stringify(G.upgrade);
+    const p = tim[0];
+    ambilUpgrade(p.peranId, G.upgrade[p.slot], opsiUpgrade(p.peranId, G.upgrade[p.slot], 99)[0], 99);
+    assert.notEqual(JSON.stringify(G.upgrade), awal);
+    musuh.push({ hidup: true });
+    jeda();
+    document.getElementById('tUlangLevel').click();
+    assert.equal(G.mode, 'pilih');
+    assert.equal(G.levelIdx, 1);
+    assert.equal(JSON.stringify(G.upgrade), awal);
+    assert.equal(document.getElementById('jeda').hidden, true);
+    assert.equal(musuh.length, 0);
+  `);
+});
+
 const adapterHP = `
   const ponsel = id => ({ id, tersambung: true, aktif: true, input: { gerak: { tahan: true, x: 1, y: 0 } } });
   const masuk = p => { pad.pemain.set(p.id, p); pasangHP(p); };
@@ -467,7 +486,7 @@ test('Navigasi · bot mencari arah yang keluar dari seluruh telegraf saat terjep
 });
 
 for (const [awal, akhir, hpBaru, jumlahBaru, dmgLama, dmgBaru] of [
-  [4, 1, 46, 3, 1.4, 1], [1, 4, 287, 7, 1, 1.4],
+  [4, 1, 46, 3, 1.35, 1], [1, 4, 271, 7, 1, 1.35],
 ]) {
   test('A7 · perubahan ' + awal + ' → ' + akhir + ' anggota berlaku saat gelombang baru lahir', () => {
     buatGame()(`

@@ -1,5 +1,22 @@
 # Progres Empat Penjuru
 
+## Masukan main Lv4 dari pemilik · 17 Desember 2026 (WIB)
+
+- **Keputusan pemilik:** Lv1–4 tidak memakai slow/stun ke pemain. Mesin statusnya sudah siap sejak Tahap 3, tapi belum
+  ada musuh yang memakainya. Kandidat yang diusulkan untuk Lv5+ (belum diputuskan): pasir isap (slow) di Lv5, lumpur dan
+  akar (slow/root) di Lv6, es atau Himawan (stun singkat) di Lv7.
+- Proyeksi Ratu tidak muncul di adegan catatan Lv4 karena semua baris Ratu memakai latar sketsa. `mulaiCerita` sekarang
+  membuat proyeksi bila Ratu bicara di adegan dunia, termasuk lewat baris berlatar. Hanya `catatan[4]` yang berubah.
+- Kartu upgrade yang jalurnya sudah penuh bertuliskan **MAX**, bukan "Lv4".
+- Lag saat Cermin memanggil bayangan: bayangan digambar dengan `ctx.filter` grayscale, yang menyaring tiap panggilan
+  gambar terpisah dan berat di Chrome Android. Sekarang diganti dengan mode `KELABU` di `gambar.js`, yaitu warna
+  fill/stroke diubah ke abu-abu saat dipasang. Tampilan diperiksa lewat screenshot Edge. **Kelancaran di HP belum diuji.**
+- Menu jeda punya tombol **Ulangi level (ganti peran)**. Alurnya sama dengan "Ganti peran" di layar akhir
+  (`G.ulangLevel` → `mulaiPilih`), jadi build dipulihkan ke awal level. Ganti peran di tengah level tetap tidak ada.
+- **Penyesuaian pemilik:** pengali nyawa musuh Sulit untuk 4 pemain diubah dari 1.8 menjadi **1.7**, karena di Sulit berempat
+  HP yang terlalu tebal hanya membuat pertarungan lama, bukan menantang. Pengali kerusakan tim ikut turun menjadi 1.35.
+  Tes A7 sudah disesuaikan. Matriks bot belum dijalankan ulang dengan angka ini.
+
 ## Tahap 8 (bagian 1): Level 4 Gua Kristal · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code atas perintah pemilik ("lanjutkan buat level 4")

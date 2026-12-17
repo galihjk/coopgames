@@ -219,7 +219,7 @@ function gambarKartu(b, j, u, lv, dipilih, sorot) {
   ctx.font = (kecil ? 14 : 18) + 'px system-ui, sans-serif'; ctx.fillStyle = '#000';
   ctx.fillText(J.ikon, b.x + b.w / 2 - 12, b.y + (kecil ? 11 : 16));
   ctx.fillStyle = dipilih ? '#fff' : J.warna; ctx.font = 'bold 11px system-ui, sans-serif';
-  const tingkat = JALUR[j] ? 'Lv' + lv : PASANGAN_WARISAN[j].map(k => JALUR[k].ikon).join('');
+  const tingkat = JALUR[j] ? (u ? 'Lv' + lv : 'MAX') : PASANGAN_WARISAN[j].map(k => JALUR[k].ikon).join('');
   ctx.fillText(tingkat, b.x + b.w / 2 + 10, b.y + (kecil ? 11 : 16));
   ctx.fillStyle = dipilih ? '#fff' : '#3a3226';
   ctx.font = 'bold ' + clamp(b.w * 0.11, 10, 14) + 'px system-ui, sans-serif';

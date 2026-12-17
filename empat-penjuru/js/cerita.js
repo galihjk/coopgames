@@ -44,7 +44,9 @@ function mulaiCerita(adegan, lalu) {
   if (musik[0] === '@') musik = (L && L.def.musik && L.def.musik[musik.slice(1)]) || musik.slice(1); // '@bos' = lagu bos level ini
   G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, tLatar: 0, tBaris: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
     keIstana: !!adegan.keIstana,
-    proyeksi: latar === 'dunia' && baris.some(b => b.siapa === 'ratu' && !b.latar) ? tempatProyeksi() : null };
+    // Proyeksi muncul bila Ratu ikut bicara, termasuk bila barisnya berlatar (mis. sketsa catatan Lv4):
+    // ia sudah tampil di dunia sejak baris pertama.
+    proyeksi: latar === 'dunia' && baris.some(b => b.siapa === 'ratu') ? tempatProyeksi() : null };
   G.mode = 'cerita';
   G.banner = null;
   lepasSemuaJari();

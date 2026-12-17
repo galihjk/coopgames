@@ -298,7 +298,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     nama penulis berupa noda tinta (NASKAH: nama tak terbaca; Arka baru di Lv5).
   - **Cermin Kelabu** memakai pola cangkang Tirta: di 70%/40% HP `bayangkan` → kebal, satu bayangan kelabu PER PAHLAWAN
     meniru perannya (`JENIS_BAYANGAN`, nyawa dikali `KES().nyawa` saja karena jumlahnya sudah mengikuti ukuran tim);
-    bayangan habis → kebal selesai lebih cepat. Bayangan digambar `gambarPahlawan` + filter kelabu. Bos kalah → boneka
+    bayangan habis → kebal selesai lebih cepat. Bayangan digambar `gambarPahlawan` dalam mode `KELABU`
+    (gambar.js: setter fillStyle/strokeStyle mengubah warna jadi abu-abu). **Jangan pakai `ctx.filter`**: tiap
+    panggilan gambar disaring terpisah, sehingga Chrome Android lag saat empat bayangan muncul. Bos kalah → boneka
     `retak` (`d.retak`), bayangan yang tersisa buyar (`d.anakBuyar`). Sosok berjubah hanya sekilas (`aksi: 'sosokCermin'`).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
