@@ -65,6 +65,7 @@ function gambarDunia() {
   gambarBadai(wkt); // badai pasir & petak teduh (gurun.js)
   gambarSalju(wkt); // sketsa di meja & salju turun / Badai Salju (salju.js)
   gambarAwan(wkt); // arus angin, tiang penangkal, Mata Badai, awan melintas (awan.js)
+  gambarKelabu(wkt); // pusaran Kabut, segel, titik penjuru, tangga & portal, Arka (kelabu.js)
   gambarSinemaDunia(wkt); // efek rangkaian tugu
   if (G.mode === 'cerita' && G.cerita) gambarProyeksiRatu(G.cerita, wkt);
   for (const q of partikel) {
@@ -789,7 +790,7 @@ function gambarMusuh(e, wkt) {
     ctx.restore(); ctx.globalAlpha = 1;
     return;
   }
-  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya', 'badaiSalju', 'perisaiUap', 'mataBadai'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
+  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya', 'badaiSalju', 'perisaiUap', 'mataBadai', 'pudarkanArena'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
   ctx.save(); ctx.translate(e.x, e.y - (e.lompatTinggi || 0));
   GAMBAR_MUSUH[e.jenis](e, wkt, siap);
   ctx.restore();
@@ -2174,4 +2175,6 @@ function gambarEfekLain(f, k) {
   else if (f.jenis === 'pemberat') gambarPemberat(f, k);
   else if (f.jenis === 'petir') gambarPetir(f, k); // awan.js
   else if (f.jenis === 'hembus') gambarHembus(f, k);
+  else if (f.jenis === 'sinarKabut') gambarSinarKabut(f, k); // kelabu.js
+  else if (f.jenis === 'sinarPenjuru') gambarSinarPenjuru(f, k);
 }

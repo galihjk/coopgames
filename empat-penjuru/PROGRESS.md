@@ -1,8 +1,76 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 7): Level 10 Benteng Kelabu · 18 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi`, baseline `638df29` · dikerjakan Claude Code atas perintah pemilik ("commit, push,
+lanjut lv berikutnya"). Belum di-commit.
+
+- **Level 10 Benteng Kelabu** (`LEVEL[9]`, `PROGRES_TUGU[10]`), 78×24, perjalanan ke **barat** (tugu pusat kedua):
+  1. Gerbang benteng.
+  2. Halaman Kabut dengan tiga pusaran.
+  3. Menara runtuh (tiga gelombang, tiga pusaran).
+  4. Tugu dan segel Sang Pemudar.
+  5. Ruang penelitian di bawah arena (tangga, meja, portal), baru terbuka setelah bos.
+- `js/kelabu.js` (baru):
+  - Petak `a` **pusaran Kabut**: menarik pahlawan dan musuh darat (46 px/dtk di tepi, lebih kuat di tengah). Intinya melukai
+    2 per 0,5 dtk. Berhenti setelah kabut benteng buyar.
+  - **Tugu tanpa bos penjaga** (`LEVEL.jebakanGerbang`), setelah tugu kesepuluh menyala:
+    1. Dialog `menang[10]` (kemenangan palsu, kabut buyar, musik `tenang`).
+    2. Sinema ritual Kirana di halaman istana (Gerbang perlahan terbuka) dan peta aliran energi menuju istana.
+    3. Musik berhenti, aliran dibelokkan di Benteng Kelabu menuju segel, Gerbang menutup.
+    4. Di benteng, simbol di lantai menyerap energi dan segel retak.
+    5. Dialog `jebakan[10]` (segel pecah, peta meredup, montase empat Penjaga + cameo Golem, peta bertahan).
+    6. Sang Pemudar bangun.
+    - Kumpul ulang setelah tumbang langsung ke bos.
+- **Musuh baru:** Hantu Kabut (cakar), Mata Kabut (diam, sinar Kabut berupa lajur), empat bayangan Penjaga (kelabu, kecil, satu
+  jurus Penjaga masing-masing: Ombak, Cakar Senja, Tombak Es, Kepak Badai).
+- **Bos Sang Pemudar** (hp 2300, tiga fase NASKAH):
+  - Fase 1: Cakar Kabut, Bola Kabut (1 → 3 sasaran), memanggil bayangan Penjaga tiap 11 dtk. Paling banyak 1 bayangan hidup
+    (tim ≥3: 2).
+  - 66%: **Pudarkan Arena** (kebal sebentar, arena kelabu), lalu Gelombang Kabut (6/8 lajur radial). Pemanggilan bayangan
+    berhenti.
+  - 33%: **Jantung Kabut**. Pemudar kembali ke segel, kebal. Empat titik penjuru (warna Tirta/Senja/Himawan/Fajar) menyala bila
+    ada pahlawan berdiri 1,2 dtk di atasnya; satu orang cukup. Keempatnya menyala → rentan ×1,5 sampai kalah (memakai
+    `MACET.pengali`). Bot: `botJantung`.
+  - Kalah: boneka `lemah` (Kabut mengerut). Diserap Arka dan lenyap di adegan.
+- **Sesudah bos:** adegan `bos[10]` (Arka muncul dalam lingkaran sihir, menyerap Sang Pemudar, berjalan ke tangga) → tangga
+  terbuka, banner "Kejar Arka!" → meja penelitian `catatan[10]` (Lendi membongkar tas, latar `kristal`) → dekat portal
+  `portal[10]` → ringkasan "Sang Pemudar kalah! Perjalanan belum selesai…" (bukan "tamat").
+- **Gambar dan suara:** tembok dan puing kelabu, pusaran, segel + aliran energi, titik penjuru, tangga/ruang/portal, Arka di
+  dunia, 3 musuh + 4 bayangan + Pemudar (bangkit/bertarung/pudar/jantung/lemah/terserap), potret Sang Pemudar & Arka, latar
+  `montase`, peta aliran energi (`peta.js`), Gerbang istana `'membuka'`. 2 lagu: `kelabu` (A minor, seruling) dan
+  `bosPemudar` (D minor, terompet).
+- Root galeri, CLAUDE.md root/game, dan RENCANA: "10 level".
+- **Belum dikerjakan (milestone Lv11):** membuka Lv11 sesudah Lv10, peta yang menyorot retakan dan inset nama "Dimensi
+  Perbatasan" (NASKAH "TRANSISI"). Peta menu tidak menggambar apa pun yang baru untuk Lv10.
+- **Penempatan dialog (mohon ditinjau):**
+  - Semua baris Lv10 dari NASKAH, tidak ada baris tambahan. `bangun[10]` tidak ada: dialog jebakan berakhir tepat sebelum arena
+    terbuka.
+  - "Jaringan masih bertahan" → "Semua tugu masih bertahan"; "Jaringan tugu akan menjaga portal" → "Tugu-tugu akan menjaga
+    portal" (CERITA §1.2).
+  - Baris Kirana "Kesepuluh tugu telah pulih!" ada di `tugu[10]` (latar peta semua tugu menyala), jadi diputar sebelum Tanda
+    bangkit, bukan setelah upgrade seperti urutan NASKAH. Mesin tugu memutar dialog tugu sebelum upgrade di semua level.
+  - Arahan NASKAH "Kirana membandingkan gambar di dinding" memakai latar `kristal` (sketsa alat berlekuk dari Lv6), tanpa
+    animasi kristal masuk ke alat.
+  - Arahan "Arka menghilang menuju langit asing" tidak digambar: Arka hilang di tangga; portal memperlihatkan langit dan pecahan
+    pulau.
+- **Parameter sementara:** hp Pemudar 2300, batas bayangan 1/2, jeda panggil 11 dtk, titik penjuru 1,2 dtk, pusaran (tarik 46,
+  inti 0,6 petak, luka 2/0,5 dtk).
+- **Uji:**
+  - 5 tes baru "Level 10 · …" (peta & tangga & pusaran; rangkaian jebakan sampai bos; fase Pemudar & Jantung dibuka bot; adegan,
+    kosakata, Arka, ruang sampai portal & judul; bot solo & 4 bot Normal) + "Matriks Lv10" 12/12 tamat tanpa wipe (123–239 dtk).
+    Tes panah kini juga memeriksa Lv10 (ke barat). Fixture "Tahap 5A" ikut melewati dialog `tugu[10]` yang kini ada.
+  - `--edge --matriks`: 125/126; satu-satunya kegagalan = smoke Edge ETIMEDOUT saat berjalan bersama matriks. Diulang sendiri
+    (`--edge`): 118/118 lulus, smoke 15,9 dtk dari batas 30 dtk. Setelah perbaikan gambar peta: harness biasa 116/116.
+  - Ditemukan & diperbaiki saat smoke: `G.menangT` berhenti negatif setelah bos sehingga meja tak pernah terpicu (kini di-nol-kan
+    `bukaRuangBawah`); bot solo berhenti ±60 px dari tujuan, di luar radius portal (radius kini 3,6 petak).
+  - Screenshot Edge dicek: awal, Halaman Kabut, segel retak, ritual di istana, peta belok/redup/bertahan, montase, Jantung Kabut,
+    Arka, Sang Pemudar, ruang penelitian. Peta redup & segel di peta awalnya nyaris tak terlihat → dipertegas.
+  - **Belum diuji di HP.** Lagu baru belum didengar di HP.
+
 ## Arah panah petunjuk gerbang · 18 Desember 2026 (WIB)
 
-Permintaan pemilik: "cek dan perbaiki jika ada yang salah: arah panah saat suatu area terbuka". Belum di-commit.
+Permintaan pemilik: "cek dan perbaiki jika ada yang salah: arah panah saat suatu area terbuka". Di-commit sebagai `638df29` dan di-push ke branch dev.
 
 - Audit semua gerbang Lv1–9 (BFS dari zona berikutnya, gerbang itu dianggap tertutup) menemukan dua kesalahan:
   - **Lv6 Rawa Kunang & Lv7 Puncak Salju:** keenam panah menunjuk ke kiri/kanan, padahal jalannya ke utara. Arah lama =
@@ -15,7 +83,7 @@ Permintaan pemilik: "cek dan perbaiki jika ada yang salah: arah panah saat suatu
 
 ## Peta tugu di adegan mengikuti peta Arunika · 18 Desember 2026 (WIB)
 
-Permintaan pemilik: "cek dan sesuaikan scene yang menunjukkan peta tugu Arunika (2 di utara, 2 di tengah, dsb)". Belum di-commit.
+Permintaan pemilik: "cek dan sesuaikan scene yang menunjukkan peta tugu Arunika (2 di utara, 2 di tengah, dsb)". Di-commit sebagai `638df29` dan di-push ke branch dev.
 
 - Sebelumnya tiga latar memakai tata letak karangan sendiri:
   - `catatan` (Lv4): sudah 2 pusat + 2 per penjuru, tetapi posisinya bebas.
@@ -188,7 +256,7 @@ Branch `empat-penjuru/stabilisasi-fondasi`, baseline `ea11c28` (Lv7) · dikerjak
 ## Tahap 8 (bagian 4): Level 7 Puncak Salju · 18 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `339d8b1` · dikerjakan Claude Code atas perintah pemilik ("lanjut bikin
-lv 7 aja"). Belum di-commit.
+lv 7 aja"). Di-commit sebagai `ea11c28`.
 
 - **Level 7 Puncak Salju** (`LEVEL[6]`, `PROGRES_TUGU[7]`), 48×44, perjalanan ke **utara** (mendaki, tugu kedua di Utara):
   1. Lereng bersalju.

@@ -20,15 +20,20 @@
 //   v  tuas arena (Perisai Uap Goblinator)          o/g di benteng = tuas & pintu besi
 //   > <  arus angin di jembatan (mendorong ke timur / barat)   y  tiang penangkal petir (padat; menarik sambaran)
 //   ~ di Pulau Awan (gaya.awan) = lautan awan
+//   a  pusaran Kabut (bisa dilalui; menarik, intinya melukai; berhenti setelah kabut benteng buyar)
+//   e  tangga ke ruang bawah (padat sampai Arka pergi)   d  lantai ruang penelitian   O  portal (padat)
+//   X di level jebakanGerbang = segel Sang Pemudar (kelabu.js)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8–9 ke kanan/timur). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8–9 ke kanan/timur, Lv10 ke barat). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
 // gelap: true = rawa gelap, diterangi pahlawan, kunang-kunang & zona yang sudah pulih (rawa.js).
 // akar: { zona: [k, ...] } = akar hidup mencuat di bawah pahlawan selama zona itu aktif (rawa.js).
 // longsor: { zona: [k, ...] } = longsoran salju dari utara selama zona itu aktif (salju.js).
 // jebakan: { zona: [k, ...] } = lajur jebakan duri bergantian selama zona itu aktif (benteng.js).
 // petir: { zona: [k, ...] } = petir menyambar di bawah pahlawan selama zona itu aktif; tiang penangkal menariknya (awan.js).
+// jebakanGerbang: true = tugu tanpa bos penjaga; bos muncul dari segel setelah ritual (kelabu.js). titikPenjuru:
+//   [[x, y, penjaga], ...] = petak empat titik Jantung Kabut di arena.
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -538,6 +543,68 @@ const LEVEL = [
         [['gumpalAwan', 2], ['rohPetir', 2], ['elangBadai', 1]],
       ] },
       { x: 58, y: 1, w: 19, h: 18, judul: 'Fajar!', bos: true, gelombang: [[['fajar', 1]]] },
+    ],
+  },
+  {
+    nama: 'Benteng Kelabu',
+    progres: PROGRES_TUGU[10],
+    musik: { jelajah: 'kelabu', bos: 'bosPemudar' },
+    // benteng kelabu yang runtuh; '#' tembok batu kelabu retak berkabut, lantai batu pucat (kelabu.js)
+    gaya: {
+      rumput: ['#a9a6ae', '#a3a0a8'], helai: ['#96939c', '#b6b3bb'], jalan: ['#8f8b96', '#87838e'],
+      pohon: [['#5d5868', '#736e7e']], pohonLangka: [['#5d5868', '#736e7e'], 0], hutan: '#3d3946',
+      air: '#6a6478', kelabu: true,
+    },
+    // Perjalanan ke BARAT dari istana (PETA_ARUNIKA §3.1: Benteng Kelabu di pusat, barat laut istana):
+    // 1 Gerbang benteng → 2 Halaman Kabut → 3 Menara runtuh (a = pusaran Kabut: menarik ke intinya, inti melukai) →
+    // 4 arena: Tugu Gerbang (T) + segel Sang Pemudar (X). Tugu kesepuluh TANPA bos penjaga: setelah upgrade terakhir
+    // rangkaian jebakan memecahkan segel (jebakanGerbang, kelabu.js), baru Sang Pemudar dilawan.
+    // Setelah adegan bos: tangga (e) di bawah arena terbuka → ruang penelitian (d lantai, m meja: adegan catatan[10],
+    // O portal: adegan portal[10] lalu level selesai).
+    jebakanGerbang: true,
+    // titik penjuru fase Jantung Kabut (petak, mengelilingi segel): Utara/Timur/Selatan/Barat, warna aliran Penjaga
+    titikPenjuru: [[8, 4, 'himawan'], [12, 8, 'fajar'], [8, 12, 'tirta'], [4, 8, 'senja']],
+    peta: [
+      '##############################################################################', // 0
+      '#.#...............#.##...........##.....#..................#...............#.#',
+      '#...................##..###,.....##.....#...##......###....#...###....##...#.#',
+      '#....,..............##..###......##...,.#...##.............#...###....##...#.#',
+      '#...............T...##..###...a.........#..........a...,...#..........##.....#',
+      '#...................##..............##..#.......,..........#......,..........#', // 5
+      '#...................K3......#...........2..................1.................#',
+      '#...................K3::::::::::::::::::2::::::::::::::::::1:::::::::::::SS:.#',
+      '#.......X...........K3::::::::::::::::::2::::::::::::::::::1:::::::::::::SS:.#',
+      '#...................K3......#...........2..................1.,...............#',
+      '#...................##.............a....#.,...........a....#............,....#', // 10
+      '#..,................##.###.a...###......#.....a............#..###............#',
+      '#............,......##.###.....###...##.#..##...........##.#..###....####..#.#',
+      '#...................##.........###.,.##.#..##....##.....##.#..###..........#.#',
+      '#.#...............#.##..................#........##........#...............#.#',
+      '################ee############################################################', // 15
+      '#dddddddddddddddddd###########################################################',
+      '#dOOddddddmddddddddd##########################################################',
+      '#dOOdddddddddddddddd##########################################################',
+      '#dOOdddddddddddddddd##########################################################',
+      '#dOOdddddddddddddddd##########################################################', // 20
+      '#ddddddddddddddddddd##########################################################',
+      '##dddd#dddddd#dddddd##########################################################',
+      '##############################################################################',
+    ],
+    zona: [
+      { x: 60, y: 1, w: 17, h: 14, judul: 'Gerbang benteng!', gelombang: [
+        [['hantuKabut', 3], ['bayanganKsatria', 1]],
+        [['hantuKabut', 2], ['bayanganPemanah', 2]],
+      ] },
+      { x: 41, y: 1, w: 18, h: 14, judul: 'Halaman Kabut!', gelombang: [
+        [['mataKabut', 2], ['hantuKabut', 2]],
+        [['bayanganKsatria', 2], ['bayanganPenyihir', 1], ['hantuKabut', 1]],
+      ] },
+      { x: 22, y: 1, w: 18, h: 14, judul: 'Menara runtuh!', gelombang: [
+        [['hantuKabut', 3], ['mataKabut', 1]],
+        [['bayanganKsatria', 1], ['bayanganPemanah', 1], ['bayanganPenyihir', 1], ['bayanganPenyembuh', 1]],
+        [['mataKabut', 2], ['hantuKabut', 2]],
+      ] },
+      { x: 1, y: 1, w: 19, h: 14, judul: 'Sang Pemudar!', bos: true, gelombang: [[['pemudar', 1]]] },
     ],
   },
 ];

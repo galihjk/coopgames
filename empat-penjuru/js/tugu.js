@@ -68,7 +68,11 @@ function mulaiTugu() {
     }),
     beriJatah && sinema(POSE()),
     sinema(NYALA()),
-    L.bosTidur ? sinema(BANGUN(kz)) : (next => { aktifkanZona(kz); L.tuguFase = 'bos'; next(); }),
+    // Lv10 (jebakanGerbang, kelabu.js): tugu tanpa bos penjaga. Pertama kali: kemenangan palsu → ritual di istana → aliran
+    // dibelokkan → segel pecah → montase Penjaga. Tester tanpa "Putar cerita" langsung memecahkan segel.
+    ...(pertama && L.def.jebakanGerbang ? (tester && !L.tester.putarCerita ? [next => { AKSI_KELABU.segelPecah(); next(); }] : rangkaianJebakan()) : []),
+    // dipilih saat langkah ini tiba (boneka Sang Pemudar baru ada setelah segel pecah)
+    next => (L.bosTidur ? sinema(BANGUN(kz)) : (nx => { aktifkanZona(kz); L.tuguFase = 'bos'; nx(); }))(next),
     pertama && (next => mulaiCerita(CERITA.bangun[n], next)),
     next => { G.fokus = null; tampilkanKartuBos(L.zona[kz]); next(); },
   ].filter(Boolean));

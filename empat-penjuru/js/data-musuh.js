@@ -891,3 +891,85 @@ const TIAP = {
     }
   },
 };
+
+// ---- Level 10: Benteng Kelabu (kelabu.js) ----
+Object.assign(MUSUH, {
+  hantuKabut: { nama: 'Hantu Kabut', hp: 46, cepat: 70, r: 13, gerak: 'jalan', dekat: 24, serang: ['cakarHantu'] },
+  // mata Kabut melayang diam di tempat, menembakkan sinar lurus (lajur berhenti di tembok)
+  mataKabut: { nama: 'Mata Kabut', hp: 70, cepat: 0, r: 16, gerak: 'diam', tetap: true, serang: ['sinarKabut'] },
+  pemudar: { nama: 'Sang Pemudar', gelar: 'Penguasa Kabut Kelabu', hp: 2300, cepat: 42, r: 40, bos: true, lemah: true,
+             gerak: 'jalan', dekat: 70, serang: ['cakarKabut', 'bolaKabut', 'gelombangKabut'], tiap: 'pemudar', tiapDummy: true },
+  // bayangan Penjaga yang dipanggil Sang Pemudar (bukan Penjaga asli): rupa & satu jurus Penjaga itu, kelabu & kecil
+  bayanganTirta: { nama: 'Bayangan Tirta', hp: 140, cepat: 26, r: 22, gerak: 'jalan', dekat: 50, serang: ['ombak'], tiru: 'tirta' },
+  bayanganSenja: { nama: 'Bayangan Senja', hp: 130, cepat: 40, r: 20, gerak: 'jalan', dekat: 60, serang: ['cakarSenja'], tiru: 'senja' },
+  bayanganHimawan: { nama: 'Bayangan Himawan', hp: 150, cepat: 32, r: 22, gerak: 'jalan', dekat: 60, serang: ['tombakEs'], tiru: 'himawan' },
+  bayanganFajar: { nama: 'Bayangan Fajar', hp: 120, cepat: 52, r: 22, gerak: 'jalan', dekat: 80, serang: ['kepakBadai'], tiru: 'fajar' },
+});
+SERANGAN_M.cakarHantu = { // hantu Kabut: cakar pendek ke depan
+  jarak: 44, siap: 0.6, pulih: 0.5, jeda: 1.0,
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 24, e.y + Math.sin(a.a) * 24, 28, siapM(this), 9, e, { melee: true }); },
+  lepas() { Snd.main('tebas'); },
+};
+SERANGAN_M.sinarKabut = { // mata Kabut: sinar kelabu lurus ke arah sasaran, terhenti di tembok
+  jarak: 380, siap: 1.1, pulih: 0.7, jeda: 2.4,
+  boleh(e, t) { const a = Math.atan2(t.y - e.y, t.x - e.x); return panjangOmbak(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, Math.cos(a), Math.sin(a), 30, 380) > 2 * T; },
+  mulai(e, a) {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lebar = 30, ax = e.x + c * e.r, ay = e.y + s * e.r;
+    const l = panjangOmbak(ax, ay, c, s, lebar, 380);
+    a.jalur = l > T ? { ax, ay, bx: ax + c * l, by: ay + s * l, lebar } : null;
+    if (a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 11, e, { garis: a.jalur });
+  },
+  lepas(e, a) { if (a.jalur) efek.push({ jenis: 'sinarKabut', g: a.jalur, t: 0, tMax: 0.45 }); Snd.main('sembur'); },
+};
+// ---- bos: Sang Pemudar ----
+SERANGAN_M.cakarKabut = { // cakar Kabut di sekeliling, mendorong
+  nama: 'Cakar Kabut', jarak: 116, siap: 1.0, pulih: 0.7, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 110, siapM(this), 16, e, { dorong: 250, melee: true }); },
+  lepas(e) {
+    G.goyang = 0.3; Snd.main('tebas'); efek.push({ jenis: 'putar', ikut: e, r: 110, t: 0, tMax: 0.4 });
+    for (let i = 0; i < 12; i++) { const s = i / 12 * TAU; partikel.push({ x: e.x + Math.cos(s) * 40, y: e.y + Math.sin(s) * 30, vx: Math.cos(s) * 150, vy: Math.sin(s) * 110, t: 0, tMax: 0.6, warna: 'rgba(120,114,140,0.7)', uk: 7 }); }
+  },
+};
+SERANGAN_M.bolaKabut = { // gumpalan Kabut jatuh di posisi pemain (1 → 2 → 3 sasaran)
+  nama: 'Bola Kabut', jarak: 520, siap: 0.5, dampak: 1.4, pulih: 0.6, jeda: 1.3,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 46, this.dampak * KES().siap, 13, e, { kabut: true, mandiri: true });
+    Snd.main('tanda');
+  },
+};
+SERANGAN_M.gelombangKabut = { // fase 2+: enam lajur Kabut memancar dari tubuhnya; berdiri di celah antarlajur
+  nama: 'Gelombang Kabut', jarak: 600, siap: 1.3, pulih: 0.9, jeda: 1.8,
+  boleh: e => !!e.pudar,
+  mulai(e, a) {
+    a.jalur = [];
+    const a0 = rnd(0, TAU), n = e.hp < e.hpMax * 0.33 ? 8 : 6;
+    for (let i = 0; i < n; i++) {
+      const s = a0 + i / n * TAU, c = Math.cos(s), sn = Math.sin(s), lebar = 44, ax = e.x + c * e.r, ay = e.y + sn * e.r;
+      const l = panjangOmbak(ax, ay, c, sn, lebar, 440);
+      if (l > T) a.jalur.push({ ax, ay, bx: ax + c * l, by: ay + sn * l, lebar });
+    }
+    for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 15, e, { garis: g, dorong: 160 });
+    Snd.main('tanda');
+  },
+  lepas(e, a) { for (const g of a.jalur) efek.push({ jenis: 'sinarKabut', g, t: 0, tMax: 0.5, tebal: true }); G.goyang = 0.3; Snd.main('raung'); },
+};
+// 66%: arena memudar (kebal sesaat, gelombang pudar menyebar), gelombang Kabut masuk daftar jurus
+SERANGAN_M.pudarkanArena = {
+  nama: 'Pudarkan Arena', jarak: 0, siap: 1.2, pulih: 0.8, jeda: 0.6,
+  mulai(e) { e.kebal = true; if (!L.tester?.arenaDummy) pasangBanner('Arena memudar! Awas gelombang Kabut', 2.6); Snd.main('raung'); },
+  lepas(e) {
+    e.kebal = false; e.pudar = true; L.arenaPudar = true;
+    efek.push({ jenis: 'aura', ikut: e, r: 360, t: 0, tMax: 0.9 }); G.goyang = 0.45; G.kilat = 0.15; Snd.main('dentum');
+  },
+};
+// Fase 1: bayangan Penjaga bergiliran. 66%: pudarkan arena. 33%: Jantung Kabut (kebal sampai keempat titik penjuru menyala).
+TIAP.pemudar = function (e, dt) {
+  if (!e.pudar) {
+    e.panggilT = (e.panggilT ?? 3) - dt;
+    if (e.panggilT <= 0) { e.panggilT = PEMUDAR.jedaPanggil; panggilBayanganPenjaga(e); }
+  }
+  if (!e.pudar && e.hp < e.hpMax * 0.66) { mulaiAksiMusuh(e, 'pudarkanArena', e.target); return; }
+  if (e.pudar && !e.jantung && e.hp < e.hpMax * 0.33) mulaiJantung(e);
+};

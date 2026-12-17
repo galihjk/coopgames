@@ -121,6 +121,8 @@ function didalamZona(p, z) {
 
 // Tujuan bot bila tak ada manusia yang bisa diikuti.
 function tujuanTim() {
+  const ruang = tujuanRuang(); // Lv10 setelah bos: meja lalu portal di ruang penelitian (kelabu.js)
+  if (ruang) return ruang;
   if (zonaTuguMenunggu() >= 0) return { x: L.tugu.x, y: L.tugu.y };
   const pelat = L.zonaAktif < 0 ? pelatTerjangkau() : null; // pintu kristal tertutup: injak pelatnya dulu (gua.js)
   if (pelat) return { x: pelat.x, y: pelat.y, pelat: true };
@@ -172,7 +174,9 @@ function updateAlur(dt) {
     G.menangT -= dt;
     if (G.menangT <= 0) { // adegan setelah bos, lalu persinggahan istana bila level ini menutup satu penjuru (Lv3/5/7/9)
       const singgah = (!L.tester || L.tester.putarCerita) && CERITA.singgah && CERITA.singgah[G.levelIdx + 1]; // tester: hanya bila "Putar cerita"
-      mulaiCerita(CERITA.bos[G.levelIdx + 1], singgah ? () => mulaiCerita(singgah, selesaiLevel) : selesaiLevel);
+      // Lv10: adegan Arka, lalu tim menuruni tangga ke ruang penelitian (kelabu.js); level selesai di portal
+      const ruang = L.def.jebakanGerbang && L.portal && !L.tester;
+      mulaiCerita(CERITA.bos[G.levelIdx + 1], ruang ? bukaRuangBawah : singgah ? () => mulaiCerita(singgah, selesaiLevel) : selesaiLevel);
     }
     return;
   }
@@ -267,7 +271,9 @@ function selesaiLevel() {
       '</td><td>' + Math.round(p.stat.dmg) + '</td><td>' + p.stat.skill + '×</td><td>' + p.stat.bangkit + '×</td><td>' + Math.round(p.stat.pulih) + '</td></tr>';
   }
   html += '</table>';
-  document.getElementById('akhirJudul').textContent = L.def.nama + ' aman!' + (G.levelIdx + 1 >= LEVEL.length ? ' Semua level tamat! 🎉' : '');
+  // Lv10 bukan akhir cerita (Arka pergi ke balik portal): jangan tampilkan "semua level tamat"
+  document.getElementById('akhirJudul').textContent = L.def.jebakanGerbang ? 'Sang Pemudar kalah! Perjalanan belum selesai…' :
+    L.def.nama + ' aman!' + (G.levelIdx + 1 >= LEVEL.length ? ' Semua level tamat! 🎉' : '');
   html = '<p>Level ' + (G.levelIdx + 1) + ' · ' + KES().nama + '</p>' + html;
   isi.innerHTML = html;
   tampil('akhir', true);
@@ -363,6 +369,7 @@ function update(dt) {
   updateSalju(dt); // es licin, longsoran, Badai Salju (salju.js)
   updateBenteng(dt); // jebakan duri, tuas Perisai Uap (benteng.js)
   updateAwan(dt); // arus angin, petir, Mata Badai (awan.js)
+  updateKelabu(dt); // pusaran Kabut, Jantung Kabut, ruang penelitian (kelabu.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }
@@ -429,11 +436,13 @@ function pilihMusik() {
   else if (L && (G.mode === 'main' || G.mode === 'sinema' || G.mode === 'upgrade' || G.mode === 'jeda' || G.mode === 'transisi')) {
     const m = L.def.musik || {};
     const bos = L.zonaAktif >= 0 && L.zona[L.zonaAktif].bos;
-    if (G.menangT > 0 || L.tuguFase === 'pulih') n = 'tenang';
+    if (L.ruang) n = 'tugu'; // Lv10: menyusuri ruang penelitian (dengung tugu)
+    else if (G.menangT > 0 || L.tuguFase === 'pulih') n = 'tenang';
     else if (bos) n = m.bos || 'bos';
     else if (zonaTuguMenunggu() >= 0 || L.tuguFase === 'menyala') n = 'tugu';
     else n = m.jelajah || 'lembah';
   }
+  if (L && L.musikPaksa !== undefined && G.mode !== 'pilih' && G.mode !== 'akhir') n = L.musikPaksa; // Lv10: kemenangan palsu / musik terhenti (null = sunyi)
   Snd.musik(n, G.mode === 'jeda');
 }
 // Tombol 🎵 Musik / 🔊 Efek (menu & jeda), disimpan.

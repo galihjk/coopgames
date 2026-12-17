@@ -48,6 +48,7 @@ function muatLevel(idx, d = LEVEL[idx]) {
   siapkanSalju(); // es licin, longsoran, salju turun (salju.js)
   siapkanBenteng(); // jebakan duri, tuas arena, peta di balik jeruji (benteng.js; setelah siapkanGua karena memakai L.meja)
   siapkanAwan(); // arus angin, tiang penangkal, petir (awan.js)
+  siapkanKelabu(); // pusaran Kabut, segel, tangga & portal (kelabu.js; setelah siapkanGua karena memakai L.meja)
   siapkanBosTidur();
   L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
   L.batuNyala = 0; L.kabutK = 1;
@@ -68,7 +69,8 @@ function penghalangProgres(c) {
 }
 function padat(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u' || c === 'w' || c === 'z' || c === 'n' || c === 'y') return true; // n jeruji, z lantai sel (benteng.js), y tiang penangkal (awan.js)
+  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u' || c === 'w' || c === 'z' || c === 'n' || c === 'y' || c === 'O') return true; // n jeruji, z lantai sel (benteng.js), y tiang penangkal (awan.js), O portal (kelabu.js)
+  if (c === 'e') return !L.tanggaBuka; // tangga ke ruang penelitian: tertutup sampai Arka pergi (kelabu.js)
   if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
   return penghalangProgres(c);
 }
@@ -310,6 +312,10 @@ function gambarDasarPeta() {
       g.fillRect(px, py, T, T);
       g.fillStyle = gy.jalan[1];
       for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + r() * T, py + r() * T, 1.5 + r() * 1.5, 0, TAU); g.fill(); }
+    } else if (ch === 'd' || ch === 'O' || (ch === 'e' && gy.kelabu)) { // ruang penelitian, portal, tangga (kelabu.js)
+      if (ch === 'O') gambarPortalPetak(g, x, y); else gambarLantaiRuang(g, x, y, r);
+    } else if (ch === ',' && gy.kelabu) { // benteng kelabu: puing & rumput kering
+      gambarPuingKelabu(g, px, py, r);
     } else if (ch === 'q') { // pasir isap (gurun.js)
       gambarPasirIsapPetak(g, x, y, r);
     } else if (ch === 'j') { // jebakan duri (benteng.js)
@@ -387,7 +393,7 @@ function gambarDasarPeta() {
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x];
     if (gy.gua && ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js
-    if ((gy.gua || gy.rawa || gy.salju || gy.benteng) && ch === 'm') { if (gy.benteng) gambarLantaiSel(g, x, y); gambarMejaPetak(g, x, y, gy.benteng); continue; }
+    if ((gy.gua || gy.rawa || gy.salju || gy.benteng || gy.kelabu) && ch === 'm') { if (gy.benteng) gambarLantaiSel(g, x, y); gambarMejaPetak(g, x, y, gy.benteng); continue; }
     if (ch === 'w') { gambarBongkahEs(g, x, y, r); continue; } // salju.js
     if (ch === 'y') { gambarTiangPenangkal(g, x, y); continue; } // awan.js
     if (ch === 'u') { if (gy.rawa) gambarPilarRawa(g, x, y); else gambarPilarPetak(g, x, y); continue; } // gurun.js / rawa.js
@@ -397,6 +403,7 @@ function gambarDasarPeta() {
     if (gy.gurun) { gambarBukitPasir(g, x, y, r); continue; }
     if (gy.salju) { gambarPinusSalju(g, x, y, r); continue; } // salju.js
     if (gy.benteng) { gambarTembokBenteng(g, x, y, r); continue; } // benteng.js
+    if (gy.kelabu) { gambarTembokKelabu(g, x, y, r); continue; } // kelabu.js
     const cx = (x + 0.5) * T + (r() - 0.5) * 6, cy = (y + 0.5) * T + (r() - 0.5) * 6;
     const terbuka = petak(x, y + 1) !== '#';
     if (terbuka) { g.fillStyle = '#8a5a35'; g.fillRect(cx - 4, cy + 4, 8, 14); }

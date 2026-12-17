@@ -3,7 +3,8 @@
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
 // Tiap baris: { siapa, wajah, teks, jikaAda, aksi, latar }
-//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja' | 'beringin' | 'himawan' | 'fajar'
+//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja' | 'beringin' | 'himawan' | 'fajar' |
+//             'pemudar' | 'arka'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
@@ -13,9 +14,11 @@
 //             'lendiKristal' / 'lendiSimpan' (Lendi memungut kristal di pondok rawa / memasukkannya ke tas) |
 //             'lendiBeku' / 'lendiAmbilSketsa' / 'lendiSimpanSketsa' (Puncak Salju: membeku, memungut & menyimpan sketsa) |
 //             'lendiJeruji' / 'lendiSimpanPeta' (Benteng Goblin: menyelip lewat jeruji mengambil peta, menyimpannya) |
-//             'mesinPamer' (Goblinator mengangkat lengan) | 'rajaKeluar' (Raja merangkak keluar dari reruntuhan mesin)
+//             'mesinPamer' (Goblinator mengangkat lengan) | 'rajaKeluar' (Raja merangkak keluar dari reruntuhan mesin) |
+//             Benteng Kelabu (kelabu.js): 'segelPecah' | 'tuguRedup' | 'arkaMuncul' | 'serapPemudar' | 'pemudarLenyap' | 'arkaPergi' | 'lendiBongkar'
 //   tanpaBadan: (opsional) kamera tidak menuju badan pembicara (mis. Raja berteriak dari kejauhan)
-//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'petaGoblin' | 'petaBanding' | 'dunia'
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'petaGoblin' | 'petaBanding' | 'montase' | 'dunia'
+//   peta    : (opsional, latar peta, Lv10) aliran energi tugu: 'nyala' | 'redup' | 'bertahan' | 'pulih' (peta.js gambarAliranPeta)
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
@@ -28,6 +31,7 @@
 //   bangun[n]   : setelah tugu menyala dan bos bangun, sebelum bertarung (sekali; bos sudah terlihat)
 //   catatan[n]  : di tengah level, saat tim mendekati meja penelitian (petak 'm', gua.js; Lv4 gua, Lv6 pondok rawa, Lv7 tempat pengamatan, Lv8 sel berjeruji) dan tak ada zona aktif
 //   bos[n]      : setelah bos Level n kalah, sebelum ringkasan
+//   menang[n], jebakan[n], portal[n] : khusus Level 10 (jebakan Gerbang), lihat komentar di bagian itu
 //   singgah[n]  : setelah bos[n] bila Level n menutup satu penjuru (3/5/7/9): pulang ke istana (keIstana = rute peta
 //                 ke istana), Kirana hadir fisik. Perjalanan ke level berikutnya lalu berangkat dari istana.
 // Adegan dilewati otomatis bila tidak ada pemain manusia (semua bot).
@@ -98,6 +102,11 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', teks: 'Sebaiknya kita tidak mencari tahu.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Arus angin di jembatan mendorong kalian. Saat badai petir, berlindunglah di dekat tiang penangkal.' },
     ] },
+    // Lv10: NASKAH "Menuju jantung bencana"
+    10: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Di benteng ini ada tugu terakhir. Pulihkan tugu itu, lalu kita hentikan Sang Pemudar untuk selamanya.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Sembilan tugu, empat Penjaga… aku mulai percaya kita benar-benar bisa menang.' },
+    ] },
   },
 
   // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
@@ -129,6 +138,14 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'kaget', aksi: 'lendiJeruji', teks: 'Ada peta di balik jeruji itu! Biar aku yang menyelip.' },
       { siapa: 'ratu', wajah: 'biasa', latar: 'petaGoblin', teks: 'Peta itu dibuat oleh seseorang yang memahami semua tugu. Simpan, Lendi.' },
       { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSimpanPeta', teks: 'Siap! Tas semakin berat, jasa semakin besar!' },
+    ] },
+    // Lv10: ruang penelitian di bawah benteng (setelah bos[10], meja terbuka). NASKAH "Ruang penelitian di bawah benteng".
+    10: { baris: [
+      { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', aksi: 'lendiBongkar', teks: 'Lendi, keluarkan kristal yang kita temukan di rawa.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', teks: 'Ini pengaman alat Arka. Dengan kristal ini, kita bisa memutus hubungannya dengan Hampa.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Tinggal pasang saja? Kenapa kita tidak melakukannya tadi?' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Alatnya ada di seberang portal, dan dilindungi sihirnya. Kalahkan Arka dulu, lalu pasang kristal ini pada alatnya.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Begitu aliran Hampa terputus, ia tidak bisa mengambil kekuatan baru dari sana. Setelah itu, segera kembali ke portal ini.' },
     ] },
   },
 
@@ -169,6 +186,10 @@ const CERITA = {
     9: { musik: 'tugu', baris: [
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu kedua di Timur. Berdiri bersama, biarkan Tanda kalian bangkit.' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Bayangan besar barusan melintas di atas kita… burung apa sebesar itu?' },
+    ] },
+    // Lv10: NASKAH "Tugu kesepuluh" (peta: kesepuluh tugu hidup)
+    10: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'senang', latar: 'peta', peta: 'nyala', teks: 'Kesepuluh tugu telah pulih! Inilah seluruh kekuatan yang dapat dibangkitkan oleh Tanda Penjuru.' },
     ] },
   },
 
@@ -321,6 +342,22 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Kita lihat nanti. Sekarang, pulihkan tugu terakhir dan kalahkan Sang Pemudar.' },
       { siapa: 'fajar', wajah: 'senang', teks: 'Kami akan menjaga tugu-tugu kami. Pergilah. Kami tidak akan membiarkan Arunika jatuh lagi.' },
     ] },
+    // Lv10: NASKAH "Kemenangan yang dirampas". Sesudahnya tangga terbuka (kelabu.js bukaRuangBawah), level selesai di portal.
+    10: { baris: [
+      { siapa: 'ratu', wajah: 'senang', latar: 'peta', peta: 'pulih', teks: 'Kabut berhenti! Semua tugu kembali normal!' },
+      { siapa: 'ratu', wajah: 'kaget', aksi: 'arkaMuncul', teks: 'Tanda itu… tidak mungkin. Arka?' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Pahlawan dari cerita?! Kau masih hidup?!' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Rupanya kalian menemukan catatan-catatanku. Bagus. Berarti aku tidak meninggalkannya dengan sia-sia.' },
+      { siapa: 'pemudar', wajah: 'marah', teks: 'Akhirnya kau datang. Pulihkan kekuatanku! Kita akan menaklukkan negeri ini!' },
+      { siapa: 'pemudar', wajah: 'kaget', aksi: 'serapPemudar', teks: 'Apa yang kau lakukan?! Kita punya perjanjian!' },
+      { siapa: 'arka', wajah: 'biasa', aksi: 'pemudarLenyap', teks: 'Kau telah mengajariku semua yang kubutuhkan. Sekarang kekuatanmu juga akan menjadi milikku.' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Jadi kaulah yang merusak segel…' },
+      { siapa: 'arka', wajah: 'biasa', teks: 'Tanda milikku tidak lagi mampu memurnikan tugu. Aku membutuhkan kalian untuk menghidupkan semuanya.' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Energi yang kalian gunakan untuk pulang tadi justru membebaskannya. Dan sekarang kalian sudah mengalahkannya untukku.' },
+      { siapa: 'ratu', wajah: 'marah', teks: 'Kau mempertaruhkan seluruh Arunika demi kekuatan itu?!' },
+      { siapa: 'arka', wajah: 'biasa', teks: 'Kekuatan Sang Pemudar hanyalah langkah pertama. Di balik portal itu ada Hampa: kekuatan tanpa batas. Dengan itu, aku tidak akan pernah menua lagi.' },
+      { siapa: 'ratu', wajah: 'marah', aksi: 'arkaPergi', teks: 'Dia membawa kekuatan Sang Pemudar. Jika dibiarkan, bencana akan dimulai lagi. Kejar dia!' },
+    ] },
   },
 
   // Persinggahan istana setelah satu penjuru pulih (PETA_ARUNIKA.md §3). Kirana hadir fisik.
@@ -351,6 +388,39 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Semua petunjuk mengarah ke benteng ini. Kita akan mencari tahu apa yang terjadi di sana.' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Setelah ini tinggal pulang, kan?' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu terakhir akan menyalurkan energi untuk membuka Gerbang ini. Kalau negeri sudah aman, kembalilah ke sini. Bawa kristalnya, untuk berjaga-jaga.' },
+    ] },
+  },
+
+  // Lv10 (LEVEL.jebakanGerbang, kelabu.js rangkaianJebakan): setelah tugu kesepuluh menyala. menang[n] = kemenangan palsu
+  // (NASKAH "Seolah sudah menang"); lalu sinema ritual di istana & aliran dibelokkan; jebakan[n] = "Jebakan" + "Pertahanan
+  // Empat Penjuru". Baris boleh membawa `peta`: mode aliran energi di latar peta (peta.js gambarAliranPeta).
+  menang: {
+    10: { baris: [
+      { siapa: 'lendi', wajah: 'senang', teks: 'Sepuluh! Lengkap! Eh... kali ini tidak ada monster besar?' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Sepertinya kita berhasil memulihkan segel sebelum Sang Pemudar bangkit.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Jadi sudah boleh membuat patung?' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Kalian bisa kembali ke istana. Aku akan menyiapkan Gerbang Empat Penjuru.' },
+    ] },
+  },
+  jebakan: {
+    10: { musik: '@bos', baris: [
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Pahlawan, menjauh dari tugu! Energinya dialihkan ke segel!' },
+      { siapa: 'pemudar', wajah: 'marah', aksi: 'segelPecah', teks: 'Dua ratus tahun aku menunggu. Akhirnya aku bebas!' },
+      { siapa: 'ratu', wajah: 'kaget', latar: 'peta', peta: 'redup', aksi: 'tuguRedup', teks: 'Dia mencoba menguasai semua tugu lagi! Para Penjaga, bantu aku!' },
+      { siapa: 'ratu', wajah: 'marah', latar: 'montase', teks: 'Tirta! Senja! Himawan! Fajar! Alirkan kekuatan kalian ke tugu masing-masing!' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'peta', peta: 'bertahan', teks: 'Berhasil! Semua tugu masih bertahan. Tapi mereka tidak bisa menahannya selamanya!' },
+      { siapa: 'pemudar', wajah: 'marah', teks: 'Kita lihat sampai kapan mereka mampu menahanku!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Aku tarik kembali ucapanku soal monster besar!' },
+    ] },
+  },
+  // Lv10: NASKAH "Instruksi terakhir", saat tim mendekati portal di ruang penelitian (kelabu.js updateRuang); lalu ringkasan.
+  portal: {
+    10: { baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Aku tidak bisa menghubungi kalian setelah kalian melewati portal. Tugu-tugu akan menjaga portal tetap terbuka. Aku akan mengawasinya dari istana.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Jadi… tidak ada yang bisa memberi tahu kami kalau kami salah jalan?' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Kalian sudah sampai sejauh ini. Aku percaya kalian bisa menyelesaikannya.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Lendi, jaga kristal itu baik-baik.' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSimpan', teks: 'Siap! Pembawa barang terbaik Arunika tidak akan mengecewakanmu!' },
     ] },
   },
 };

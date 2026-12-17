@@ -34,6 +34,8 @@ const TOKOH = {
   beringin: { nama: 'Beringin', warna: '#4a6e3a', blip: 170, sisi: 'kanan', gambar: potretBeringin, jenis: 'beringin' },
   himawan: { nama: 'Himawan', warna: '#4f86a8', blip: 120, sisi: 'kanan', gambar: potretHimawan, jenis: 'himawan' },
   fajar: { nama: 'Fajar', warna: '#b5823a', blip: 520, sisi: 'kanan', gambar: potretFajar, jenis: 'fajar' },
+  pemudar: { nama: 'Sang Pemudar', warna: '#5a5272', blip: 110, sisi: 'kanan', gambar: potretPemudar, jenis: 'pemudar' },
+  arka: { nama: 'Arka', warna: '#4a3d66', blip: 300, sisi: 'kanan', gambar: potretArka }, // badan di dunia: L.arka (kelabu.js)
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -70,6 +72,7 @@ const latarBaris = c => (c.baris[c.i] && c.baris[c.i].latar) || c.latar;
 function entitasPembicara(siapa) {
   if (!L) return null;
   if (siapa === 'lendi') return L.lendi || null;
+  if (siapa === 'arka') { const a = posArka(performance.now() / 1000); return a ? { x: a.x, y: a.y, r: 22 } : null; }
   const t = TOKOH[siapa];
   if (!t || !t.jenis) return null;
   for (const j of [t.jenis, ...(t.jenisLain || [])]) {
@@ -157,6 +160,7 @@ function gambarCerita() {
   else if (latar === 'retakan') gambarLatarRetakan(c); // sketsa aliran energi menyeberangi retakan (hikayat.js)
   else if (latar === 'petaGoblin') gambarLatarPetaGoblin(c); // peta tugu yang dicoret dari Benteng Goblin (hikayat.js)
   else if (latar === 'petaBanding') gambarLatarPetaBanding(c); // peta goblin + sketsa Arka berdampingan, bos[9] (hikayat.js)
+  else if (latar === 'montase') gambarLatarMontase(c); // pertahanan empat Penjaga + cameo Golem, jebakan[10] (kelabu.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
@@ -381,6 +385,7 @@ function bukaGerbang(c, sisa) {
   const g = (c.baris[c.i] || {}).gerbang, t = c.tBaris || 0, G0 = GERBANG_TUTUP;
   if (sisa) return g === 'menutup' && t >= G0.padam ? clamp(1 - (t - G0.padam) / G0.kilau, 0, 1) : 0;
   if (g === 'buka') return 1;
+  if (g === 'membuka') return clamp((t - 0.3) / 1.6, 0, 1); // ritual Kirana (Lv10, kelabu.js)
   if (g === 'menutup') return clamp(1 - (t - G0.mulai) / (G0.padam - G0.mulai), 0, 1);
   return 0;
 }
@@ -670,6 +675,33 @@ function potretFajar(eks, t) {
   ctx.strokeStyle = '#b07a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -38); ctx.quadraticCurveTo(0, -33, 9, -38); ctx.stroke();
 }
 // Cermin Kelabu: cermin berbingkai kristal, permukaan kabut, mata ungu (tanpa wajah tokoh).
+// Sang Pemudar: kepala kabut berlapis, topeng pucat, mahkota duri kabut, mata ungu.
+function potretPemudar(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  for (let i = 0; i < 5; i++) { const c = 70 + i * 12; ctx.fillStyle = 'rgba(' + c + ',' + (c - 6) + ',' + (c + 22) + ',0.9)'; ctx.beginPath(); ctx.ellipse(Math.sin(t * 1.4 + i) * 6, -12 - i * 16, 58 - i * 6, 24, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#3a3448'; ctx.beginPath(); ctx.moveTo(-26, -96); for (let i = 0; i <= 6; i++) ctx.lineTo(-26 + i * 8.7, -96 - (i % 2 ? 10 : 26) - Math.sin(t * 3 + i) * 3); ctx.lineTo(26, -96); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#d4cfdc'; ctx.beginPath(); ctx.ellipse(0, -72, 24, 28, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = eks === 'marah' || eks === 'kaget' ? '#ff6a9a' : '#a060ff';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 9, -76, 6, eks === 'kaget' ? 5 : 3.4, sx * -0.3, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#2c2838'; ctx.beginPath(); ctx.ellipse(0, -58, eks === 'kaget' ? 6 : 9, eks === 'kaget' ? 5 : 2.6, 0, 0, TAU); ctx.fill();
+}
+// Arka: penyihir tua bertudung ungu tua, janggut putih, tongkat berlambang bulan sabit + bintang (lambang penelitian).
+function potretArka(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  ctx.fillStyle = '#3b3150'; ctx.beginPath(); ctx.moveTo(-50, 0); ctx.quadraticCurveTo(-46, -50, -30, -62); ctx.lineTo(30, -62); ctx.quadraticCurveTo(46, -50, 50, 0); ctx.closePath(); ctx.fill(); // jubah
+  ctx.strokeStyle = '#9a8ac0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -50); ctx.lineTo(-8, 0); ctx.moveTo(8, -50); ctx.lineTo(8, 0); ctx.stroke();
+  ctx.fillStyle = '#e2d2bc'; ctx.beginPath(); ctx.arc(0, -70, 24, 0, TAU); ctx.fill(); // wajah
+  ctx.strokeStyle = 'rgba(120,90,70,0.5)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-14, -84); ctx.lineTo(-6, -84); ctx.moveTo(6, -84); ctx.lineTo(14, -84); ctx.stroke(); // kerut
+  wajahEks(eks, 0, -72, 24, { alis: '#e8e4ec' });
+  ctx.fillStyle = '#eeeaf2'; ctx.beginPath(); ctx.moveTo(-18, -62); ctx.quadraticCurveTo(0, -20, 18, -62); ctx.quadraticCurveTo(0, -52, -18, -62); ctx.fill(); // janggut menutupi mulut
+  ctx.fillStyle = '#3b3150'; ctx.beginPath(); ctx.moveTo(-30, -62); ctx.quadraticCurveTo(-32, -104, 0, -108); ctx.quadraticCurveTo(32, -104, 30, -62); ctx.lineTo(24, -66); ctx.quadraticCurveTo(22, -94, 0, -94); ctx.quadraticCurveTo(-22, -94, -24, -66); ctx.closePath(); ctx.fill(); // tudung
+  ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(50, -110); ctx.stroke(); // tongkat
+  ctx.strokeStyle = '#d8c070'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(50, -118, 10, Math.PI * 0.35, Math.PI * 1.65); ctx.stroke();
+  gambarBintang(53, -118, 4.5, '#ffe28c');
+  const gelap = L && L.arka && L.arka.tanda === 'gelap', w = gelap ? '#a060ff' : '#b8b4c4'; // Tanda Penjuru tua di punggung tangan
+  ctx.fillStyle = '#e2d2bc'; ctx.beginPath(); ctx.arc(38, -24, 8, 0, TAU); ctx.fill();
+  bintangPenjuru(38, -24, 6 + Math.sin(t * 5), t * 0.5, w, 1);
+}
 function potretCermin(eks, t) {
   const ctx = kanvasPotret || ctxUtama();
   ctx.fillStyle = '#8a82a8'; ctx.beginPath(); ctx.ellipse(0, -52, 36, 50, 0, 0, TAU); ctx.fill();

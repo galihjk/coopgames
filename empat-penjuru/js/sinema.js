@@ -311,7 +311,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : b.jenis === 'himawan' ? '#dff1fb' : b.jenis === 'goblinator' ? '#8d8579' : b.jenis === 'fajar' ? '#ffe9a8' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : b.jenis === 'himawan' ? '#dff1fb' : b.jenis === 'goblinator' ? '#8d8579' : b.jenis === 'fajar' ? '#ffe9a8' : b.jenis === 'pemudar' ? '#8a84a0' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -337,6 +337,7 @@ function siapkanBosTidur() {
   L.bosTidur = null; L.bosMurni = null; L.bosRuntuh = null; // bosRuntuh: reruntuhan Goblinator setelah Raja keluar
   const z = L.zona.find(z => z.bos);
   if (!L.tugu || !z || !L.bosXY) return;
+  if (L.segel && !L.segel.pecah) return; // Lv10: Sang Pemudar masih tersegel sampai jebakan (kelabu.js)
   L.bosTidur = bonekaBos(z.gelombang[0][0][0], L.bosXY.x, L.bosXY.y, 'tidur');
 }
 function gambarBonekaBawah(o) {
@@ -349,7 +350,7 @@ function gambarBonekaBawah(o) {
 }
 function gambarBonekaAtas(o, wkt) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (o.boneka === 'tidur' && !o.bangun) {
+  if (o.boneka === 'tidur' && !o.bangun && o.jenis !== 'pemudar') { // Sang Pemudar tidak tidur: melayang menunggu (Lv10)
     if (o.jenis === 'rajaGoblin') { // mata terpejam
       const y = o.y - o.lompatTinggi - 15.2;
       for (const x of [o.x + 10.4, o.x - 4.8]) {
@@ -385,7 +386,7 @@ function gambarBonekaAtas(o, wkt) {
 }
 // dipanggil kalahkanMusuh untuk bos: Penjaga/dirasuki dimurnikan, penjahat pusing (kabur lewat adegan), cermin retak
 function bosDikalahkan(e) {
-  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : e.d.rusak ? 'rusak' : 'murni');
+  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : e.d.rusak ? 'rusak' : e.d.lemah ? 'lemah' : 'murni');
   if (e.d.retak) { G.kilat = 0.3; Snd.main('tink'); }
   G.lambatT = 1.0;
   G.fokus = { x: e.x, y: e.y - 10, z: cam.z * 1.3, lambat: true };
@@ -487,6 +488,7 @@ const AKSI_CERITA = {
     Snd.main('pop');
   },
 };
+Object.assign(AKSI_CERITA, AKSI_KELABU); // Benteng Kelabu: segel, Arka, ruang penelitian (kelabu.js)
 
 // ---------- Lendi ----------
 function buatLendi(x, y) { return { lendi: true, x, y, r: 10, d: {}, hadap: 0, gerak: 0, wajah: 'senang' }; }
