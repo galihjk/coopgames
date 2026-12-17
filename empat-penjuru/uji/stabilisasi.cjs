@@ -1427,6 +1427,89 @@ test('Tahap 7A · adegan peta perjalanan memakai progres perjalanan dan rute jar
   `);
 });
 
+test('Gerak lurus ke mulut jembatan tidak tersangkut sudut petak air (koreksi sudut), dinding rata tetap menahan', () => {
+  buatGame()(`
+    let ketemu = null;
+    for (let li = 0; li < LEVEL.length && !ketemu; li++) {
+      G.levelIdx = li; muatLevel(li);
+      for (let ty = 1; ty < L.h - 1 && !ketemu; ty++) for (let tx = 1; tx < L.w - 1; tx++)
+        if (petak(tx, ty) === '=' && petak(tx, ty - 1) === '~' && petak(tx, ty + 1) === '~' && !padat(tx - 1, ty) && !padat(tx - 1, ty - 1)) { ketemu = { tx, ty }; break; }
+    }
+    assert.ok(ketemu, 'ada mulut jembatan berair di atas & bawahnya');
+    const r = 12;
+    for (const s of [-1, 1]) {
+      // badan sedikit di atas/bawah jalur jembatan, hanya menyeret ke kanan
+      const e = { x: ketemu.tx * T - r - 2, y: (ketemu.ty + 0.5) * T + s * r * 0.7, r, d: {} };
+      if (tabrak(e.x, e.y, e.r)) continue; // sisi itu juga padat di darat, lewati
+      for (let i = 0; i < 120; i++) gerakkan(e, 2, 0);
+      assert.ok(e.x > (ketemu.tx + 1) * T, 'masuk jembatan (sisi ' + s + '), x=' + e.x);
+    }
+    // dinding air rata (tanpa celah dalam jangkauan) tetap menahan
+    const w = { x: ketemu.tx * T + T / 2, y: (ketemu.ty - 1) * T + T / 2, r, d: {} };
+    const tepi = { x: (ketemu.tx - 1) * T + T / 2, y: (ketemu.ty - 1) * T + T / 2, r, d: {} };
+    if (!tabrak(tepi.x, tepi.y, r) && padat(ketemu.tx, ketemu.ty - 2) && padat(ketemu.tx, ketemu.ty - 1)) {
+      const y0 = tepi.y;
+      for (let i = 0; i < 60; i++) gerakkan(tepi, 2, 0);
+      assert.ok(tepi.x < ketemu.tx * T, 'tidak menembus air');
+      assert.ok(Math.abs(tepi.y - y0) <= r, 'geser samping terbatas');
+    }
+  `);
+});
+
+test('Tahap 7B · prolog berpindah hikayat → istana → peta, Kirana hadir fisik, kosakata dialog Lv1–3 bersih', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 0; G.dariMenu = true; mulaiPilih();
+    const c = G.cerita, dilihat = [];
+    assert.equal(c.proyeksi, null, 'prolog bukan proyeksi: Kirana hadir fisik');
+    for (let k = 0; k < 40 && G.cerita; k++) {
+      dilihat.push(latarBaris(G.cerita));
+      render();
+      if (G.cerita.i > 0 && latarBaris(G.cerita) !== dilihat[dilihat.length - 2]) assert.ok(G.cerita.tLatar < 0.01, 'tLatar direset saat latar berganti');
+      updateCerita(5); lanjutCerita(); updateCerita(1); lanjutCerita();
+    }
+    assert.equal(G.cerita, null);
+    for (const l of ['hikayat', 'istana', 'peta']) assert.ok(dilihat.includes(l), 'latar ' + l);
+    // aturan kosakata (CERITA.md §1.2): istilah lama tidak muncul di dialog mana pun
+    const semua = [];
+    const kumpul = a => a && a.baris && a.baris.forEach(b => semua.push(b.teks));
+    kumpul(CERITA.prolog);
+    for (const g of ['peta', 'tugu', 'bangun', 'bos', 'singgah']) Object.values(CERITA[g]).forEach(kumpul);
+    const teks = semua.join(' | ');
+    for (const larang of ['Tugu Segel', 'Tugu Penghubung', 'Tugu Gerbang', 'Seribu tahun', 'perangkat', 'Kristal Jangkar', 'Dimensi Perbatasan', 'tersesat sendirian'])
+      assert.ok(!teks.includes(larang), 'dialog memuat "' + larang + '"');
+    assert.ok(teks.includes('Dua ratus tahun'));
+    assert.ok(/empat penjuru/.test(CERITA.bos[3].baris.map(b => b.teks).join(' ')), 'Tirta menceritakan formasi');
+  `);
+});
+
+test('Tahap 7B · persinggahan istana setelah Lv3: bos → singgah (rute ke istana, ruang arsip) → ringkasan; Lv4 berangkat dari istana', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 2; G.peran = ['ksatria']; mulaiLevel();
+    G.mode = 'main'; G.menangT = 0.01; updateAlur(0.05);
+    assert.equal(G.mode, 'cerita'); assert.equal(G.cerita.baris[0].teks, CERITA.bos[3].baris[0].teks);
+    updateCerita(1); lewatiCerita();
+    assert.equal(G.mode, 'cerita', 'persinggahan menyusul adegan bos');
+    assert.equal(G.cerita.keIstana, true); assert.equal(latarBaris(G.cerita), 'peta');
+    const k = keadaanPetaPerjalanan();
+    assert.equal(k.rute[0].nama, 'Pantai Karang'); assert.equal(k.rute[k.rute.length - 1], ISTANA_PETA);
+    assert.equal(k.selesai(2), true); assert.equal(k.nyala, 3);
+    render();
+    updateCerita(5); updateCerita(1); lanjutCerita();
+    assert.equal(latarBaris(G.cerita), 'arsip'); assert.equal(G.cerita.baris[G.cerita.i].siapa, 'ratu');
+    render();
+    updateCerita(1); lewatiCerita();
+    assert.equal(G.mode, 'akhir');
+    // Lv1 dan Lv2 tidak punya persinggahan
+    assert.equal(CERITA.singgah[1], undefined); assert.equal(CERITA.singgah[2], undefined);
+    // perjalanan ke Lv4 (bila ada) berangkat dari istana, bukan dari Pantai Karang
+    G.levelIdx = 3; G.cerita = null;
+    const r = keadaanPetaPerjalanan().rute;
+    assert.equal(r[0], ISTANA_PETA); assert.equal(r[r.length - 1].nama, 'Gua Kristal');
+  `);
+});
+
 test('Mulai dari menu: Level 1 memutar prolog, level lain memutar adegan peta perjalanan seperti LANJUT', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong'];

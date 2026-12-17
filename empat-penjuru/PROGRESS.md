@@ -1,5 +1,17 @@
 # Progres Empat Penjuru
 
+## Tahap 7B (bagian 1): prolog dan dialog Lv1–3 mengikuti naskah, persinggahan istana sesudah Lv3 · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code
+
+- Prolog: hikayat (200 tahun lalu, Sang Pemudar, empat pahlawan) → **halaman istana** (Kirana hadir fisik, Gerbang bercahaya) → peta (rute istana → Lembah Bunga) → istana. Kirana menjelaskan bahwa di lapangan ia menemani lewat proyeksi.
+- Dialog Lv1–3 diselaraskan dengan `NASKAH`: Lendi sahabat Golem yang ingin punya patung dan ikut sebagai pembawa barang (bukan "tersesat"), Golem menjaga *lembah*, tugu Lv2 menunjukkan bekas sabotase (tali, takik kapak, kapak goblin digambar di dunia; `LEVEL[1].sabotase`), Raja Goblin menyebut "utusan berjubah dari Sang Pemudar", Tirta menceritakan formasi empat penjuru, tiga pahlawan pulang dan Penyihir yang tinggal, serta perpindahan Penjaga lewat tugu. Kosakata §1.2 diterapkan (tanpa "Tugu Segel", "Seribu tahun").
+- Persinggahan istana sesudah Lv3 (`CERITA.singgah[3]`): rute Pantai Karang → istana di peta, lalu ruang arsip (Kirana fisik, laporan Lendi). Perjalanan ke Lv4 kelak berangkat dari istana. Lendi kini membawa tas di potretnya.
+- Baris yang **usulan saya** (bukan dari naskah, mohon ditinjau pemilik): prolog "Aku tidak bisa meninggalkan istana, tapi aku akan menemani kalian lewat proyeksi."; tugu Lv2 "Lihat tali dan bekas kapak di tugu ini…"; singgah "Selatan pulih! Ayo pulang ke istana dulu…", "Kalian kembali! Selatan sudah berwarna lagi…", "Tirta jalannya beginiii… pelaaan… sekaliii…"; Raja "Utusan *berjubah*"; Tirta "seluruh *tugu* telah pulih" (naskah: jaringan).
+- Perbaikan laporan pemilik: P1 tidak bisa masuk jembatan saat hanya menyeret ke kanan → koreksi sudut `geserSudut` (dunia.js).
+- Uji: 3 regresi baru (prolog & kosakata, persinggahan, jembatan). `--edge --matriks` (PowerShell): **76/76**, 36/36 tamat tanpa wipe. Screenshot Edge: halaman istana, ruang arsip, rute pulang ke istana, tugu Lv2 bersabotase. Android fisik belum.
+- Belum: orientasi peta lokal Lv2–3 ke Selatan (bagian 2, perlu keputusan pemilik); ilustrasi tangan Tanda di prolog (Tahap 6).
+
 ## Revisi cerita kedua: ending Level 11 disederhanakan, aturan kosakata · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code bersama pemilik · dokumen saja, kode tidak berubah

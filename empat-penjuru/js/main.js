@@ -168,7 +168,10 @@ function updateAlur(dt) {
   // Hasil sah sudah dikunci selama jeda menuju sinematik.
   if (G.menangT > 0) {
     G.menangT -= dt;
-    if (G.menangT <= 0) mulaiCerita(CERITA.bos[G.levelIdx + 1], selesaiLevel);
+    if (G.menangT <= 0) { // adegan setelah bos, lalu persinggahan istana bila level ini menutup satu penjuru (Lv3/5/7/9)
+      const singgah = (!L.tester || L.tester.putarCerita) && CERITA.singgah && CERITA.singgah[G.levelIdx + 1]; // tester: hanya bila "Putar cerita"
+      mulaiCerita(CERITA.bos[G.levelIdx + 1], singgah ? () => mulaiCerita(singgah, selesaiLevel) : selesaiLevel);
+    }
     return;
   }
   // Tim tumbang semua → bangkit lagi di pos terakhir (zona diulang).

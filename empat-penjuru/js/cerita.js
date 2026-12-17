@@ -8,6 +8,9 @@
 //   tampilkan seluruh baris. "Lewati ⏩" (atau Esc / tombol HP) menutup adegan.
 //   Tanpa pemain manusia (semua bot) adegan langsung dilewati.
 // Potret digambar di kanvas (TOKOH[siapa].gambar), ekspresi lewat wajahEks().
+// Latar: 'dunia' (bawaan, dunia game di belakang), 'hikayat' (perkamen), 'peta' (peta Arunika, peta.js),
+//   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana). Baris boleh punya `latar` sendiri
+//   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti.
 // Kotak dialog satu menghadap normal; salinan terbalik bila ada pemain sentuh di kuadran atas.
 // =====================================================================
 
@@ -35,8 +38,9 @@ function mulaiCerita(adegan, lalu) {
   const latar = adegan.latar || 'dunia';
   let musik = adegan.musik || 'tenang';
   if (musik[0] === '@') musik = (L && L.def.musik && L.def.musik[musik.slice(1)]) || musik.slice(1); // '@bos' = lagu bos level ini
-  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
-    proyeksi: latar === 'dunia' && baris.some(b => b.siapa === 'ratu') ? tempatProyeksi() : null };
+  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, tLatar: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
+    keIstana: !!adegan.keIstana,
+    proyeksi: latar === 'dunia' && baris.some(b => b.siapa === 'ratu' && !b.latar) ? tempatProyeksi() : null };
   G.mode = 'cerita';
   G.banner = null;
   lepasSemuaJari();
@@ -51,6 +55,7 @@ function tempatProyeksi() {
   return { x: cx, y: atas - 56, dariTugu: false };
 }
 // Badan pembicara di dunia (bos sungguhan / boneka bos / Lendi); Ratu = proyeksinya.
+const latarBaris = c => (c.baris[c.i] && c.baris[c.i].latar) || c.latar;
 function entitasPembicara(siapa) {
   if (!L) return null;
   if (siapa === 'lendi') return L.lendi || null;
@@ -60,7 +65,7 @@ function entitasPembicara(siapa) {
 }
 function posPembicara(c) {
   const b = c.baris[c.i];
-  if (c.latar !== 'dunia') return null;
+  if (latarBaris(c) !== 'dunia') return null;
   if (b.siapa === 'ratu') return c.proyeksi ? { x: c.proyeksi.x, y: c.proyeksi.y - 30 } : null;
   const e = entitasPembicara(b.siapa);
   return e ? { x: e.x, y: e.y - (e.r || 10) } : null;
@@ -68,10 +73,10 @@ function posPembicara(c) {
 function updateCerita(dt) {
   const c = G.cerita;
   if (!c) return;
-  c.t += dt;
+  c.t += dt; c.tLatar += dt;
   const b = c.baris[c.i], len = b.teks.length;
   // dunia: efek tetap bergerak, kamera menuju pembicara, badannya melonjak kecil selama berbicara
-  if (c.latar === 'dunia') {
+  if (latarBaris(c) === 'dunia') {
     updateEfek(dt);
     const pos = posPembicara(c);
     G.fokus = pos ? { x: pos.x, y: pos.y } : c.fokusLama;
@@ -93,7 +98,9 @@ function lanjutCerita() {
   if (c.n < len) { c.n = len; c.jedaT = 0; return; }
   if (c.jedaT < JEDA_LANJUT) return;
   if (c.badan && !(c.badan.boneka === 'tidur' && c.badan.jenis === 'rajaGoblin')) c.badan.lompatTinggi = 0;
+  const latarLama = latarBaris(c);
   c.i++; c.n = 0; c.jedaT = 0;
+  if (c.i < c.baris.length && latarBaris(c) !== latarLama) c.tLatar = 0;
   if (c.i >= c.baris.length) selesaiCerita();
   else jalankanAksi(c.baris[c.i]);
 }
@@ -120,8 +127,11 @@ function gambarCerita() {
   const c = G.cerita;
   if (!c) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  if (c.latar === 'hikayat') gambarLatarHikayat();
-  else if (c.latar === 'peta') gambarLatarPeta();
+  const latar = latarBaris(c);
+  if (latar === 'hikayat') gambarLatarHikayat();
+  else if (latar === 'peta') gambarLatarPeta();
+  else if (latar === 'istana') gambarLatarIstana(c);
+  else if (latar === 'arsip') gambarLatarArsip(c);
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
@@ -174,7 +184,7 @@ function gambarKotakDialog(c, lw, lh, hr, bl) {
     ctx.font = 'italic ' + fs + 'px Georgia, serif';
     const { hasil, jumlah } = barisTampil(b.teks, Math.floor(c.n), Math.min(640, lw - 80));
     const lh2 = fs * 1.45, yA = y0 + hr / 2 - (jumlah - 1) * lh2 / 2;
-    ctx.fillStyle = c.latar === 'hikayat' ? '#4a3626' : '#fff8e0';
+    ctx.fillStyle = latarBaris(c) === 'hikayat' ? '#4a3626' : '#fff8e0';
     hasil.forEach((t, i) => ctx.fillText(t, lw / 2, yA + i * lh2));
     if (siap) gambarSegitigaLanjut(lw / 2, yA + jumlah * lh2 + 4, c.t, ctx.fillStyle);
     return;
@@ -244,6 +254,123 @@ function gambarLatarPeta() {
   ctx.fillStyle = '#4aa6d4'; ctx.fillRect(0, 0, W, H);
   const balik = adaBalik(), hr = balik ? H / 2 : H, kotak = clamp(hr * 0.32, 74, 120) + 22;
   gambarPeta({ x: 8, y: balik ? kotak : 8, w: W - 16, h: H - kotak - (balik ? kotak : 8) }, keadaanPetaPerjalanan());
+}
+
+// Area tengah di antara kotak dialog (bawah, dan atas bila ada pemain terbalik): tempat panggung latar istana/arsip.
+function areaPanggung() {
+  const balik = adaBalik(), hr = balik ? H / 2 : H, kotak = clamp(hr * 0.32, 74, 120) + 22;
+  const y0 = balik ? kotak : 0, y1 = H - kotak;
+  return { y0, y1, h: y1 - y0, cx: W / 2 };
+}
+// Halaman istana: langit, dinding & menara istana, lantai batu, Gerbang Empat Penjuru bercahaya di tengah.
+function gambarLatarIstana(c) {
+  const wkt = performance.now() / 1000, a = areaPanggung();
+  const lantai = a.y0 + a.h * 0.72, s = clamp(a.h / 300, 0.6, 1.6);
+  let gr = ctx.createLinearGradient(0, 0, 0, lantai);
+  gr.addColorStop(0, '#8fd0f5'); gr.addColorStop(1, '#e6f5ff');
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  // awan
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (let k = 0; k < 4; k++) {
+    const x = ((k * 0.29 + wkt * 0.006) % 1.2 - 0.1) * W, y = a.y0 + a.h * (0.1 + 0.07 * (k % 2));
+    ctx.beginPath(); ctx.ellipse(x, y, 46 * s, 13 * s, 0, 0, TAU); ctx.ellipse(x + 26 * s, y - 7 * s, 28 * s, 11 * s, 0, 0, TAU); ctx.fill();
+  }
+  // dinding istana & menara
+  const dTop = lantai - 120 * s;
+  ctx.fillStyle = '#f3ead6'; ctx.fillRect(0, dTop, W, lantai - dTop);
+  ctx.fillStyle = '#e2d5b8';
+  for (let x = 0; x < W; x += 26 * s) ctx.fillRect(x, dTop - 10 * s, 15 * s, 10 * s); // gerigi
+  for (const fx of [0.12, 0.88, 0.3, 0.7]) {
+    const tx = W * fx, tw = (fx === 0.3 || fx === 0.7 ? 34 : 48) * s, th = (fx === 0.3 || fx === 0.7 ? 150 : 190) * s;
+    ctx.fillStyle = '#f7f0e0'; ctx.fillRect(tx - tw / 2, lantai - th, tw, th);
+    ctx.strokeStyle = '#cbb994'; ctx.lineWidth = 2; ctx.strokeRect(tx - tw / 2, lantai - th, tw, th);
+    ctx.fillStyle = '#4a7ad8';
+    ctx.beginPath(); ctx.moveTo(tx - tw / 2 - 5 * s, lantai - th); ctx.lineTo(tx, lantai - th - 42 * s); ctx.lineTo(tx + tw / 2 + 5 * s, lantai - th); ctx.closePath(); ctx.fill();
+    // bendera
+    const by = lantai - th - 42 * s, kib = Math.sin(wkt * 3 + fx * 9) * 3 * s;
+    ctx.strokeStyle = '#7a6a4a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx, by); ctx.lineTo(tx, by - 20 * s); ctx.stroke();
+    ctx.fillStyle = '#9b6ad8'; ctx.beginPath(); ctx.moveTo(tx, by - 20 * s); ctx.lineTo(tx + 18 * s, by - 15 * s + kib); ctx.lineTo(tx, by - 10 * s); ctx.closePath(); ctx.fill();
+    // jendela
+    ctx.fillStyle = '#8aa6c8'; ctx.beginPath(); ctx.arc(tx, lantai - th * 0.62, 5 * s, Math.PI, 0); ctx.fillRect(tx - 5 * s, lantai - th * 0.62, 10 * s, 12 * s); ctx.fill();
+  }
+  // lantai batu halaman
+  gr = ctx.createLinearGradient(0, lantai, 0, H);
+  gr.addColorStop(0, '#d9cfb8'); gr.addColorStop(1, '#bfb193');
+  ctx.fillStyle = gr; ctx.fillRect(0, lantai, W, H - lantai);
+  ctx.strokeStyle = 'rgba(120,100,70,0.25)'; ctx.lineWidth = 1;
+  for (let k = 1; k < 6; k++) { const y = lantai + k * k * 6 * s; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  // semak & bunga di kaki dinding
+  for (let x = 10; x < W; x += 54 * s) {
+    ctx.fillStyle = '#6cbf4a'; ctx.beginPath(); ctx.ellipse(x, lantai, 20 * s, 11 * s, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = ['#ff8fb1', '#ffd84a', '#ffffff'][Math.floor(x) % 3]; ctx.beginPath(); ctx.arc(x + 6 * s, lantai - 7 * s, 3 * s, 0, TAU); ctx.fill();
+  }
+  // Gerbang Empat Penjuru: lengkung batu + pusaran cahaya ungu
+  const gx = a.cx, gy = lantai, gw = 70 * s, gh = 130 * s;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(gx - gw, gy); ctx.lineTo(gx - gw, gy - gh + gw); ctx.arc(gx, gy - gh + gw, gw, Math.PI, 0); ctx.lineTo(gx + gw, gy); ctx.closePath();
+  const sinar = ctx.createRadialGradient(gx, gy - gh * 0.45, 4, gx, gy - gh * 0.45, gh * 0.8);
+  sinar.addColorStop(0, '#fff6ff'); sinar.addColorStop(0.35, '#c9a6ff'); sinar.addColorStop(1, '#6a3ec2');
+  ctx.fillStyle = sinar; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3 * s;
+  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(gx, gy - gh * 0.45, (18 + k * 20) * s, wkt * (1.2 + k * 0.4) + k, wkt * (1.2 + k * 0.4) + k + 2.2); ctx.stroke(); }
+  ctx.restore();
+  ctx.strokeStyle = '#9a8a6a'; ctx.lineWidth = 12 * s;
+  ctx.beginPath(); ctx.moveTo(gx - gw - 6 * s, gy); ctx.lineTo(gx - gw - 6 * s, gy - gh + gw); ctx.arc(gx, gy - gh + gw, gw + 6 * s, Math.PI, 0); ctx.lineTo(gx + gw + 6 * s, gy); ctx.stroke();
+  // empat lambang penjuru di lengkung (warna Penjaga)
+  ['#3fa0d8', '#f08a3a', '#9fd8ff', '#ffd84a'].forEach((w, k) => {
+    const ang = Math.PI + (k + 0.5) * Math.PI / 4;
+    ctx.fillStyle = w; ctx.beginPath(); ctx.arc(gx + Math.cos(ang) * (gw + 6 * s), gy - gh + gw + Math.sin(ang) * (gw + 6 * s), 5 * s, 0, TAU); ctx.fill();
+  });
+}
+// Ruang arsip istana: dinding kayu, rak buku, meja dengan gulungan dan lilin, jendela bercahaya.
+function gambarLatarArsip(c) {
+  const wkt = performance.now() / 1000, a = areaPanggung();
+  const lantai = a.y0 + a.h * 0.8, s = clamp(a.h / 300, 0.6, 1.6);
+  ctx.fillStyle = '#7a5434'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  for (let x = 0; x < W; x += 40 * s) ctx.fillRect(x, 0, 2, lantai); // papan dinding
+  // jendela tinggi di tengah dengan berkas cahaya
+  const jx = a.cx, jw = 60 * s, jt = a.y0 + a.h * 0.08, jh = a.h * 0.5;
+  ctx.fillStyle = '#cfeaff'; ctx.beginPath(); ctx.moveTo(jx - jw / 2, jt + jh); ctx.lineTo(jx - jw / 2, jt + jw / 2); ctx.arc(jx, jt + jw / 2, jw / 2, Math.PI, 0); ctx.lineTo(jx + jw / 2, jt + jh); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#4e3420'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(jx, jt); ctx.lineTo(jx, jt + jh); ctx.moveTo(jx - jw / 2, jt + jh * 0.55); ctx.lineTo(jx + jw / 2, jt + jh * 0.55); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,240,190,0.13)';
+  ctx.beginPath(); ctx.moveTo(jx - jw / 2, jt + jh); ctx.lineTo(jx + jw / 2, jt + jh); ctx.lineTo(jx + jw * 1.6, lantai); ctx.lineTo(jx - jw * 0.4, lantai); ctx.closePath(); ctx.fill();
+  // rak buku kiri & kanan
+  const warnaBuku = ['#b8323f', '#3f6ab8', '#4fae3a', '#d8a23a', '#8a4ab8', '#c96a2a'];
+  for (const sisi of [-1, 1]) {
+    const rw = Math.min(W * 0.3, 260 * s), rx = sisi < 0 ? 16 : W - 16 - rw, rt = a.y0 + a.h * 0.06;
+    ctx.fillStyle = '#5a3a20'; ctx.fillRect(rx, rt, rw, lantai - rt);
+    const rak = 4, tinggi = (lantai - rt) / rak;
+    for (let r = 0; r < rak; r++) {
+      const y = rt + r * tinggi;
+      ctx.fillStyle = '#3e2614'; ctx.fillRect(rx + 6, y + 6, rw - 12, tinggi - 10);
+      let x = rx + 10, n = 0;
+      while (x < rx + rw - 18) {
+        const bw = (7 + ((n * 7 + r * 3 + sisi) % 5) * 2) * s * 0.7, bh = tinggi - 18 - ((n * 5 + r) % 3) * 4;
+        ctx.fillStyle = warnaBuku[(n + r * 2 + (sisi > 0 ? 3 : 0)) % warnaBuku.length];
+        ctx.fillRect(x, y + tinggi - 4 - bh, bw, bh);
+        x += bw + 2; n++;
+      }
+      ctx.fillStyle = '#7a5434'; ctx.fillRect(rx, y + tinggi - 4, rw, 5);
+    }
+  }
+  // lantai
+  ctx.fillStyle = '#5e3e24'; ctx.fillRect(0, lantai, W, H - lantai);
+  // meja dengan gulungan, buku terbuka, dan lilin
+  const mw = 220 * s, mx = a.cx - mw / 2, my = lantai - 46 * s;
+  ctx.fillStyle = '#8a5e36'; ctx.fillRect(mx, my, mw, 12 * s);
+  ctx.fillStyle = '#6a4426'; ctx.fillRect(mx + 10 * s, my + 12 * s, 10 * s, 34 * s); ctx.fillRect(mx + mw - 20 * s, my + 12 * s, 10 * s, 34 * s);
+  ctx.fillStyle = '#f5e8c8'; ctx.fillRect(mx + 40 * s, my - 8 * s, 60 * s, 8 * s); // buku terbuka
+  ctx.strokeStyle = '#b8a27a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(mx + 70 * s, my - 8 * s); ctx.lineTo(mx + 70 * s, my); ctx.stroke();
+  ctx.fillStyle = '#efe0b8'; ctx.beginPath(); ctx.ellipse(mx + 140 * s, my - 5 * s, 22 * s, 5 * s, 0, 0, TAU); ctx.fill(); // gulungan
+  ctx.fillStyle = '#c9a66a'; ctx.beginPath(); ctx.arc(mx + 118 * s, my - 5 * s, 5 * s, 0, TAU); ctx.arc(mx + 162 * s, my - 5 * s, 5 * s, 0, TAU); ctx.fill();
+  const lx = mx + mw - 40 * s, ly = my - 20 * s, nyala = 1 + Math.sin(wkt * 9) * 0.08;
+  ctx.fillStyle = '#fff4d8'; ctx.fillRect(lx - 4 * s, ly, 8 * s, 20 * s);
+  const cahaya = ctx.createRadialGradient(lx, ly - 6 * s, 2, lx, ly - 6 * s, 90 * s * nyala);
+  cahaya.addColorStop(0, 'rgba(255,214,120,0.45)'); cahaya.addColorStop(1, 'rgba(255,214,120,0)');
+  ctx.fillStyle = cahaya; ctx.beginPath(); ctx.arc(lx, ly - 6 * s, 90 * s * nyala, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#ffb030'; ctx.beginPath(); ctx.ellipse(lx, ly - 6 * s, 3 * s, 7 * s * nyala, 0, 0, TAU); ctx.fill();
 }
 
 // ---------- potret (satuan: tinggi ±100, titik asal = bawah tengah) ----------
@@ -329,6 +456,10 @@ function potretRatu(eks, t) {
 function potretLendi(eks, t) {
   const ctx = kanvasPotret || ctxUtama();
   const g = Math.sin(t * 4) * 1.5;
+  // tas pembawa barang, mengintip dari balik badan (kanan)
+  ctx.fillStyle = '#9a6a3a'; kotakBulatG(ctx, 22, -34 - g * 0.5, 30, 30, 6); ctx.fill();
+  ctx.fillStyle = '#b8834a'; kotakBulatG(ctx, 22, -34 - g * 0.5, 30, 12, 6); ctx.fill();
+  ctx.fillStyle = '#e8c46a'; ctx.fillRect(41, -25 - g * 0.5, 5, 5);
   ctx.fillStyle = '#5fb83f';
   ctx.beginPath(); ctx.moveTo(-40, 0); ctx.quadraticCurveTo(-44, -58 - g, 0, -62 - g); ctx.quadraticCurveTo(44, -58 - g, 40, 0); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#7ed957';

@@ -177,6 +177,7 @@ function gambarTugu(wkt) {
   ctx.beginPath(); ctx.moveTo(x - 9, y + 8); ctx.lineTo(x - 6, y - 34); ctx.lineTo(x, y - 42); ctx.lineTo(x + 6, y - 34); ctx.lineTo(x + 9, y + 8); ctx.closePath();
   ctx.fill(); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x - 6, y - 32, 3, 38);
+  if (L.def.sabotase) gambarSabotaseTugu(x, y);
   // rune: kelabu saat padam, bercahaya saat menyala
   const r = 6;
   ctx.beginPath(); ctx.moveTo(x, y - 20 - r); ctx.lineTo(x + r * 0.7, y - 20); ctx.lineTo(x, y - 20 + r); ctx.lineTo(x - r * 0.7, y - 20); ctx.closePath();
@@ -184,6 +185,22 @@ function gambarTugu(wkt) {
     ctx.fillStyle = f === 'pulih' ? '#ffe27a' : '#fffbe0';
     ctx.shadowColor = '#fff3a0'; ctx.shadowBlur = 12 * nyala; ctx.fill(); ctx.shadowBlur = 0;
   } else { ctx.fillStyle = '#6d6d78'; ctx.fill(); }
+}
+
+// Bekas sabotase goblin (Level 2): takik kapak di batu, tali melilit, pasak & kapak kecil tertinggal di tanah.
+function gambarSabotaseTugu(x, y) {
+  ctx.strokeStyle = '#4a4650'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  for (const [tx, ty, a] of [[-4, -8, 1], [4, -2, -1], [-2, 2, 1]]) {
+    ctx.beginPath(); ctx.moveTo(x + tx - 3 * a, ty + y - 3); ctx.lineTo(x + tx, y + ty); ctx.lineTo(x + tx - 3 * a, y + ty + 3); ctx.stroke();
+  }
+  ctx.strokeStyle = '#a5773f'; ctx.lineWidth = 2.2;
+  for (const ty of [-14, -4]) { ctx.beginPath(); ctx.moveTo(x - 9, y + ty + 3); ctx.quadraticCurveTo(x, y + ty - 2, x + 9, y + ty + 3); ctx.stroke(); }
+  // tali terulur ke pasak di tanah
+  ctx.beginPath(); ctx.moveTo(x + 8, y - 4); ctx.quadraticCurveTo(x + 20, y + 4, x + 30, y + 12); ctx.stroke();
+  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x + 29, y + 8, 3, 8);
+  // kapak kecil goblin tergeletak
+  ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 30, y + 14); ctx.lineTo(x - 18, y + 8); ctx.stroke();
+  ctx.fillStyle = '#9aa0a8'; ctx.beginPath(); ctx.moveTo(x - 20, y + 5); ctx.lineTo(x - 14, y + 6); ctx.lineTo(x - 17, y + 12); ctx.closePath(); ctx.fill();
 }
 
 // ---------- bos kabur (Raja Goblin) ----------

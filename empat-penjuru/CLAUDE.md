@@ -16,7 +16,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
   `fitur`), `WARISAN[peran][pasangan]`, validasi `opsiUpgrade`/`ambilUpgrade`, dan `pasangKuat(p, lv)`.
   `G.upgrade` dan snapshot memuat build per slot di memori. Prototipe `lv.warisan` menyimpan pasangan jalur.
-- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bangun[n], bos[n]); pemilik boleh mengubahnya.
+- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bangun[n], bos[n], singgah[n]); pemilik boleh mengubahnya.
+  Kosakata dialog mengikuti `CERITA.md` §1.2 (diuji: istilah lama seperti "Tugu Segel" tidak boleh muncul).
   Baris boleh punya `aksi` (nama fungsi di `AKSI_CERITA`, dijalankan saat baris tampil, juga bila dilewati);
   `musik: '@bos'` = lagu bos level itu.
 - `data-musuh.js`: `MUSUH`, serangan musuh `SERANGAN_M`, cara gerak `GERAK`, perilaku per frame `TIAP` (bos).
@@ -66,7 +67,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   `keadaanPetaMenu` (progres tersimpan, kumulatif semua kesulitan), `areaPetaMenu`, `pasangPetaMenu` (ketuk marker,
   ←/→). Adegan: `keadaanPetaPerjalanan` (progres perjalanan = level sebelum `G.levelIdx`, bukan simpanan).
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
-  `gambarCerita`), latar hikayat & peta perjalanan, potret kanvas `TOKOH` + ekspresi `wajahEks`.
+  `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
+  (`latarBaris`, `c.tLatar` direset saat berganti), potret kanvas `TOKOH` + ekspresi `wajahEks`.
 - `sinema.js` (setelah cerita.js): penata adegan tanpa dialog. `urutan([f(next)…])` menjalankan langkah bergiliran,
   `sinema(def)` = mode `sinema` selama `def.lama` (`mulai`/`tiap`/`selesai`/`dunia`). Langkah Tugu `KABUT_NAIK`,
   `TANDA_BANGKIT`, `POSE`, `NYALA`, `BANGUN`. Boneka bos (`L.bosTidur`/`L.bosMurni`, `siapkanBosTidur`,
@@ -236,7 +238,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   bukan anggota `musuh`), supaya pemain tahu siapa yang menunggu. Setelah kalah: boneka murni (Golem) / pusing (Raja,
   lalu kabur lewat `aksi:'kabur'` di naskah) sebagai lawan bicara adegan setelah bos.
 - **Pembicara terlihat di dunia:** kamera ke badan pembicara, sorotan radial, segitiga di kotak dialog menunjuk ke
-  badannya, potret di sisi berlawanan. Ratu tak berbadan → **proyeksi hologram** (potret digambar ke kanvas offscreen
+  badannya, potret di sisi berlawanan. Ratu di lapangan → **proyeksi hologram** (di istana ia hadir fisik: latar `istana`/`arsip`, tanpa proyeksi) (potret digambar ke kanvas offscreen
   lewat `kanvasPotret`, karena `ctx` const; tiap potret memakai `const ctx = kanvasPotret || ctxUtama()`), dari puncak
   tugu bila tim di tugu, selain itu dari Tanda tiap pahlawan; meredup saat tokoh lain bicara.
 - **Peta Arunika (Tahap 7A)**: menu dan adegan peta perjalanan memakai gambar yang sama (`peta.js`), gaya ilustrasi
@@ -246,6 +248,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   ketukan (`pointer-events: none`) kecuali panelnya, supaya ketukan di peta sampai ke kanvas. Marker, label, dan
   rombongan digambar dalam satuan layar (bukan satuan peta) supaya terbaca di layar kecil; lokasi yang berdekatan
   memakai label samping (`LOKASI_PETA[i].label`). Dialog adegan peta di area di atas kotak dialog (`gambarLatarPeta`).
+- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini hanya Lv3)
+  diputar adegan singgah: baris pertama latar peta dengan rute ke istana (`keIstana`), lalu ruang arsip. Perjalanan ke
+  level sesudah `SINGGAH_ISTANA` (peta.js) berangkat dari istana. Di Arena Tester hanya bila "Putar cerita" dicentang.
+- **Koreksi sudut** (`geserSudut`, dunia.js): gerak satu sumbu yang terhalang menggeser badan tegak lurus ke celah
+  terdekat (≤0,9 r). Laporan pemilik 17-12-2026: P1 tidak bisa masuk jembatan bila hanya menyeret ke kanan dan badannya
+  sedikit di atas jalur jembatan (sudut petak air menahan, gerak per sumbu tidak meluncur).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.

@@ -355,7 +355,8 @@ function pasangArenaTester() {
     $('UmpanBalik').textContent = '';
     jedaArenaTester(false);
     // Uji Level + "Putar cerita": adegan pembuka yang sama dengan MULAI dari menu (prolog Level 1, peta perjalanan lainnya)
-    if (!L.tester.arenaDummy && $('Cerita').checked) mulaiCeritaPembukaTester(G.levelIdx);
+    L.tester.putarCerita = !L.tester.arenaDummy && $('Cerita').checked; // juga persinggahan istana setelah bos (main.js)
+    if (L.tester.putarCerita) mulaiCeritaPembukaTester(G.levelIdx);
     gambarPanelTester(true);
   }
   function fokusArena() { cv.focus({ preventScroll: true }); }

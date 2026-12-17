@@ -2,128 +2,153 @@
 // =====================================================================
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
-// Tiap baris: { siapa, wajah, teks, jikaAda, aksi }
+// Tiap baris: { siapa, wajah, teks, jikaAda, aksi, latar }
 //   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
 //   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari)
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'dunia'
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
+// Kosakata dialog mengikuti CERITA.md §1.2: tugu, segel, Tanda, Kabut, Gerbang, portal, kristal, alat, Hampa.
 //
 // Kapan diputar:
 //   prolog      : memulai Level 1 dari menu
 //   peta[n]     : peta perjalanan sebelum Level n (n ≥ 2), setelah menekan LANJUT
-//   tugu[n]     : saat semua berkumpul di Tugu Segel Level n, sebelum Tanda bangkit & upgrade (sekali)
+//   tugu[n]     : saat semua berkumpul di tugu Level n, sebelum Tanda bangkit & upgrade (sekali)
 //   bangun[n]   : setelah tugu menyala dan bos bangun, sebelum bertarung (sekali; bos sudah terlihat)
 //   bos[n]      : setelah bos Level n kalah, sebelum ringkasan
+//   singgah[n]  : setelah bos[n] bila Level n menutup satu penjuru (3/5/7/9): pulang ke istana (keIstana = rute peta
+//                 ke istana), Kirana hadir fisik. Perjalanan ke level berikutnya lalu berangkat dari istana.
 // Adegan dilewati otomatis bila tidak ada pemain manusia (semua bot).
 // musik: (opsional) lagu selama adegan; '@bos' = lagu bos level ini. Bawaan: 'tenang'.
-// Di dunia, kamera menuju badan pembicara; Ratu tampil sebagai proyeksi (ia tidak hadir di Arunika secara langsung).
+// Di dunia, kamera menuju badan pembicara; di lapangan Ratu tampil sebagai proyeksi. Ia hadir fisik di istana
+// (prolog, persinggahan, ending).
 // =====================================================================
 
 const CERITA = {
   prolog: { latar: 'hikayat', baris: [
-    { siapa: 'kisah', teks: 'Dahulu kala, negeri Arunika hampir ditelan Kabut Kelabu, kabut yang memadamkan warna, suara, dan kehidupan.' },
-    { siapa: 'kisah', teks: 'Lewat Gerbang Empat Penjuru, pahlawan dari dunia lain datang. Bersama para Penjaga Agung, mereka menyegel Kabut di sepuluh Tugu Segel.' },
-    { siapa: 'kisah', teks: 'Seribu tahun berlalu. Kini segel itu retak, dan dari celahnya Kabut kembali merembes…' },
-    { siapa: 'ratu', wajah: 'kaget', teks: 'Berhasil?! Gerbangnya… terbuka! Selamat datang di Arunika, para pahlawan!' },
-    { siapa: 'ratu', wajah: 'malu', teks: 'Aku Ratu Kirana. Maaf memanggil kalian mendadak. Tadinya mantraku mau kuucapkan dengan lebih… megah.' },
-    { siapa: 'ratu', wajah: 'sedih', teks: 'Tugu-tugu mulai padam. Bila semuanya padam, Arunika akan pudar untuk selamanya.' },
-    { siapa: 'ratu', wajah: 'biasa', teks: 'Tanda bercahaya di tangan kalian adalah Tanda Penjuru. Setiap tugu yang menyala akan membangkitkannya.' },
-    { siapa: 'ratu', wajah: 'senang', teks: 'Dan aku berjanji: bila sepuluh tugu menyala, Gerbang akan membawa kalian pulang.' },
-    { siapa: 'ratu', wajah: 'kaget', teks: 'Oh, satu lagi! Kalian hanya kuat selama bersama. Jangan berpencar, ya!' },
+    { siapa: 'kisah', teks: 'Dua ratus tahun lalu, Sang Pemudar merasuki empat Penjaga Agung. Pelindung Arunika berubah menjadi bencana.' },
+    { siapa: 'kisah', teks: 'Legenda menjadi kenyataan. Empat pahlawan dari dunia lain datang lewat Gerbang, membebaskan para Penjaga, dan menyegel Sang Pemudar dengan kekuatan sepuluh tugu.' },
+    { siapa: 'kisah', teks: 'Kini, Kabut Kelabu kembali.' },
+    { siapa: 'ratu', wajah: 'kaget', latar: 'istana', teks: 'Berhasil?! Gerbangnya terbuka! Ah… selamat datang di Arunika! Aku Ratu Kirana.' },
+    { siapa: 'ratu', wajah: 'malu', latar: 'istana', teks: 'Maaf memanggil kalian mendadak. Tadinya mantraku mau kuucapkan dengan lebih… megah.' },
+    { siapa: 'ratu', wajah: 'sedih', latar: 'istana', teks: 'Empat Penjaga kami kembali mengamuk. Hanya pemilik Tanda Penjuru, tanda bercahaya di tangan kalian itu, yang bisa memurnikan tugu.' },
+    { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Pulihkan sepuluh tugu dan bebaskan para Penjaga. Setiap tugu akan membangkitkan bagian dari Tanda kalian.' },
+    { siapa: 'ratu', wajah: 'senang', latar: 'peta', teks: 'Setelah negeri ini aman, aku akan membuka jalan pulang kalian. Kita mulai dari Lembah Bunga, yang terdekat.' },
+    { siapa: 'ratu', wajah: 'biasa', latar: 'istana', teks: 'Aku tidak bisa meninggalkan istana, tapi aku akan menemani kalian lewat proyeksi.' },
+    { siapa: 'ratu', wajah: 'kaget', latar: 'istana', teks: 'Oh, satu lagi! Kalian hanya kuat selama bersama. Jangan berpencar, ya!' },
   ] },
 
   peta: {
     2: { latar: 'peta', baris: [
       { siapa: 'ratu', wajah: 'senang', teks: 'Tugu pertama menyala! Lihat, cahayanya sudah tampak di peta.' },
-      { siapa: 'lendi', wajah: 'senang', teks: 'Berikutnya Hutan Gugur! Daunnya merah, kuning, jingga… seperti permen!' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Tapi katanya di sana banyak tawon.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Dua tugu di Selatan dijaga Tirta. Kita mulai dari Hutan Gugur.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Daun merah, kuning, jingga… seperti permen! Tapi katanya banyak tawon.' },
       { siapa: 'ratu', wajah: 'bingung', teks: 'Kamu takut tawon, Lendi?' },
-      { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku lengket. Tawon yang menempel di badanku tidak bisa lepas. Itu masalah untuk kami berdua.' },
+      { siapa: 'lendi', wajah: 'cemberut', teks: 'Kalau menempel di badanku, mereka susah lepas. Itu masalah untuk kami berdua.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Hati-hati juga dengan angin di lorong hutan. Berlindunglah di balik pohon.' },
     ] },
     3: { latar: 'peta', baris: [
       { siapa: 'ratu', wajah: 'senang', teks: 'Dua tugu menyala! Berikutnya Pantai Karang, di ujung selatan Arunika.' },
-      { siapa: 'ratu', wajah: 'biasa', teks: 'Di sana tinggal Tirta, si Penyu Karang, Penjaga Agung Selatan. Ia menjaga pantai itu sejak sebelum aku lahir.' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Penjaga Agung? Yang besar seperti Golem?' },
-      { siapa: 'ratu', wajah: 'sedih', teks: 'Jauh lebih besar. Dan kalau Kabut sudah merasukinya…' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Di sana tinggal Tirta, si Penyu Karang. Ia menjaga lautan sejak zaman kuno. Jika ia dirasuki, kota di daratan pun bisa tenggelam.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Lebih besar dari Golem?' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Jauh lebih besar.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Awas air pasang. Pasir basah bisa tergenang dalam sekejap. Tunggu surut sebelum menyeberang.' },
-      { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku tidak bisa berenang. Aku cuma bisa… mengapung sedikit.' },
+      { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku bisa mengapung. Tapi aku tidak bisa memilih mau ke mana.' },
     ] },
   },
 
   tugu: {
     1: { musik: 'tugu', baris: [
-      { siapa: 'ratu', wajah: 'senang', teks: 'Itu dia, Tugu Segel! Kalian berdiri bersama di dekatnya… rasakan, Tanda kalian bangkit!' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Itu tugunya! Berdirilah bersama. Biarkan Tanda kalian menerima kekuatannya.' },
       { siapa: 'ratu', wajah: 'bingung', teks: 'Hmm, siapa yang tidur di sana? Besar sekali… dan berlumut.' },
     ] },
     2: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Lihat tali dan bekas kapak di tugu ini. Tugu ini tidak sekadar retak. Ada yang mencoba merobohkannya!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Eh, eh! Ada yang tidur di atas peti… pakai mahkota!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu dulu. Berdiri bersama, biarkan Tanda kalian bangkit.' },
     ] },
     3: { musik: 'tugu', baris: [
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Batu besar di sana… bernapas?' },
-      { siapa: 'ratu', wajah: 'kaget', teks: 'Itu bukan batu, Lendi. Itu cangkangnya. Tirta sedang tidur… diselimuti Kabut.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Pulau di sana itu… bernapas?' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Itu bukan pulau, Lendi. Itu cangkangnya. Tirta sedang tidur… diselimuti Kabut.' },
     ] },
   },
 
   bangun: {
     1: { musik: '@bos', baris: [
-      { siapa: 'golem', wajah: 'marah', teks: 'GRRR… PERGI… DARI… HUTANKU…' },
-      { siapa: 'ratu', wajah: 'sedih', teks: 'Golem Lumut, penjaga rimba ini. Kabut merasukinya.' },
+      { siapa: 'golem', wajah: 'marah', teks: 'GRRR… PERGI… DARI… LEMBAHKU…' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Golem Lumut! Dia biasanya menjaga lembah ini. Kabut masih menguasainya.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Jangan khawatir menyakitinya. Kalahkan dia, dan Kabut akan terlepas darinya.' },
       { siapa: 'ratu', wajah: 'kaget', teks: 'Penyembuh, jaga teman-temanmu! Pukulannya berat!', jikaAda: 'penyembuh' },
     ] },
     2: { musik: '@bos', baris: [
-      { siapa: 'raja', wajah: 'senang', teks: 'HAH! Akhirnya kalian sampai! Akulah Raja Goblin, penguasa Hutan Gugur, calon penguasa seluruh Arunika, pemilik kapak terbesar, dan—' },
+      { siapa: 'raja', wajah: 'senang', teks: 'HAH! Akulah Raja Goblin, penguasa Hutan Gugur, calon penguasa seluruh Arunika, pemilik kapak terbesar, dan—' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Kapaknya kecil, kok.' },
-      { siapa: 'raja', wajah: 'marah', teks: 'JANGAN POTONG PIDATOKU! Sang Kabut sudah berjanji: bila tugu ini padam, hutan ini milikku!' },
-      { siapa: 'ratu', wajah: 'marah', teks: 'Bersekutu dengan Kabut? Kamu tidak tahu apa yang kamu lakukan!' },
-      { siapa: 'raja', wajah: 'senang', teks: 'Aku tahu persis! Aku jadi kaya! Pasukan, SERBU!' },
+      { siapa: 'raja', wajah: 'marah', teks: 'JANGAN POTONG PIDATOKU! Utusan berjubah dari Sang Pemudar sendiri yang berjanji: hutan ini milikku kalau aku memadamkan tugu!' },
+      { siapa: 'ratu', wajah: 'marah', teks: 'Kamu sengaja membantu Sang Pemudar?!' },
+      { siapa: 'raja', wajah: 'senang', teks: 'Tentu! Aku akan jadi kaya! Pasukan, SERBU!' },
     ] },
     3: { musik: '@bos', baris: [
       { siapa: 'tirta', wajah: 'marah', teks: 'Siii… apaaa… yang… menggaaanggu… tidurku…' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Bicaranya pelan sekali.' },
       { siapa: 'tirta', wajah: 'marah', teks: 'Pantai… ini… milik… Kabut… sekaraaang…' },
-      { siapa: 'ratu', wajah: 'sedih', teks: 'Tirta, ini aku, Kirana! Cucu dari cucu dari… ah, sudahlah. Kabut sudah menguasainya.' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Tirta, ini aku, Kirana! Cucu dari cucu dari… ah, sudahlah. Kabut masih ada dalam tubuhnya.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Ombaknya menyapu satu jalur lurus, menyingkirlah ke samping! Bila ia masuk cangkang, kalahkan anak-anak kepitingnya.' },
     ] },
   },
 
   bos: {
     1: { baris: [
-      { siapa: 'golem', wajah: 'malu', teks: 'Maaf… tadi aku memukul kalian. Kabut itu membuat kepalaku pusing.' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Psst! Di bawah sini! Tolong angkat kakinya!', aksi: 'lendiMuncul' },
-      { siapa: 'lendi', wajah: 'cemberut', teks: 'Kamu menduduki aku. Dua kali.' },
+      { siapa: 'golem', wajah: 'malu', teks: 'Maaf… tadi aku memukul kalian. Kepalaku tadi… berkabut.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Psst! Golem! Angkat tanganmu! Aku masih di bawah sini!', aksi: 'lendiMuncul' },
+      { siapa: 'golem', wajah: 'kaget', teks: 'Lendi? Maaf, maaf!' },
+      { siapa: 'lendi', wajah: 'cemberut', teks: 'Kamu hampir membuatku jadi selai!' },
       { siapa: 'golem', wajah: 'malu', teks: 'Dan penyihir itu membakar alisku.', jikaAda: 'penyihir' },
       { siapa: 'lendi', wajah: 'bingung', teks: '…Kamu tidak punya alis.', jikaAda: 'penyihir' },
-      { siapa: 'golem', wajah: 'senang', teks: 'Pedang ksatria itu geli juga. Terima kasih sudah membangunkanku.', jikaAda: 'ksatria' },
-      { siapa: 'ratu', wajah: 'senang', teks: 'Bagus! Tugu pertama menyala! Tinggal… sembilan lagi. Hehe.' },
-      { siapa: 'lendi', wajah: 'malu', teks: 'Namaku Lendi. Aku tersesat sendirian di hutan ini. Boleh aku ikut kalian?' },
-      { siapa: 'ratu', wajah: 'senang', teks: 'Tentu saja! Makin ramai, makin sulit Kabut mendekat.' },
+      { siapa: 'ratu', wajah: 'bingung', teks: 'Lendir yang bisa berbicara?' },
+      { siapa: 'golem', wajah: 'senang', teks: 'Sejak sering bermain dekat tugu, dia tidak pernah berhenti bicara.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Tunggu! Tanda itu… kalian pahlawan dari legenda?! Aku hafal semua kisahnya! Boleh aku ikut? Aku ingin punya patung seperti mereka!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Kamu bisa bertarung?' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Tidak. Tapi aku bisa membawa barang! Lihat tasku!' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Baiklah. Jaga perlengkapan mereka, ya.' },
+      { siapa: 'golem', wajah: 'senang', teks: 'Hati-hati, Lendi. Aku akan menjaga lembah.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Tunggu aku pulang sebagai pahlawan terkenal!' },
     ] },
     2: { baris: [
       { siapa: 'raja', wajah: 'kaget', teks: 'Tidak mungkin! Aku kalah oleh… oleh rombongan aneh ini?!' },
       { siapa: 'raja', wajah: 'marah', teks: 'Awas kalian! Aku akan kembali! Dengan kapak yang LEBIH BESAR!' },
       { siapa: 'raja', wajah: 'kaget', teks: 'Mundur! MUNDUR!', aksi: 'kabur' },
-      { siapa: 'lendi', wajah: 'bingung', teks: 'Dia lari meninggalkan mahkotanya… eh, tidak jadi, dia balik mengambilnya.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Dia lari meninggalkan mahkotanya… eh, tidak jadi, dia balik mengambilnya. Raja yang aneh.' },
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Pemanah, tadi panahmu hampir mengenai aku.', jikaAda: 'pemanah' },
-      { siapa: 'ratu', wajah: 'sedih', teks: 'Ternyata ada yang sengaja membantu Kabut… Raja Goblin pasti tidak sendirian.' },
-      { siapa: 'ratu', wajah: 'senang', teks: 'Tapi tugu kedua menyala! Hutan Gugur kembali berwarna.' },
-      { siapa: 'lendi', wajah: 'senang', teks: 'Dua tugu! Eh… sepuluh itu masih jauh, ya?' },
-      { siapa: 'ratu', wajah: 'malu', teks: 'Sedikit jauh. Sedikit sekali. Tinggal delapan. Berikutnya: Pantai Karang!' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Sang Pemudar belum sepenuhnya bebas, tetapi sudah punya kaki tangan.' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Tapi tugu kedua menyala! Kita harus segera menemui Tirta di Pantai Karang.' },
     ] },
     3: { baris: [
-      { siapa: 'tirta', wajah: 'malu', teks: 'Ooh… kepalaku… terang… sekali…' },
-      { siapa: 'tirta', wajah: 'bingung', teks: 'Kalian… siapa…? Apakah… sudah… waktunya… makan siang…?' },
-      { siapa: 'lendi', wajah: 'bingung', teks: 'Dia lupa semuanya.' },
-      { siapa: 'ratu', wajah: 'senang', teks: 'Tirta, Penjaga Selatan! Kabut sudah lepas darimu. Mereka para pahlawan dari Gerbang.' },
-      { siapa: 'tirta', wajah: 'senang', teks: 'Pahlawan… Gerbang… Aku… ingat… Seribu tahun… lalu… juga… begini…' },
-      { siapa: 'tirta', wajah: 'malu', teks: 'Terima kasih… sudah… memijat… punggungku… yang… pegal…', jikaAda: 'penyembuh' },
-      { siapa: 'tirta', wajah: 'biasa', teks: 'Aku… bersumpah… membantu kalian… nanti… bila… aku… sudah… sampai…' },
-      { siapa: 'lendi', wajah: 'cemberut', teks: 'Sampai kapan?' },
-      { siapa: 'ratu', wajah: 'senang', teks: 'Tiga tugu menyala, dan Penjaga Agung pertama ada di pihak kita!' },
+      { siapa: 'tirta', wajah: 'malu', teks: 'Ooh… kepalaku… terang lagi…' },
+      { siapa: 'tirta', wajah: 'bingung', teks: 'Apakah… sudah waktunya… makan siang?' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Tirta! Kabut sudah lepas darimu. Mereka pahlawan yang dipanggil melalui Gerbang.' },
+      { siapa: 'tirta', wajah: 'senang', teks: 'Pahlawan Gerbang… aku ingat. Dahulu ada empat. Mereka membebaskan kami… seperti kalian sekarang.' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Lalu kami berempat mengepung Sang Pemudar dari empat penjuru… sementara mereka bertarung di tengah. Begitulah… ia dikurung.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Aku tahu! Lalu mereka semua pulang dan punya patung!' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Tiga pulang. Penyihir mereka… memilih tinggal. Dia sangat menyukai negeri ini.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Berarti aku juga bisa tinggal setelah punya patung!' },
+      { siapa: 'tirta', wajah: 'malu', teks: 'Terima kasih… sudah… memijat… punggungku… yang pegal…', jikaAda: 'penyembuh' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Tirta, kamu tidak ikut? Berapa lama kamu berjalan sampai ke Barat?' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Kami para Penjaga… bisa berpindah melalui tugu. Tapi hanya jika… seluruh tugu telah pulih.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Oh! Pantas saja kamu tidak pernah terburu-buru.' },
+      { siapa: 'tirta', wajah: 'senang', teks: 'Pergilah ke Barat. Aku akan menjaga… dua tugu Selatan.' },
+    ] },
+  },
+
+  // Persinggahan istana setelah satu penjuru pulih (PETA_ARUNIKA.md §3). Kirana hadir fisik.
+  singgah: {
+    3: { latar: 'arsip', keIstana: true, baris: [
+      { siapa: 'lendi', wajah: 'senang', latar: 'peta', teks: 'Selatan pulih! Ayo pulang ke istana dulu. Aku mau cerita semuanya ke Ratu!' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Kalian kembali! Selatan sudah berwarna lagi. Bagaimana perjalanannya?' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Tirta jalannya beginiii… pelaaan… sekaliii… Tapi dia baik!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta bilang dulu ada Penyihir yang tinggal di sini. Dan tugu di hutan itu ternyata sengaja dirusak!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Aku akan memeriksa arsip lama. Kalian sudah menyelamatkan Selatan. Sekarang kita menuju Barat.' },
     ] },
   },
 };

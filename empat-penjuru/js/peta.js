@@ -502,9 +502,16 @@ function pasangPetaMenu() {
 
 // ---------- adegan peta perjalanan ----------
 // Progres perjalanan (bukan simpanan global): level sebelum level yang akan dimainkan dianggap pulih.
+// Level penutup tiap penjuru (Lv3/5/7/9, indeks 2/4/6/8): sesudahnya rombongan singgah di istana (adegan CERITA.singgah),
+// jadi perjalanan ke level berikutnya berangkat dari istana.
+const SINGGAH_ISTANA = [2, 4, 6, 8];
 function keadaanPetaPerjalanan() {
+  const c = G.cerita, t0 = c ? clamp(((c.tLatar ?? c.t) - 0.4) / 2.6, 0, 1) : 1, ruteT = t0 * t0 * (3 - 2 * t0);
+  if (c && c.keIstana) { // pulang ke istana sesudah level penutup penjuru
+    const i0 = G.levelIdx;
+    return { selesai: i => i <= i0, terbuka: () => false, pilih: -1, nyala: i0 + 1, rute: rutePeta(i0, 'i'), ruteT };
+  }
   const ke = G.levelIdx, dari = ke - 1;
-  const c = G.cerita, t = c ? clamp((c.t - 0.4) / 2.6, 0, 1) : 1;
   return { selesai: i => i < ke, terbuka: i => i === ke, pilih: ke, nyala: ke,
-    rute: dari >= 0 ? rutePeta(dari, ke) : rutePeta('i', ke), ruteT: t * t * (3 - 2 * t) };
+    rute: dari >= 0 && !SINGGAH_ISTANA.includes(dari) ? rutePeta(dari, ke) : rutePeta('i', ke), ruteT };
 }

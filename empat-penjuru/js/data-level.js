@@ -76,6 +76,7 @@ const LEVEL = [
     nama: 'Hutan Gugur',
     progres: PROGRES_TUGU[2],
     musik: { jelajah: 'gugur', bos: 'bosGoblin' },
+    sabotase: true, // tugu dililit tali dan berbekas kapak (petunjuk sabotase, CERITA.tugu[2])
     // daun jingga-merah-kuning; rumput agak keemasan
     gaya: {
       rumput: ['#b9d46a', '#b2cd62'], helai: ['#cfe08a', '#9fb84f'], jalan: ['#e6c48e', '#d4ad74'],

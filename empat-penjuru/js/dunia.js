@@ -92,10 +92,26 @@ function gerakkan(e, dx, dy, halang) {
   if (dx) {
     if (!tabrak(e.x + dx, e.y, e.r, tb)) e.x += dx;
     else if (!tabrak(e.x + dx * 0.5, e.y, e.r, tb)) e.x += dx * 0.5;
+    else geserSudut(e, dx, dy, tb, true);
   }
   if (dy) {
     if (!tabrak(e.x, e.y + dy, e.r, tb)) e.y += dy;
     else if (!tabrak(e.x, e.y + dy * 0.5, e.r, tb)) e.y += dy * 0.5;
+    else geserSudut(e, dy, dx, tb, false);
+  }
+}
+// Koreksi sudut: gerak sepanjang satu sumbu terhalang, tetapi celah (mis. mulut jembatan) ada sedikit ke samping.
+// Badan digeser tegak lurus ke celah terdekat, paling jauh 0,9 r dan secepat gerak semula, supaya pemain yang
+// menyeret lurus ke kanan tidak tersangkut sudut petak air di tepi jembatan (laporan pemilik 17-12-2026).
+function geserSudut(e, maju, samping, tb, sumbuX) {
+  const laju = Math.abs(maju), maks = e.r * 0.9, arah = samping ? [Math.sign(samping), -Math.sign(samping)] : [-1, 1];
+  for (let off = 1; off <= maks; off++) for (const s of arah) {
+    const bebas = sumbuX ? !tabrak(e.x + maju, e.y + s * off, e.r, tb) : !tabrak(e.x + s * off, e.y + maju, e.r, tb);
+    if (!bebas) continue;
+    const g = s * Math.min(laju, off);
+    if (sumbuX ? tabrak(e.x, e.y + g, e.r, tb) : tabrak(e.x + g, e.y, e.r, tb)) continue;
+    if (sumbuX) e.y += g; else e.x += g;
+    return;
   }
 }
 function gerakPaksa(e, dx, dy, halang) {
