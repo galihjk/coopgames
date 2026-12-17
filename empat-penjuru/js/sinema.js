@@ -311,7 +311,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -402,6 +402,13 @@ const AKSI_CERITA = {
   // Gua Kristal (gua.js): Lendi menyusup ke celah di atas meja penelitian / ke balik cermin yang retak
   lendiCelah() { if (L) lendiKeCelah(); },
   lendiSketsa() { if (L) lendiKeCermin(); },
+  // Gurun Emas: Lendi melompat ke depan Senja sambil mengangkat catatan dari Gua Kristal
+  lendiCatatan() {
+    const q = L && L.lendi, b = L && (L.bosMurni || L.bosTidur);
+    if (!q) return;
+    if (b) lendiLoncat(b.x + (q.x < b.x ? -1 : 1) * (b.r + 26), b.y + 18);
+    q.kertas = true; q.wajah = 'senang';
+  },
   // sekilas sosok berjubah kelabu di permukaan Cermin Kelabu (jam gambar, berjalan selama dialog)
   sosokCermin() { if (L) { L.sosokCermin = performance.now() / 1000; Snd.main('tink'); } },
   lendiMuncul() {
@@ -471,6 +478,15 @@ function gambarLendiDunia(q, wkt) {
   ctx.save(); ctx.translate(x, y + 9 - hop - (q.lompatTinggi || 0)); ctx.scale(0.3, 0.3);
   potretLendi(q.wajah || 'senang', wkt);
   ctx.restore();
+  if (q.kertas && !q.loncat) { // catatan diangkat tinggi-tinggi (adegan Senja)
+    const ky = y - 30 + Math.sin(wkt * 4) * 2;
+    ctx.save(); ctx.translate(x + 2, ky); ctx.rotate(Math.sin(wkt * 3) * 0.12);
+    ctx.fillStyle = '#f4e6c2'; ctx.fillRect(-9, -7, 18, 14);
+    ctx.strokeStyle = '#a07a3a'; ctx.lineWidth = 1; ctx.strokeRect(-9, -7, 18, 14);
+    ctx.strokeStyle = 'rgba(90,60,30,0.7)';
+    for (const yy of [-3, 0, 3]) { ctx.beginPath(); ctx.moveTo(-6, yy); ctx.lineTo(6, yy); ctx.stroke(); }
+    ctx.restore();
+  }
 }
 
 // ---------- proyeksi Ratu ----------

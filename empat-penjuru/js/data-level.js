@@ -13,9 +13,11 @@
 //   p  pasir pasang (tergenang saat air pasang)  r  batu karang (padat, menghalangi tembakan)
 //   c  kristal (padat, MEMANTULKAN proyektil)     o  pelat tekan (sekali injak, membuka semua pintu kristal)
 //   g  pintu kristal (padat sampai pelat diinjak) m  meja penelitian (padat; catatan lama, adegan CERITA.catatan)
+//   q  pasir isap (bisa dilalui, memperlambat)    u  pilar reruntuhan (padat, menghalangi tembakan, teduh dari badai)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4 ke kiri/barat). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -223,6 +225,53 @@ const LEVEL = [
         [['kelelawar', 3], ['kumbang', 2], ['tunas', 1]],
       ] },
       { x: 1, y: 1, w: 14, h: 15, judul: 'Cermin Kelabu!', bos: true, gelombang: [[['cermin', 1]]] },
+    ],
+  },
+  {
+    nama: 'Gurun Emas',
+    progres: PROGRES_TUGU[5],
+    musik: { jelajah: 'gurun', bos: 'bosSenja' },
+    // pasir keemasan; '#' digambar sebagai bukit batu pasir (gurun: true)
+    gaya: {
+      rumput: ['#ecd394', '#e7cd8b'], helai: ['#f5e2ad', '#d9b876'], jalan: ['#d9b06c', '#cba062'],
+      pohon: [['#b8864a', '#cf9d5c']], pohonLangka: [['#b8864a', '#cf9d5c'], 0], hutan: '#b98446', gurun: true,
+    },
+    // Perjalanan ke BARAT lagi (Gurun Emas di barat Gua Kristal, PETA_ARUNIKA §2.1): mulai di kanan.
+    // 1 Bukit pasir → 2 Pasir isap (jalur aman berliku, badai) → 3 Reruntuhan (pilar, badai) → 4 Tugu + Senja (kiri).
+    badai: { zona: [1, 2] },
+    peta: [
+      '############################################################################', // 0
+      '###...,,,....#######.......,............####qqqqqqqqqqqqqq####.....,.....###',
+      '#.......u......#####..,.................####qqqqqqqqqqqqqq####...........###',
+      '#..u....u......###..,,......,..u..........#qqqqqq::::::::qq#..,..##....,.###',
+      '#..u...........###....u.....,..u......u...#qqqqqq::::::::qq#.............,.#',
+      '#...........,..###....u.....qqq.......u...#qqqqqq::qqqq::qq#.......,....,..#', // 5
+      '#....,.........###..........qqq,.u........#qqqqqq::qqqq::qq#.,..,..,.......#',
+      '#.....u.,......K,3..........,..........,..2::::qq::..,q::::1..........SS...#',
+      '#...........T..K.3::::::::::::::::::qq::::2::::qq::...q::::1::::::::::SS.,.#',
+      '#....X.........K,3......u...........qq....2::::qq::...q::::1.,...........,.#',
+      '#.....,........###..................qq....#qq::qq::qqqqqqqq#........,......#', // 10
+      '#.........,....###,..,.....u.......u......#qq::qq::qqqqqqqq#.........,.....#',
+      '#..u...........###.....qqq.u...,...u......#qq::::::qqqqqqqq#......##.......#',
+      '#..u....u......###.....qqq......,.........#qq::::::qqqqqqqq#............####',
+      '#.......u......#####............,.......####qqqqqqqqqqqqqq####.,........####',
+      '###..........#######............,...,...####qqqqqqqqqqqqqq####..........####', // 15
+      '############################################################################',
+    ],
+    zona: [
+      { x: 60, y: 1, w: 15, h: 15, judul: 'Bukit pasir!', gelombang: [
+        [['nasar', 2], ['kalajengking', 1]],
+        [['kalajengking', 2], ['nasar', 1]],
+      ] },
+      { x: 43, y: 1, w: 16, h: 15, judul: 'Pasir isap!', gelombang: [
+        [['ularPasir', 2], ['kalajengking', 1]],
+        [['nasar', 2], ['ularPasir', 2]],
+      ] },
+      { x: 18, y: 1, w: 24, h: 15, judul: 'Reruntuhan!', gelombang: [
+        [['kalajengking', 2], ['ularPasir', 2]],
+        [['nasar', 2], ['kalajengking', 2], ['ularPasir', 1]],
+      ] },
+      { x: 1, y: 1, w: 14, h: 15, judul: 'Senja bangun!', bos: true, gelombang: [[['senja', 1]]] },
     ],
   },
 ];

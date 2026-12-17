@@ -43,6 +43,7 @@ function muatLevel(idx, d = LEVEL[idx]) {
   siapkanPudar();
   siapkanRintangan();
   siapkanGua(); // pelat, pintu kristal, meja penelitian (gua.js)
+  siapkanGurun(); // pasir isap & badai pasir (gurun.js)
   siapkanBosTidur();
   L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
   L.batuNyala = 0; L.kabutK = 1;
@@ -63,14 +64,14 @@ function penghalangProgres(c) {
 }
 function padat(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm') return true;
+  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u') return true;
   if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
   return penghalangProgres(c);
 }
 // Penghalang pandangan / proyektil: pohon & gerbang tertutup (air tidak).
 function halangiTembak(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === 'r' || c === 'c') return true; // karang & kristal menghalangi tembakan; air & pasir pasang tidak
+  if (c === '#' || c === 'r' || c === 'c' || c === 'u') return true; // karang, kristal & pilar menghalangi tembakan; air & pasir pasang tidak
   // (proyektil yang membentur kristal dipantulkan, lihat pantulKristal di gua.js)
   return penghalangProgres(c);
 }
@@ -208,7 +209,7 @@ function batasTempurBebas(a, b) {
   if (kunci) {
     // Hanya perbedaan konektivitas akibat gerbang/kabut yang membatasi keluarga
     // penembus tembok. Label dihitung ulang saat progres berubah, bukan per hit.
-    const tembok = (x, y) => { const c = petak(x, y); return c === '#' || c === 'r' || c === 'c'; };
+    const tembok = (x, y) => { const c = petak(x, y); return c === '#' || c === 'r' || c === 'c' || c === 'u'; };
     if (!L.wilayahTempur || L.wilayahTempur.kunci !== kunci) {
       L.wilayahTempur = { kunci, terbuka: L.wilayahTempur?.terbuka || wilayahTempur(tembok),
         tertutup: wilayahTempur((x, y) => tembok(x, y) || halangiProgres(x, y)) };
@@ -300,6 +301,13 @@ function gambarDasarPeta() {
       g.fillRect(px, py, T, T);
       g.fillStyle = gy.jalan[1];
       for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + r() * T, py + r() * T, 1.5 + r() * 1.5, 0, TAU); g.fill(); }
+    } else if (ch === 'q') { // pasir isap (gurun.js)
+      gambarPasirIsapPetak(g, x, y, r);
+    } else if (ch === ',' && gy.gurun) { // gurun: kerikil & rumput kering
+      for (let i = 0; i < 2; i++) { g.fillStyle = r() < 0.5 ? '#b58a52' : '#9c7444'; g.beginPath(); g.ellipse(px + 5 + r() * (T - 10), py + 5 + r() * (T - 10), 2.6, 1.8, r() * 3, 0, TAU); g.fill(); }
+      const rx = px + 8 + r() * 16, ry = py + 22;
+      g.strokeStyle = '#a8904a'; g.lineWidth = 1.5;
+      for (const a of [-0.5, -0.15, 0.2, 0.55]) { g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx + Math.sin(a) * 9, ry - Math.cos(a) * 9); g.stroke(); }
     } else if (ch === ',' && gy.gua) { // gua: kerikil kristal kecil
       for (let i = 0; i < 3; i++) {
         const fx = px + 5 + r() * (T - 10), fy = py + 5 + r() * (T - 10), w = ['#9ff0ff', '#ffb8f0', '#d6b8ff'][Math.floor(r() * 3)];
@@ -354,8 +362,10 @@ function gambarDasarPeta() {
     const ch = L.peta[y][x];
     if (gy.gua && ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js
     if (gy.gua && ch === 'm') { gambarMejaPetak(g, x, y); continue; }
+    if (ch === 'u') { gambarPilarPetak(g, x, y); continue; } // gurun.js
     if (ch !== '#') continue;
     if (gy.gua) { gambarBatuGua(g, x, y, r); continue; }
+    if (gy.gurun) { gambarBukitPasir(g, x, y, r); continue; }
     const cx = (x + 0.5) * T + (r() - 0.5) * 6, cy = (y + 0.5) * T + (r() - 0.5) * 6;
     const terbuka = petak(x, y + 1) !== '#';
     if (terbuka) { g.fillStyle = '#8a5a35'; g.fillRect(cx - 4, cy + 4, 8, 14); }

@@ -248,6 +248,22 @@ const Snd = (() => {
         'G5 - - - F#5 - E5 - D5 - - - B4 - D5 -', 'C#5 - - - - - - - A4 - C#5 - E5 - A5 -',
         'B5 - - - A5 - F#5 - E5 - F#5 - D5 - - -', 'B4 - D5 - F#5 - - - E5 - D5 - C#5 - - -',
         'E5 - - - G5 - B5 - A5 - - - G5 - - -', 'F#5 - - - A#4 - - - C#5 - - - F#5 - - -'] },
+    // Level 5, Gurun Emas: hangat & berkelok, E frigia dominan, seruling
+    gurun: { bpm: 100, bas: 'jalan', drum: 'ringan', pad: 'padLembut', arp: true, lead: 'seruling',
+      akor: [[40, 44, 47], [41, 45, 48], [40, 44, 47], [38, 41, 45]],
+      melodi: [
+        'E5 - F5 - G#5 - - - A5 - G#5 - F5 - E5 -', 'F5 - - - E5 - D5 - C5 - - - D5 - - -',
+        'E5 - G#5 - B5 - - - A5 - G#5 - F5 - - -', 'E5 - - - - - - - . . . . . . . .',
+        'B5 - - - A5 - G#5 - A5 - B5 - C6 - - -', 'B5 - A5 - G#5 - F5 - E5 - - - F5 - - -',
+        'D5 - F5 - A5 - - - G#5 - F5 - E5 - D5 -', 'E5 - - - - - - - G#4 - - - E5 - - -'] },
+    // Bos Senja: megah & panas, A minor harmonik
+    bosSenja: { bpm: 136, bas: 'dorong', drum: 'berat', pad: 'pad', arp: true, lead: 'terompet',
+      akor: [[33, 36, 40], [33, 36, 40], [38, 41, 45], [40, 44, 47], [33, 36, 40], [41, 45, 48], [38, 41, 45], [40, 44, 47]],
+      melodi: [
+        'A4 - - - E5 - A5 - G#5 - F5 - E5 - D5 -', 'E5 - - - - - - - C5 - - - D5 - E5 -',
+        'F5 - - - E5 - D5 - F5 - - - A5 - F5 -', 'E5 - - - - - - - G#4 - B4 - E5 - G#5 -',
+        'A5 - - - G#5 - F5 - E5 - F5 - C5 - - -', 'A4 - C5 - F5 - - - E5 - D5 - C5 - - -',
+        'D5 - - - F5 - A5 - G#5 - - - F5 - - -', 'E5 - - - B4 - - - G#4 - - - E5 - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

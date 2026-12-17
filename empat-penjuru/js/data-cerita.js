@@ -3,12 +3,13 @@
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
 // Tiap baris: { siapa, wajah, teks, jikaAda, aksi, latar }
-//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin'
+//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
 //   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari) |
-//             'lendiCelah' / 'lendiSketsa' (Lendi mengambil kertas dari celah / balik cermin) | 'sosokCermin'
+//             'lendiCelah' / 'lendiSketsa' (Lendi mengambil kertas dari celah / balik cermin) | 'sosokCermin' |
+//             'lendiCatatan' (Lendi melompat ke depan bos yang dimurnikan sambil mengangkat catatan)
 //   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'dunia'
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
@@ -66,6 +67,11 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', teks: 'Gua penuh kristal? Aku bisa melihat wajahku seratus kali!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Kristal di sana memantulkan panah dan sihir. Pakai pantulannya, tapi awas tembakan musuh yang ikut memantul.' },
     ] },
+    5: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'senang', teks: 'Empat tugu menyala! Tugu kedua di Barat ada di Gurun Emas. Di sana tinggal Senja, si Sfinks Pasir.' },
+      { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku mulai merasa seperti lendir panggang.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Pasir yang berputar itu pasir isap, langkah kalian akan melambat. Berlindunglah saat badai datang. Tugu berikutnya tidak jauh lagi.' },
+    ] },
   },
 
   // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
@@ -96,6 +102,10 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu pertama di Barat. Berdiri bersama, biarkan Tanda kalian bangkit.' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Cermin besar di sana itu… kenapa bayanganku tidak ikut bergerak?' },
     ] },
+    5: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu kedua di Barat. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Patung kucing besar di reruntuhan itu… barusan ekornya bergerak, kan?' },
+    ] },
   },
 
   bangun: {
@@ -123,6 +133,13 @@ const CERITA = {
       { siapa: 'cermin', wajah: 'marah', aksi: 'sosokCermin', teks: 'Pahlawan… datang lagi. Mari lihat seberapa kuat kalian.' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Tadi ada orang di dalam sana! Dan itu bukan aku!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Saat cermin memanggil bayangan, ia tidak bisa dilukai. Kalahkan bayangannya dulu!' },
+    ] },
+    5: { musik: '@bos', baris: [
+      { siapa: 'senja', wajah: 'marah', teks: 'Jawab teka-tekiku. Apa yang memiliki empat kaki pada pagi hari, dua pada siang hari, dan tiga pada sore hari?' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Aku tahu! Golem habis jatuh dari tangga!' },
+      { siapa: 'senja', wajah: 'marah', teks: 'SALAH! SEMUA JAWABAN SALAH!' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Bahkan teka-tekinya sudah kacau. Bersiaplah!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Saat Senja memanggil badai, ia tidak bisa dilukai. Berlindunglah di balik pilar!' },
     ] },
   },
 
@@ -171,6 +188,15 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'sedih', teks: 'Sang Pemudar mulai bisa menjangkau penjuru lain. Kita harus memulihkan semua tugu sebelum segelnya benar-benar lepas.' },
       { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSketsa', teks: 'Catatan lagi? Pahlawan ternyata banyak membaca.' },
     ] },
+    5: { baris: [
+      { siapa: 'senja', wajah: 'senang', teks: 'Terima kasih, para pemilik Tanda. Apa yang kalian bawa itu?' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'lendiCatatan', teks: 'Ini! Catatan dari Gua Kristal. Aku yang membawanya!' },
+      { siapa: 'senja', wajah: 'biasa', latar: 'catatan', teks: 'Aku mengenal tulisan ini. Milik Arka, Penyihir dari empat pahlawan dahulu.' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Jadi peneliti yang kami cari adalah pahlawan yang memilih tinggal?' },
+      { siapa: 'senja', wajah: 'senang', teks: 'Benar. Ia membantu kami memperbaiki tugu selepas perang. Arunika banyak berutang kepadanya.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Kalau catatan ini masih tersimpan, mungkin ada cara menghentikan Kabut tanpa mengulang bencana pertama. Aku akan mencari arsip lainnya.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Pahlawan, penyihir, peneliti… patungnya pasti besar sekali.' },
+    ] },
   },
 
   // Persinggahan istana setelah satu penjuru pulih (PETA_ARUNIKA.md §3). Kirana hadir fisik.
@@ -181,6 +207,12 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', teks: 'Tirta jalannya beginiii… pelaaan… sekaliii… Tapi dia baik!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta bilang dulu salah satu pahlawan, si penyihir, memilih tinggal di sini. Dan tugu di hutan itu ternyata sengaja dirusak!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Aku akan memeriksa arsip lama. Kalian sudah menyelamatkan Selatan. Sekarang kita menuju Barat.' },
+    ] },
+    5: { latar: 'arsip', keIstana: true, baris: [
+      { siapa: 'lendi', wajah: 'senang', latar: 'peta', teks: 'Barat pulih! Ayo pulang ke istana. Catatan ini harus sampai ke tangan Ratu.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Ini catatannya! Kenapa penyihir zaman dulu suka menulis banyak-banyak?' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'catatan', teks: 'Arka, benar. Catatannya mungkin membantu kita memperbaiki semua tugu. Aku akan mencari arsip lainnya.' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Sementara itu, pergilah ke Utara.' },
     ] },
   },
 };

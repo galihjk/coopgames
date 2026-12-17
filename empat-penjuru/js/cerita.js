@@ -29,6 +29,7 @@ const TOKOH = {
   raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja, jenis: 'rajaGoblin' },
   tirta: { nama: 'Tirta', warna: '#3f8a6a', blip: 150, sisi: 'kanan', gambar: potretTirta, jenis: 'tirta' },
   cermin: { nama: 'Suara dari cermin', warna: '#5a5272', blip: 260, sisi: 'kanan', gambar: potretCermin, jenis: 'cermin' },
+  senja: { nama: 'Senja', warna: '#b8862e', blip: 380, sisi: 'kanan', gambar: potretSenja, jenis: 'senja' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -574,6 +575,28 @@ function potretTirta(eks, t) {
   ctx.fillStyle = '#f4f4f0';
   for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 11, -73 + angguk, 9, 3.5, sx * 0.25, 0, TAU); ctx.fill(); }
   ctx.beginPath(); ctx.moveTo(-6, -42 + angguk); ctx.quadraticCurveTo(0, -30 + angguk, 6, -42 + angguk); ctx.fill();
+}
+// Senja, Sfinks Pasir: wajah tenang bertudung bergaris emas-biru, sayap di bahu. Dirasuki = mata kelabu + kabut.
+function potretSenja(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  const dirasuki = eks === 'marah';
+  ctx.fillStyle = '#d8b66a'; // sayap di belakang bahu
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sx * 30, -24); ctx.quadraticCurveTo(sx * 62, -70, sx * 70, -30); ctx.lineTo(sx * 48, -6); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = '#c99a4e'; ctx.beginPath(); ctx.ellipse(0, -6, 48, 24, 0, Math.PI, 0); ctx.lineTo(48, 0); ctx.lineTo(-48, 0); ctx.fill(); // bahu singa
+  // tudung bergaris
+  ctx.fillStyle = '#e8c062';
+  ctx.beginPath(); ctx.moveTo(-40, -16); ctx.lineTo(-32, -82); ctx.quadraticCurveTo(0, -112, 32, -82); ctx.lineTo(40, -16); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#3a6aa8'; ctx.lineWidth = 4;
+  for (const y of [-70, -56, -42, -28]) { ctx.beginPath(); ctx.moveTo(-37, y); ctx.lineTo(-27, y); ctx.moveTo(27, y); ctx.lineTo(37, y); ctx.stroke(); }
+  ctx.fillStyle = '#e0b27a'; ctx.beginPath(); ctx.ellipse(0, -58, 24, 28, 0, 0, TAU); ctx.fill(); // wajah
+  ctx.fillStyle = '#3a6aa8'; ctx.fillRect(-26, -86, 52, 6); // pita dahi
+  ctx.fillStyle = '#ffd45a'; ctx.beginPath(); ctx.arc(0, -90, 5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#3a6aa8'; ctx.fillRect(-4, -32, 8, 14); // janggut bergaris
+  if (dirasuki) {
+    ctx.fillStyle = 'rgba(150,150,170,0.35)';
+    for (let i = 0; i < 5; i++) { const a = t * 1.3 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 44, -58 + Math.sin(a) * 30, 9, 0, TAU); ctx.fill(); }
+  }
+  wajahEks(eks, 0, -58, 24, { mata: dirasuki ? '#9a96ac' : '#7a4a10', pipi: false, alis: '#8a6a30' });
 }
 // Cermin Kelabu: cermin berbingkai kristal, permukaan kabut, mata ungu (tanpa wajah tokoh).
 function potretCermin(eks, t) {

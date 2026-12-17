@@ -58,6 +58,12 @@ const MUSUH = {
   bayanganPemanah: { nama: 'Bayangan Pemanah', hp: 50, cepat: 62, r: 12, gerak: 'jaga', jarakJaga: 210, serang: ['panahBayang'], bayangan: 'pemanah' },
   bayanganPenyihir: { nama: 'Bayangan Penyihir', hp: 50, cepat: 52, r: 12, gerak: 'jaga', jarakJaga: 190, serang: ['apiBayang'], bayangan: 'penyihir' },
   bayanganPenyembuh: { nama: 'Bayangan Penyembuh', hp: 56, cepat: 56, r: 12, gerak: 'jaga', jarakJaga: 170, serang: ['sinarBayang'], bayangan: 'penyembuh', tiap: 'pulihBayang' },
+  // ---- Level 5: Gurun Emas ----
+  nasar: { nama: 'Burung Nasar', hp: 26, cepat: 88, r: 12, gerak: 'terbang', terbang: true, serang: ['tukik'] },
+  kalajengking: { nama: 'Kalajengking', hp: 60, cepat: 50, r: 14, gerak: 'jalan', dekat: 30, serang: ['sengatEkor'] },
+  ularPasir: { nama: 'Ular Pasir', hp: 36, cepat: 72, r: 12, gerak: 'samping', dekat: 26, serang: ['patukUlar'] },
+  senja: { nama: 'Senja', gelar: 'Sfinks Pasir · Penjaga Agung Barat · dirasuki Kabut', hp: 1350, cepat: 30, r: 34, bos: true,
+           gerak: 'jalan', dekat: 64, serang: ['cakarSenja', 'pusaranPasir', 'panasSenja'], tiap: 'senja', tiapDummy: true },
 };
 const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
@@ -354,6 +360,56 @@ SERANGAN_M.sinarBayang = {
   },
 };
 
+// ---- Level 5: Gurun Emas ----
+SERANGAN_M.sengatEkor = { // kalajengking: ekor menyengat jauh ke depan
+  jarak: 62, siap: 0.8, pulih: 0.5, jeda: 1.2,
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 36, e.y + Math.sin(a.a) * 36, 26, siapM(this), 12, e, { melee: true }); },
+  lepas() { Snd.main('tebas'); },
+};
+SERANGAN_M.patukUlar = { // ular pasir: melesat pendek lalu mematuk
+  jarak: 80, siap: 0.6, pulih: 0.55, jeda: 1.3, pindah: true,
+  mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 42; a.zy = e.y + Math.sin(a.a) * 42; buatBahaya(a.zx, a.zy, 24, siapM(this), 9, e, { melee: true }); },
+  lepas(e, a) { e.vx += Math.cos(a.a) * 240; e.vy += Math.sin(a.a) * 240; Snd.main('sembur'); },
+};
+// ---- bos: Senja ----
+SERANGAN_M.cakarSenja = {
+  nama: 'Cakar', jarak: 96, siap: 0.95, pulih: 0.7, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 94, siapM(this), 15, e, { dorong: 230, melee: true }); },
+  lepas(e) { G.goyang = 0.25; Snd.main('tebas'); efek.push({ jenis: 'putar', ikut: e, r: 94, t: 0, tMax: 0.35, emas: true }); },
+};
+SERANGAN_M.pusaranPasir = { // pusaran pasir bergerak lambat ke arah pemain; nyawa < 50%: tiga berkipas
+  nama: 'Pusaran Pasir', jarak: 520, siap: 0.85, pulih: 0.6, jeda: 1.6,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    for (const da of e.hp < e.hpMax * 0.5 ? [-0.4, 0, 0.4] : [0])
+      peluru.push({ pihak: 'musuh', jenis: 'pusaran', dari: e, x: e.x + Math.cos(sd + da) * e.r, y: e.y + Math.sin(sd + da) * e.r,
+        vx: Math.cos(sd + da) * 115, vy: Math.sin(sd + da) * 115, r: 14, dmg: 11, pengaliTim: e.pengaliTim, umur: 3.6 });
+    Snd.main('angin');
+  },
+};
+SERANGAN_M.panasSenja = { // semburan panas jatuh di posisi pemain (1 → 2 → 3 sasaran)
+  nama: 'Sengatan Panas', jarak: 470, siap: 0.5, dampak: 1.4, pulih: 0.6, jeda: 1.3,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 40, this.dampak * KES().siap, 13, e, { panas: true });
+    Snd.main('sembur');
+  },
+};
+// Badai Senja (dipicu TIAP.senja): Senja terbang di dalam badai dan kebal; badai menyapu arena dari satu sisi.
+// Pemain yang berlindung di balik pilar/dinding aman (gurun.js). Selesai bersama badainya.
+SERANGAN_M.badaiSenja = {
+  nama: 'Badai Senja', jarak: 0, siap: 0.5, pulih: 6.4, jeda: 0.6, // pulih ≥ BADAI.tandaBos + tiupBos (gurun.js)
+  mulai(e) {
+    e.kebal = true;
+    mulaiBadaiSenja(e, Math.random() < 0.5 ? -1 : 1);
+    pasangBanner('Badai Senja! Berlindung di balik pilar', 2.6);
+  },
+  tiap(e, a, dt, siap) {
+    if (a.t >= siap + 0.6 && e.kebal && (!L.badai || !L.badai.bos)) { e.kebal = false; Snd.main('raung'); }
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -421,6 +477,14 @@ const TIAP = {
     if (e.bayangN >= batas.length || e.hp >= e.hpMax * batas[e.bayangN] || e.aksi) return;
     e.bayangN++;
     mulaiAksiMusuh(e, 'bayangkan', e.target);
+  },
+  // Senja memanggil Badai Senja saat nyawanya turun ke 66% dan 33%
+  senja(e) {
+    e.badaiN = e.badaiN || 0;
+    const batas = [0.66, 0.33];
+    if (e.badaiN >= batas.length || e.hp >= e.hpMax * batas[e.badaiN] || e.aksi) return;
+    e.badaiN++;
+    mulaiAksiMusuh(e, 'badaiSenja', e.target);
   },
   // Bayangan Penyembuh: tiap 3,2 dtk memulihkan bayangan lain (20%) dan cermin (1%) di dekatnya
   pulihBayang(e, dt) {

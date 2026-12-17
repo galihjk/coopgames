@@ -4,7 +4,7 @@
 
 ## 1. Kondisi terakhir
 
-- Game Canvas 2D statis, 4 peran, 1–4 tokoh, co-op satu layar, bot, pengendali HP, 3 kesulitan dan 4 level (Lv4 Gua Kristal sejak 17-12-2026, Tahap 8) dengan dialog/sinema serta ritual. Tahap 4 merevisi 36 upgrade reguler. Dua belas Warisan Legenda, Level 4–11 dan ending mengikuti milestone masing-masing.
+- Game Canvas 2D statis, 4 peran, 1–4 tokoh, co-op satu layar, bot, pengendali HP, 3 kesulitan dan 5 level (Lv4 Gua Kristal dan Lv5 Gurun Emas sejak 17-12-2026, Tahap 8) dengan dialog/sinema serta ritual. Tahap 4 merevisi 36 upgrade reguler. Dua belas Warisan Legenda, Level 4–11 dan ending mengikuti milestone masing-masing.
 - Audit: `2027364`. Stabilisasi A1–A6 dilaporkan selesai pada `d74f3ae`. Penyempurnaan navigasi bot, A7/A9, A8 dipertahankan dan inventaris A10 dilaporkan pada `3451d46`. Branch `empat-penjuru/stabilisasi-fondasi`.
 - Tahap 3 selesai pada `22dd40c`. Pengujian mencatat 37 regresi, smoke Edge, dan 36/36 skenario bot dengan benih asli. Lihat `PROGRESS.md` untuk bukti, hasil per jenis uji dan risiko.
 - Tahap 4 selesai dengan 45 regresi, smoke Edge, dan 36/36 skenario bot asli. Parameter playtest dan panduan melanjutkan Tahap 5 ada di [PROGRESS.md](PROGRESS.md).

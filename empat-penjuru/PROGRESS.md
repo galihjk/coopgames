@@ -1,5 +1,68 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 2): Level 5 Gurun Emas · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi`, baseline `164d965` · dikerjakan Claude Code atas perintah pemilik ("sudah dicek
+di HP dan OK, lanjut").
+
+- **Level 5 Gurun Emas** (`LEVEL[4]`, `PROGRES_TUGU[5]`), 76×17, perjalanan ke **barat**:
+  1. Bukit pasir.
+  2. Pasir isap, dengan jalur aman berliku dan badai.
+  3. Reruntuhan berpilar, dengan badai.
+  4. Tugu dan Senja di kiri.
+- `js/gurun.js` (baru):
+  - Petak `q` pasir isap memberi slow lewat status Tahap 3, jadi imunitas Zirah Emas dan Berkah Perisai ikut menangkal.
+  - Petak `u` pilar reruntuhan.
+  - Badai pasir berkala di zona 2–3: tanda → tiup, mendorong dan melukai kecil.
+  - Petak teduh menyala biru muda saat badai.
+  - Bot berlindung (`botBerlindung`).
+  - Badai Senja memakai mesin yang sama.
+- **Musuh baru:**
+  - Burung Nasar: terbang, `tukik`.
+  - Kalajengking: `sengatEkor`, jangkauan jauh.
+  - Ular Pasir: zig-zag, `patukUlar`.
+- **Bos Senja, Sfinks Pasir:**
+  - Jurus: Cakar (area dekat), Pusaran Pasir (1 → 3 pusaran lambat di bawah 50%), Sengatan Panas (1 → 3 lingkaran di posisi pemain).
+  - Di 66% dan 33% HP: **Badai Senja**, yaitu kebal, melayang, dan badai kuat menyapu arena dari satu sisi. Berlindung di balik pilar.
+  - Setelah kalah: dimurnikan, cahaya emas.
+- **Adegan:** peta[5], tugu[5], bangun[5] (teka-teki Senja dari NASKAH), bos[5] ("Nama sang peneliti": **Arka** pertama kali disebut, Lendi mengangkat catatan, `aksi: 'lendiCatatan'`, latar sketsa), dan **singgah[5]** (persinggahan istana "Catatan Arka").
+- **Gambar dan suara:** potret Senja, gambar Senja di peta dunia, 2 lagu (`gurun` E frigia dominan, `bosSenja` A minor harmonik).
+- Root galeri, CLAUDE.md root/game, dan RENCANA: "5 level".
+- **Dialog usulan saya (mohon ditinjau, bukan dari NASKAH):**
+  - peta[5]: "Empat tugu menyala! Tugu kedua di Barat ada di Gurun Emas. Di sana tinggal Senja, si Sfinks Pasir."
+  - Sisipan "Pasir yang berputar itu pasir isap, langkah kalian akan melambat." sebelum baris NASKAH Kirana "Berlindunglah saat badai datang…".
+  - tugu[5]: "Tugu kedua di Barat…" dan "Patung kucing besar di reruntuhan itu… barusan ekornya bergerak, kan?"
+  - bangun[5]: petunjuk "Saat Senja memanggil badai, ia tidak bisa dilukai. Berlindunglah di balik pilar!"
+  - bos[5]: Lendi "Ini! Catatan dari Gua Kristal. Aku yang membawanya!" (NASKAH hanya menulis aksinya).
+  - singgah[5]: baris pembuka "Barat pulih! Ayo pulang ke istana. Catatan ini harus sampai ke tangan Ratu."
+  - Kirana "memperbaiki **jaringan** tugu" di NASKAH menjadi "memperbaiki **semua** tugu", sama seperti Lv4.
+  - Baris "lendir panggang" dari bagian gameplay NASKAH dipindah ke adegan peta.
+  - Baris lain sesuai NASKAH. NASKAH belum diubah.
+- **Parameter sementara (playtest):**
+  - HP Senja 1350.
+  - Pasir isap: laju 55%, bertahan 0,25 dtk.
+  - Badai biasa: tenang 6,5 / tanda 1,8 / tiup 3,2 dtk; dorong 58; luka 4 per 0,7 dtk.
+  - Badai Senja: tanda 1,9 / tiup 4,2 dtk; dorong 70; luka 6.
+  - Musuh (HP): nasar 26, kalajengking 60, ular 36.
+  - Bot berlindung dari badai biasa hanya bila HP < 60%.
+- **Uji:**
+  - 5 regresi baru "Level 5 · …":
+    - peta ke barat dan seluruhnya terjangkau, jalur aman tanpa pasir isap, slow pasir satu entri, imun slow menangkal, pilar;
+    - badai hanya di zona badai: yang terpapar terdorong dan terluka, yang di balik pilar aman;
+    - Badai Senja di 66%/33%: kebal selama badai, bot berlindung, kalah → murni;
+    - adegan: Arka hanya mulai bos[5], aksi Lendi, persinggahan;
+    - bot solo dan 4 bot tamat Normal.
+  - `--matriks` menambah "Matriks Lv5" (12 kombinasi, benih 3400 + 10·jumlah + kesulitan).
+  - Simulasi scratchpad: 12/12 tamat tanpa wipe, 89–210 dtk (Lv4: 85–255). Saat Badai Senja, bot berada di tempat teduh 54–100% waktu.
+  - `--edge --matriks` (PowerShell): **93/93**. Matriks asli 36/36 tamat (dengan pengali Sulit 4 pemain 1.7; 1 wipe di Lv1 dan Lv2 Sulit 3 bot, tim tetap tamat), Lv4 12/12, Lv5 12/12 tamat tanpa wipe (89–210 dtk).
+- Screenshot Edge sudah diperiksa:
+  - zona pasir isap saat badai (setelah kontras dipertegas: pasir isap cokelat tua, petak teduh biru);
+  - arena bos dengan Badai Senja dan pusaran;
+  - teka-teki Senja;
+  - adegan Lendi dan catatan.
+- **Belum:** uji di HP.
+- **Berikutnya** (perlu perintah pemilik): Level 6 Rawa Kunang (Utara 1).
+
 ## Masukan main Lv4 dari pemilik · 17 Desember 2026 (WIB)
 
 - **Keputusan pemilik:** Lv1–4 tidak memakai slow/stun ke pemain. Mesin statusnya sudah siap sejak Tahap 3, tapi belum
@@ -15,7 +78,7 @@
   (`G.ulangLevel` → `mulaiPilih`), jadi build dipulihkan ke awal level. Ganti peran di tengah level tetap tidak ada.
 - **Penyesuaian pemilik:** pengali nyawa musuh Sulit untuk 4 pemain diubah dari 1.8 menjadi **1.7**, karena di Sulit berempat
   HP yang terlalu tebal hanya membuat pertarungan lama, bukan menantang. Pengali kerusakan tim ikut turun menjadi 1.35.
-  Tes A7 sudah disesuaikan. Matriks bot belum dijalankan ulang dengan angka ini.
+  Tes A7 sudah disesuaikan. Matriks bot sudah dijalankan ulang dengan angka ini bersama Level 5 (lihat entri di atas).
 
 ## Tahap 8 (bagian 1): Level 4 Gua Kristal · 17 Desember 2026 (WIB)
 

@@ -3,7 +3,7 @@
 Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
 (satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 4 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 5 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md) untuk efek dan jatah build, serta
 [PROGRESS.md](PROGRESS.md) untuk status implementasi, parameter sementara dan pekerjaan berikutnya.
@@ -66,6 +66,12 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   `pelatTerjangkau` (BFS dari pelat, cache per status zona) dipakai `tujuanTim` dan panah petunjuk. Gambar petak gua
   (`gambarBatuGua`, `gambarKristalPetak`, `gambarMejaPetak`, dipanggil `gambarDasarPeta` bila `gaya.gua`), overlay
   `gambarGua`, animasi Lendi ke celah / balik cermin (`lendiKeCelah`, `lendiKeCermin`, `gambarLendiCelah`).
+- `gurun.js` (setelah gua.js): mekanik **Gurun Emas** (Lv5). Petak `q` pasir isap (`perlambatPasir`: satu entri slow
+  bertanda `pasir` yang diperbarui tiap frame), `u` pilar reruntuhan (padat, menahan tembakan). Badai pasir `L.badai`
+  (`LEVEL.badai.zona`, `updateBadai`, fase tenang → tanda → tiup) memakai `terlindung` dari rintangan.js; Badai Senja =
+  mesin yang sama lewat `mulaiBadaiSenja` (`L.badai.bos`). `petakTeduh` (cache per arah + status gerbang/kabut) dipakai
+  gambar petak teduh dan bot (`botBerlindung` → `tempatBerlindung`). Gambar `gambarPasirIsapPetak`, `gambarBukitPasir`,
+  `gambarPilarPetak` (dari `gambarDasarPeta` bila `gaya.gurun`), overlay `gambarGurun` (tanah) dan `gambarBadai` (atas).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
   (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi, Lv11 tidak pernah digambar), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
   `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
@@ -261,7 +267,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   ketukan (`pointer-events: none`) kecuali panelnya, supaya ketukan di peta sampai ke kanvas. Marker, label, dan
   rombongan digambar dalam satuan layar (bukan satuan peta) supaya terbaca di layar kecil; lokasi yang berdekatan
   memakai label samping (`LOKASI_PETA[i].label`). Dialog adegan peta di area di atas kotak dialog (`gambarLatarPeta`).
-- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini hanya Lv3)
+- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini Lv3 dan Lv5)
   diputar adegan singgah: baris pertama latar peta dengan rute ke istana (`keIstana`), lalu ruang arsip. Perjalanan ke
   level sesudah `SINGGAH_ISTANA` (peta.js) berangkat dari istana. Di Arena Tester hanya bila "Putar cerita" dicentang
   (centang yang sama juga membuka satu pilihan upgrade di tugu + POSE, `mulaiTugu`).
@@ -302,6 +308,19 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     (gambar.js: setter fillStyle/strokeStyle mengubah warna jadi abu-abu). **Jangan pakai `ctx.filter`**: tiap
     panggilan gambar disaring terpisah, sehingga Chrome Android lag saat empat bayangan muncul. Bos kalah → boneka
     `retak` (`d.retak`), bayangan yang tersisa buyar (`d.anakBuyar`). Sosok berjubah hanya sekilas (`aksi: 'sosokCermin'`).
+- **Gurun Emas (Lv5, Tahap 8)** — keputusan sementara Claude, perlu ditinjau pemilik:
+  - Ke **barat** lagi (mulai kanan, tugu & bos kiri). Zona 2 penuh pasir isap dengan jalur aman `:` berliku selebar 2 petak.
+  - **Pasir isap = slow**, bukan tenggelam/luka. Ini satu-satunya status ke pemain di Lv1–5 (pemilik 17-12-2026: Lv1–4
+    tanpa slow/stun). Imunitas slow (Zirah Emas, Berkah Perisai) menangkalnya, Taman Berkah mempercepat hilangnya. Bos
+    dan musuh terbang tidak terpengaruh.
+  - **Badai pasir** hanya selama zona 2–3 aktif (seperti angin Lv2), mendorong + melukai kecil yang tidak terlindung.
+    Petak teduh digambar biru muda saat badai supaya pemain tahu tempat aman. Bot biasa baru berlindung bila nyawa < 60%
+    (supaya tetap bertarung); saat Badai Senja selalu berlindung.
+  - **Senja**: di 66%/33% HP memanggil **Badai Senja** (pola fase kebal Tirta/Cermin): kebal & melayang selama badai,
+    badai lebih kuat menyapu arena dari satu sisi; berlindung di balik pilar `u` / dinding. Selesai bersama badainya.
+    Teka-teki = adegan `bangun[5]` (NASKAH), bukan mekanik.
+  - Nama **Arka** pertama kali di `bos[5]` (NASKAH). Persinggahan istana `singgah[5]`; "memperbaiki jaringan tugu" di
+    NASKAH menjadi "memperbaiki semua tugu" (sama dengan Lv4).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
@@ -336,7 +355,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
   (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); upgrade Lv3: `sim26` (kerusakan dengan vs tanpa fitur, Zirah, Kamuflase, Kedip, Bunga); Lendi & transformasi: `sim28` (Lendi terhalang sampai ke tim, masuk lingkaran tugu, wujud lama→baru); Level 3: `sim27` (siklus pasang,
   hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); Level 4: 5 tes "Level 4 · …" di harness
-  permanen + `--matriks` menambah "Matriks Lv4" (12 kombinasi, benih 3300 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  permanen + `--matriks` menambah "Matriks Lv4" (12 kombinasi, benih 3300 + 10·jumlah + kesulitan); Level 5: 5 tes
+  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -379,6 +399,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 17-12-2026 Level 5 Gurun Emas (pasir isap, badai pasir & petak teduh, 3 musuh, Senja + Badai Senja, adegan sampai
+  persinggahan istana, 2 lagu): lulus harness + matriks Lv5 + screenshot Edge; **belum diuji di HP**.
+- 17-12-2026 pemilik menguji di HP: Level 4, lag bayangan (sudah tanpa `ctx.filter`), tombol Ulangi level → OK.
 - 17-12-2026 Level 4 Gua Kristal (kristal pemantul, pelat & pintu, catatan lama, 3 musuh, Cermin Kelabu + bayangan,
   adegan, 2 lagu): lulus harness + matriks Lv4 + screenshot Edge; **belum diuji di HP**.
 - 14-12-2026 upgrade Lv3 + Level 3 Pantai Karang (pasang-surut, 4 musuh baru, Tirta, adegan, 2 lagu): lulus

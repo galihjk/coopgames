@@ -123,6 +123,13 @@ function botUpdate(p, dt) {
     const q = daratDekat(p, true);
     if (q) { botArah(v, q.x - p.x, q.y - p.y); return botCekMacet(p, v, dt); }
   }
+  // 1c. badai pasir (gurun.js): berlindung di balik pilar/batu. Badai Senja selalu; badai biasa saat nyawa < 60%.
+  const teduh = L.badai ? botBerlindung(p) : null;
+  if (teduh) {
+    const a = pandangBebas(p, teduh) ? null : arahJalan(p, teduh.x, teduh.y, dt);
+    if (a) botArah(v, a[0], a[1]); else if (Math.hypot(teduh.x - p.x, teduh.y - p.y) > 4) botArah(v, teduh.x - p.x, teduh.y - p.y);
+    return botCekMacet(p, v, dt);
+  }
   // 2. bangkitkan teman terdekat yang tumbang
   let tumbang = null, td = 1e9;
   for (const q of tim) if (q.tumbang && q !== p && batasTempurBebas(p, q)) {

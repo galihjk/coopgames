@@ -333,6 +333,13 @@ function gambarPenjagaPeta(l, wkt) {
     ctx.strokeStyle = '#a8e0b0'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(x, y, 6, 4, 0, 0, TAU); ctx.stroke();
     return;
   }
+  if (l.penjaga === 'senja') { // Sfinks Pasir berbaring di samping obelisk
+    const x = l.x + 40, y = l.y + 16 + ay * 0.5;
+    ctx.fillStyle = '#c99a4e'; ctx.beginPath(); ctx.ellipse(x, y, 12, 6, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#e8c062'; ctx.beginPath(); ctx.moveTo(x - 14, y + 1); ctx.lineTo(x - 13, y - 10); ctx.quadraticCurveTo(x - 9, y - 15, x - 5, y - 10); ctx.lineTo(x - 4, y + 1); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3a6aa8'; ctx.fillRect(x - 13, y - 9, 8, 1.6);
+    return;
+  }
   // Penjaga lain (level belum dibuat): bola cahaya berwarna penjuru
   const w = { senja: '#ffcf5a', himawan: '#bfe6ff', fajar: '#ffe9a8' }[l.penjaga] || '#fff';
   ctx.fillStyle = w; ctx.beginPath(); ctx.arc(l.x + 30, l.y - 30 + ay, 5, 0, TAU); ctx.fill();
