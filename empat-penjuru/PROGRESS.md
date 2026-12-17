@@ -1,5 +1,17 @@
 # Progres Empat Penjuru
 
+## Selubung Bintang menggantikan Jubah Bintang · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `fa9a9e4` · dikerjakan Claude Code
+
+- Playtest pemilik di Arena Tester (kepiting, Sulit, Defensif 0→1): Ksatria 15→13, Pemanah 22→20, Penyihir 22→22, Penyembuh 22→22. Jubah Bintang (+20% HP) tidak terasa sebagai "baju" dan manfaatnya tidak terlihat. Keputusan pemilik: M-D1 menjadi gelembung versi lemah.
+- `data-upgrade.js`: M-D1 **Selubung Bintang** `fitur: 'selubung'`, `ATURAN_REGULER.selubung = { jeda: 12, serap: 0.5 }` (parameter playtest). Bonus `stat.hp` Jubah Bintang dihapus; bonus umum +15% HP per tingkat defensif tetap.
+- `entitas.js`: Selubung dan Gelembung Mana memakai keadaan yang sama (`p.gelembung`, `p.gelembungT`), lewat `punyaGelembung`/`jedaGelembung`. Selubung hanya berlaku bila pemain punya fitur `selubung` tanpa `gelembung`: pukulan tetap diproses dengan damage dikali 0,5 dan ditandai tertahan (angka biru-kelabu + ikon perisai). `p.gelembung` tanpa fitur apa pun tetap berarti gelembung penuh (dipakai fixture lama).
+- `gambar.js`: `gambarSelubungBintang` (garis putus-putus ungu muda bertepi gelap, empat bintang kecil berputar), riak `pecahMana` versi `kecil`, indikator cooldown ungu muda 12 dtk.
+- Uji: regresi baru "Selubung Bintang (M-D1)…" (separuh damage dibanding Penyihir Lv0, jeda 12 dtk, Lv2 tetap menyerap penuh 8 dtk). `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` dari PowerShell: **66/66** lulus, **36/36** skenario bot tamat; satu skenario kini mengalami 1 wipe (Lv3 sulit 3 bot · benih 3232 · 256 dtk), kemungkinan karena Penyihir bot Df1 tak lagi mendapat +20% HP. Screenshot Edge Lv1 vs Lv2 diperiksa. Android fisik belum.
+- Catatan lingkungan: dari Git Bash, `msedge --dump-dom` keluar dengan status 0 tanpa keluaran, sehingga kedua smoke Edge gagal dengan "Edge belum menghasilkan keluaran". Dari PowerShell berjalan normal. Jalankan `--edge` dari PowerShell.
+- **Tudung Bunga (H-D1), dicek atas permintaan pemilik, belum diubah:** jari-jari aura 100 → 135 (luas +82%). Sim 4 bot: porsi waktu teman berada di dalam aura saat Penyembuh diam naik 11–23 poin. Namun di Lv0 lingkaran aura hanya berupa denyut singkat yang hampir tak terlihat, sedangkan Lv1 menampilkan area hijau tetap; pemain melihat "aura muncul", bukan "aura meluas". Disetujui pemilik: `gambarCincinPemain` kini menggambar cincin putus-putus tipis berjari-jari aura untuk Penyembuh Lv0 yang diam (tidak saat stun), sehingga perluasan di Lv1 terlihat. Angka tidak berubah. Verifikasi ulang `--edge --matriks` (PowerShell): 66/66, 36/36 tamat, hasil wipe sama.
+
 ## Variasi jurus bos · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `26aa0e6`

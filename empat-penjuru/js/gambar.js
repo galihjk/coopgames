@@ -227,6 +227,14 @@ function gambarCincinPemain(p, wkt) {
   ctx.globalAlpha = 1;
   if (p.tumbang) return;
   const teduh = p.fitur.has('auraTeduh');
+  // Lv0: cincin aura tipis & samar saat diam, supaya pertambahan luas di Tudung Bunga (Lv1) terlihat
+  if (p.peranId === 'penyembuh' && p.lv.defensif === 0 && !p.bergerak && !(p.status?.stun > 0)) {
+    ctx.save(); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -wkt * 6;
+    ctx.strokeStyle = 'rgba(37,97,86,0.55)'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.ps.jarak, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = 'rgba(205,245,180,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
   if (p.peranId === 'penyembuh' && p.lv.defensif > 0 && !p.bergerak && (teduh || !(p.status?.stun > 0))) {
     const r = p.ps.jarak;
     ctx.fillStyle = teduh ? 'rgba(26,111,104,0.22)' : 'rgba(77,178,111,0.14)';
@@ -290,7 +298,10 @@ function gambarPemain(p, wkt) {
   const lompat = (p.bergerak ? Math.abs(Math.sin(p.jalanT)) * 2.5 : 0) + (p.poseAngkat || 0); // poseAngkat: transformasi upgrade
   gambarPahlawan(p.peranId, p.x, p.y - lompat, 1, p.hadap, p.ayun > 0 ? p.ayun / 0.2 : 0, p.kilat > 0 ? 1 : 0, { lv: p.poseLv || p.lv, diam: !p.bergerak });
   ctx.globalAlpha = 1;
-  if (p.gelembung) gambarGelembungMana(p.x, p.y - 3 - lompat, p.r + 8);
+  if (p.gelembung) {
+    if (!p.fitur.has('selubung') || p.fitur.has('gelembung')) gambarGelembungMana(p.x, p.y - 3 - lompat, p.r + 8);
+    else gambarSelubungBintang(p.x, p.y - 3 - lompat, p.r + 8, wkt);
+  }
   // Zirah Emas: kubah cahaya
   if (p.cahayaT > 0) {
     const a = Math.min(1, p.cahayaT / 0.4);
@@ -316,7 +327,7 @@ function gambarPemain(p, wkt) {
   if (fitur.has('tangkis')) gambarSiapPasif(p.x - 9, p.y + 18, p.counterCd, ATURAN_REGULER.tangkis.jeda, '#dfe9ff');
   if (fitur.has('zirahEmas')) gambarSiapPasif(p.x + 9, p.y + 18, p.zirahCd, ATURAN_REGULER.zirahEmas.jeda, '#ffe27a');
   if (fitur.has('langkahAngin')) gambarSiapPasif(p.x, p.y + 18, p.anginCd, ATURAN_REGULER.langkahAngin.jeda, '#b9e27a');
-  if (fitur.has('gelembung')) gambarSiapPasif(p.x - 9, p.y + 18, p.gelembungT, ATURAN_REGULER.gelembung.jeda, '#85f0ef');
+  if (punyaGelembung(p)) gambarSiapPasif(p.x - 9, p.y + 18, p.gelembungT, jedaGelembung(p), fitur.has('gelembung') ? '#85f0ef' : '#d9c8ff');
   if (fitur.has('kedip')) gambarSiapPasif(p.x + 9, p.y + 18, p.kedipCd, ATURAN_REGULER.kedip.jeda, '#c2b5ff');
   gambarStatusTempur(p, wkt);
   // skill siap: bintang kecil berkelip di samping kepala
@@ -365,6 +376,19 @@ function gambarGelembungMana(x, y, r) {
   ctx.strokeStyle = '#aeecff'; ctx.lineWidth = 2; ctx.stroke();
   ctx.beginPath(); ctx.arc(x, y, r - 4, -2.75, -1.7); ctx.stroke();
   ctx.beginPath(); ctx.arc(x, y, r - 4, 0.18, 0.6); ctx.stroke();
+}
+
+// Selubung Bintang (Lv1): lebih tipis & samar dari Gelembung Mana, bintang kecil berputar pelan
+function gambarSelubungBintang(x, y, r, wkt) {
+  ctx.fillStyle = 'rgba(196,176,255,0.1)';
+  ctx.setLineDash([5, 4]); ctx.lineDashOffset = -wkt * 8;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(80,62,140,0.55)'; ctx.lineWidth = 3.2; ctx.stroke(); // tepi gelap agar terbaca di tanah terang
+  ctx.strokeStyle = '#e6dcff'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+  for (let i = 0; i < 4; i++) {
+    const a = wkt * 0.9 + i * TAU / 4;
+    gambarBintang(x + Math.cos(a) * r, y + Math.sin(a) * r, 2.6, '#f3ecff');
+  }
 }
 
 function gambarSelubungBerkah(x, y, r, wkt) {
@@ -1296,7 +1320,8 @@ function gambarEfekLain(f, k) {
     gambarRiakPasif(f.x, f.y, 11 + k * 20, k, 4, '#c9b4ff', '#64528c');
   } else if (f.jenis === 'pecahMana') {
     const p = f.ikut;
-    gambarRiakPasif(p.x, p.y - 4, p.r + 8 + k * 16, k, 7, '#9ceeff', '#447295');
+    if (f.kecil) gambarRiakPasif(p.x, p.y - 4, p.r + 8 + k * 10, k, 4, '#e8dcff', '#6a5a9a'); // Selubung Bintang
+    else gambarRiakPasif(p.x, p.y - 4, p.r + 8 + k * 16, k, 7, '#9ceeff', '#447295');
   } else if (f.jenis === 'segelBerkah') {
     const p = f.ikut;
     gambarRiakPasif(p.x, p.y - 3, p.r + 6 + k * 12, k, 5,

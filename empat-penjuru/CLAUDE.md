@@ -148,6 +148,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (tiap level jalur sedikit menaikkan dmg/hp/skill). Kode pemain WAJIB membaca `p.sr`/`p.sk`/`p.ps`/`p.tahan`/`p.cepat`,
   bukan `p.d.*`, dan mengalikan `p.kuat.dmg` (skill juga `p.kuat.skill`). Wujud: `gambarPahlawan(..., rupa)` dengan
   `rupa = { lv, diam }`, dibaca GAMBAR_PERAN lewat `lvR(jalur)`. Bot memilih upgrade acak.
+- **Defensif Penyihir = sihir pelindung bertingkat:** Selubung Bintang (Lv1, separuh satu pukulan, 12 dtk) → Gelembung
+  Mana (Lv2, satu pukulan penuh, 8 dtk) → Kedip. Selubung & Gelembung berbagi `p.gelembung`/`p.gelembungT`
+  (`punyaGelembung`, `jedaGelembung`). Dulu Lv1 = Jubah Bintang (+HP); diganti karena pemilik menguji damage dan
+  bonus nyawa tidak terasa maupun terlihat (17-12-2026).
+- Aura Penyembuh Lv0 digambar sebagai cincin tipis putus-putus (diam saja), Lv1+ sebagai area hijau: supaya pemain
+  bisa melihat Tudung Bunga memperluasnya, bukan sekadar "aura muncul" (17-12-2026).
 - **Aura pulih Penyembuh hanya saat diam** (`pasif.saatDiam`), waktunya juga berhenti berhitung selama bergerak
   (permintaan pemilik 13-12-2026: penyembuh tidak memulihkan sambil jalan). Skill Berkah tetap bisa sambil jalan.
 - **Penyembuh memulihkan dirinya sendiri hanya `PULIH_DIRI` (±⅓)** dari aura & Berkah, perisai Berkah ½. Alasan
@@ -291,6 +297,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   hidup; timpa `update`/`render` saja). Salin `index.html` ke scratchpad, ganti `src` jadi absolut + `?v=<waktu>`, sisipkan skrip
   (mis. `G.kontrol=['sentuh','kb2','sentuh','bot']; segarkanSlot(); mulaiPilih();`), lalu Edge headless **900×420**
   (HP mendatar) lewat PowerShell `Start-Process -Wait` (tanpa `-Wait` file PNG belum jadi).
+- Harness permanen `uji/stabilisasi.cjs` dengan `--edge` harus dijalankan **dari PowerShell**: dari Git Bash, `msedge --dump-dom`
+  tidak mengeluarkan apa pun dan kedua smoke Edge gagal palsu (17-12-2026).
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP

@@ -1327,6 +1327,37 @@ test('Gelembung Mana dan Kedip memakai indikator cooldown terpisah', () => {
   `);
 });
 
+test('Selubung Bintang (M-D1) menahan separuh satu pukulan, berjeda 12 dtk, dan menjadi Gelembung penuh di Lv2', () => {
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'penyihir', { defensif: 1 }, 240);
+    const q = pemainUji(1, 'penyihir', { defensif: 0 }, 240);
+    tim = [p, q];
+    assert.ok(p.fitur.has('selubung') && !p.fitur.has('gelembung'));
+    assert.equal(p.hpMax, Math.round(p.d.hp * p.kuat.hp)); // tidak ada lagi bonus nyawa khusus Jubah Bintang
+    updatePemain(p, 0); updatePemain(q, 0);
+    assert.equal(p.gelembung, true);
+    const hp0 = p.hp, hq0 = q.hp;
+    p.kebal = q.kebal = 0;
+    lukaiPemain(p, 40, p.x + 30, p.y, 0); lukaiPemain(q, 40, q.x + 30, q.y, 0);
+    const kenaP = hp0 - p.hp, kenaQ = hq0 - q.hp;
+    assert.ok(kenaP > 0 && Math.abs(kenaP - kenaQ / 2) <= 1, kenaP + ' vs ' + kenaQ);
+    assert.equal(p.gelembung, false);
+    assert.ok(efek.some(f => f.jenis === 'pecahMana' && f.kecil));
+    const meter = [];
+    gambarSiapPasif = (...arg) => meter.push(arg);
+    gambarPemain(p, 0);
+    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[12, 12]]);
+    updatePemain(p, 11.9); assert.equal(p.gelembung, false);
+    updatePemain(p, 0.2); assert.equal(p.gelembung, true);
+    const r = pemainUji(2, 'penyihir', { defensif: 2 }, 240);
+    tim = [r]; updatePemain(r, 0);
+    const hr0 = r.hp; r.kebal = 0;
+    lukaiPemain(r, 40, r.x + 30, r.y, 0);
+    assert.equal(r.hp, hr0); assert.equal(r.gelembungT, 8);
+  `);
+});
+
 const fixtureJatah = `
   // Gunakan arena uji yang sudah ada dengan metadata jatah kampanye mendatang.
   LEVEL[9] = { ...LEVEL[0], progres: PROGRES_TUGU[10] };

@@ -124,8 +124,8 @@ function updatePemain(p, dt) {
     const z = bahaya.find(z => z.t / z.tMax >= 0.72 && dalamBahaya(z, p.x, p.y, p.r));
     if (z) kedipKeluar(p);
   }
-  // Gelembung Mana: terisi lagi tiap 8 dtk
-  if (p.fitur.has('gelembung') && !p.gelembung) { p.gelembungT -= dt; if (p.gelembungT <= 0) p.gelembung = true; }
+  // Selubung Bintang (Lv1) / Gelembung Mana (Lv2): terisi lagi setelah jedanya
+  if (punyaGelembung(p) && !p.gelembung) { p.gelembungT -= dt; if (p.gelembungT <= 0) p.gelembung = true; }
   // ketuk 2× = skill (boleh sambil berjalan)
   if (v.skill) {
     v.skill = false;
@@ -592,7 +592,15 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     L?.catatTempur?.('blok', kena.dari, p, null, 'Langkah Angin');
     terapkanStatus(); return;
   }
-  // Gelembung Mana menyerap satu pukulan utuh
+  // Gelembung Mana menyerap satu pukulan utuh; Selubung Bintang (Lv1) hanya separuh, lalu pukulan tetap diproses
+  let selubung = false;
+  if (p.gelembung && p.fitur.has('selubung') && !p.fitur.has('gelembung')) {
+    p.gelembung = false; p.gelembungT = ATURAN_REGULER.selubung.jeda; selubung = true;
+    efek.push({ jenis: 'pecahMana', ikut: p, t: 0, tMax: 0.36, kecil: true });
+    for (let i = 0; i < 6; i++) partikel.push(percikan(p.x, p.y - 4, '#e8dcff', 80));
+    Snd.main('pop');
+    L?.catatTempur?.('blok', kena.dari, p, null, 'Selubung Bintang (separuh)');
+  }
   if (p.gelembung) {
     p.gelembung = false; p.gelembungT = ATURAN_REGULER.gelembung.jeda; p.kebal = 0.35;
     efek.push({ jenis: 'pecahMana', ikut: p, t: 0, tMax: 0.48 });
@@ -605,6 +613,7 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
   }
   dmg *= KES().dmg * pengaliTim * (parry ? p.counterTangkis.dmg : 1);
   let tertahan = false;
+  if (selubung) { dmg *= 1 - ATURAN_REGULER.selubung.serap; tertahan = true; }
   if (p.perisai > 0) {
     if (p.perisaiBerkah) efek.push({ jenis: 'segelBerkah', ikut: p, t: 0, tMax: 0.4 });
     const serap = Math.min(p.perisai, dmg);
@@ -1171,3 +1180,8 @@ function pisahkanBadan() {
     gerakkan(b, ux * dorong * bb * 2, uy * dorong * bb * 2);
   }
 }
+
+// Penyihir defensif: Selubung Bintang (Lv1, fitur 'selubung') atau Gelembung Mana (Lv2, 'gelembung') memakai
+// keadaan yang sama (p.gelembung = siap, p.gelembungT = sisa jeda); jedanya mengikuti tingkat tertinggi.
+function punyaGelembung(p) { return p.fitur.has('gelembung') || p.fitur.has('selubung'); }
+function jedaGelembung(p) { return p.fitur.has('gelembung') ? ATURAN_REGULER.gelembung.jeda : ATURAN_REGULER.selubung.jeda; }
