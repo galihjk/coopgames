@@ -16,6 +16,8 @@
 - Arena Tester (laporan pemilik "di tester tidak ada pilih upgrade"): Uji Level dengan "Putar cerita" kini membuka satu
   pilihan upgrade di tugu (jatah = build panel + 1) lalu POSE dengan Tanda; P1 boleh klik/ketuk kartu. Tanpa centang
   tetap langsung ke bos.
+- Revisi pemilik: tangan POSE lebih besar dan meluncur dari pojok ke arah tengah (berhenti di dalam kuadran, condong ke
+  tengah), lalu kembali ke pojok. Layar pilih peran: simbol Tanda samar di belakang tokoh, slot build berjalan berwarna.
 - Belum: tangan pada layar jeda/pohon upgrade, ikon per-upgrade di tiap slot (sekarang bentuk per jalur), warna lengan
   baju per peran (sekarang warna slot pemain). **Belum diuji di HP.**
 

@@ -138,11 +138,13 @@ function gambarSimbolTanda(lv, o, wkt) {
       }
     } else {
       const k = kd === 'baru' ? o.baru.k : 1, kilau = kd === 'baru' ? 1 - k : 0;
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, u * (2.2 + kilau * 3));
-      g.addColorStop(0, kd === 'baru' ? 'rgba(255,255,255,0.9)' : w); g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.globalAlpha = alfa * (kd === 'baru' ? 0.9 : 0.45 + 0.1 * Math.sin(wkt * 3 + n));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, u * (2.2 + kilau * 3), 0, TAU); ctx.fill();
-      ctx.globalAlpha = alfa;
+      if (!o.diam) {
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, u * (2.2 + kilau * 3));
+        g.addColorStop(0, kd === 'baru' ? 'rgba(255,255,255,0.9)' : w); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.globalAlpha = alfa * (kd === 'baru' ? 0.9 : 0.45 + 0.1 * Math.sin(wkt * 3 + n));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, u * (2.2 + kilau * 3), 0, TAU); ctx.fill();
+        ctx.globalAlpha = alfa;
+      }
       const sk = 1 + kilau * 0.7;
       ctx.scale(sk, sk);
       ctx.fillStyle = kilau > 0.5 ? '#ffffff' : w; bentukSlot(j, u); ctx.fill();
@@ -161,12 +163,14 @@ function gambarSimbolTanda(lv, o, wkt) {
     if (pendar > 0) bintangPenjuru(0, 0, 4.6, 0, 'rgba(255,230,140,' + pendar * 0.8 + ')', alfa);
   } else {
     const k = inti === 'baru' ? o.baru.k : 1, kilau = inti === 'baru' ? 1 - k : 0;
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 9 + kilau * 10);
-    g.addColorStop(0, 'rgba(255,240,170,0.95)'); g.addColorStop(1, 'rgba(255,210,74,0)');
-    ctx.globalAlpha = alfa * (0.8 + 0.2 * Math.sin(wkt * 4));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 9 + kilau * 10, 0, TAU); ctx.fill();
-    ctx.globalAlpha = alfa;
-    bintangPenjuru(0, 0, 5.4 + kilau * 3, wkt * 0.6, '#ffd24a', alfa);
+    if (!o.diam) {
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 9 + kilau * 10);
+      g.addColorStop(0, 'rgba(255,240,170,0.95)'); g.addColorStop(1, 'rgba(255,210,74,0)');
+      ctx.globalAlpha = alfa * (0.8 + 0.2 * Math.sin(wkt * 4));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 9 + kilau * 10, 0, TAU); ctx.fill();
+      ctx.globalAlpha = alfa;
+    }
+    bintangPenjuru(0, 0, 5.4 + kilau * 3, o.diam ? 0 : wkt * 0.6, '#ffd24a', alfa);
   }
   ctx.globalAlpha = alfa;
 }
@@ -206,21 +210,33 @@ function gambarLatarTangan(c) {
 }
 
 // ---------- tangan di kuadran pemain selama POSE (sinema.js) ----------
-// t = { p, lama, kini, j } ; k = kemajuan POSE 0..1 ; kilat = titik k saat wujud & slot berganti
+// t = { p, lama, kini, j } ; k = kemajuan POSE 0..1 ; kilat = titik k saat wujud & slot berganti.
+// Tangan meluncur dari pojok luar kuadran KE ARAH tengah layar (berhenti di dalam kuadran, tidak menutupi tim di tengah),
+// condong ke tengah; diam selama kilat supaya slot baru terbaca; lalu kembali ke pojok saat nama upgrade muncul.
+const POSE_TANGAN = { masuk: 0.18, keluar: 0.8 };
 function gambarTanganPose(t, k, kilat) {
-  const s = t.p.slot, a = clamp(Math.min(k / 0.1, (1 - k) / 0.12), 0, 1);
-  if (a <= 0) return;
+  const s = t.p.slot, h0 = v => v * v * (3 - 2 * v);
+  const f = h0(clamp(k / POSE_TANGAN.masuk, 0, 1)) * (1 - h0(clamp((k - POSE_TANGAN.keluar) / (1 - POSE_TANGAN.keluar), 0, 1)));
+  if (f <= 0) return;
   diKursi(s, (lw, lh) => {
-    const h = tataHUD(s), tinggi = clamp(lh * 0.72, 64, 150), naik = (1 - Math.min(1, k / 0.12)) * tinggi * 0.35;
-    const x = h.sx > 0 ? tinggi * 0.42 : lw - tinggi * 0.42;
+    const h = tataHUD(s), tinggi = clamp(lh * 1.0, 80, 220), luar = h.sx > 0 ? 0 : lw;
+    // pojok luar (di luar layar) → ke arah tengah: menyamping ±40% lebar kuadran, condong 0,35 rad
+    const x = luar + h.sx * lerp(-tinggi * 0.3, lw * 0.4, f), dalam = lerp(tinggi * 0.75, tinggi * 0.04, f), condong = 0.35 * f;
     const sesudah = k >= kilat;
     const o = sesudah
       ? { lv: t.kini, baru: { j: t.j, k: clamp((k - kilat) / 0.4, 0, 1) }, pendar: 0.4 }
       : { lv: t.lama, incar: URUT_JALUR.includes(t.j) ? { j: t.j, k: k / kilat } : null, pendar: 0.3 + 0.5 * k / kilat };
     o.lengan = WARNA_SLOT[s];
-    ctx.globalAlpha = a;
-    if (h.sy < 0) gambarTanganTanda(x, lh + tinggi * 0.06 + naik, tinggi, o); // pojok di bawah: tangan naik dari tepi bawah
-    else gambarTanganTanda(x, -tinggi * 0.06 - naik, tinggi, { ...o, putar: Math.PI }); // pojok di atas: dari tepi atas
-    ctx.globalAlpha = 1;
+    if (h.sy < 0) gambarTanganTanda(x, lh + dalam, tinggi, { ...o, putar: h.sx * condong }); // pojok bawah: naik dari tepi bawah
+    else gambarTanganTanda(x, -dalam, tinggi, { ...o, putar: Math.PI - h.sx * condong }); // pojok atas: turun dari tepi atas
   });
+}
+
+// ---------- latar simbol di panel pilih peran (ui.js) ----------
+// Tipis & diam (tanpa pendar/putar) supaya tidak bersaing dengan teks dan pohon upgrade; slot build berjalan berwarna samar.
+function gambarTandaLatar(x, y, r, lv, alfa) {
+  const sk = r / (PUSAT_TANDA.r + 3.5);
+  ctx.save(); ctx.translate(x, y); ctx.scale(sk, sk); ctx.globalAlpha = alfa;
+  gambarSimbolTanda(lv || lvKosong(), { diam: true }, 0);
+  ctx.restore();
 }

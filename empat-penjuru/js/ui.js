@@ -308,6 +308,7 @@ function gambarPilih(tanpaTokoh) {
       }
       // kiri: tokoh + nama · kanan: pohon upgrade
       const pt = posTokoh(s);
+      gambarTandaLatar(pt.x, c.y + c.h / 2, Math.min(c.h * 0.5, c.w * 0.24), lv, 0.2); // simbol Tanda samar di belakang tokoh (tanda.js)
       if (!tanpaTokoh) gambarPahlawan(id, pt.x, pt.y, pt.uk, Math.PI / 2 + Math.sin(wkt * 2 + s) * 0.3, 0, 0, { lv, diam: true });
       const ax = pt.x + 18 * pt.uk + 6, pohonX = c.x + c.w * 0.45, aw = pohonX - ax - 6;
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';

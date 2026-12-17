@@ -261,10 +261,13 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   sedikit di atas jalur jembatan (sudut petak air menahan, gerak per sumbu tidak meluncur).
 - **Tanda Penjuru (Tahap 6)**: prolog menampilkan close-up satu tangan besar sebagai simbol bersama (latar `tangan`, baris
   "tanda bercahaya di tangan kalian itu"), semua slot redup. Saat POSE, tangan muncul di kuadran tiap pemain **manusia**
-  yang mendapat upgrade (bot tidak, supaya kuadran kosong tidak berisi tangan), dari tepi luar kuadran (pojok atas =
-  tangan menggantung dari atas). Sebelum kilat slot tujuan diisi cincin warna jalur; tepat saat kilat slot PILIHAN
+  yang mendapat upgrade (bot tidak, supaya kuadran kosong tidak berisi tangan), besar (± setinggi kuadran), meluncur dari
+  pojok luar KE ARAH tengah layar dan condong ke tengah, tapi berhenti di dalam kuadran agar tim di tengah tidak tertutup
+  (permintaan pemilik 17-12-2026: "ke arah tengah, bukan sampai tengah"); pojok atas = tangan dari tepi atas. Sebelum kilat slot tujuan diisi cincin warna jalur; tepat saat kilat slot PILIHAN
   menyala (ide pemilik 17-12-2026), Warisan = cahaya dua jalur prasyarat mengalir ke inti. Satu tangan & satu warna kulit
   = keputusan pemilik 17-12-2026. Lapisan layar sinema: `def.layar(k, wkt)` lewat `gambarSinemaLayar` (main.js render).
+  Layar pilih peran: simbol Tanda samar (garis, alfa ±0,2, DIAM tanpa pendar) di belakang tokoh tiap panel, slot build
+  berjalan berwarna (`gambarTandaLatar`); tidak tampil di tahap kartu upgrade supaya kartu tetap bersih.
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
