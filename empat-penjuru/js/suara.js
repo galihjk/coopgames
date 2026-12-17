@@ -312,6 +312,22 @@ const Snd = (() => {
         'Ab4 . C5 . Eb5 - Ab5 - G5 . F5 . Eb5 - - -', 'D5 - - - B4 - - - G4 . B4 . D5 . G5 .',
         'C6 - - - Bb5 . Ab5 . G5 - Eb5 . C5 - - -', 'F5 . Ab5 . C6 - - - Bb5 . Ab5 . G5 - F5 -',
         'Eb5 - Ab5 - C6 - - - Bb5 - Ab5 - G5 - - -', 'G5 - - - B4 - - - D5 - - - G5 - - -'] },
+    // Pulau Awan: lapang & ringan, E mayor, seruling di atas dengung
+    awan: { bpm: 100, bas: 'dengung', drum: 'ringan', pad: 'padLembut', arp: true, lead: 'seruling',
+      akor: [[40, 44, 47], [37, 40, 44], [33, 37, 40], [35, 39, 42]],
+      melodi: [
+        'E5 - - - G#5 - B5 - C#6 - B5 - G#5 - - -', 'E5 - - - - - - - B4 - - - C#5 - E5 -',
+        'A5 - - - G#5 - F#5 - E5 - C#5 - E5 - - -', 'F#5 - - - - - - - D#5 - - - . . . .',
+        'B5 - - - C#6 - E6 - D#6 - C#6 - B5 - - -', 'G#5 - - - E5 - G#5 - B5 - - - A5 - G#5 -',
+        'A5 - B5 - C#6 - - - B5 - A5 - G#5 - F#5 -', 'E5 - - - - - - - B4 - - - E5 - - -'] },
+    // Bos Fajar: badai yang megah, E minor, terompet melambung
+    bosFajar: { bpm: 138, bas: 'dorong', drum: 'berat', pad: 'pad', arp: true, lead: 'terompet',
+      akor: [[40, 43, 47], [40, 43, 47], [36, 40, 43], [38, 42, 45], [40, 43, 47], [33, 36, 40], [36, 40, 43], [35, 39, 42]],
+      melodi: [
+        'E5 - - - B5 - - - G5 - A5 - B5 - - -', 'E5 - - - - - - - B4 - - - E5 - - -',
+        'C6 - - - B5 - A5 - G5 - - - E5 - G5 -', 'F#5 - - - A5 - - - D5 - - - F#5 - - -',
+        'G5 - A5 - B5 - - - E6 - - - D6 - B5 -', 'C6 - - - B5 - A5 - E5 - - - A5 - - -',
+        'G5 - E5 - G5 - C6 - B5 - - - A5 - G5 -', 'F#5 - - - D#5 - - - B4 - - - - - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

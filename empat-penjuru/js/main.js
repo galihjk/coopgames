@@ -362,6 +362,7 @@ function update(dt) {
   updateRawa(dt); // lumpur, kunang-kunang, akar hidup (rawa.js)
   updateSalju(dt); // es licin, longsoran, Badai Salju (salju.js)
   updateBenteng(dt); // jebakan duri, tuas Perisai Uap (benteng.js)
+  updateAwan(dt); // arus angin, petir, Mata Badai (awan.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }

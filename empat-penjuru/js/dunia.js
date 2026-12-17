@@ -47,6 +47,7 @@ function muatLevel(idx, d = LEVEL[idx]) {
   siapkanRawa(); // lumpur, kunang-kunang, gelap, akar hidup (rawa.js; setelah siapkanGua karena memakai L.meja)
   siapkanSalju(); // es licin, longsoran, salju turun (salju.js)
   siapkanBenteng(); // jebakan duri, tuas arena, peta di balik jeruji (benteng.js; setelah siapkanGua karena memakai L.meja)
+  siapkanAwan(); // arus angin, tiang penangkal, petir (awan.js)
   siapkanBosTidur();
   L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
   L.batuNyala = 0; L.kabutK = 1;
@@ -67,7 +68,7 @@ function penghalangProgres(c) {
 }
 function padat(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u' || c === 'w' || c === 'z' || c === 'n') return true; // n jeruji, z lantai sel (benteng.js)
+  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u' || c === 'w' || c === 'z' || c === 'n' || c === 'y') return true; // n jeruji, z lantai sel (benteng.js), y tiang penangkal (awan.js)
   if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
   return penghalangProgres(c);
 }
@@ -299,7 +300,12 @@ function gambarDasarPeta() {
   }
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x], px = x * T, py = y * T;
-    if (ch === ':' || ch === 'S' || ch === 'K' || ch === 'g' || (ch >= '1' && ch <= '9')) {
+    const jembatan = c => c === '=' || c === '<' || c === '>';
+    if (gy.awan && ch === '~') { // lautan awan (awan.js)
+      gambarLangitPetak(g, x, y, r);
+    } else if (gy.awan && (jembatan(ch) || ((ch === 'K' || (ch >= '1' && ch <= '9')) && (jembatan(petak(x + 1, y)) || jembatan(petak(x - 1, y)))))) { // jembatan tali (awan.js)
+      gambarJembatanAwan(g, x, y, ch === '>' ? 1 : ch === '<' ? -1 : 0);
+    } else if (ch === ':' || ch === 'S' || ch === 'K' || ch === 'g' || (ch >= '1' && ch <= '9')) {
       g.fillStyle = gy.jalan[0];
       g.fillRect(px, py, T, T);
       g.fillStyle = gy.jalan[1];
@@ -383,6 +389,7 @@ function gambarDasarPeta() {
     if (gy.gua && ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js
     if ((gy.gua || gy.rawa || gy.salju || gy.benteng) && ch === 'm') { if (gy.benteng) gambarLantaiSel(g, x, y); gambarMejaPetak(g, x, y, gy.benteng); continue; }
     if (ch === 'w') { gambarBongkahEs(g, x, y, r); continue; } // salju.js
+    if (ch === 'y') { gambarTiangPenangkal(g, x, y); continue; } // awan.js
     if (ch === 'u') { if (gy.rawa) gambarPilarRawa(g, x, y); else gambarPilarPetak(g, x, y); continue; } // gurun.js / rawa.js
     if (ch === 'f') { gambarAlangKunang(g, x, y, r); continue; } // sarang kunang-kunang (rawa.js)
     if (ch !== '#') continue;

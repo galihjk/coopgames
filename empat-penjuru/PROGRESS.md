@@ -1,9 +1,98 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 6): Level 9 Pulau Awan · 18 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi`, baseline `af3ccbe` (Lv8) · dikerjakan Claude Code atas perintah pemilik
+("commit, push, lanjut"). Lv9 belum di-commit.
+
+- **Level 9 Pulau Awan** (`LEVEL[8]`, `PROGRES_TUGU[9]`), 78×21, perjalanan ke **timur** (tugu kedua di Timur, empat
+  penjuru pulih):
+  1. Pulau terapung.
+  2. Jembatan angin: dua jembatan berarus dan pulau kecil di tengah.
+  3. Badai petir di pulau besar dengan empat tiang penangkal.
+  4. Tugu dan Fajar di pulau terbesar.
+- `js/awan.js` (baru):
+  - Petak `~` dengan `gaya.awan` digambar sebagai **lautan awan**. Petaknya tetap padat (pahlawan tidak bisa jatuh);
+    tembakan dan musuh terbang tetap lewat. Sisi bawah pulau tampak bertanah dengan akar menggantung.
+  - Petak `>` **arus angin** di jembatan mendorong pahlawan dan musuh biasa ke timur 40 px/dtk. Tidak melukai. `<` (ke barat)
+    didukung kode tetapi tidak dipakai di peta.
+  - Petak `y` **tiang penangkal** (padat, tembakan lewat). Petir yang jatuh dalam 3,2 petak dari tiang tertarik ke tiang
+    tanpa melukai (`petirDi`).
+  - **Petir** hanya selama zona 3 aktif: tiap 3 dtk menyambar di bawah 1–2 pahlawan (telegraf 1,3 dtk, awan gelap kecil).
+    Jurus Roh Petir dan Fajar memakai `petirDi` yang sama, jadi tiang juga melindungi dari sambaran musuh.
+- **Musuh baru:**
+  - Elang Badai: terbang, menukik.
+  - Roh Petir: memanggil petir ke posisi pemain. **Tidak terbang**: versi terbang mundur ke atas lautan awan yang tak terjangkau
+    Ksatria, dan bot solo macet selamanya (benih 3812).
+  - Gumpal Awan: embusan angin lurus yang mendorong jauh.
+- **Bos Fajar**, Rajawali Badai (terbang):
+  - Jurus: Kepak Badai (area dekat, dorongan kuat), Petir (1 → 3 di posisi pemain), Tukik (melesat lurus sepanjang jalur;
+    boleh melintasi lautan awan).
+  - Di 66% dan 33% HP: **Mata Badai**. Fajar melambung (kebal), badai menutup layar kecuali lingkaran tenang yang berputar
+    pelan di arena. Di luar lingkaran: lambat, luka kecil tiap detik, dan petir. Lingkaran dimulai di sisi orbit terdekat tim.
+  - Bila **semua** pahlawan yang berdiri bertahan bersama di dalam lingkaran selama 3 dtk, Fajar **terhempas**: tidak kebal,
+    diam, dan menerima kerusakan ×1,5 selama 3,5 dtk (memakai `e.macet`/`MACET` dari Lv8).
+  - Alasan: Senja/Himawan sudah memakai "berlindung" dan "pecahkan kristal". Mata Badai menguji tim untuk tetap berkumpul
+    ("kalian hanya kuat selama bersama", prolog). Satu manusia yang tidak ikut masuk = fase hanya habis waktunya (16 dtk).
+  - Kalah: dimurnikan (boneka `murni`, bulu berkilau).
+  - Bot: `botMataBadai` menuju sedikit di depan pusat lingkaran.
+- **Perbaikan bot (berlaku di semua level):** bot yang mengikuti pemimpin atau menuju kunang-kunang/tuas/mata badai kini juga
+  mengecek jalur badan (`jalanLurusBebas`), bukan hanya pandangan. Sebelumnya, di atas air atau lautan awan pandangan bebas,
+  jadi bot berjalan lurus menabrak tepi pulau (2 bot macet selamanya, benih 3821).
+- **Adegan:**
+  - peta[9].
+  - tugu[9].
+  - bangun[9]: NASKAH "Tugu kesembilan".
+  - bos[9]: NASKAH "Petunjuk menuju pusat" (latar `petaGoblin` dan `peta`).
+  - singgah[9]: NASKAH "Satu tugu tersisa", halaman istana dengan Gerbang tertutup.
+  - Tanpa meja penelitian (`catatan[9]` tidak ada).
+- **Gambar dan suara:**
+  - 3 musuh dan Fajar (tidur bertengger / dirasuki / melambung / terhempas / murni), potret Fajar.
+  - Fajar kecil terbang berputar di atas Pulau Awan di peta menu setelah Lv9 tamat (PETA_ARUNIKA §4).
+  - 2 lagu: `awan` (E mayor, seruling) dan `bosFajar` (E minor, terompet). Bunyi sambaran memakai `petir` yang sudah ada.
+- Root galeri, CLAUDE.md root/game, dan RENCANA: "9 level".
+- **Penempatan dialog (mohon ditinjau):**
+  - Baris NASKAH "Negeri di atas awan" (Lendi "Kalau aku jatuh…" dan Kirana "Sebaiknya kita tidak mencari tahu.") saya pindah
+    ke adegan peta[9], karena level ini tidak punya meja/adegan tengah.
+  - Arahan naskah "peta goblin dan sketsa tua berdampingan" saya wujudkan dengan latar `petaGoblin` saja (tanpa latar baru).
+    "Empat aliran cahaya menuju titik kelabu" memakai latar `peta` biasa.
+  - Arka disebut di bos[9] sesuai NASKAH ("Apakah mungkin… ia masih hidup?"). Identitas dalang tidak dikonfirmasi.
+- **Dialog usulan saya (bukan dari NASKAH):**
+  - peta[9]: Kirana "Delapan tugu menyala. Tugu kedua di Timur ada di Pulau Awan, tempat Fajar si Rajawali Badai." dan petunjuk
+    "Arus angin di jembatan mendorong kalian. Saat badai petir, berlindunglah di dekat tiang penangkal."
+  - tugu[9]: "Tugu kedua di Timur. Berdiri bersama, biarkan Tanda kalian bangkit." / Lendi "Bayangan besar barusan melintas di
+    atas kita… burung apa sebesar itu?"
+  - bangun[9]: petunjuk "Saat Fajar melambung ke dalam badai, ia tidak bisa dilukai. Berkumpullah di mata badai dan bertahan
+    bersama!"
+  - singgah[9]: Lendi "Timur pulih! Keempat Penjaga sudah bebas. Ayo pulang ke istana." (pola persinggahan sebelumnya)
+- **Baris NASKAH yang saya ubah** (aturan kosakata §1.2: tanpa "jaringan"):
+  - "Tetapi jaringan kita belum sepenuhnya aman" menjadi "Tetapi tugu-tugu kita belum sepenuhnya aman".
+  - "memahami jaringan sedalam ini" menjadi "memahami semua tugu sedalam ini".
+- **Parameter sementara (playtest):**
+  - HP Fajar 1900. Musuh (HP): elang badai 30, roh petir 40, gumpal awan 84.
+  - Arus 40 px/dtk. Nilai awal 62 membuat bot solo bolak-balik di jembatan saat kembali melawan arus sambil menghindari petir.
+  - Petir zona: tiap 3 dtk, telegraf 1,3 dtk, r 42, dmg 11. Tarikan tiang 3,2 petak.
+  - Roh Petir: jeda 2,6 dtk.
+  - Mata Badai: maks 16 dtk, lingkaran r 92 px, orbit 4×3,2 petak, isi 3 dtk, luka 3/dtk, lambat ×0,72, petir tiap 2,4 dtk.
+  - Terhempas 3,5 dtk, kerusakan ×1,5.
+- **Uji:**
+  - `node uji/stabilisasi.cjs --edge --matriks`: 118 tes, 116 lulus, 2 gagal. Uji arus Lv9 gagal karena ambangnya masih untuk laju
+    62, jadi diperpanjang ke 1 dtk dengan ambang 30 px. Smoke Edge pertama timeout karena saya menjalankan screenshot Edge
+    bersamaan. Keduanya diulang dengan `--test-name-pattern="Level 9|Smoke" --edge`: 7/7 lulus.
+  - 5 uji Level 9 baru. Matriks Lv9 12/12 tamat tanpa wipe (73–190 dtk); bot solo Normal 127 dtk, 4 bot 120 dtk.
+  - Matriks Lv4–Lv8 dan 36 benih audit tetap tamat semua. Perbaikan bot mengikuti pemimpin menggeser hasil acak: 3032 dan 3132
+    tidak wipe lagi, tetapi Lv1 Sulit solo benih 3012 jadi 3 wipe (sebelumnya 0). Pembanding 8 benih tambahan Lv1 Sulit solo:
+    kode baru 6 wipe (rata-rata ±191 dtk), kode lama 7 wipe (±195 dtk). Lv3 Sulit solo: masing-masing 1 wipe. Tidak ada
+    kemunduran sistematis; Lv1 Sulit solo memang sering wipe sekali.
+  - Screenshot Edge dicek: pulau awal & jembatan, jembatan angin, petir & tiang, Tukik, Mata Badai, Fajar terhempas, Fajar tidur,
+    adegan bos[9] (potret Fajar, latar peta goblin), bangun[9], persinggahan di halaman istana, peta menu 9/10. Fajar kecil di
+    peta menu terlalu kecil untuk dinilai di screenshot 900×420.
+  - **Belum diuji di HP** (Lv6, Lv7, Lv8 juga belum).
+
 ## Tahap 8 (bagian 5): Level 8 Benteng Goblin · 18 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `ea11c28` (Lv7) · dikerjakan Claude Code atas perintah pemilik
-("commit, push, bikin lv8"). Lv8 belum di-commit.
+("commit, push, bikin lv8"). Di-commit sebagai `af3ccbe` dan di-push ke branch dev.
 
 - **Level 8 Benteng Goblin** (`LEVEL[7]`, `PROGRES_TUGU[8]`), 76×19, perjalanan ke **timur** (tugu pertama di Timur):
   1. Halaman benteng.

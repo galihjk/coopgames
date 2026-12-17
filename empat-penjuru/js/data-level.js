@@ -18,14 +18,17 @@
 //   i  es licin (bisa dilalui, langkah meluncur)    w  bongkah es (padat, menghalangi tembakan & longsoran)
 //   j  jebakan duri (bisa dilalui; lajur bergantian) n  jeruji (padat, tembakan lewat)   z  lantai sel (padat)
 //   v  tuas arena (Perisai Uap Goblinator)          o/g di benteng = tuas & pintu besi
+//   > <  arus angin di jembatan (mendorong ke timur / barat)   y  tiang penangkal petir (padat; menarik sambaran)
+//   ~ di Pulau Awan (gaya.awan) = lautan awan
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8 ke kanan/timur). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8–9 ke kanan/timur). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
 // gelap: true = rawa gelap, diterangi pahlawan, kunang-kunang & zona yang sudah pulih (rawa.js).
 // akar: { zona: [k, ...] } = akar hidup mencuat di bawah pahlawan selama zona itu aktif (rawa.js).
 // longsor: { zona: [k, ...] } = longsoran salju dari utara selama zona itu aktif (salju.js).
 // jebakan: { zona: [k, ...] } = lajur jebakan duri bergantian selama zona itu aktif (benteng.js).
+// petir: { zona: [k, ...] } = petir menyambar di bawah pahlawan selama zona itu aktif; tiang penangkal menariknya (awan.js).
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -482,6 +485,59 @@ const LEVEL = [
         [['goblinPerisai', 2], ['goblinBom', 2], ['meriam', 1]],
       ] },
       { x: 58, y: 1, w: 17, h: 17, judul: 'Goblinator!', bos: true, gelombang: [[['goblinator', 1]]] },
+    ],
+  },
+  {
+    nama: 'Pulau Awan',
+    progres: PROGRES_TUGU[9],
+    musik: { jelajah: 'awan', bos: 'bosFajar' },
+    // gugusan pulau terapung; '~' = lautan awan (padat, tembakan & musuh terbang lewat), '#' pohon pulau (awan.js)
+    gaya: {
+      rumput: ['#a6dc8c', '#9dd484'], helai: ['#bde9a4', '#86c470'], jalan: ['#dccb9e', '#cfbd8e'],
+      pohon: [['#4caf6a', '#6cc784'], ['#3f9e60', '#5fbb78']], pohonLangka: [['#f2a7c8', '#f7c6dc'], 0.15], hutan: '#bfe3f7',
+      air: '#cfeafb', awan: true,
+    },
+    // Perjalanan ke TIMUR (PETA_ARUNIKA §3.1, Lv8–9): 1 Pulau terapung → 2 Jembatan angin (arus '>' ke timur di kedua
+    // jembatan, pulau kecil di tengah) → 3 Badai petir (y = tiang penangkal: sambaran di dekatnya
+    // tertarik ke tiang) → 4 Tugu + Fajar (pulau terbesar, kanan).
+    petir: { zona: [2] },
+    peta: [
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~', // 0
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.~~~~~~~~~~~~~~~~~~~#~..~~~~~~~~',
+      '~~~~~~~~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..,##....#.~~~~~~~~~~~~~#...#...,.~~~~~',
+      '~~~~........~~~~~~~~~~~~~~~~~~~~~~~~~~...........,.~~~~~~~~~~~#,..........~~~~',
+      '~~~#..,..,...~~~~~~~~~~....~~~~~~~~~~...............#~~~~~~~~...,..........~~~',
+      '~~.,......#...==1>>>>>......>>>>>2=....y.............~~~~~~~.....,..#...,..#~~', // 5
+      '~.........#...==1>>>>>......>>>>>2=........#..#...y...~~~~~~..............,.#~',
+      '~..............~~~~~~~......~~~~~~~........#,.........~~~~~.........#........~',
+      '~......,.......~~~~~~~.......~~~~~.......,............~~~~~..................~',
+      '~..SS..........~~~~~~........~~~~~.........#.#,,.......=3K=.................#~',
+      '~..SS...,.......~~~~~........~~~~~.............#.,.....=3K.....T........X....~', // 10
+      '~#.....#.......~~~~~~.......~~~~~~~...........#........~~~~..................~',
+      '~..............~~~~~~~......~~~~~~~...................~~~~~.................#~',
+      '~,.......,.....~~~~~~~......~~~~~~~...........#......#~~~~~.................~~',
+      '~~.......,....==1>>>>>......>>>>>2==.........#....y...~~~~~~...............,~~',
+      '~~~,.........===1>>>>><....>>>>><2==...y.......,.....~~~~~~~~...........#..~~~', // 15
+      '~~~~..#...#.~~~~~~~~~~~~~~~~~~~~~~~~~.........,....~~~~~~~~~~~.......,#..#~~~~',
+      '~~~~~~~~~.~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~...,.....#~~~~~~~~~~~~~......,..~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#~#~~~~~~~~~~~~~~~~~~~#~..~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~', // 20
+    ],
+    zona: [
+      { x: 1, y: 1, w: 15, h: 18, judul: 'Pulau terapung!', gelombang: [
+        [['elangBadai', 2], ['gumpalAwan', 1]],
+        [['rohPetir', 1], ['elangBadai', 2], ['gumpalAwan', 1]],
+      ] },
+      { x: 17, y: 3, w: 16, h: 14, judul: 'Jembatan angin!', gelombang: [
+        [['gumpalAwan', 2], ['elangBadai', 1]],
+        [['rohPetir', 2], ['gumpalAwan', 1], ['elangBadai', 1]],
+      ] },
+      { x: 34, y: 1, w: 21, h: 18, judul: 'Badai petir!', gelombang: [
+        [['rohPetir', 2], ['elangBadai', 2]],
+        [['gumpalAwan', 2], ['rohPetir', 2], ['elangBadai', 1]],
+      ] },
+      { x: 58, y: 1, w: 19, h: 18, judul: 'Fajar!', bos: true, gelombang: [[['fajar', 1]]] },
     ],
   },
 ];

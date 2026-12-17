@@ -3,7 +3,7 @@
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
 // Tiap baris: { siapa, wajah, teks, jikaAda, aksi, latar }
-//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja' | 'beringin' | 'himawan'
+//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja' | 'beringin' | 'himawan' | 'fajar'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
@@ -91,6 +91,13 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tujuh tugu menyala. Tugu pertama di Timur ada di Benteng Goblin.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Bentengnya penuh jebakan. Duri mencuat bergantian, jadi pindahlah ke lajur yang tidak menyala. Cari tuas untuk membuka pintunya.' },
     ] },
+    // Lv9: dua baris tengah = NASKAH "Negeri di atas awan" (di naskah diucapkan saat tiba, dipindah ke adegan peta)
+    9: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Delapan tugu menyala. Tugu kedua di Timur ada di Pulau Awan, tempat Fajar si Rajawali Badai.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Kalau aku jatuh, apakah aku akan terus jatuh sampai ke pantai?' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Sebaiknya kita tidak mencari tahu.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Arus angin di jembatan mendorong kalian. Saat badai petir, berlindunglah di dekat tiang penangkal.' },
+    ] },
   },
 
   // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
@@ -159,6 +166,10 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu pertama di Timur. Berdiri bersama, biarkan Tanda kalian bangkit.' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Tumpukan besi di sana itu… barusan mendengkur!' },
     ] },
+    9: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu kedua di Timur. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Bayangan besar barusan melintas di atas kita… burung apa sebesar itu?' },
+    ] },
   },
 
   bangun: {
@@ -210,6 +221,11 @@ const CERITA = {
       { siapa: 'raja', wajah: 'senang', teks: 'AKHIRNYA KAU MENGAKUINYA!' },
       { siapa: 'raja', wajah: 'marah', teks: 'Setelah kalian kalah, seluruh Arunika akan menjadi milikku!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Saat mesin itu diselimuti uap, ia tidak bisa dilukai. Tarik kedua tuas di tepi arena!' },
+    ] },
+    9: { musik: '@bos', baris: [
+      { siapa: 'fajar', wajah: 'marah', teks: 'Tidak seorang pun boleh melewati langit ini!' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Penjaga terakhir… bebaskan dia, lalu kita bisa menuju pusat Arunika!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Saat Fajar melambung ke dalam badai, ia tidak bisa dilukai. Berkumpullah di mata badai dan bertahan bersama!' },
     ] },
   },
 
@@ -294,6 +310,17 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', aksi: 'kabur', teks: 'Kapak besar, mesin besar, kekalahan besar.' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Seseorang membantu Sang Pemudar dari luar segel. Peta tadi mungkin menunjukkan bagaimana ia melakukannya.' },
     ] },
+    // Lv9: NASKAH "Petunjuk menuju pusat"; "jaringan" → "tugu" (CERITA.md §1.2)
+    9: { baris: [
+      { siapa: 'fajar', wajah: 'senang', teks: 'Empat penjuru kembali bebas. Terakhir kali kami berempat bebas bersamaan adalah saat mengepung Sang Pemudar dahulu. Tetapi tugu-tugu kita belum sepenuhnya aman.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'petaGoblin', teks: 'Kami menemukan peta yang dipakai goblin. Arahnya cocok dengan catatan penelitian Arka.' },
+      { siapa: 'fajar', wajah: 'biasa', teks: 'Hanya sedikit orang yang memahami semua tugu sedalam ini. Dahulu Arka mempelajarinya selama bertahun-tahun.' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Apakah mungkin… ia masih hidup?' },
+      { siapa: 'fajar', wajah: 'biasa', teks: 'Aku tidak tahu. Namun, ia pernah menyebut ruang penelitian di bawah benteng itu.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Semoga kita menemukannya. Kita sudah membawa banyak sekali barang miliknya.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Kita lihat nanti. Sekarang, pulihkan tugu terakhir dan kalahkan Sang Pemudar.' },
+      { siapa: 'fajar', wajah: 'senang', teks: 'Kami akan menjaga tugu-tugu kami. Pergilah. Kami tidak akan membiarkan Arunika jatuh lagi.' },
+    ] },
   },
 
   // Persinggahan istana setelah satu penjuru pulih (PETA_ARUNIKA.md §3). Kirana hadir fisik.
@@ -317,6 +344,13 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'senang', teks: 'Simpan kristalnya baik-baik, ya. Mungkin kita menemukan alat pasangannya.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Tenang! Belum pernah ada barang yang hilang dari tasku!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Jalur Timur sudah terbuka. Berangkatlah ke Benteng Goblin.' },
+    ] },
+    // Lv9: NASKAH "Satu tugu tersisa" (halaman istana, Gerbang di belakang Kirana). Baris pertama = usulan pola persinggahan.
+    9: { latar: 'istana', keIstana: true, baris: [
+      { siapa: 'lendi', wajah: 'senang', latar: 'peta', teks: 'Timur pulih! Keempat Penjaga sudah bebas. Ayo pulang ke istana.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Semua petunjuk mengarah ke benteng ini. Kita akan mencari tahu apa yang terjadi di sana.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Setelah ini tinggal pulang, kan?' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu terakhir akan menyalurkan energi untuk membuka Gerbang ini. Kalau negeri sudah aman, kembalilah ke sini. Bawa kristalnya, untuk berjaga-jaga.' },
     ] },
   },
 };

@@ -89,6 +89,15 @@ const MUSUH = {
   // Goblinator dikemudikan Raja Goblin. Kalah = mesin rusak (boneka 'rusak'); Raja keluar & kabur lewat adegan bos[8].
   goblinator: { nama: 'Goblinator', gelar: 'Mesin perang Raja Goblin', hp: 1800, cepat: 30, r: 40, bos: true, rusak: true,
                 gerak: 'jalan', dekat: 62, serang: ['tinjuMesin', 'roketGoblin', 'gilasMesin'], tiap: 'goblinator', tiapDummy: true },
+  // ---- Level 9: Pulau Awan ----
+  elangBadai: { nama: 'Elang Badai', hp: 30, cepat: 98, r: 12, gerak: 'terbang', terbang: true, serang: ['tukik'] },
+  // roh petir: awan kecil bermuatan listrik yang melayang rendah di atas pulau (tidak melintasi lautan awan, supaya tidak
+  // mundur ke tempat yang tak terjangkau pahlawan jarak dekat); sambarannya tertarik ke tiang penangkal (awan.js)
+  rohPetir: { nama: 'Roh Petir', hp: 40, cepat: 40, r: 13, gerak: 'jaga', jarakJaga: 210, serang: ['sambarPetir'] },
+  gumpalAwan: { nama: 'Gumpal Awan', hp: 84, cepat: 36, r: 16, gerak: 'jalan', dekat: 70, serang: ['hembusAwan'] },
+  // Fajar, Rajawali Badai: terbang (melintas di atas lautan awan). Mata Badai di 66%/33% (awan.js).
+  fajar: { nama: 'Fajar', gelar: 'Rajawali Badai · Penjaga Agung Timur · dirasuki Kabut', hp: 1900, cepat: 46, r: 38, bos: true, terbang: true,
+           gerak: 'jalan', dekat: 66, serang: ['kepakBadai', 'petirFajar', 'tukikFajar'], tiap: 'fajar', tiapDummy: true },
 };
 const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
@@ -667,6 +676,80 @@ SERANGAN_M.perisaiUap = {
   },
 };
 
+// ---- Level 9: Pulau Awan ----
+SERANGAN_M.sambarPetir = { // roh petir: petir menyambar posisi sasaran (tertarik ke tiang penangkal terdekat, awan.js)
+  jarak: 260, siap: 0.5, dampak: 1.1, pulih: 0.5, jeda: 2.6,
+  mulai(e, a) { petirDi(a.sasaran.x, a.sasaran.y, 34, this.dampak * KES().siap, 10, e); Snd.main('tanda'); },
+};
+SERANGAN_M.hembusAwan = { // gumpal awan: embusan angin lurus yang mendorong jauh
+  jarak: 200, siap: 0.9, pulih: 0.6, jeda: 2.2,
+  mulai(e, a) {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lebar = 56, ax = e.x + c * e.r, ay = e.y + s * e.r;
+    const l = panjangOmbak(ax, ay, c, s, lebar, 220);
+    a.jalur = l > T ? { ax, ay, bx: ax + c * l, by: ay + s * l, lebar } : null;
+    if (a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 8, e, { garis: a.jalur, dorong: 320 });
+  },
+  lepas(e, a) { if (a.jalur) efek.push({ jenis: 'hembus', g: a.jalur, t: 0, tMax: 0.5 }); Snd.main('sembur'); },
+};
+// ---- bos: Fajar, Rajawali Badai ----
+SERANGAN_M.kepakBadai = { // kepakan sayap: angin kencang di sekeliling, mendorong jauh
+  nama: 'Kepak Badai', jarak: 110, siap: 1.0, pulih: 0.7, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 108, siapM(this), 15, e, { dorong: 320, melee: true }); },
+  lepas(e) {
+    G.goyang = 0.3; Snd.main('sembur'); efek.push({ jenis: 'putar', ikut: e, r: 108, t: 0, tMax: 0.4, biru: true });
+    for (let i = 0; i < 14; i++) { const s = i / 14 * TAU; partikel.push({ x: e.x + Math.cos(s) * 40, y: e.y + Math.sin(s) * 30, vx: Math.cos(s) * 180, vy: Math.sin(s) * 140, t: 0, tMax: 0.6, warna: i % 2 ? '#ffffff' : '#ffe9a8', uk: 4, jenis: 'kotak', putar: s }); }
+  },
+};
+SERANGAN_M.petirFajar = { // petir di posisi pemain (1 → 2 → 3 sasaran)
+  nama: 'Petir', jarak: 500, siap: 0.5, dampak: 1.4, pulih: 0.6, jeda: 1.3,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) petirDi(p.x, p.y, 44, this.dampak * KES().siap, 13, e);
+    Snd.main('tanda');
+  },
+};
+SERANGAN_M.tukikFajar = { // menukik lurus menyapu jalurnya (terbang: jalur boleh melintasi lautan awan)
+  nama: 'Tukik', jarak: 440, siap: 1.2, pulih: 0.9, jeda: 1.6,
+  boleh: (e, t, d) => d >= e.r + 40,
+  mulai(e, a) {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lebar = e.r * 1.5, ax = e.x + c * e.r, ay = e.y + s * e.r;
+    const l = panjangOmbak(ax, ay, c, s, lebar, 420);
+    a.jalur = l > T ? { ax, ay, bx: ax + c * l, by: ay + s * l, lebar } : null;
+    a.tuju = a.jalur ? { x: a.jalur.bx - c * e.r, y: a.jalur.by - s * e.r } : null;
+    if (a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 17, e, { garis: a.jalur, dorong: 220 });
+    Snd.main('tanda');
+  },
+  // 35% terakhir ancang-ancang: melesat ke ujung jalur, tiba tepat saat jalur penuh
+  tiap(e, a, dt, siap) {
+    if (!a.tuju || a.t < siap * 0.65 || dt <= 0) return;
+    const sisa = Math.max(dt, siap - a.t), f = Math.min(1, dt / sisa);
+    gerakkan(e, (a.tuju.x - e.x) * f, (a.tuju.y - e.y) * f);
+    if (Math.random() < 0.6) partikel.push({ x: e.x + rnd(-20, 20), y: e.y + rnd(-10, 10), vx: rnd(-30, 30), vy: rnd(-30, 30), t: 0, tMax: 0.4, warna: 'rgba(255,255,255,0.7)', uk: rnd(4, 7) });
+  },
+  lepas(e) { G.goyang = 0.3; Snd.main('dentum'); },
+};
+// Mata Badai (dipicu TIAP.fajar): Fajar melambung ke dalam badai (kebal); di luar lingkaran tenang yang bergerak, tim
+// melambat dan sedikit terluka (awan.js). Semua pahlawan yang berdiri bertahan bersama di dalam mata badai MATA_BADAI.isi
+// dtk → Fajar terhempas: tidak kebal, diam & lebih rentan selama MACET.lama (pengali MACET, benteng.js). Batas waktu = pulih.
+SERANGAN_M.mataBadai = {
+  nama: 'Mata Badai', jarak: 0, siap: 0.5, pulih: 16, jeda: 0.6,
+  mulai(e) {
+    e.kebal = true; e.melambung = true;
+    mulaiMataBadai(e);
+    if (!L.tester?.arenaDummy) pasangBanner('Mata Badai! Berkumpullah di lingkaran tenang', 2.8);
+    Snd.main('raung');
+  },
+  tiap(e, a, dt, siap) {
+    const akhir = siap + this.pulih;
+    if (e.kebal && a.t > siap + 0.8 && a.t < akhir - 0.5 && mataBadaiPenuh()) {
+      e.kebal = false; e.melambung = false; e.macet = true; a.t = Math.max(a.t, akhir - MACET.lama);
+      fajarTerhempas(e);
+    }
+    if (a.t >= akhir - 0.4 && (e.kebal || e.macet)) { e.kebal = false; e.macet = false; e.melambung = false; selesaiMataBadai(); Snd.main('raung'); }
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -781,6 +864,14 @@ const TIAP = {
     if (e.uapN >= batas.length || e.hp >= e.hpMax * batas[e.uapN] || e.aksi) return;
     e.uapN++;
     mulaiAksiMusuh(e, 'perisaiUap', e.target);
+  },
+  // Fajar memanggil Mata Badai saat nyawanya turun ke 66% dan 33%
+  fajar(e) {
+    e.mataN = e.mataN || 0;
+    const batas = [0.66, 0.33];
+    if (e.mataN >= batas.length || e.hp >= e.hpMax * batas[e.mataN] || e.aksi) return;
+    e.mataN++;
+    mulaiAksiMusuh(e, 'mataBadai', e.target);
   },
   rajaGoblin(e) { panggilBantuan(e, [0.66, 0.33], [['goblin', 2], ['tawon', 1]], 'Raja Goblin memanggil pasukan!'); },
   // Golem memanggil lendir saat nyawanya turun ke 66% dan 33%.

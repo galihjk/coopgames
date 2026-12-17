@@ -117,7 +117,7 @@ function botUpdate(p, dt) {
     if (d < z.r + p.r + 6) {
       if (d >= 1) return botHindari(p, v, dx, dy, dt, z);
       // telegraf tepat di bawah badan (akar rawa): keluar ke arah tujuan (kunang-kunang saat padam), bukan selalu ke kanan
-      const tuju = L.padam ? botLentera(p) : L.uap ? botTuas(p) : null;
+      const tuju = L.padam ? botLentera(p) : L.uap ? botTuas(p) : L.mataBadai ? botMataBadai(p) : null;
       return tuju ? botHindari(p, v, tuju.x - p.x, tuju.y - p.y, dt, z) : botHindari(p, v, p.botMacet.sisi || 1, 0, dt, z);
     }
   }
@@ -134,10 +134,10 @@ function botUpdate(p, dt) {
     return botCekMacet(p, v, dt);
   }
   // 1d. Beringin memadamkan cahaya (rawa.js): nyalakan lagi sarang kunang-kunang di arena;
-  //     Perisai Uap Goblinator (benteng.js): tarik tuas arena
-  const lentera = L.padam ? botLentera(p) : L.uap ? botTuas(p) : null;
+  //     Perisai Uap Goblinator (benteng.js): tarik tuas arena; Mata Badai Fajar (awan.js): berkumpul di lingkaran tenang
+  const lentera = L.padam ? botLentera(p) : L.uap ? botTuas(p) : L.mataBadai ? botMataBadai(p) : null;
   if (lentera) {
-    const a = pandangBebas(p, lentera) ? null : arahJalan(p, lentera.x, lentera.y, dt);
+    const a = pandangBebas(p, lentera) && jalanLurusBebas(p, lentera.x, lentera.y) ? null : arahJalan(p, lentera.x, lentera.y, dt);
     if (a) botArah(v, a[0], a[1]); else botArah(v, lentera.x - p.x, lentera.y - p.y);
     return botCekMacet(p, v, dt);
   }
@@ -196,8 +196,9 @@ function botUpdate(p, dt) {
       : [[0, 0], [-34, 26], [34, 26], [0, 46]][p.slot];
     const tx = pm.x + off[0], ty = pm.y + off[1];
     if (Math.hypot(tx - p.x, ty - p.y) > (pm === p || diTugu || pm.pelat ? 8 : BOT_JARAK_IKUT)) {
-      // terhalang (mis. gerbang di sisi lain dinding pada peta bertangga) → cari jalan ke pemimpin
-      const a = !pandangBebas(p, pm) ? arahJalan(p, pm.x, pm.y, dt) : null;
+      // terhalang (mis. gerbang di sisi lain dinding pada peta bertangga) → cari jalan ke pemimpin. Pandangan bebas belum
+      // berarti badan bisa lewat: air / lautan awan (Lv9) tidak menghalangi pandangan, jadi cek juga jalur badan.
+      const a = !pandangBebas(p, pm) || !jalanLurusBebas(p, tx, ty) ? arahJalan(p, pm.x, pm.y, dt) : null;
       if (a) botArah(v, a[0], a[1]); else botArah(v, tx - p.x, ty - p.y);
     }
   }

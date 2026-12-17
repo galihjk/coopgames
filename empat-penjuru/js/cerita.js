@@ -33,6 +33,7 @@ const TOKOH = {
   senja: { nama: 'Senja', warna: '#b8862e', blip: 380, sisi: 'kanan', gambar: potretSenja, jenis: 'senja' },
   beringin: { nama: 'Beringin', warna: '#4a6e3a', blip: 170, sisi: 'kanan', gambar: potretBeringin, jenis: 'beringin' },
   himawan: { nama: 'Himawan', warna: '#4f86a8', blip: 120, sisi: 'kanan', gambar: potretHimawan, jenis: 'himawan' },
+  fajar: { nama: 'Fajar', warna: '#b5823a', blip: 520, sisi: 'kanan', gambar: potretFajar, jenis: 'fajar' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -647,6 +648,25 @@ function potretHimawan(eks, t) {
     for (let i = 0; i < 5; i++) { const a = t * 1.1 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 52, -56 + Math.sin(a) * 30, 10, 0, TAU); ctx.fill(); }
   } else { ctx.fillStyle = 'rgba(255,230,150,0.3)'; ctx.beginPath(); ctx.arc(-20, -70, 26, 0, TAU); ctx.fill(); }
   wajahEks(eks, 0, -60, 26, { mata: dirasuki ? '#9a96ac' : '#4a3a2a', pipi: false, alis: '#8a9aaa' });
+}
+// Fajar, Rajawali Badai: kepala putih berjambul, paruh emas bengkok, sayap cokelat keemasan di bahu.
+function potretFajar(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  const dirasuki = eks === 'marah';
+  ctx.fillStyle = dirasuki ? '#8e744e' : '#b5823a'; ctx.beginPath(); ctx.ellipse(0, 14, 74, 46, 0, Math.PI, TAU); ctx.fill(); // sayap di bahu
+  ctx.strokeStyle = dirasuki ? '#5e4c34' : '#7a5222'; ctx.lineWidth = 2;
+  for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) { const x = sx * (30 + i * 11); ctx.beginPath(); ctx.moveTo(x, -18 + i * 6); ctx.lineTo(x + sx * 6, 4 + i * 4); ctx.stroke(); }
+  ctx.fillStyle = '#ffffff';
+  for (const [dx, h] of [[-14, 22], [0, 28], [14, 22]]) { ctx.beginPath(); ctx.moveTo(dx - 7, -78); ctx.lineTo(dx + (dx < 0 ? -6 : dx > 0 ? 6 : 0), -78 - h); ctx.lineTo(dx + 7, -78); ctx.closePath(); ctx.fill(); } // jambul
+  ctx.fillStyle = '#f7f5ef'; ctx.beginPath(); ctx.arc(0, -52, 38, 0, TAU); ctx.fill(); // kepala
+  if (dirasuki) {
+    ctx.fillStyle = 'rgba(150,150,170,0.35)';
+    for (let i = 0; i < 5; i++) { const a = t * 1.1 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 54, -54 + Math.sin(a) * 30, 10, 0, TAU); ctx.fill(); }
+  } else { ctx.fillStyle = 'rgba(255,230,150,0.3)'; ctx.beginPath(); ctx.arc(-22, -72, 26, 0, TAU); ctx.fill(); }
+  wajahEks(eks, 0, -62, 26, { mata: dirasuki ? '#9a96ac' : '#8a4a1a', pipi: false, alis: '#5a4a3a' });
+  // paruh digambar sesudah wajah supaya menutupi mulut bawaan wajahEks
+  ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.moveTo(-12, -50); ctx.quadraticCurveTo(0, -58, 12, -50); ctx.quadraticCurveTo(7, -22, 0, -15); ctx.quadraticCurveTo(-7, -22, -12, -50); ctx.fill();
+  ctx.strokeStyle = '#b07a1a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -38); ctx.quadraticCurveTo(0, -33, 9, -38); ctx.stroke();
 }
 // Cermin Kelabu: cermin berbingkai kristal, permukaan kabut, mata ungu (tanpa wajah tokoh).
 function potretCermin(eks, t) {

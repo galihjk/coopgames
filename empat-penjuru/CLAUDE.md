@@ -3,7 +3,7 @@
 Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
 (satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 8 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 9 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md) untuk efek dan jatah build, serta
 [PROGRESS.md](PROGRESS.md) untuk status implementasi, parameter sementara dan pekerjaan berikutnya.
@@ -94,6 +94,12 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   untuk Perisai Uap Goblinator (`L.tuasBos`, `mulaiPerisaiUap`, `tuasBosDitarik`, `mesinMacet`, `selesaiPerisaiUap`, bot
   `botTuas`). Gambar `gambarTembokBenteng` (bata, bendera mahkota, obor), `gambarHiasBenteng`, `gambarJebakanPetak`,
   `gambarLantaiSel`, `gambarJerujiPetak`, overlay `gambarBenteng`.
+- `awan.js` (setelah benteng.js): mekanik **Pulau Awan** (Lv9). `~` dengan `gaya.awan` = lautan awan (tetap padat, tembakan &
+  musuh terbang lewat; `gambarLangitPetak`). `>`/`<` arus angin di jembatan (`arusDi`, mendorong pahlawan & musuh biasa,
+  `L.petakArus`). `y` tiang penangkal (`L.penangkal`). **Semua petir lewat `petirDi`** (zona `LEVEL.petir.zona`, Roh Petir, Fajar):
+  dekat tiang = tertarik ke tiang tanpa luka. Mata Badai Fajar `L.mataBadai` (`mulaiMataBadai`, `mataBadaiPenuh`, `fajarTerhempas`,
+  `selesaiMataBadai`, bot `botMataBadai`). Gambar `gambarJembatanAwan`, `gambarTiangPenangkal`, efek `petir`/`hembus`, telegraf
+  `gambarAwanPetir`, overlay `gambarAwan` (garis arus, tiang menyala, badai + lingkaran tenang, awan melintas).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
   (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi, Lv11 tidak pernah digambar), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
   `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
@@ -105,7 +111,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   (`redup`/`aktif`/`baru`), `sudutSlotTanda`, latar cerita `tangan` (`gambarLatarTangan`) dan tangan di kuadran saat POSE
   (`gambarTanganPose`).
 - `hikayat.js` (sebelum cerita.js): ilustrasi tinta baris narator prolog (`ilustrasi`: `penjaga` siluet empat Penjaga
-  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6), `retakan` (Lv7), `petaGoblin` (Lv8).
+  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6), `retakan` (Lv7), `petaGoblin` (Lv8, juga bos[9]).
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
   (`latarBaris`, `c.tLatar` direset saat berganti, `c.tBaris` tiap baris), potret kanvas `TOKOH` + ekspresi `wajahEks`.
@@ -289,7 +295,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   ketukan (`pointer-events: none`) kecuali panelnya, supaya ketukan di peta sampai ke kanvas. Marker, label, dan
   rombongan digambar dalam satuan layar (bukan satuan peta) supaya terbaca di layar kecil; lokasi yang berdekatan
   memakai label samping (`LOKASI_PETA[i].label`). Dialog adegan peta di area di atas kotak dialog (`gambarLatarPeta`).
-- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini Lv3, Lv5 dan Lv7; Lv6 tanpa singgah)
+- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini Lv3, Lv5, Lv7 dan Lv9; Lv6 dan Lv8 tanpa singgah)
   diputar adegan singgah: baris pertama latar peta dengan rute ke istana (`keIstana`), lalu ruang arsip. Perjalanan ke
   level sesudah `SINGGAH_ISTANA` (peta.js) berangkat dari istana. Di Arena Tester hanya bila "Putar cerita" dicentang
   (centang yang sama juga membuka satu pilihan upgrade di tugu + POSE, `mulaiTugu`).
@@ -388,6 +394,21 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   - Pembicara `raja` juga mencari `goblinator` (`TOKOH.raja.jenisLain`). Baris `tanpaBadan` = kamera tidak menuju badan
     ("AKU MENDENGARNYA!" dari kejauhan). Baris "Sambutan kerajaan" NASKAH dipindah ke awal `catatan[8]` (di dalam benteng,
     bendera mahkota terlihat), bukan adegan peta. "Memahami jaringan tugu" → "memahami semua tugu" (§1.2).
+- **Pulau Awan (Lv9, Tahap 8)** — keputusan sementara Claude, perlu ditinjau pemilik:
+  - Ke **timur** lagi, 78×21: gugusan pulau di atas lautan awan. Awan = petak `~` yang tetap padat: tema cerah, tidak ada jatuh/mati.
+  - **Arus angin** hanya ke timur (membantu maju, menghambat saat kembali). Arus berlawanan di jalur utama + dorongan musuh +
+    menghindari petir membuat bot solo macet; arus 40 px/dtk, bukan 62.
+  - **Petir** di zona 3, tiang penangkal = tempat berlindung (pola pilar Lv5 / bongkah es Lv7, tetapi berupa radius). Semua
+    petir (zona, Roh Petir, Fajar) lewat `petirDi` supaya aturannya satu.
+  - **Musuh yang tidak terbang di peta pulau.** Musuh darat berjalan lurus (tanpa cari jalan) dan musuh `jaga` yang terbang
+    mundur ke atas awan: tak terjangkau Ksatria. Roh Petir karena itu tidak terbang; hanya Elang (menukik ke pemain) dan Fajar yang
+    terbang.
+  - **Fajar**: Kepak Badai, Petir (1→3), Tukik (jalur, boleh melintasi awan). Di 66%/33% **Mata Badai**: kebal & melambung, badai di
+    luar lingkaran tenang yang berputar. Semua pahlawan berdiri bertahan bersama di dalamnya 3 dtk → **terhempas** (pakai `e.macet`/
+    `MACET` Lv8: ×1,5 selama 3,5 dtk). Satu fase kebal yang menuntut berkumpul, bukan berlindung/memecah/menarik.
+  - Bot mengikuti pemimpin juga mengecek **jalur badan** (`jalanLurusBebas`), bukan hanya pandangan: air/awan tidak menghalangi
+    pandangan, dulu bot menabrak tepi pulau selamanya.
+  - Persinggahan `singgah[9]` di halaman istana (latar `istana`, Gerbang tertutup): Kirana menjelaskan tugu terakhir membuka Gerbang.
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
@@ -423,7 +444,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); upgrade Lv3: `sim26` (kerusakan dengan vs tanpa fitur, Zirah, Kamuflase, Kedip, Bunga); Lendi & transformasi: `sim28` (Lendi terhalang sampai ke tim, masuk lingkaran tugu, wujud lama→baru); Level 3: `sim27` (siklus pasang,
   hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); Level 4: 5 tes "Level 4 · …" di harness
   permanen + `--matriks` menambah "Matriks Lv4" (12 kombinasi, benih 3300 + 10·jumlah + kesulitan); Level 5: 5 tes
-  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); Level 6: 6 tes "Level 6 · …" + "Matriks Lv6" (benih 3500 + 10·jumlah + kesulitan); Level 7: 5 tes "Level 7 · …" + "Matriks Lv7" (benih 3600 + 10·jumlah + kesulitan); Level 8: 5 tes "Level 8 · …" + "Matriks Lv8" (benih 3700 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); Level 6: 6 tes "Level 6 · …" + "Matriks Lv6" (benih 3500 + 10·jumlah + kesulitan); Level 7: 5 tes "Level 7 · …" + "Matriks Lv7" (benih 3600 + 10·jumlah + kesulitan); Level 8: 5 tes "Level 8 · …" + "Matriks Lv8" (benih 3700 + 10·jumlah + kesulitan); Level 9: 5 tes "Level 9 · …" + "Matriks Lv9" (benih 3800 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -466,6 +487,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 18-12-2026 Level 9 Pulau Awan (lautan awan, arus angin, petir & tiang penangkal, 3 musuh, Fajar + Mata Badai, adegan petunjuk
+  Arka & persinggahan istana, 2 lagu; bot mengikuti pemimpin mengecek jalur badan): lulus harness + matriks Lv9 + screenshot Edge;
+  **belum diuji di HP**.
 - 18-12-2026 Level 8 Benteng Goblin (jebakan duri bergantian, tuas & pintu besi, peta di balik jeruji, 3 musuh, Goblinator +
   Perisai Uap & tuas arena, adegan Raja yang ditipu, 2 lagu): lulus harness + matriks Lv8 + screenshot Edge; **belum diuji di HP**.
 - 18-12-2026 Level 7 Puncak Salju (es licin, longsoran & bongkah es, 3 musuh, Himawan + Badai Salju, adegan sketsa & persinggahan,

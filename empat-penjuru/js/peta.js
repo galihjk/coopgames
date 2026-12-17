@@ -349,6 +349,14 @@ function gambarPenjagaPeta(l, wkt) {
     ctx.strokeStyle = 'rgba(80,120,150,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 10, 7, 0, 0, TAU); ctx.stroke();
     return;
   }
+  if (l.penjaga === 'fajar') { // Rajawali Badai terbang berputar di atas Pulau Awan (PETA_ARUNIKA §4)
+    const a = wkt * 0.9, x = l.x + Math.cos(a) * 30, y = l.y - 26 + Math.sin(a) * 10, ka = -Math.sin(a) >= 0 ? 1 : -1, kepak = Math.sin(wkt * 7) * 3;
+    ctx.fillStyle = '#b5823a';
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sx * 6, y - 5 - kepak, x + sx * 12, y - 2 - kepak); ctx.quadraticCurveTo(x + sx * 6, y + 1, x, y + 2); ctx.fill(); }
+    ctx.beginPath(); ctx.ellipse(x, y + 1, 3, 4, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x + ka * 2, y - 2, 2.2, 0, TAU); ctx.fill();
+    return;
+  }
   // Penjaga lain (level belum dibuat): bola cahaya berwarna penjuru
   const w = { senja: '#ffcf5a', himawan: '#bfe6ff', fajar: '#ffe9a8' }[l.penjaga] || '#fff';
   ctx.fillStyle = w; ctx.beginPath(); ctx.arc(l.x + 30, l.y - 30 + ay, 5, 0, TAU); ctx.fill();

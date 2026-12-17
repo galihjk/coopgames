@@ -64,6 +64,7 @@ function gambarDunia() {
   gambarAngin(wkt);
   gambarBadai(wkt); // badai pasir & petak teduh (gurun.js)
   gambarSalju(wkt); // sketsa di meja & salju turun / Badai Salju (salju.js)
+  gambarAwan(wkt); // arus angin, tiang penangkal, Mata Badai, awan melintas (awan.js)
   gambarSinemaDunia(wkt); // efek rangkaian tugu
   if (G.mode === 'cerita' && G.cerita) gambarProyeksiRatu(G.cerita, wkt);
   for (const q of partikel) {
@@ -119,6 +120,7 @@ function gambarIkonPerisai(x, y, s) {
 
 // ---------- latar ----------
 function gambarKilauAir(wkt) {
+  if (L.awan) return; // lautan awan tidak berkilau air (awan.js)
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     if (L.peta[y][x] !== '~') continue;
@@ -239,6 +241,7 @@ function gambarBahaya(z) {
     else { ctx.rotate(z.t * 6); ctx.fillStyle = '#2f3138'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill(); if (Math.sin(z.t * 40) > 0) gambarBintang(5, -8, 3, '#ffcf3a'); }
     ctx.restore();
   }
+  if (z.petir) gambarAwanPetir(z, f); // awan petir kecil di atas lingkaran (awan.js)
   if (z.uap) { // cincin uap panas di sekeliling Goblinator
     for (let i = 0; i < 8; i++) { const s = i * TAU / 8 + z.t, rr = z.r * (0.45 + 0.4 * f); ctx.fillStyle = 'rgba(245,245,250,' + (0.25 + f * 0.35) + ')'; ctx.beginPath(); ctx.arc(z.x + Math.cos(s) * rr, z.y + Math.sin(s) * rr * 0.7, 6 + f * 6, 0, TAU); ctx.fill(); }
   }
@@ -747,7 +750,7 @@ function gambarMusuh(e, wkt) {
     ctx.restore(); ctx.globalAlpha = 1;
     return;
   }
-  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya', 'badaiSalju', 'perisaiUap'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
+  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya', 'badaiSalju', 'perisaiUap', 'mataBadai'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
   ctx.save(); ctx.translate(e.x, e.y - (e.lompatTinggi || 0));
   GAMBAR_MUSUH[e.jenis](e, wkt, siap);
   ctx.restore();
@@ -827,6 +830,97 @@ function gambarBayangan(e, wkt, siap) {
   ctx.beginPath(); ctx.ellipse(0, 1, 15, 19, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
 }
 const GAMBAR_MUSUH = {
+  // ---- Level 9 ----
+  elangBadai(e, wkt, siap) {
+    const ka = Math.cos(e.hadap) >= 0 ? 1 : -1, kepak = Math.sin(wkt * 14 + e.animT * 3), naik = -14 + Math.sin(e.animT * 2) * 2;
+    ctx.translate(0, naik);
+    ctx.fillStyle = '#7a5a3e'; ctx.strokeStyle = '#4a3422'; ctx.lineWidth = 1;
+    for (const sx of [-1, 1]) { // sayap
+      ctx.beginPath(); ctx.moveTo(sx * 4, -2); ctx.quadraticCurveTo(sx * 16, -10 - kepak * 8, sx * 24, -2 - kepak * 10); ctx.quadraticCurveTo(sx * 14, 2, sx * 4, 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#e8e2d4'; ctx.beginPath(); ctx.moveTo(sx * 20, -3 - kepak * 9); ctx.lineTo(sx * 24, -2 - kepak * 10); ctx.lineTo(sx * 19, 0); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#7a5a3e';
+    }
+    ctx.fillStyle = '#6a4c34'; ctx.beginPath(); ctx.ellipse(0, 1, 7, 9, 0, 0, TAU); ctx.fill(); // badan
+    ctx.fillStyle = '#f4f0e6'; ctx.beginPath(); ctx.arc(ka * 3, -8, 5.5, 0, TAU); ctx.fill(); // kepala putih
+    ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.moveTo(ka * 7, -9); ctx.lineTo(ka * 12, -7); ctx.lineTo(ka * 7, -5.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = siap ? '#ff8a4a' : '#9a94b8'; ctx.beginPath(); ctx.arc(ka * 4.5, -9, 1.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.2; // garis angin di belakang
+    for (const dy of [-4, 3]) { ctx.beginPath(); ctx.moveTo(-ka * 10, dy); ctx.lineTo(-ka * (18 + Math.sin(wkt * 9) * 3), dy); ctx.stroke(); }
+  },
+  rohPetir(e, wkt, siap) {
+    const ay = -12 + Math.sin(wkt * 3 + e.animT) * 3, kembang = 1 + siap * 0.2;
+    ctx.translate(0, ay); ctx.scale(kembang, kembang);
+    ctx.fillStyle = '#6a6f8c';
+    for (const [dx, dy, rr] of [[-8, 2, 7], [0, -3, 9], [8, 2, 7], [0, 4, 7]]) { ctx.beginPath(); ctx.arc(dx, dy, rr, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#8a8fac'; ctx.beginPath(); ctx.arc(-3, -6, 5, 0, TAU); ctx.fill();
+    ctx.fillStyle = siap ? '#ffffff' : '#ffe36a'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 4, 0, 2, 2.6, 0, 0, TAU); ctx.fill(); }
+    if (Math.sin(wkt * 23 + e.animT * 5) > 0.2 || siap > 0.5) { // percik listrik
+      ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 1.6;
+      const s = (Math.floor(wkt * 12) % 3) - 1;
+      ctx.beginPath(); ctx.moveTo(s * 5, 9); ctx.lineTo(s * 5 + 3, 14); ctx.lineTo(s * 5 - 1, 17); ctx.lineTo(s * 5 + 2, 22); ctx.stroke();
+    }
+  },
+  gumpalAwan(e, wkt, siap) {
+    const ka = Math.cos(e.hadap) >= 0 ? 1 : -1, napas = Math.sin(wkt * 2.4 + e.animT) * 1.2, gembung = siap * 4;
+    ctx.fillStyle = 'rgba(90,110,140,0.25)'; ctx.beginPath(); ctx.ellipse(0, 15, 17, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f1f5fa'; ctx.strokeStyle = '#a9b8cc'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const [dx, dy, rr] of [[-11, 4, 9], [11, 4, 9], [-5, -6 + napas, 10], [6, -7 + napas, 11], [0, 6, 10]]) { ctx.moveTo(dx + rr, dy); ctx.arc(dx, dy, rr + (dx * ka > 0 ? gembung * 0.4 : 0), 0, TAU); }
+    ctx.fill();
+    ctx.fillStyle = '#d6e0ec'; ctx.beginPath(); ctx.ellipse(0, 9, 13, 4, 0, 0, Math.PI); ctx.fill();
+    ctx.fillStyle = '#3a4250'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(ka * 3 + sx * 5, -2, 1.8, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,170,190,0.55)'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(ka * 3 + sx * 8, 2, 2.4 + gembung * 0.4, 0, TAU); ctx.fill(); } // pipi menggembung
+    ctx.fillStyle = '#3a4250'; ctx.beginPath(); ctx.ellipse(ka * (5 + gembung * 0.5), 4, 1.6 + gembung * 0.4, 1.6 + gembung * 0.3, 0, 0, TAU); ctx.fill(); // mulut meniup
+    ctx.fillStyle = 'rgba(150,150,170,0.25)'; ctx.beginPath(); ctx.arc(-6, -10, 5, 0, TAU); ctx.fill(); // kabut kelabu
+  },
+  // Fajar, Rajawali Badai: rajawali emas besar berkepala putih. tidur = bertengger, sayap terlipat; dirasuki = kabut & mata
+  // kelabu; melambung (Mata Badai, kebal) = terbang tinggi berselubung awan badai; macet (terhempas) = jatuh, pusing;
+  // murni = bulu berkilau, mata hangat.
+  fajar(e, wkt, siap) {
+    const tidur = e.boneka === 'tidur' && !e.bangun, murni = e.boneka === 'murni', ka = Math.cos(e.hadap) >= 0 ? 1 : -1;
+    const tinggi = e.melambung ? 52 + Math.sin(wkt * 2) * 6 : 0, jatuh = !!e.macet;
+    const kepak = tidur ? 0 : jatuh ? 0.2 : e.melambung ? Math.sin(wkt * 9) : Math.sin(wkt * 4 + (e.animT || 0)) * 0.5 + siap * 0.8;
+    ctx.translate(0, -tinggi);
+    if (jatuh) ctx.rotate(ka * 0.35);
+    const bulu = murni ? '#c98a2e' : '#a87a3e', buluGelap = murni ? '#8a5a1e' : '#6e5636', sayapBuka = tidur ? 0.15 : 1;
+    for (const sx of [-1, 1]) { // sayap
+      ctx.save(); ctx.scale(sx, 1);
+      ctx.fillStyle = bulu; ctx.strokeStyle = buluGelap; ctx.lineWidth = 2;
+      const ujung = -18 - kepak * 22, lebar = 18 + 42 * sayapBuka;
+      ctx.beginPath(); ctx.moveTo(10, -10); ctx.quadraticCurveTo(10 + lebar * 0.5, ujung - 12, 10 + lebar, ujung); ctx.lineTo(10 + lebar * 0.85, ujung + 10);
+      for (let i = 0; i < 4; i++) ctx.lineTo(10 + lebar * (0.75 - i * 0.16), ujung + 16 + i * 6);
+      ctx.quadraticCurveTo(14, 12, 8, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = murni ? '#fff1c8' : '#d8cdb6'; // ujung bulu terang
+      ctx.beginPath(); ctx.moveTo(10 + lebar, ujung); ctx.lineTo(10 + lebar * 0.85, ujung + 10); ctx.lineTo(10 + lebar * 0.92, ujung + 2); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = buluGelap; ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(0, 34); ctx.lineTo(10, 18); ctx.closePath(); ctx.fill(); // ekor
+    ctx.fillStyle = bulu; ctx.beginPath(); ctx.ellipse(0, 4, 20, 24, 0, 0, TAU); ctx.fill(); // badan
+    ctx.fillStyle = murni ? '#f3d58a' : '#c9b48e'; ctx.beginPath(); ctx.ellipse(0, 10, 12, 15, 0, 0, TAU); ctx.fill(); // dada
+    ctx.fillStyle = '#e8b030'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 8, 27, 5, 3, 0, 0, TAU); ctx.fill(); } // cakar
+    // kepala putih + paruh emas
+    const hy = tidur ? -14 : -24;
+    ctx.fillStyle = murni ? '#ffffff' : '#ecebe6'; ctx.beginPath(); ctx.arc(ka * 2, hy, 13, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#f2b632'; ctx.beginPath(); ctx.moveTo(ka * 10, hy - 3); ctx.quadraticCurveTo(ka * 22, hy - 1, ka * 16, hy + 7); ctx.lineTo(ka * 10, hy + 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff'; for (const dx of [-8, -3]) { ctx.beginPath(); ctx.moveTo(ka * dx, hy - 10); ctx.lineTo(ka * (dx - 4), hy - 18); ctx.lineTo(ka * (dx + 3), hy - 11); ctx.closePath(); ctx.fill(); } // jambul
+    if (tidur) { ctx.strokeStyle = '#3a3020'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(ka * 6, hy - 2, 3, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    else {
+      ctx.fillStyle = murni ? '#8a4a1a' : e.kebal ? '#b89ae8' : siap ? '#ff8a4a' : '#9a96ac';
+      ctx.beginPath(); ctx.arc(ka * 6, hy - 2, 3, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#3a3020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ka * 1, hy - 7); ctx.lineTo(ka * 10, hy - 5 + (murni ? -1 : 1)); ctx.stroke(); // alis
+      if (murni) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ka * 6.8, hy - 3, 1, 0, TAU); ctx.fill(); }
+    }
+    if (jatuh) for (let i = 0; i < 3; i++) { const a = wkt * 4 + i * 2.1; gambarBintang(Math.cos(a) * 14, hy - 18 + Math.sin(a) * 4, 3.5, '#ffd24a'); }
+    if (murni) { ctx.fillStyle = 'rgba(255,230,150,0.3)'; ctx.beginPath(); ctx.arc(0, -6, 34, 0, TAU); ctx.fill(); }
+    else if (!tidur) { // kabut kelabu di sayap
+      ctx.fillStyle = 'rgba(150,150,170,0.32)';
+      for (let i = 0; i < 6; i++) { const a = wkt * 1.2 + i * 1.05; ctx.beginPath(); ctx.arc(Math.cos(a) * 40, -6 + Math.sin(a) * 18, 8, 0, TAU); ctx.fill(); }
+    }
+    if (e.melambung) { // selubung awan badai berputar
+      ctx.fillStyle = 'rgba(90,95,120,0.45)';
+      for (let i = 0; i < 9; i++) { const a = -wkt * 2.2 + i * TAU / 9; ctx.beginPath(); ctx.arc(Math.cos(a) * 58, 6 + Math.sin(a) * 24, 13 + (i % 3) * 3, 0, TAU); ctx.fill(); }
+      if (Math.sin(wkt * 17) > 0.7) { ctx.strokeStyle = '#fff3a0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-40, 20); ctx.lineTo(-32, 34); ctx.lineTo(-38, 40); ctx.lineTo(-30, 54); ctx.stroke(); }
+    }
+  },
   // ---- Level 8 ----
   goblinPerisai(e, wkt, siap) {
     const ka = Math.cos(e.hadap) >= 0 ? 1 : -1;
@@ -2039,4 +2133,6 @@ function gambarEfekLain(f, k) {
   else if (f.jenis === 'longsor') gambarLongsor(f, k);
   else if (f.jenis === 'peluruMeriam') gambarPeluruMeriam(f, k);
   else if (f.jenis === 'pemberat') gambarPemberat(f, k);
+  else if (f.jenis === 'petir') gambarPetir(f, k); // awan.js
+  else if (f.jenis === 'hembus') gambarHembus(f, k);
 }
