@@ -111,7 +111,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   (`redup`/`aktif`/`baru`), `sudutSlotTanda`, latar cerita `tangan` (`gambarLatarTangan`) dan tangan di kuadran saat POSE
   (`gambarTanganPose`).
 - `hikayat.js` (sebelum cerita.js): ilustrasi tinta baris narator prolog (`ilustrasi`: `penjaga` siluet empat Penjaga
-  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6), `retakan` (Lv7), `petaGoblin` (Lv8, juga bos[9]).
+  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6), `retakan` (Lv7), `petaGoblin` (Lv8), `petaBanding` (bos[9]: peta goblin + sketsa Arka
+  berdampingan). **Latar yang menggambar tugu-tugu memakai `sketsaArunika`** (posisi dari `LOKASI_PETA`/`DARAT`/`PULAU_AWAN` peta.js,
+  jalur energi `JALUR_TUGU`), jadi letak tugu selalu sama dengan peta menu: 2 pusat (Lv1, Lv10), 2 per penjuru.
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
   (`latarBaris`, `c.tLatar` direset saat berganti, `c.tBaris` tiap baris), potret kanvas `TOKOH` + ekspresi `wajahEks`.
@@ -262,7 +264,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   level) → tiup (mendorong pemain & musuh biasa ke samping, `gerakkan` jadi tetap kena tabrakan). Terlindung = ada
   petak padat di sisi datangnya angin, sebaris, dalam `ANGIN.lindung`. Tidak melukai; bahayanya terdorong ke telegraf.
 - `didalamZona` = kotak zona dikecilkan setengah petak di semua sisi (dulu: tanpa baris bawah, khusus peta tegak).
-  Panah petunjuk diputar ke arah zona berikutnya dan tampil sampai ada yang masuk zona itu.
+  Panah petunjuk tampil sampai ada yang masuk zona berikutnya. Arahnya dari `panahGerbang` (gambar.js): sisi gerbang yang
+  tersambung ke zona itu tanpa melewati gerbang (BFS, disimpan per level), satu panah per kelompok petak gerbang. Bukan arah
+  ke pusat zona: di peta berkelok (Lv6/Lv7) pusat zona serong dari gerbang dan panah dulu menunjuk ke dinding.
 - Bot memakai `arahJalan` juga saat mengikuti pemimpin/tujuan tim yang terhalang: di peta bertangga (L2) gerbang ada
   di sisi lain dinding, dan bot yang berjalan lurus tersangkut selamanya (ditemukan sim bot solo).
 - **Musik dipilih dari keadaan, bukan dipicu kejadian:** `pilihMusik()` (main.js) dipanggil tiap frame di `langkah`;

@@ -1,9 +1,43 @@
 # Progres Empat Penjuru
 
+## Arah panah petunjuk gerbang · 18 Desember 2026 (WIB)
+
+Permintaan pemilik: "cek dan perbaiki jika ada yang salah: arah panah saat suatu area terbuka". Belum di-commit.
+
+- Audit semua gerbang Lv1–9 (BFS dari zona berikutnya, gerbang itu dianggap tertutup) menemukan dua kesalahan:
+  - **Lv6 Rawa Kunang & Lv7 Puncak Salju:** keenam panah menunjuk ke kiri/kanan, padahal jalannya ke utara. Arah lama =
+    sumbu dominan dari gerbang ke pusat zona, dan di peta berkelok pusat zona jauh ke samping.
+  - **Lv9 Pulau Awan gerbang 1 & 2:** gerbang ada di dua jembatan, tetapi hanya satu panah di titik tengahnya (di atas awan).
+- Perbaikan: `panahGerbang(k)` (gambar.js) menghitung arah dari sisi gerbang yang tersambung ke zona k (BFS di peta dasar,
+  disimpan di `L.panahJalan`), satu panah per kelompok petak gerbang. Lv1–5 dan Lv8 hasilnya sama dengan sebelumnya.
+- **Uji:** tes baru "Panah petunjuk gerbang…" (arah tiap gerbang per level, panah di atas petak gerbang, Lv9 dua panah).
+  Harness `--edge` 113/113 lulus. Screenshot Lv7 (panah ke atas) dan Lv9 (panah di jembatan) dicek. **Belum diuji di HP.**
+
+## Peta tugu di adegan mengikuti peta Arunika · 18 Desember 2026 (WIB)
+
+Permintaan pemilik: "cek dan sesuaikan scene yang menunjukkan peta tugu Arunika (2 di utara, 2 di tengah, dsb)". Belum di-commit.
+
+- Sebelumnya tiga latar memakai tata letak karangan sendiri:
+  - `catatan` (Lv4): sudah 2 pusat + 2 per penjuru, tetapi posisinya bebas.
+  - `aliran` (Lv6): 8 titik melingkar rata.
+  - `petaGoblin` (Lv8/bos[9]): 9 titik melingkar, panah ke tengah kertas.
+- Kini ketiganya memakai `sketsaArunika` (hikayat.js): garis pantai, Pulau Awan, dan sepuluh tugu di posisi peta menu.
+- **Usulan Claude** (belum ada di CERITA): jalur energi `JALUR_TUGU` menghubungkan kedua tugu pusat. Tiap penjuru
+  tersambung ke tugu pusat terdekat (Selatan & Timur ke Lembah Bunga, Barat & Utara ke Benteng Kelabu), lalu ke tugu keduanya.
+- Peta goblin: semua panah kini menuju **Benteng Kelabu** (NASKAH bos[9]: "jalur-jalur yang sama menuju Benteng Kelabu").
+  Tugu yang dicoret merah masih pola lama tanpa makna cerita (6 tugu); bisa ditetapkan pemilik.
+- Latar baru `petaBanding` di baris Kirana bos[9] "Kami menemukan peta yang dipakai goblin…": peta goblin dan sketsa Arka
+  berdampingan, Benteng Kelabu disorot di keduanya. Arahan NASKAH ini sebelumnya hanya diwakili peta goblin.
+- **Uji:**
+  - Tes baru "Peta tugu di latar adegan mengikuti geografi…": arah tiap penjuru terhadap istana, tugu pusat dekat istana,
+    tiap jalur di dalam satu penjuru atau ke pusat, keempat latar digambar tanpa error.
+  - Screenshot Edge keempat latar dicek. Potret Kirana menutupi sebagian lembar kiri `petaBanding`, sama seperti latar lain.
+  - **Belum diuji di HP.**
+
 ## Tahap 8 (bagian 6): Level 9 Pulau Awan · 18 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `af3ccbe` (Lv8) · dikerjakan Claude Code atas perintah pemilik
-("commit, push, lanjut"). Lv9 belum di-commit.
+("commit, push, lanjut"). Di-commit sebagai `ee91682` dan di-push ke branch dev.
 
 - **Level 9 Pulau Awan** (`LEVEL[8]`, `PROGRES_TUGU[9]`), 78×21, perjalanan ke **timur** (tugu kedua di Timur, empat
   penjuru pulih):

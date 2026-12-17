@@ -160,24 +160,63 @@ function gambarGerbang(wkt) {
     }
   }
 }
-// Panah memantul di gerbang yang baru terbuka: "lewat sini".
+// Panah memantul di gerbang yang baru terbuka: "lewat sini". Satu panah per kelompok petak gerbang (Lv9: gerbang yang
+// sama di dua jembatan), arahnya dari `panahGerbang`.
 function gambarPetunjukJalan(wkt) {
   if (L.zonaAktif >= 0) return;
   const k = L.zona.findIndex(z => z.status !== 'beres');
   if (k <= 0) return;
   const g = L.gerbang[String(k)], z = L.zona[k];
   if (!g || tim.some(p => !p.tumbang && didalamZona(p, z))) return;
-  const x = g.reduce((s, q) => s + q.x, 0) / g.length * T + T / 2, y = g.reduce((s, q) => s + q.y, 0) / g.length * T + T / 2;
-  // arah: dari gerbang menuju zona berikutnya (sumbu yang dominan saja: kanan / atas / ...)
-  const dx = (z.x + z.w / 2) * T - x, dy = (z.y + z.h / 2) * T - y;
-  const a = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : Math.PI) : (dy > 0 ? Math.PI / 2 : -Math.PI / 2);
   const b = Math.sin(wkt * 6) * 6;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); // bentuk panah aslinya menghadap ke atas
-  ctx.fillStyle = 'rgba(255,240,120,0.95)'; ctx.strokeStyle = 'rgba(90,70,0,0.6)'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -18 + b); ctx.lineTo(16, 2 + b); ctx.lineTo(6, 2 + b); ctx.lineTo(6, 18 + b);
-  ctx.lineTo(-6, 18 + b); ctx.lineTo(-6, 2 + b); ctx.lineTo(-16, 2 + b); ctx.closePath();
-  ctx.fill(); ctx.stroke(); ctx.restore();
+  for (const { x, y, a } of panahGerbang(k)) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); // bentuk panah aslinya menghadap ke atas
+    ctx.fillStyle = 'rgba(255,240,120,0.95)'; ctx.strokeStyle = 'rgba(90,70,0,0.6)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -18 + b); ctx.lineTo(16, 2 + b); ctx.lineTo(6, 2 + b); ctx.lineTo(6, 18 + b);
+    ctx.lineTo(-6, 18 + b); ctx.lineTo(-6, 2 + b); ctx.lineTo(-16, 2 + b); ctx.closePath();
+    ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+}
+// Posisi & arah panah gerbang k (dihitung sekali per level, disimpan di L.panahJalan). Arah = sisi gerbang yang tersambung
+// ke zona k TANPA melewati gerbang itu (BFS 4 arah dari petak zona k di peta dasar; gerbang, pintu, kabut arena dan pasir
+// pasang dianggap terbuka supaya hasilnya tidak bergantung keadaan). Dulu arah = sumbu dominan gerbang → pusat zona: salah
+// di peta berkelok (Lv6/Lv7 panah menyamping padahal jalannya ke utara) dan satu panah di tengah dua jembatan (Lv9).
+function panahGerbang(k) {
+  const simpan = L.panahJalan || (L.panahJalan = {});
+  if (simpan[k]) return simpan[k];
+  const g = L.gerbang[String(k)], z = L.zona[k], kunci = (x, y) => x + ',' + y;
+  const diGerbang = new Set(g.map(q => kunci(q.x, q.y)));
+  const berubah = c => c === 'p' || c === 'g' || c === 'K' || (c >= '1' && c <= '9');
+  const jalan = (x, y) => { const c = petak(x, y); return c !== '#' && !diGerbang.has(kunci(x, y)) && (berubah(c) || !padat(x, y)); };
+  const jarak = new Map(), antri = [];
+  for (let y = z.y; y < z.y + z.h; y++) for (let x = z.x; x < z.x + z.w; x++) if (jalan(x, y)) { jarak.set(kunci(x, y), 0); antri.push([x, y]); }
+  const ARAH = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  for (let i = 0; i < antri.length; i++) {
+    const [x, y] = antri[i], d = jarak.get(kunci(x, y)) + 1;
+    for (const [dx, dy] of ARAH) { const nx = x + dx, ny = y + dy; if (!jarak.has(kunci(nx, ny)) && jalan(nx, ny)) { jarak.set(kunci(nx, ny), d); antri.push([nx, ny]); } }
+  }
+  // kelompok petak gerbang yang bersambung
+  const sisa = new Set(diGerbang), hasil = [];
+  for (const q of g) {
+    if (!sisa.has(kunci(q.x, q.y))) continue;
+    const kel = [q]; sisa.delete(kunci(q.x, q.y));
+    for (let i = 0; i < kel.length; i++) for (const [dx, dy] of ARAH) {
+      const kk = kunci(kel[i].x + dx, kel[i].y + dy);
+      if (sisa.has(kk)) { sisa.delete(kk); kel.push({ x: kel[i].x + dx, y: kel[i].y + dy }); }
+    }
+    const x = kel.reduce((s, p) => s + p.x, 0) / kel.length * T + T / 2, y = kel.reduce((s, p) => s + p.y, 0) / kel.length * T + T / 2;
+    let a = null, terbaik = Infinity;
+    ARAH.forEach(([dx, dy], i) => {
+      for (const p of kel) { const d = jarak.get(kunci(p.x + dx, p.y + dy)); if (d !== undefined && d < terbaik) { terbaik = d; a = i * Math.PI / 2; } }
+    });
+    if (a === null) { // cadangan: sumbu dominan menuju pusat zona
+      const dx = (z.x + z.w / 2) * T - x, dy = (z.y + z.h / 2) * T - y;
+      a = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : Math.PI) : (dy > 0 ? Math.PI / 2 : -Math.PI / 2);
+    }
+    hasil.push({ x, y, a });
+  }
+  return (simpan[k] = hasil);
 }
 
 // ---------- telegraf ----------

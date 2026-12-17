@@ -184,41 +184,89 @@ function patungPahlawan(peran) {
   }
 }
 
+// ---------- sketsa geografi Arunika untuk latar bertema peta tugu ----------
+// Semua latar yang menggambar tugu-tugu (catatan, aliran, petaGoblin, petaBanding) memakai posisi dari peta.js
+// (LOKASI_PETA, DARAT, PULAU_AWAN), jadi letaknya sama dengan peta menu: dua tugu pusat (Lv1 Lembah Bunga, Lv10 Benteng
+// Kelabu) lalu dua per penjuru (Selatan Lv2–3, Barat Lv4–5, Utara Lv6–7, Timur Lv8–9 di Pulau Awan). Indeks = level - 1.
+// Jalur energi: kedua tugu pusat saling terhubung; tiap penjuru tersambung ke tugu pusat terdekat, lalu ke tugu keduanya.
+const JALUR_TUGU = [[0, 9], [0, 1], [1, 2], [0, 7], [7, 8], [9, 3], [3, 4], [9, 5], [5, 6]];
+const TUGU_GERBANG = 9; // Benteng Kelabu
+function sketsaArunika(x0, y0, w, h) {
+  const bx0 = DARAT.x - DARAT.rx * 1.14, bx1 = 952, by0 = DARAT.y - DARAT.ry * 1.14, by1 = DARAT.y + DARAT.ry * 1.14;
+  const k = Math.min(w / (bx1 - bx0), h / (by1 - by0));
+  const ox = x0 + w / 2 - (bx0 + bx1) / 2 * k, oy = y0 + h / 2 - (by0 + by1) / 2 * k;
+  const P = (x, y) => [ox + x * k, oy + y * k];
+  return { k, P, tugu: LOKASI_PETA.slice(0, JUMLAH_TUGU).map(l => P(l.x, l.y)), u: clamp(k * 1.6, 0.6, 1.1) };
+}
+// Garis pantai daratan utama + gugusan Pulau Awan. `kasar` > 0 = goresan tangan yang lebih bergerigi (peta goblin).
+function jalurPantaiSketsa(s, kasar = 0) {
+  ctx.beginPath();
+  const n = 56;
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * TAU, r = jariDarat(a) * (1 + kasar * Math.sin(i * 2.7) * (i % n ? 1 : 0));
+    const [x, y] = s.P(DARAT.x + Math.cos(a) * DARAT.rx * r, DARAT.y + Math.sin(a) * DARAT.ry * r);
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+  for (const p of PULAU_AWAN) {
+    const [x, y] = s.P(p.x, p.y), r = p.r * s.k * (1 + kasar);
+    ctx.moveTo(x + r, y); ctx.ellipse(x, y, r, r * 0.7, 0, 0, TAU);
+  }
+}
+function tuguSketsa(x, y, u, isi) { // tugu kecil: isi = warna (diisi) atau null (garis tinta)
+  ctx.beginPath(); ctx.moveTo(x - 4 * u, y + 6 * u); ctx.lineTo(x - 2.5 * u, y - 7 * u); ctx.lineTo(x, y - 10 * u);
+  ctx.lineTo(x + 2.5 * u, y - 7 * u); ctx.lineTo(x + 4 * u, y + 6 * u); ctx.closePath();
+  if (isi) { ctx.fillStyle = isi; ctx.fill(); } else { ctx.strokeStyle = TINTA; ctx.lineWidth = 1.5; ctx.stroke(); }
+}
+function panahSketsa(ax, ay, bx, by, u) { // ujung panah tinta di (bx,by) mengarah dari (ax,ay)
+  const s = Math.atan2(by - ay, bx - ax);
+  ctx.fillStyle = TINTA; ctx.beginPath(); ctx.moveTo(bx + Math.cos(s) * 7 * u, by + Math.sin(s) * 7 * u);
+  ctx.lineTo(bx + Math.cos(s + 2.5) * 6 * u, by + Math.sin(s + 2.5) * 6 * u); ctx.lineTo(bx + Math.cos(s - 2.5) * 6 * u, by + Math.sin(s - 2.5) * 6 * u);
+  ctx.closePath(); ctx.fill();
+}
+// Cincin berdenyut di Benteng Kelabu (dipakai saat jalur-jalur ditunjukkan menuju ke sana).
+function sorotGerbang(s, t, warna) {
+  const [x, y] = s.tugu[TUGU_GERBANG], r = (13 + Math.sin(t * 3) * 2) * s.u;
+  ctx.strokeStyle = warna; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(x, y - 2 * s.u, r, 0, TAU); ctx.stroke();
+}
+
 // ---------- latar 'catatan' (Gua Kristal): lembar catatan peneliti kerajaan ----------
-// Sketsa jaringan sepuluh tugu (dua di pusat, dua di tiap penjuru) dengan garis energi; titik kabut kelabu mengalir
-// di sepanjang garis (Kabut bisa menyebar lewat jalur itu). Lambang penelitian di pojok; nama penulis tak terbaca
-// (noda tinta), sesuai NASKAH Lv4. Waktu = c.tBaris.
+// Sketsa Arunika dengan sepuluh tugu dan garis energi (posisi = peta menu, lihat sketsaArunika); titik kabut kelabu
+// mengalir di sepanjang garis (Kabut bisa menyebar lewat jalur itu). Lambang penelitian di pojok; nama penulis tak
+// terbaca (noda tinta), sesuai NASKAH Lv4. Waktu = c.tBaris.
 function gambarLatarCatatan(c) {
   ctx.fillStyle = '#2b2540'; ctx.fillRect(0, 0, W, H);
   const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.45), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul; ctx.translate(a.cx, y0 + h / 2); ctx.rotate(-0.02); ctx.translate(-a.cx, -(y0 + h / 2));
+  gambarIsiCatatan(x0, y0, w, h, t, false);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+// Isi lembar catatan di kotak (x0,y0,w,h). `menuju` = sorot Benteng Kelabu (dipakai petaBanding).
+function gambarIsiCatatan(x0, y0, w, h, t, menuju) {
   // kertas tua, sudut sobek
   ctx.fillStyle = '#efe0b8'; ctx.beginPath();
   ctx.moveTo(x0, y0); ctx.lineTo(x0 + w * 0.82, y0); ctx.lineTo(x0 + w * 0.86, y0 + h * 0.04); ctx.lineTo(x0 + w * 0.9, y0 + h * 0.01); ctx.lineTo(x0 + w, y0 + h * 0.06);
   ctx.lineTo(x0 + w, y0 + h); ctx.lineTo(x0, y0 + h); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.stroke();
-  // jaringan tugu (tata letak serupa peta Arunika: pusat, lalu Selatan, Barat, Utara, Timur)
-  const cx = x0 + w * 0.42, cy = y0 + h * 0.52, s = Math.min(w, h) * 0.36;
-  const pusat = [[cx - s * 0.12, cy], [cx + s * 0.12, cy]];
-  const luar = [[0, 0.55], [0, 0.95], [-0.6, -0.05], [-1.05, -0.12], [0.05, -0.55], [-0.08, -0.95], [0.6, 0.02], [1.05, -0.1]].map(([u, v]) => [cx + u * s, cy + v * s]);
-  const garis = [[0, 1], [0, 2], [2, 3], [0, 4], [4, 5], [1, 6], [6, 7], [1, 8], [8, 9]];
-  const titik = [...pusat, ...luar];
+  const s = sketsaArunika(x0 + w * 0.03, y0 + h * 0.06, w * (menuju ? 0.94 : 0.68), h * 0.88);
+  ctx.strokeStyle = 'rgba(74,50,24,0.45)'; ctx.lineWidth = 1.3; jalurPantaiSketsa(s); ctx.stroke();
+  const titik = s.tugu;
   ctx.strokeStyle = TINTA; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
-  ctx.beginPath(); for (const [i, j] of garis) { ctx.moveTo(...titik[i]); ctx.lineTo(...titik[j]); } ctx.stroke(); ctx.setLineDash([]);
-  for (const [px, py] of titik) { // tugu kecil
-    ctx.fillStyle = TINTA; ctx.beginPath(); ctx.moveTo(px - 4, py + 6); ctx.lineTo(px - 2.5, py - 7); ctx.lineTo(px, py - 10); ctx.lineTo(px + 2.5, py - 7); ctx.lineTo(px + 4, py + 6); ctx.closePath(); ctx.fill();
-  }
+  ctx.beginPath(); for (const [i, j] of JALUR_TUGU) { ctx.moveTo(...titik[i]); ctx.lineTo(...titik[j]); } ctx.stroke(); ctx.setLineDash([]);
+  for (const [px, py] of titik) tuguSketsa(px, py, s.u, TINTA);
+  if (menuju) sorotGerbang(s, t, 'rgba(184,120,30,0.9)');
   // kabut mengalir di sepanjang jalur energi
-  if (t > 0.6) for (const [i, j] of garis) for (let n = 0; n < 2; n++) {
-    const f = ((t - 0.6) * 0.35 + n * 0.5 + i * 0.13) % 1, [ax, ay] = titik[i], [bx, by] = titik[j];
+  if (t > 0.6 && !menuju) JALUR_TUGU.forEach(([i, j], e) => { for (let n = 0; n < 2; n++) {
+    const f = ((t - 0.6) * 0.35 + n * 0.5 + e * 0.13) % 1, [ax, ay] = titik[i], [bx, by] = titik[j];
     ctx.fillStyle = 'rgba(120,118,135,' + (0.55 * Math.sin(f * Math.PI)) + ')';
-    ctx.beginPath(); ctx.arc(lerp(ax, bx, f), lerp(ay, by, f), 4.5, 0, TAU); ctx.fill();
-  }
+    ctx.beginPath(); ctx.arc(lerp(ax, bx, f), lerp(ay, by, f), 4.5 * s.u, 0, TAU); ctx.fill();
+  } });
+  if (menuju) return; // versi kecil berdampingan: tanpa tulisan & lambang
   // tulisan tangan (coretan), lambang penelitian, dan noda tinta di tempat nama
   ctx.strokeStyle = 'rgba(74,50,24,0.55)'; ctx.lineWidth = 1.2;
   for (let i = 0; i < 6; i++) {
-    const ly = y0 + h * 0.14 + i * h * 0.12, lx = x0 + w * 0.74, lw = w * (i % 3 === 2 ? 0.14 : 0.2);
+    const ly = y0 + h * 0.14 + i * h * 0.1, lx = x0 + w * 0.74, lw = w * (i % 3 === 2 ? 0.14 : 0.2);
     ctx.beginPath(); for (let k = 0; k <= 16; k++) { const xx = lx + lw * k / 16; ctx.lineTo(xx, ly + Math.sin(k * 1.9 + i) * 1.6); } ctx.stroke();
   }
   const lx = x0 + w * 0.84, ly = y0 + h * 0.84, lr = Math.min(w, h) * 0.06;
@@ -226,8 +274,7 @@ function gambarLatarCatatan(c) {
   ctx.beginPath(); ctx.arc(lx - lr * 0.15, ly, lr * 0.62, Math.PI * 0.35, Math.PI * 1.65); ctx.stroke(); // bulan sabit
   gambarBintang(lx + lr * 0.25, ly - lr * 0.05, lr * 0.32, TINTA);
   ctx.fillStyle = 'rgba(40,28,18,0.75)'; // noda tinta: nama penulis tak terbaca
-  for (const [dx, dy, r] of [[0, 0, 9], [10, 3, 6], [-9, 4, 5], [4, -6, 4]]) { ctx.beginPath(); ctx.arc(x0 + w * 0.66 + dx, y0 + h * 0.86 + dy, r, 0, TAU); ctx.fill(); }
-  ctx.restore(); ctx.globalAlpha = 1;
+  for (const [dx, dy, r] of [[0, 0, 9], [10, 3, 6], [-9, 4, 5], [4, -6, 4]]) { ctx.beginPath(); ctx.arc(x0 + w * 0.8 + dx, y0 + h * 0.7 + dy, r, 0, TAU); ctx.fill(); }
 }
 
 // ---------- latar 'kristal' (Rawa Kunang): sketsa alat berlekuk + kristal kecil dalam dudukan ----------
@@ -262,34 +309,39 @@ function gambarLatarKristal(c) {
 }
 
 // ---------- latar 'aliran' (Rawa Kunang): proyeksi Kirana, aliran energi tugu dulu vs sekarang ----------
-// Dua panel hologram ungu. Kiri "Dulu": cahaya mengalir dari pusat ke semua tugu. Kanan "Sekarang": beberapa jalur
-// berbalik arah dan membawa kabut kelabu ke arah pusat. Tidak menunjuk pelaku.
+// Dua panel hologram ungu dengan sketsa Arunika yang sama (sketsaArunika). Kiri "Dulu": cahaya mengalir dari kedua tugu
+// pusat ke semua tugu penjuru. Kanan "Sekarang": sebagian jalur berbalik arah dan membawa kabut kelabu. Tidak menunjuk pelaku.
 function gambarLatarAliran(c) {
   ctx.fillStyle = '#1c1830'; ctx.fillRect(0, 0, W, H);
   const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
-  const h = Math.min(a.h - 16, W * 0.42), w = Math.min((W - 60) / 2, h * 1.2), y0 = a.y0 + (a.h - h) / 2;
+  const h = Math.min(a.h - 16, W * 0.42), w = Math.min((W - 60) / 2, h * 1.3), y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   [['Dulu', a.cx - w - 10, false], ['Sekarang', a.cx + 10, true]].forEach(([judul, x0, balik]) => {
     ctx.fillStyle = 'rgba(155,106,216,0.14)'; ctx.fillRect(x0, y0, w, h);
     ctx.strokeStyle = 'rgba(200,170,255,0.6)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, w, h);
     ctx.fillStyle = '#e6d8ff'; ctx.font = 'bold ' + Math.round(Math.max(12, h * 0.08)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     ctx.fillText(judul, x0 + w / 2, y0 + 6);
-    const cx = x0 + w / 2, cy = y0 + h * 0.56, s = Math.min(w, h) * 0.34;
-    const luar = [[0, 1], [0.95, 0.1], [0, -1], [-0.95, 0.1], [0.6, 0.75], [-0.6, -0.75], [0.62, -0.72], [-0.62, 0.72]].map(([u, v]) => [cx + u * s, cy + v * s]);
+    const s = sketsaArunika(x0 + 4, y0 + h * 0.15, w - 8, h * 0.83), titik = s.tugu;
+    ctx.strokeStyle = 'rgba(200,170,255,0.3)'; ctx.lineWidth = 1; jalurPantaiSketsa(s); ctx.stroke();
     ctx.strokeStyle = 'rgba(200,170,255,0.45)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); for (const [px, py] of luar) { ctx.moveTo(cx, cy); ctx.lineTo(px, py); } ctx.stroke();
-    luar.forEach(([px, py], i) => {
-      const berbalik = balik && i % 3 !== 1; // sebagian besar jalur berbalik
+    ctx.beginPath(); for (const [i, j] of JALUR_TUGU) { ctx.moveTo(...titik[i]); ctx.lineTo(...titik[j]); } ctx.stroke();
+    const kelabu = new Set();
+    JALUR_TUGU.forEach(([i, j], e) => {
+      const berbalik = balik && e % 3 !== 1; // sebagian besar jalur berbalik
+      if (berbalik) { kelabu.add(i); kelabu.add(j); }
+      const [ax, ay] = titik[i], [bx, by] = titik[j];
       for (let n = 0; n < 2; n++) {
-        let f = ((t * 0.45 + n * 0.5 + i * 0.11) % 1);
+        let f = ((t * 0.45 + n * 0.5 + e * 0.11) % 1);
         if (berbalik) f = 1 - f;
         ctx.fillStyle = berbalik ? 'rgba(160,158,175,' + (0.75 * Math.sin(f * Math.PI)) + ')' : 'rgba(255,226,140,' + (0.9 * Math.sin(f * Math.PI)) + ')';
-        ctx.beginPath(); ctx.arc(lerp(cx, px, f), lerp(cy, py, f), berbalik ? 4.5 : 3.2, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(lerp(ax, bx, f), lerp(ay, by, f), (berbalik ? 4.5 : 3.2) * s.u, 0, TAU); ctx.fill();
       }
-      ctx.fillStyle = berbalik ? '#9a96ac' : '#ffe28c'; // tugu kecil
-      ctx.beginPath(); ctx.moveTo(px - 3.5, py + 5); ctx.lineTo(px, py - 8); ctx.lineTo(px + 3.5, py + 5); ctx.closePath(); ctx.fill();
     });
-    ctx.fillStyle = balik ? '#c9a8ff' : '#fff1b8'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, TAU); ctx.fill(); // pusat
+    titik.forEach(([px, py], i) => tuguSketsa(px, py, s.u, kelabu.has(i) ? '#9a96ac' : '#ffe28c'));
+    for (const i of [0, TUGU_GERBANG]) { // dua tugu pusat
+      const [px, py] = titik[i];
+      ctx.strokeStyle = balik ? '#c9a8ff' : '#fff1b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(px, py - 2 * s.u, 9 * s.u, 0, TAU); ctx.stroke();
+    }
   });
   ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -345,43 +397,51 @@ function gambarLatarRetakan(c) {
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
-// Latar Lv8 (catatan[8]): peta tugu dari ruang penjagaan Benteng Goblin. Garis pantai kasar, tugu-tugu kecil (sebagian
-// dicoret merah), panah putus-putus arah aliran yang berkumpul ke tengah, cap mahkota goblin di pojok. Tanpa nama tempat.
+// Latar Lv8 (catatan[8]): peta tugu dari ruang penjagaan Benteng Goblin. Garis pantai kasar (geografi peta menu), tugu-tugu
+// kecil (sebagian dicoret merah), panah putus-putus dari semua tugu menuju Benteng Kelabu (NASKAH bos[9]: "jalur-jalur yang
+// sama menuju Benteng Kelabu"), cap mahkota goblin di pojok. Tanpa nama tempat.
 function gambarLatarPetaGoblin(c) {
   ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
   const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.42), w = Math.min(W - 60, h * 1.6), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
+  gambarIsiPetaGoblin(x0, y0, w, h, t);
+  ctx.restore();
+}
+function gambarIsiPetaGoblin(x0, y0, w, h, t) {
   ctx.fillStyle = '#e9d6a6'; ctx.fillRect(x0, y0, w, h);
   ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, w, h);
-  const cx = x0 + w * 0.5, cy = y0 + h * 0.52, rx = w * 0.36, ry = h * 0.38;
-  // garis pantai kasar
-  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath();
-  for (let i = 0; i <= 24; i++) { const s = i / 24 * TAU, k = 1 + Math.sin(i * 2.7) * 0.07; ctx.lineTo(cx + Math.cos(s) * rx * k, cy + Math.sin(s) * ry * k); }
-  ctx.closePath(); ctx.stroke();
-  // tugu: sepuluh titik di sekitar tengah; sebagian dicoret
-  const tugu = [];
-  for (let i = 0; i < 9; i++) { const s = -Math.PI / 2 + i / 9 * TAU + 0.2; tugu.push([cx + Math.cos(s) * rx * 0.68, cy + Math.sin(s) * ry * 0.66, i % 3 !== 1]); }
+  const s = sketsaArunika(x0 + w * 0.04, y0 + h * 0.05, w * 0.92, h * 0.9), u = s.u, [gx, gy] = s.tugu[TUGU_GERBANG];
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; jalurPantaiSketsa(s, 0.05); ctx.stroke();
+  // panah putus-putus dari tiap tugu ke Benteng Kelabu
   ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4;
-  for (const [x, y] of tugu) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, cx, 0.82), lerp(y, cy, 0.82)); ctx.stroke(); }
+  s.tugu.forEach(([x, y], i) => { if (i !== TUGU_GERBANG) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, gx, 0.85), lerp(y, gy, 0.85)); ctx.stroke(); } });
   ctx.setLineDash([]);
-  for (const [x, y] of tugu) { // ujung panah ke tengah
-    const s = Math.atan2(cy - y, cx - x), px = lerp(x, cx, 0.82), py = lerp(y, cy, 0.82);
-    ctx.fillStyle = TINTA; ctx.beginPath(); ctx.moveTo(px + Math.cos(s) * 7, py + Math.sin(s) * 7);
-    ctx.lineTo(px + Math.cos(s + 2.5) * 6, py + Math.sin(s + 2.5) * 6); ctx.lineTo(px + Math.cos(s - 2.5) * 6, py + Math.sin(s - 2.5) * 6); ctx.closePath(); ctx.fill();
-  }
-  ctx.lineWidth = 1.6;
-  for (const [x, y, coret] of tugu) {
-    ctx.strokeStyle = TINTA; ctx.beginPath(); ctx.moveTo(x - 5, y + 8); ctx.lineTo(x, y - 10); ctx.lineTo(x + 5, y + 8); ctx.closePath(); ctx.stroke();
-    if (coret) { ctx.strokeStyle = '#b8323f'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 8, y - 8); ctx.lineTo(x + 8, y + 8); ctx.moveTo(x + 8, y - 8); ctx.lineTo(x - 8, y + 8); ctx.stroke(); ctx.lineWidth = 1.6; }
-  }
-  // tengah: lingkaran tebal bertitik (tujuan aliran), berdenyut pelan
-  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 9 + Math.sin(t * 3) * 1.5, 0, TAU); ctx.stroke();
-  ctx.fillStyle = TINTA; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, TAU); ctx.fill();
+  s.tugu.forEach(([x, y], i) => { if (i !== TUGU_GERBANG) panahSketsa(x, y, lerp(x, gx, 0.85), lerp(y, gy, 0.85), u); });
+  s.tugu.forEach(([x, y], i) => {
+    tuguSketsa(x, y, u * 1.2, null);
+    if (i !== TUGU_GERBANG && i % 3 !== 1) { // dicoret
+      ctx.strokeStyle = '#b8323f'; ctx.lineWidth = 2.4; ctx.beginPath();
+      ctx.moveTo(x - 8 * u, y - 8 * u); ctx.lineTo(x + 8 * u, y + 8 * u); ctx.moveTo(x + 8 * u, y - 8 * u); ctx.lineTo(x - 8 * u, y + 8 * u); ctx.stroke();
+    }
+  });
+  // Benteng Kelabu: lingkaran tebal bertitik (tujuan semua jalur), berdenyut pelan
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx, gy, (13 + Math.sin(t * 3) * 1.5) * u, 0, TAU); ctx.stroke();
   // cap mahkota goblin & noda di pojok
-  const mx = x0 + w * 0.88, my = y0 + h * 0.15;
+  const mx = x0 + w * 0.9, my = y0 + h * 0.13;
   ctx.fillStyle = 'rgba(184,50,63,0.75)';
   ctx.beginPath(); ctx.moveTo(mx - 14, my + 8); ctx.lineTo(mx - 14, my - 6); ctx.lineTo(mx - 7, my + 1); ctx.lineTo(mx, my - 10); ctx.lineTo(mx + 7, my + 1); ctx.lineTo(mx + 14, my - 6); ctx.lineTo(mx + 14, my + 8); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(90,60,30,0.25)'; ctx.beginPath(); ctx.ellipse(x0 + w * 0.14, y0 + h * 0.82, 16, 9, 0.4, 0, TAU); ctx.fill();
-  ctx.restore();
+  ctx.fillStyle = 'rgba(90,60,30,0.25)'; ctx.beginPath(); ctx.ellipse(x0 + w * 0.1, y0 + h * 0.86, 16, 9, 0.4, 0, TAU); ctx.fill();
+}
+
+// Latar bos[9] (NASKAH "Petunjuk menuju pusat"): peta goblin dan sketsa tua Arka berdampingan; jalur-jalur yang sama
+// menuju Benteng Kelabu, yang disorot di kedua lembar.
+function gambarLatarPetaBanding(c) {
+  ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.42), w = Math.min((W - 60) / 2, h * 1.45), y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul;
+  ctx.save(); ctx.translate(a.cx - w / 2 - 10, y0 + h / 2); ctx.rotate(0.02); gambarIsiPetaGoblin(-w / 2, -h / 2, w, h, t); ctx.restore();
+  ctx.save(); ctx.translate(a.cx + w / 2 + 10, y0 + h / 2); ctx.rotate(-0.025); gambarIsiCatatan(-w / 2, -h / 2, w, h, t, true); ctx.restore();
+  ctx.restore(); ctx.globalAlpha = 1;
 }

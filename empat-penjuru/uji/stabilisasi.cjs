@@ -2882,7 +2882,7 @@ test('Level 9 · adegan: petunjuk Fajar & Arka, kosakata, persinggahan istana se
     const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
     assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal|perangkat|Dimensi|Pelampau|pengkhianat|Seribu|seribu/.test(teks), 'kosakata & tanpa bocoran');
     assert.ok(CERITA.singgah[9].keIstana && SINGGAH_ISTANA.includes(8), 'pulang ke istana sesudah Lv9');
-    assert.ok(CERITA.bos[9].baris.some(b => b.latar === 'petaGoblin'), 'peta goblin ditunjukkan');
+    assert.ok(CERITA.bos[9].baris.some(b => b.latar === 'petaBanding'), 'peta goblin & sketsa Arka berdampingan');
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
     G.levelIdx = 8; G.peran = ['penyembuh']; mulaiLevel(); G.mode = 'main';
     L.bosTidur = null; L.bosMurni = bonekaBos('fajar', L.bosXY.x, L.bosXY.y, 'murni');
@@ -2894,6 +2894,50 @@ test('Level 9 · adegan: petunjuk Fajar & Arka, kosakata, persinggahan istana se
         lanjutCerita();
       }
       assert.ok(!G.cerita);
+    }
+  `);
+});
+
+test('Panah petunjuk gerbang menunjuk sisi yang tersambung ke zona berikutnya, satu panah per kelompok gerbang', () => {
+  buatGame()(`
+    // arah utama tiap level (0 kanan, 2 kiri, 3 atas); Lv6/Lv7 dulu menyamping karena pusat zona serong dari gerbang
+    const UTAMA = [0, 0, 0, 2, 2, 3, 3, 0, 0];
+    for (let lv = 0; lv < LEVEL.length; lv++) {
+      G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade(); G.levelIdx = lv; G.peran = ['ksatria']; mulaiLevel();
+      for (let k = 1; k < L.zona.length; k++) {
+        if (!L.gerbang[String(k)]) continue;
+        const panah = panahGerbang(k);
+        assert.ok(panah.length >= 1);
+        for (const p of panah) {
+          assert.equal(Math.round(((p.a / (Math.PI / 2)) % 4 + 4) % 4), UTAMA[lv], 'Lv' + (lv + 1) + ' gerbang ' + k);
+          assert.equal(petak(Math.floor(p.x / T), Math.floor(p.y / T)), String(k), 'panah di atas petak gerbang');
+        }
+        if (lv === 8 && k < 3) assert.equal(panah.length, 2, 'Lv9: satu panah di tiap jembatan');
+      }
+      L.zona[0].status = 'beres'; L.zonaAktif = -1; render();
+    }
+  `);
+});
+
+test('Peta tugu di latar adegan mengikuti geografi peta Arunika (2 pusat, 2 per penjuru)', () => {
+  buatGame()(`
+    const sk = sketsaArunika(100, 50, 600, 300), TG = sk.tugu, I = sk.P(ISTANA_PETA.x, ISTANA_PETA.y);
+    assert.equal(TG.length, 10);
+    assert.ok(TG.every(([x, y]) => x >= 100 && x <= 700 && y >= 50 && y <= 350), 'semua tugu di dalam kotak sketsa');
+    const [ix, iy] = I, dekat = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    assert.ok(TG[2][1] > iy && TG[1][1] > iy, 'Selatan (Lv2–3) di bawah istana');
+    assert.ok(TG[3][0] < ix && TG[4][0] < TG[3][0], 'Barat (Lv4–5) di kiri');
+    assert.ok(TG[5][1] < iy && TG[6][1] < TG[5][1], 'Utara (Lv6–7) di atas');
+    assert.ok(TG[7][0] > ix && TG[8][0] > TG[7][0], 'Timur (Lv8–9) di kanan');
+    assert.ok(dekat(TG[0], I) < dekat(TG[2], I) && dekat(TG[9], I) < dekat(TG[4], I), 'dua tugu pusat dekat istana');
+    // tiap jalur energi menghubungkan tugu dalam satu penjuru atau ke tugu pusat
+    const wil = [0, 1, 1, 2, 2, 3, 3, 4, 4, 0];
+    assert.ok(JALUR_TUGU.every(([a, b]) => wil[a] === 0 || wil[a] === wil[b]));
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade(); G.levelIdx = 3; G.peran = ['penyihir']; mulaiLevel();
+    for (const latar of ['catatan', 'aliran', 'petaGoblin', 'petaBanding']) {
+      mulaiCerita({ baris: [{ siapa: 'ratu', wajah: 'biasa', latar, teks: 'uji' }] });
+      for (let k = 0; k < 4; k++) { updateCerita(0.7); render(); }
+      lewatiCerita(); assert.ok(!G.cerita, latar);
     }
   `);
 });

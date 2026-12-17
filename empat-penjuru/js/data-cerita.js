@@ -15,7 +15,7 @@
 //             'lendiJeruji' / 'lendiSimpanPeta' (Benteng Goblin: menyelip lewat jeruji mengambil peta, menyimpannya) |
 //             'mesinPamer' (Goblinator mengangkat lengan) | 'rajaKeluar' (Raja merangkak keluar dari reruntuhan mesin)
 //   tanpaBadan: (opsional) kamera tidak menuju badan pembicara (mis. Raja berteriak dari kejauhan)
-//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'petaGoblin' | 'dunia'
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'petaGoblin' | 'petaBanding' | 'dunia'
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
@@ -313,7 +313,7 @@ const CERITA = {
     // Lv9: NASKAH "Petunjuk menuju pusat"; "jaringan" → "tugu" (CERITA.md §1.2)
     9: { baris: [
       { siapa: 'fajar', wajah: 'senang', teks: 'Empat penjuru kembali bebas. Terakhir kali kami berempat bebas bersamaan adalah saat mengepung Sang Pemudar dahulu. Tetapi tugu-tugu kita belum sepenuhnya aman.' },
-      { siapa: 'ratu', wajah: 'biasa', latar: 'petaGoblin', teks: 'Kami menemukan peta yang dipakai goblin. Arahnya cocok dengan catatan penelitian Arka.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'petaBanding', teks: 'Kami menemukan peta yang dipakai goblin. Arahnya cocok dengan catatan penelitian Arka.' },
       { siapa: 'fajar', wajah: 'biasa', teks: 'Hanya sedikit orang yang memahami semua tugu sedalam ini. Dahulu Arka mempelajarinya selama bertahun-tahun.' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Apakah mungkin… ia masih hidup?' },
       { siapa: 'fajar', wajah: 'biasa', teks: 'Aku tidak tahu. Namun, ia pernah menyebut ruang penelitian di bawah benteng itu.' },

@@ -156,6 +156,7 @@ function gambarCerita() {
   else if (latar === 'aliran') gambarLatarAliran(c); // dua arah aliran energi tugu (hikayat.js)
   else if (latar === 'retakan') gambarLatarRetakan(c); // sketsa aliran energi menyeberangi retakan (hikayat.js)
   else if (latar === 'petaGoblin') gambarLatarPetaGoblin(c); // peta tugu yang dicoret dari Benteng Goblin (hikayat.js)
+  else if (latar === 'petaBanding') gambarLatarPetaBanding(c); // peta goblin + sketsa Arka berdampingan, bos[9] (hikayat.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
