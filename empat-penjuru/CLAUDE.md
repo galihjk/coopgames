@@ -299,7 +299,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
-- **Level:** objek baru di `LEVEL` (peta landscape, perjalanan ke kanan; tinggi ±15–30, lebar 64–72) dengan `gaya` bila ingin palet lain.
+- **Level:** objek baru di `LEVEL` (peta landscape; tinggi ±15–30, lebar 64–72) dengan `gaya` bila ingin palet lain. Arah
+  utama mengikuti peta dunia tetapi boleh belok; level awal boleh mulai ke kanan (keputusan pemilik 17-12-2026,
+  PETA_ARUNIKA §3.1). Membalik/memutar peta lama = ubah juga kotak zona dan koordinat tetap di uji.
   Gerbang angka k menutup jalan keluar zona ke-k. Zona terakhir `bos: true`. Menu & tombol LANJUT otomatis
   mengikuti panjang `LEVEL`. Cek peta dengan flood fill dari `S` (semua petak non-pohon/air terjangkau; peta berair pasang: cek saat surut DAN pasang).
 - **Kontroler baru:** entri di `KONTROLER` (+ isi `IN[s]` di `bacaInput`). Logika tidak membaca sentuhan.

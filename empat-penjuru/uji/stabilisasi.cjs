@@ -396,8 +396,8 @@ test('Navigasi · Ksatria memutari danau dengan BFS yang dipakai ulang', () => {
   buatGame()(`
     G.levelIdx = 1;
     ${mulai}
-    const p = tim[0], e = buatMusuh('goblin', 1357, 365, 1);
-    p.x = 1138; p.y = 242; e.muncul = 0;
+    const p = tim[0], e = buatMusuh('goblin', 1357, 960 - 365, 1); // peta Lv2 dibalik atas-bawah (Tahap 7B): y' = 30·T − y
+    p.x = 1138; p.y = 960 - 242; e.muncul = 0;
     musuh = [e]; L.zonaAktif = 2;
     assert.equal(pandangBebas(p, e), true);
     assert.equal(jalanLurusBebas(p, e.x, e.y), false);
@@ -418,8 +418,8 @@ test('Navigasi · Pemanah menembak melewati air saat sasaran masuk jangkauan', (
   buatGame()(`
     G.levelIdx = 1; G.peran[0] = 'pemanah';
     ${mulai}
-    const p = tim[0], e = buatMusuh('goblin', 1357, 365, 1);
-    p.x = 1138; p.y = 242; p.hadap = Math.atan2(e.y - p.y, e.x - p.x); e.muncul = 0;
+    const p = tim[0], e = buatMusuh('goblin', 1357, 960 - 365, 1); // peta Lv2 dibalik atas-bawah (Tahap 7B): y' = 30·T − y
+    p.x = 1138; p.y = 960 - 242; p.hadap = Math.atan2(e.y - p.y, e.x - p.x); e.muncul = 0;
     musuh = [e]; L.zonaAktif = 2;
     assert.equal(cariTarget(p), e);
     assert.equal(jalanLurusBebas(p, e.x, e.y), false);

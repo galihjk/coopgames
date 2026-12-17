@@ -1,5 +1,13 @@
 # Progres Empat Penjuru
 
+## Tahap 7B (bagian 2): orientasi peta lokal · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code
+
+- Keputusan pemilik: level tidak harus searah dan boleh belok; level awal boleh mulai ke kanan agar mudah. Dicatat di `PETA_ARUNIKA.md` §3.1.
+- Lv2 Hutan Gugur dibalik atas-bawah menjadi tangga **turun** (tepi hutan kiri atas → lorong angin turun → perkemahan → tugu & Raja Goblin kanan bawah), sesuai letaknya di selatan Lembah Bunga. Angin hanya mendatar, jadi mekaniknya tidak berubah. Lv1 (level belajar) dan Lv3 (sudah menyusuri pesisir selatan, laut di bawah) tidak diubah.
+- Dua uji navigasi yang memakai koordinat tetap Lv2 dicerminkan. `--edge --matriks`: Lv2 12/12 tamat (1 wipe di Sulit 3 bot, tim tetap tamat); harness 73/73 setelah perbaikan koordinat. Android fisik belum.
+
 ## Tahap 7B (bagian 1): prolog dan dialog Lv1–3 mengikuti naskah, persinggahan istana sesudah Lv3 · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code

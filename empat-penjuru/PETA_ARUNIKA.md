@@ -63,6 +63,8 @@ Persinggahan istana bukan level, hub gameplay, misi sampingan, kesempatan upgrad
 
 Arah dominan dari spawn menuju tugu/bos/keluar mengikuti perjalanan pada peta, dengan variasi cabang, lekukan dan ruang pertarungan. Karena rombongan singgah di pusat, masuk ke wilayah berikutnya dari sisi yang masuk akal. Rancangan orientasi dominan: Lv1 fleksibel sesuai posisi awal istana; Lv2–3 ke Selatan, Lv4–5 ke Barat, Lv6–7 ke Utara, Lv8–9 ke Timur, Lv10 menuju Benteng Kelabu dari istana (sesuaikan posisi final). Lv11 bebas, bukan geografi Arunika. Ini bukan aturan setiap langkah pemain.
 
+**Keputusan pemilik 17-12-2026:** level tidak harus searah dan boleh belok. Level awal boleh dimulai ke kanan agar mudah, lalu belok bila perlu. Penerapan Tahap 7B: Lv1 tetap ke kanan (level belajar); Lv2 menjadi tangga turun (ke kanan lalu ke bawah, menuju selatan); Lv3 sudah menyusuri pesisir selatan ke kanan dengan laut di bawah, tidak diubah.
+
 Jangan sekadar memutar gambar peta lama. Jika merotasi/mencerminkan layout, transformasikan zona, spawn, tugu, gerbang, jembatan, telegraf, arah angin/ombak, kamera, staging sinema dan navigasi bot. Uji konektivitas, collision dan keterbacaan pada landscape; peta vertikal boleh memiliki ruang arena lebih lebar dan jalan berkelok. Pertahankan mekanik level yang telah berfungsi. Peta dunia tetap Utara di atas; jangan putar peta global mengikuti slot pemain.
 
 ## 4. Menu utama berbasis peta
