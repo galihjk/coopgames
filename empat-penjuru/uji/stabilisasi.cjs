@@ -1376,6 +1376,57 @@ test('Gelembung Mana dan Kedip memakai indikator cooldown terpisah', () => {
   `);
 });
 
+test('Tahap 7A · menu peta: pilih lokasi terbuka/terkunci, status tamat, tanpa Lv11, simpanan lama tetap', () => {
+  buatGame(42, { level: 1, kesulitan: 'normal', tamat: { mudah: [0], normal: [0] } })(`
+    document.getElementById('menu').hidden = false; // pasangMenu sudah berjalan saat halaman dimuat
+    G.mode = 'menu';
+    assert.equal(G.levelIdx, 1); // simpanan lama: level terakhir tetap terpilih
+    assert.equal(LOKASI_PETA.length, 10); assert.equal(JUMLAH_TUGU, 10);
+    render(); // menu menggambar peta tanpa galat
+    const k = keadaanPetaMenu();
+    assert.equal(k.nyala, 1); assert.equal(k.selesai(0), true); assert.equal(k.terbuka(1), true); assert.equal(k.terbuka(2), false);
+    // ketuk marker lewat handler kanvas
+    const ketuk = i => { const q = kePetaLayar(PETA_TATA, LOKASI_PETA[i]); for (const f of cv.event.pointerdown) f({ clientX: q.x, clientY: q.y, preventDefault() {}, pointerType: 'touch' }); };
+    ketuk(0);
+    assert.equal(G.levelIdx, 0); assert.equal(G.petaPilih, 0);
+    assert.match(document.getElementById('statusLokasi').innerHTML, /Mudah, Normal/);
+    assert.equal(document.getElementById('tombolMulai').disabled, false);
+    ketuk(5); // Rawa Kunang: terkunci (level belum dibuat) — boleh dilihat, tidak bisa dimulai
+    assert.equal(G.petaPilih, 5); assert.equal(G.levelIdx, 0);
+    assert.match(document.getElementById('namaLokasi').textContent, /Level 6 · Rawa Kunang/);
+    assert.match(document.getElementById('statusLokasi').textContent, /Terkunci/);
+    assert.equal(document.getElementById('tombolMulai').disabled, true);
+    ketuk(2); // Pantai Karang: Level 2 belum tamat → terkunci
+    assert.equal(G.levelIdx, 0); assert.match(document.getElementById('statusLokasi').textContent, /tamatkan Level 2/);
+    // keyboard ←/→ hanya berpindah di antara lokasi terbuka
+    const tekan = code => { for (const f of window.event.keydown || []) f({ code, preventDefault() {}, target: {} }); };
+    tekan('ArrowRight'); assert.equal(G.levelIdx, 1);
+    tekan('ArrowRight'); assert.equal(G.levelIdx, 0);
+    // ketukan di laut tidak memilih apa pun
+    assert.equal(ketukPeta(1, 1), -1);
+  `);
+});
+
+test('Tahap 7A · adegan peta perjalanan memakai progres perjalanan dan rute jaringan jalan', () => {
+  buatGame(42, { tamat: { mudah: [0, 1, 2] } })(`
+    G.kontrol = ['sentuh', 'bot', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 1; mulaiPilih(); mulaiCerita(CERITA.peta[2]);
+    const k = keadaanPetaPerjalanan();
+    // simpanan menamatkan Lv1–3, tetapi adegan menuju Lv2 hanya menganggap Lv1 pulih
+    assert.equal(k.selesai(0), true); assert.equal(k.selesai(1), false); assert.equal(k.selesai(2), false);
+    assert.equal(k.nyala, 1);
+    assert.deepEqual(k.rute.map(p => p.nama), ['Lembah Bunga', 'Hutan Gugur']);
+    assert.equal(k.ruteT, 0);
+    for (let i = 0; i < 80; i++) updateCerita(0.05);
+    assert.ok(keadaanPetaPerjalanan().ruteT > 0.99);
+    render();
+    // persinggahan istana: dari Pantai Karang ke Gua Kristal lewat istana
+    const r = rutePeta(2, 3);
+    assert.ok(r.includes(ISTANA_PETA));
+    assert.deepEqual(r.filter(p => p !== ISTANA_PETA).map(p => p.nama), ['Pantai Karang', 'Hutan Gugur', 'Lembah Bunga', 'Gua Kristal']);
+  `);
+});
+
 test('Mulai dari menu: Level 1 memutar prolog, level lain memutar adegan peta perjalanan seperti LANJUT', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong'];

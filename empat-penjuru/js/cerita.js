@@ -237,69 +237,13 @@ function gambarLatarHikayat(tanpaMawar) {
   ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0, TAU); ctx.stroke();
   ctx.restore(); ctx.globalAlpha = 1;
 }
-// Peta perjalanan Arunika: tugu-tugu mengelilingi Benteng Kelabu di tengah. Perjalanan berputar searah jarum jam
-// dari tenggara: 3 = Selatan, 5 = Barat, 7 = Utara, 9 = Timur (tugu Penjaga Agung, lebih besar), 10 = tengah.
-// Sudut layar (0 = timur, 90° = selatan karena y ke bawah); null = pusat.
-const PETA_SUDUT = [30, 58, 90, 135, 180, 225, 270, 315, 360, null];
-const PETA_PENJURU = { 2: 'Selatan', 4: 'Barat', 6: 'Utara', 8: 'Timur' }; // indeks level → penjuru
+// Peta perjalanan: geografi Arunika yang sama dengan menu (peta.js), rombongan berjalan dari level sebelumnya.
+// Area peta menghindari kotak dialog di bawah (dan salinannya di atas bila ada pemain terbalik).
 function gambarLatarPeta() {
-  gambarLatarHikayat(true);
-  const menyala = G.levelIdx, n = 10, wkt = performance.now() / 1000;
-  // potret pembicara menempati pojok kiri bawah (dan kanan atas bila ada pemain terbalik): peta menghindarinya
-  const balik = adaBalik(), cx = balik ? W / 2 : W * 0.58, cy = balik ? H / 2 : H * 0.36;
-  const rx = Math.min(balik ? W * 0.27 : W * 0.3, 360), ry = balik ? H * 0.13 : H * 0.24;
-  const titik = PETA_SUDUT.map(a => a === null ? { x: cx, y: cy } : { x: cx + Math.cos(a * Math.PI / 180) * rx, y: cy + Math.sin(a * Math.PI / 180) * ry });
-  // mawar angin besar di pusat + huruf penjuru di luar lingkaran
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.globalAlpha = 0.1; ctx.fillStyle = '#7a5a2a';
-  for (let k = 0; k < 4; k++) {
-    ctx.rotate(Math.PI / 2); const r = rx * 1.12;
-    ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.09, -r * 0.09); ctx.lineTo(0, 0); ctx.lineTo(-r * 0.09, -r * 0.09); ctx.closePath(); ctx.fill();
-  }
-  ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 3 * rx / ry; ctx.beginPath(); ctx.arc(0, 0, rx, 0, TAU); ctx.stroke();
-  ctx.restore(); ctx.globalAlpha = 1;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  // jalur perjalanan: garis putus-putus melengkung sedikit ke luar; bagian yang sudah dilalui berwarna emas
-  for (let i = 1; i < n; i++) {
-    const a = titik[i - 1], b = titik[i], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-    const ke = i < n - 1 ? 1.12 : 0.6, kx = cx + (mx - cx) * ke, ky = cy + (my - cy) * ke;
-    ctx.strokeStyle = i <= menyala ? 'rgba(232,170,40,0.9)' : 'rgba(122,90,42,0.5)'; ctx.lineWidth = i <= menyala ? 4 : 3;
-    ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(kx, ky, b.x, b.y); ctx.stroke();
-  }
-  ctx.setLineDash([]);
-  // Benteng Kelabu: gumpalan kabut di pusat
-  for (let k = 0; k < 6; k++) {
-    const s = k * TAU / 6 + wkt * 0.3;
-    ctx.fillStyle = 'rgba(120,120,135,0.28)'; ctx.beginPath(); ctx.arc(cx + Math.cos(s) * 16, cy + Math.sin(s) * 8, 15, 0, TAU); ctx.fill();
-  }
-  titik.forEach((p, i) => {
-    const besar = PETA_PENJURU[i] ? 1.35 : i === n - 1 ? 1.25 : 1, h = 13 * besar, w = 6 * besar;
-    if (i < menyala) {
-      ctx.fillStyle = 'rgba(255,214,90,0.35)'; ctx.beginPath(); ctx.arc(p.x, p.y, 17 * besar + Math.sin(wkt * 3 + i) * 2, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#f2b632';
-    } else ctx.fillStyle = i === n - 1 ? '#8a8a96' : i === menyala ? '#fff8e0' : '#a89a80';
-    ctx.beginPath(); ctx.moveTo(p.x, p.y - h); ctx.lineTo(p.x + w, p.y + 9); ctx.lineTo(p.x - w, p.y + 9); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#6a4f2a'; ctx.lineWidth = 1.5; ctx.stroke();
-    if (i === menyala) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * Math.sin(wkt * 5)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 19 * besar, 0, TAU); ctx.stroke(); }
-    ctx.fillStyle = '#5a4630'; ctx.font = (i === menyala ? 'bold ' : '') + '11px system-ui, sans-serif';
-    let y = p.y + 21;
-    if (LEVEL[i]) { ctx.fillText(LEVEL[i].nama, p.x, y); y += 12; } // wilayah yang belum ada: tanpa nama
-    if (PETA_PENJURU[i]) { ctx.font = 'italic 10px Georgia, serif'; ctx.fillStyle = '#8a6a3a'; ctx.fillText('Penjaga ' + PETA_PENJURU[i], p.x, y); }
-  });
-  // pengisi Gerbang: pojok kiri atas peta
-  const gw = 120, gx = 14, gy = cy - ry - 4;
-  ctx.textAlign = 'left'; ctx.fillStyle = '#4a3626'; ctx.font = 'bold 13px system-ui, sans-serif';
-  ctx.fillText('Gerbang ' + menyala + '/' + n, gx, gy - 12);
-  ctx.fillStyle = 'rgba(90,70,40,0.25)'; kotakBulat(gx, gy, gw, 12, 6); ctx.fill();
-  ctx.fillStyle = '#b48cff'; kotakBulat(gx, gy, Math.max(12, gw * menyala / n), 12, 6); ctx.fill();
-  // mawar angin kecil penunjuk arah (U/T/S/B), di kanan pengisi Gerbang
-  const mx = gx + gw + 34, my = gy + 2, mr = 15;
-  ctx.fillStyle = '#7a5a2a'; ctx.textAlign = 'center'; ctx.font = 'bold 9px Georgia, serif';
-  for (let k = 0; k < 4; k++) {
-    const a = k * Math.PI / 2 - Math.PI / 2, ux = Math.cos(a), uy = Math.sin(a);
-    ctx.globalAlpha = k === 0 ? 0.9 : 0.55;
-    ctx.beginPath(); ctx.moveTo(mx + ux * mr, my + uy * mr); ctx.lineTo(mx - uy * 3.5, my + ux * 3.5); ctx.lineTo(mx + uy * 3.5, my - ux * 3.5); ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = 1; ctx.fillText('UTSB'[k], mx + ux * (mr + 7), my + uy * (mr + 7));
-  }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#4aa6d4'; ctx.fillRect(0, 0, W, H);
+  const balik = adaBalik(), hr = balik ? H / 2 : H, kotak = clamp(hr * 0.32, 74, 120) + 22;
+  gambarPeta({ x: 8, y: balik ? kotak : 8, w: W - 16, h: H - kotak - (balik ? kotak : 8) }, keadaanPetaPerjalanan());
 }
 
 // ---------- potret (satuan: tinggi ±100, titik asal = bawah tengah) ----------

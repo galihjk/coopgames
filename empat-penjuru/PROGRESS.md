@@ -1,5 +1,17 @@
 # Progres Empat Penjuru
 
+## Tahap 7A (bagian 1): peta Arunika untuk menu dan adegan perjalanan · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code
+
+- Keputusan pemilik: gaya ilustrasi cerah; lokasi Lv4–10 tampil berkabut dengan nama dan status Terkunci; menu dengan HP tegak meminta HP diputar mendatar.
+- `js/peta.js` baru: geografi Arunika sesuai skema `PETA_ARUNIKA.md` §2.1 (pusat: Istana, Lembah Bunga, Benteng Kelabu terpisah di barat laut; Selatan Lv2–3, Barat Lv4–5, Utara Lv6–7, Timur Lv8–9 dengan Pulau Awan terapung). Bioma berwarna, landmark unik per lokasi, jaringan jalan, Kabut pada lokasi yang belum pulih, tugu menyala, miniatur Tirta setelah Lv3, kompas, indikator "Tugu menyala n/10" (penyebut selalu 10). Lv11 tidak digambar.
+- Menu: daftar level diganti peta di kanvas + panel kanan (lokasi terpilih, status tamat per kesulitan, kesulitan, MULAI, audio, cara main). Ketuk marker atau ←/→. Lokasi terkunci boleh dilihat, MULAI nonaktif. Simpanan lama (`level`, `tamat`) tidak berubah.
+- Adegan peta perjalanan (`CERITA.peta[n]`) memakai peta yang sama: progres perjalanan (bukan simpanan global), rombongan berjalan di jalan dari level sebelumnya dengan jejak emas. Cincin tugu lama (`PETA_SUDUT`) dihapus. `rutePeta` lewat istana untuk perjalanan antarpenjuru (persinggahan 7B).
+- Satu baris dialog `CERITA.peta[2]` disesuaikan ("Gerbang sudah terisi sedikit" → "cahayanya sudah tampak di peta") karena indikator Gerbang diganti indikator tugu. Penulisan ulang dialog tetap di 7B.
+- Uji: 2 regresi baru "Tahap 7A · …" (pilih terbuka/terkunci, status tamat, keyboard, tanpa Lv11, simpanan lama; progres perjalanan, rute lewat istana). `--edge --matriks` (PowerShell): **73/73**, 36/36 tamat tanpa wipe. Edge nyata: ketuk marker memilih level, marker terkunci menonaktifkan MULAI, MULAI → kontroler → adegan peta. Screenshot 900×420 dan 740×360 (menu), adegan dengan satu dan dua kotak dialog. Android fisik belum.
+- Belum dikerjakan di 7A: animasi transisi ke/dari istana (bersama persinggahan 7B), keadaan sinematik Lv10 (fixture), Penjaga selain Tirta (levelnya belum ada), ambient tambahan.
+
 ## Revisi cerita: Raja Goblin, formasi empat penjuru, ending Level 11 · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code bersama pemilik · dokumen saja, kode tidak berubah

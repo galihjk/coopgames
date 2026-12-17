@@ -59,6 +59,12 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `rintangan.js`: sarang tawon (`MUSUH.sarang`, `TIAP.sarang`, `lahirkanSarang`), embusan angin (`updateAngin`,
   `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`), air pasang-surut (`PASANG`, `L.pasang`, `updatePasang`,
   `pasangTutup`, `daratDekat`, `hanyutkan`, `gambarPasang`). Data dari peta (`h`, `b`, `p`) dan `LEVEL.angin`.
+- `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
+  (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi, Lv11 tidak pernah digambar), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
+  `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
+  lapisan keadaan `gambarPeta(area, k)` dengan `k = { selesai, terbuka, pilih, nyala, rute, ruteT }`. Menu:
+  `keadaanPetaMenu` (progres tersimpan, kumulatif semua kesulitan), `areaPetaMenu`, `pasangPetaMenu` (ketuk marker,
+  ←/→). Adegan: `keadaanPetaPerjalanan` (progres perjalanan = level sebelum `G.levelIdx`, bukan simpanan).
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar hikayat & peta perjalanan, potret kanvas `TOKOH` + ekspresi `wajahEks`.
 - `sinema.js` (setelah cerita.js): penata adegan tanpa dialog. `urutan([f(next)…])` menjalankan langkah bergiliran,
@@ -79,7 +85,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   tester publik, dan tester hanya memengaruhi browser sendiri, jadi password di klien tidak melindungi apa pun.
 
 ## Alur
-`G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum
+`G.mode`: `menu` (peta Arunika di kanvas + panel HTML: lokasi terpilih, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum
 tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hitung mundur `G.pilihT`) → `transisi`
 (tokoh terbang dari panel ke peta, `LAMA_TRANSISI`) → `main` ⇄ `jeda`
 (bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan). Mode `cerita` (adegan dialog) menyela di
@@ -233,9 +239,13 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   badannya, potret di sisi berlawanan. Ratu tak berbadan → **proyeksi hologram** (potret digambar ke kanvas offscreen
   lewat `kanvasPotret`, karena `ctx` const; tiap potret memakai `const ctx = kanvasPotret || ctxUtama()`), dari puncak
   tugu bila tim di tugu, selain itu dari Tanda tiap pahlawan; meredup saat tokoh lain bicara.
-- **Peta perjalanan** (`gambarLatarPeta`): tugu melingkari Benteng Kelabu di pusat, searah jarum jam dari tenggara;
-  tugu Penjaga Agung (level 3/5/7/9) tepat di Selatan/Barat/Utara/Timur (`PETA_SUDUT`, `PETA_PENJURU`), sesuai nama
-  game. Pusat peta digeser ke kanan supaya potret pembicara di kiri bawah tidak menutupi sisi Barat.
+- **Peta Arunika (Tahap 7A)**: menu dan adegan peta perjalanan memakai gambar yang sama (`peta.js`), gaya ilustrasi
+  cerah, Utara di atas (keputusan pemilik 17-12-2026). Lokasi Lv4–10 tampil berkabut dengan nama dan gembok; marker
+  terkunci boleh diketuk untuk dilihat, MULAI dinonaktifkan. Menu dengan HP tegak: panel disembunyikan (CSS
+  `orientation: portrait` + `pointer: coarse`) dan kanvas menampilkan "Putar HP mendatar". `#menu` tidak menangkap
+  ketukan (`pointer-events: none`) kecuali panelnya, supaya ketukan di peta sampai ke kanvas. Marker, label, dan
+  rombongan digambar dalam satuan layar (bukan satuan peta) supaya terbaca di layar kecil; lokasi yang berdekatan
+  memakai label samping (`LOKASI_PETA[i].label`). Dialog adegan peta di area di atas kotak dialog (`gambarLatarPeta`).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
@@ -305,6 +315,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (HP mendatar) lewat PowerShell `Start-Process -Wait` (tanpa `-Wait` file PNG belum jadi).
 - Harness permanen `uji/stabilisasi.cjs` dengan `--edge` harus dijalankan **dari PowerShell**: dari Git Bash, `msedge --dump-dom`
   tidak mengeluarkan apa pun dan kedua smoke Edge gagal palsu (17-12-2026).
+- Uji klik nyata di Edge: `--dump-dom` dipanggil dari Node (`spawnSync`, seperti harness), bukan langsung dari
+  PowerShell (keluaran kosong). Hasil ditulis ke `<pre id="hasil">`, ambil kecocokan terakhir.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP

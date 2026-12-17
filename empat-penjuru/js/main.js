@@ -357,6 +357,11 @@ function update(dt) {
 }
 
 function render() {
+  if (G.mode === 'menu' && !L) { // menu: peta Arunika (peta.js)
+    gambarMenuPeta();
+    if (layarTegak()) gambarPutarHP();
+    return;
+  }
   gambarDunia();
   if (G.mode === 'pilih') { gambarPilih(); gambarTombolTengah('✕'); }
   else if (G.mode === 'main' || G.mode === 'jeda') gambarHUD();
@@ -442,7 +447,7 @@ function lanjut() {
   G.mode = 'main'; tampil('jeda', false);
 }
 function keMenu() {
-  G.mode = 'menu'; L = null; tim = []; musuh = []; G.up = null;
+  G.mode = 'menu'; L = null; tim = []; musuh = []; G.up = null; G.petaPilih = null;
   tampil('jeda', false); tampil('akhir', false); tampil('kontroler', false); tampil('koneksi', false); tampil('menu', true);
   segarkanMenu();
 }
@@ -462,23 +467,19 @@ function levelTerbuka(i) {
   if (i === 0) return true;
   return Object.values(simpanan.tamat || {}).some(t => t.includes(i - 1));
 }
+// Menu: peta (peta.js) memilih lokasi; panel menampilkan lokasi terpilih, status tamat per kesulitan, dan MULAI.
 function segarkanMenu() {
-  const kotak = document.getElementById('pilihLevel');
-  kotak.innerHTML = '';
   if (!levelTerbuka(G.levelIdx)) G.levelIdx = 0;
-  LEVEL.forEach((lv, i) => {
-    const b = document.createElement('button');
-    const buka = levelTerbuka(i);
-    const tamat = URUT_KESULITAN.filter(k => (simpanan.tamat && simpanan.tamat[k] || []).includes(i)).map(k => KESULITAN[k].nama);
-    b.innerHTML = '<span><b>' + (buka ? '' : '🔒 ') + 'Level ' + (i + 1) + '</b> · ' + lv.nama + '</span>' +
-      (tamat.length ? '<small>✔ ' + tamat.join(', ') + '</small>' : '');
-    b.disabled = !buka;
-    b.setAttribute('aria-pressed', String(i === G.levelIdx));
-    b.addEventListener('click', () => { G.levelIdx = i; segarkanMenu(); });
-    kotak.appendChild(b);
-  });
+  if (G.petaPilih == null || !LOKASI_PETA[G.petaPilih]) G.petaPilih = G.levelIdx;
+  const i = G.petaPilih, buka = levelTerbuka(i), tamat = tamatDiMana(i).map(k => KESULITAN[k].nama);
+  document.getElementById('namaLokasi').textContent = 'Level ' + (i + 1) + ' · ' + namaLokasi(i);
+  const status = document.getElementById('statusLokasi');
+  if (!buka) status.textContent = '🔒 Terkunci' + (LEVEL[i] ? ' · tamatkan Level ' + i + ' dulu' : '');
+  else if (tamat.length) status.innerHTML = '<span class="tamat">✔ Tamat: ' + tamat.join(', ') + '</span>';
+  else status.textContent = 'Terbuka · belum ditamatkan';
+  document.getElementById('tombolMulai').disabled = !buka;
   document.querySelectorAll('#pilihKesulitan button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === G.kesulitan)));
-  const kurang = jatahUpgrade();
+  const kurang = buka ? jatahUpgrade() : 0;
   document.getElementById('catatanUpgrade').textContent = kurang > 0 ? 'Mulai dari level ini: tiap pemain memilih ' + kurang + ' upgrade di awal.' : '';
 }
 
@@ -512,7 +513,9 @@ function pasangMenu() {
   document.querySelectorAll('#pilihKesulitan button').forEach(b => b.addEventListener('click', () => { G.kesulitan = b.dataset.k; segarkanMenu(); }));
   segarkanMenu();
   pasangKontroler();
+  pasangPetaMenu();
   document.getElementById('tombolMulai').addEventListener('click', () => {
+    if (!levelTerbuka(G.levelIdx)) return;
     Snd.siap(); layarPenuh();
     simpanan.kesulitan = G.kesulitan; simpanan.level = G.levelIdx; tulisSimpanan();
     resetUpgrade(); G.ulangLevel = false; G.dariMenu = true; // prolog (Level 1) / peta perjalanan (level lain)

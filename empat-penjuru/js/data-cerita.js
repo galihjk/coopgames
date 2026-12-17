@@ -36,7 +36,7 @@ const CERITA = {
 
   peta: {
     2: { latar: 'peta', baris: [
-      { siapa: 'ratu', wajah: 'senang', teks: 'Tugu pertama menyala! Lihat, Gerbang sudah terisi sedikit.' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Tugu pertama menyala! Lihat, cahayanya sudah tampak di peta.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Berikutnya Hutan Gugur! Daunnya merah, kuning, jingga… seperti permen!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Tapi katanya di sana banyak tawon.' },
       { siapa: 'ratu', wajah: 'bingung', teks: 'Kamu takut tawon, Lendi?' },
