@@ -359,6 +359,7 @@ function update(dt) {
   updateRintangan(dt); // sarang, angin, buah
   updateGua(dt); // pelat tekan & catatan lama (gua.js)
   updateGurun(dt); // pasir isap & badai pasir (gurun.js)
+  updateRawa(dt); // lumpur, kunang-kunang, akar hidup (rawa.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }

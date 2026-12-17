@@ -1,5 +1,69 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 3): Level 6 Rawa Kunang · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi`, baseline `6a67bda` · dikerjakan Claude Code atas perintah pemilik ("lanjut lv6,
+lalu commit dan push. masih di dev").
+
+- **Level 6 Rawa Kunang** (`LEVEL[5]`, `PROGRES_TUGU[6]`), 48×42, perjalanan ke **utara** (tugu pertama di Utara):
+  1. Rawa gelap.
+  2. Lumpur, dengan jalur aman `:`.
+  3. Akar hidup.
+  4. Tugu dan Beringin Murung di atas.
+- `js/rawa.js` (baru):
+  - Petak `l` lumpur memberi slow lewat status Tahap 3 (imun slow menangkal).
+  - Petak `f` sarang kunang-kunang menyala setelah didekati sebentar.
+  - Kegelapan menutup tanah saja; cahaya dari pahlawan, tugu, kunang-kunang menyala, dan zona yang sudah beres.
+  - Akar hidup di zona 3: lingkaran akar di bawah 1–2 pahlawan, kena = **root** (status pertama yang mengunci gerak).
+  - Pondok penelitian rusak dengan meja `m` dan kristal kecil di dudukan logam.
+- **Musuh baru:**
+  - Katak Rawa: melompat, meludah lumpur.
+  - Capung: terbang, menyambar.
+  - Sulur Akar: diam, menjerat dengan akar (root).
+- **Bos Beringin Murung:**
+  - Jurus: Sabet Cabang (area dekat + dorong), Jerat Akar (1 → 3 lingkaran root), Hujan Biji (3 → 5 biji).
+  - Di 66% dan 33% HP: **Padamkan Cahaya**, yaitu kebal, kunang-kunang arena padam, akar terus menjerat. Selesai lebih cepat bila
+    ketiga sarang arena dinyalakan lagi. Bot menyalakannya (`botLentera`).
+  - Setelah kalah: dimurnikan, kunang-kunang kembali.
+- **Adegan:** peta[6], catatan[6] (pondok rawa: Lendi memungut kristal, `aksi: 'lendiKristal'`/`'lendiSimpan'`, latar `kristal`),
+  tugu[6], bangun[6], bos[6] (Kirana: aliran energi sengaja diubah, latar `aliran`; pelaku tidak dibuka). Tanpa persinggahan.
+- **Gambar dan suara:** potret Beringin, 2 latar adegan baru (hikayat.js), 2 lagu (`rawa` D dorian, `bosBeringin` D minor).
+- Root galeri, CLAUDE.md root/game, dan RENCANA: "6 level".
+- **Dialog usulan saya (mohon ditinjau, bukan dari NASKAH):**
+  - peta[6]: "Lima tugu menyala. Tugu pertama di Utara ada di Rawa Kunang." / Lendi "Kunang? Seperti kunang-kunang yang
+    berkedip-kedip itu?" / Kirana "Dulu rawa itu terang oleh kunang-kunang. Sekarang Kabut membuatnya gelap. Dekati
+    kunang-kunang agar mereka menyala lagi, dan hati-hati dengan lumpurnya."
+  - tugu[6]: "Tugu pertama di Utara. Berdiri bersama, biarkan Tanda kalian bangkit." / Lendi "Pohon besar itu gelap sekali.
+    Kunang-kunangnya ke mana semua?"
+  - bangun[6]: petunjuk "Saat ia memadamkan cahaya, ia tidak bisa dilukai. Nyalakan lagi kunang-kunang di sekitar kalian!"
+  - catatan[6]: baris NASKAH, hanya dipecah agar aksi Lendi pas. bos[6]: baris NASKAH apa adanya.
+- **Parameter sementara (playtest):**
+  - HP Beringin 1500. Musuh (HP): katak 40, capung 22, sulur 64.
+  - Lumpur: laju 62%, bertahan 0,25 dtk.
+  - Kunang-kunang: didekati 1,4 petak selama 0,45 dtk.
+  - Gelap: alfa 0,6 (0,8 saat padam), cahaya pahlawan 125 px, tugu 190 px.
+  - Akar zona: tiap 3,4 dtk, telegraf 1,3 dtk, dmg 6, root 0,9 dtk. Jerat bos: root 1,0 dtk.
+  - Padamkan Cahaya: maks 14 dtk, akar tiap 2,2 dtk.
+- **Uji:**
+  - 6 regresi baru "Level 6 · …":
+    - peta ke utara dan seluruhnya terjangkau, jalur aman tanpa lumpur, slow lumpur satu entri, imun slow menangkal;
+    - kunang-kunang menyala setelah didekati, tugu menyalakan sarang arena;
+    - akar hanya di zona akar, root mengunci, imun root menangkal;
+    - Padamkan Cahaya di 66%/33%: kebal, bot menyalakan sarang arena sebelum waktu habis, kalah → murni;
+    - adegan: kristal dipungut & disimpan, latar kristal/aliran, kosakata, `L.kristal` gua.js tidak tertimpa;
+    - bot solo dan 4 bot tamat Normal.
+  - `--matriks` menambah "Matriks Lv6" (12 kombinasi, benih 3500 + 10·jumlah + kesulitan).
+  - `--edge --matriks` (PowerShell): **100/100**. Matriks Lv6 12/12 tamat tanpa wipe (114–244 dtk); Lv4 dan Lv5 12/12; matriks
+    asli 36/36 (tetap 1 wipe di Lv1 dan Lv2 Sulit 3 bot, tim tetap tamat).
+  - Temuan saat uji, sudah diperbaiki: (1) sarang arena semula tersebar ±33 petak, bot solo tidak sempat menyalakan ketiganya
+    dalam 14 dtk → dirapatkan di sekitar bos; (2) telegraf tepat di bawah badan membuat bot selalu menghindar ke kanan
+    → kini ke arah tujuannya; (3) `L.kristal` rawa sempat menimpa daftar kristal gua.js → `L.kristalRawa`.
+- Screenshot Edge sudah diperiksa: zona gelap dengan kunang-kunang, zona lumpur + lingkaran akar, arena bos (terang) dan fase
+  padam (panah di atas sarang padam), latar kristal, latar aliran (Dulu/Sekarang), adegan peta[6].
+- **Belum diuji di HP**: keterbacaan gelap di layar HP, rasa root, lagu baru.
+- Pondok kristal berada tepat di samping lorong wajib antara gerbang 2 dan zona 3 (1–2 petak dari meja, pemicu 3,2 petak),
+  jadi adegan kristal selalu terputar bila ada pemain manusia (tim bot saja melewatinya, seperti semua adegan).
+
 ## Tahap 8 (bagian 2): Level 5 Gurun Emas · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `164d965` · dikerjakan Claude Code atas perintah pemilik ("sudah dicek

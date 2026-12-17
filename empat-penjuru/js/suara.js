@@ -264,6 +264,22 @@ const Snd = (() => {
         'F5 - - - E5 - D5 - F5 - - - A5 - F5 -', 'E5 - - - - - - - G#4 - B4 - E5 - G#5 -',
         'A5 - - - G#5 - F5 - E5 - F5 - C5 - - -', 'A4 - C5 - F5 - - - E5 - D5 - C5 - - -',
         'D5 - - - F5 - A5 - G#5 - - - F5 - - -', 'E5 - - - B4 - - - G#4 - - - E5 - - -'] },
+    // Rawa Kunang: pelan & misterius, D dorian, seruling di atas dengung
+    rawa: { bpm: 84, bas: 'dengung', drum: 'ringan', pad: 'padLembut', arp: true, lead: 'seruling',
+      akor: [[38, 41, 45], [36, 40, 43], [34, 38, 41], [36, 40, 43]],
+      melodi: [
+        'D5 - - - F5 - A5 - - - G5 - F5 - - -', 'E5 - - - - - - - C5 - - - D5 - - -',
+        'D5 - - - F5 - A5 - C6 - - - B5 - - -', 'A5 - - - - - - - . . . . . . . .',
+        'G5 - - - A5 - B5 - - - A5 - G5 - - -', 'F5 - - - E5 - D5 - - - C5 - - - - -',
+        'D5 - F5 - A5 - - - G5 - F5 - E5 - - -', 'D5 - - - - - - - A4 - - - D5 - - -'] },
+    // Bos Beringin: berat & gelap, D minor (akhir frasa A mayor)
+    bosBeringin: { bpm: 128, bas: 'dorong', drum: 'berat', pad: 'pad', arp: true, lead: 'terompet',
+      akor: [[38, 41, 45], [38, 41, 45], [34, 38, 41], [36, 40, 43], [38, 41, 45], [33, 36, 40], [34, 38, 41], [33, 37, 40]],
+      melodi: [
+        'D5 - - - A4 - D5 - F5 - E5 - D5 - C5 -', 'D5 - - - - - - - A4 - - - C5 - D5 -',
+        'Bb4 - - - D5 - F5 - Bb5 - - - A5 - G5 -', 'A5 - - - - - - - E5 - - - C#5 - - -',
+        'D6 - - - C6 - Bb5 - A5 - G5 - F5 - - -', 'E5 - F5 - G5 - - - A5 - - - E5 - - -',
+        'F5 - - - G5 - A5 - Bb5 - - - A5 - G5 -', 'A5 - - - C#5 - - - E5 - - - A4 - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

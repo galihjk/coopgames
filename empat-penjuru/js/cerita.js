@@ -10,7 +10,8 @@
 // Potret digambar di kanvas (TOKOH[siapa].gambar), ekspresi lewat wajahEks().
 // Latar: 'dunia' (bawaan, dunia game di belakang), 'hikayat' (perkamen), 'peta' (peta Arunika, peta.js),
 //   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana), 'tangan' (close-up Tanda Penjuru, tanda.js),
-//   'catatan' (sketsa jaringan tugu dari Gua Kristal, hikayat.js). Baris boleh punya `latar` sendiri
+//   'catatan' (sketsa jaringan tugu dari Gua Kristal, hikayat.js), 'kristal' (sketsa alat + kristal, Rawa Kunang),
+//   'aliran' (proyeksi Kirana: aliran tugu dulu vs sekarang, Rawa Kunang). Baris boleh punya `latar` sendiri
 //   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti, `c.tBaris` tiap baris.
 //   Baris hikayat boleh punya `ilustrasi` ('penjaga' | 'patung' | 'kabut', gambar tinta di perkamen); baris istana boleh
 //   punya `gerbang` ('buka' | 'menutup'); tanpa itu Gerbang tampil TERTUTUP (lengkung batu).
@@ -30,6 +31,7 @@ const TOKOH = {
   tirta: { nama: 'Tirta', warna: '#3f8a6a', blip: 150, sisi: 'kanan', gambar: potretTirta, jenis: 'tirta' },
   cermin: { nama: 'Suara dari cermin', warna: '#5a5272', blip: 260, sisi: 'kanan', gambar: potretCermin, jenis: 'cermin' },
   senja: { nama: 'Senja', warna: '#b8862e', blip: 380, sisi: 'kanan', gambar: potretSenja, jenis: 'senja' },
+  beringin: { nama: 'Beringin', warna: '#4a6e3a', blip: 170, sisi: 'kanan', gambar: potretBeringin, jenis: 'beringin' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -143,6 +145,8 @@ function gambarCerita() {
   else if (latar === 'arsip') gambarLatarArsip(c);
   else if (latar === 'tangan') gambarLatarTangan(c);
   else if (latar === 'catatan') gambarLatarCatatan(c); // sketsa catatan peneliti (hikayat.js)
+  else if (latar === 'kristal') gambarLatarKristal(c); // sketsa alat berlekuk + kristal (hikayat.js)
+  else if (latar === 'aliran') gambarLatarAliran(c); // dua arah aliran energi tugu (hikayat.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
@@ -597,6 +601,25 @@ function potretSenja(eks, t) {
     for (let i = 0; i < 5; i++) { const a = t * 1.3 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 44, -58 + Math.sin(a) * 30, 9, 0, TAU); ctx.fill(); }
   }
   wajahEks(eks, 0, -58, 24, { mata: dirasuki ? '#9a96ac' : '#7a4a10', pipi: false, alis: '#8a6a30' });
+}
+// Beringin Murung: batang tua berwajah di bawah tajuk lebar, akar gantung. Dirasuki (marah) = tajuk kusam, mata kelabu, kabut.
+function potretBeringin(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  const dirasuki = eks === 'marah';
+  const daun = dirasuki ? ['#3d5f45', '#4a6e50'] : ['#4f9a48', '#66b85a'];
+  for (const [dx, dy, r, w] of [[-46, -92, 34, 0], [46, -94, 34, 0], [0, -112, 42, 1], [0, -84, 36, 1]]) {
+    ctx.fillStyle = daun[w]; ctx.beginPath(); ctx.arc(dx, dy, r, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = '#6a4a2c'; ctx.beginPath(); ctx.moveTo(-40, 0); ctx.quadraticCurveTo(-30, -40, -36, -80); ctx.lineTo(36, -80); ctx.quadraticCurveTo(30, -40, 40, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,25,12,0.45)'; ctx.lineWidth = 3;
+  for (const dx of [-24, 22]) { ctx.beginPath(); ctx.moveTo(dx, 0); ctx.quadraticCurveTo(dx + 5, -40, dx - 3, -78); ctx.stroke(); }
+  ctx.strokeStyle = '#7a5a36'; ctx.lineWidth = 3; // akar gantung
+  for (const dx of [-62, -50, 50, 62]) { ctx.beginPath(); ctx.moveTo(dx, -70); ctx.quadraticCurveTo(dx + Math.sin(t + dx) * 4, -40, dx - 2, -10); ctx.stroke(); }
+  if (dirasuki) {
+    ctx.fillStyle = 'rgba(150,150,170,0.35)';
+    for (let i = 0; i < 5; i++) { const a = t * 1.1 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 50, -60 + Math.sin(a) * 34, 10, 0, TAU); ctx.fill(); }
+  } else for (let i = 0; i < 5; i++) { const a = t * 0.8 + i * 1.3; ctx.fillStyle = 'rgba(240,255,170,' + (0.6 + 0.4 * Math.sin(t * 4 + i)) + ')'; ctx.beginPath(); ctx.arc(Math.cos(a) * 56, -100 + Math.sin(a * 1.3) * 24, 2.5, 0, TAU); ctx.fill(); }
+  wajahEks(eks, 0, -44, 24, { mata: dirasuki ? '#9a96ac' : '#ffd56a', pipi: false, alis: '#3a2410' });
 }
 // Cermin Kelabu: cermin berbingkai kristal, permukaan kabut, mata ungu (tanpa wajah tokoh).
 function potretCermin(eks, t) {

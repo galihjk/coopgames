@@ -14,10 +14,13 @@
 //   c  kristal (padat, MEMANTULKAN proyektil)     o  pelat tekan (sekali injak, membuka semua pintu kristal)
 //   g  pintu kristal (padat sampai pelat diinjak) m  meja penelitian (padat; catatan lama, adegan CERITA.catatan)
 //   q  pasir isap (bisa dilalui, memperlambat)    u  pilar reruntuhan (padat, menghalangi tembakan, teduh dari badai)
+//   l  lumpur (bisa dilalui, memperlambat)         f  sarang kunang-kunang (bisa dilalui, menyala saat didekati)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6 ke atas/utara). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
+// gelap: true = rawa gelap, diterangi pahlawan, kunang-kunang & zona yang sudah pulih (rawa.js).
+// akar: { zona: [k, ...] } = akar hidup mencuat di bawah pahlawan selama zona itu aktif (rawa.js).
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -272,6 +275,81 @@ const LEVEL = [
         [['nasar', 2], ['kalajengking', 2], ['ularPasir', 1]],
       ] },
       { x: 1, y: 1, w: 14, h: 15, judul: 'Senja bangun!', bos: true, gelombang: [[['senja', 1]]] },
+    ],
+  },
+  {
+    nama: 'Rawa Kunang',
+    progres: PROGRES_TUGU[6],
+    musik: { jelajah: 'rawa', bos: 'bosBeringin' },
+    // rawa gelap kehijauan; '#' pohon rawa, '~' genangan keruh; gelap ditembus cahaya pahlawan & kunang-kunang (rawa.js)
+    gaya: {
+      rumput: ['#5d7a5c', '#577456'], helai: ['#6f8e66', '#48644a'], jalan: ['#8c7b58', '#7e6e4e'],
+      pohon: [['#2c4a36', '#3d5f45'], ['#30503a', '#44684a']], pohonLangka: [['#3a4f44', '#556b5a'], 0.15], hutan: '#1b2e24',
+      air: '#3f6b66', rawa: true,
+    },
+    // Perjalanan ke UTARA (PETA_ARUNIKA §3.1, Lv6–7): mulai di bawah, naik berkelok. 1 Tepi rawa → 2 Lumpur (jalur
+    // aman ':' berliku) → pondok penelitian rusak (meja: kristal & sketsa, adegan catatan[6]) → 3 Akar hidup →
+    // 4 Tugu + Beringin Murung (atas). l = lumpur (memperlambat), f = sarang kunang-kunang (menyala saat didekati).
+    gelap: true,
+    akar: { zona: [2] },
+    peta: [
+      '################################################', // 0
+      '####.....#.#..#.#....#.....##...........#.##.###',
+      '##....~~~....................##..............###',
+      '##....~~~...............X.......f............###',
+      '##...........................................###',
+      '##..............f.............................##', // 5
+      '##......................................~~~~.###',
+      '###.............##......f.........T.....~~~~..##',
+      '##..............##................::..........##',
+      '##...#..#..#.##......#.#........##::.........###',
+      '#################################KKK############', // 10
+      '#################################333############',
+      '###.##..#..#...#.##..#.##......#.#::..#.......##',
+      '###.................~~............::.........###',
+      '##......###.........~~............::....###..###',
+      '###...f.###.......................::....###...##', // 15
+      '##......###...............~~~~....::.........###',
+      '###.....................f.~~~~....::.........###',
+      '###............##.................::....f.....##',
+      '####..#...#..........#..#.##...###::.....#....##',
+      '########...#####.uuu..uu....#.##..::.#~~~~######', // 20
+      '######...........u..m...u..f......::..~~~~######',
+      '#####.......::::::::::::::::::::::::.......#####',
+      '#######..###::......#.####..#..##.##...##.######',
+      '###########222##################################',
+      '##....#..##.::#...#..##...#....#.##......~~~~###', // 25
+      '##.lllllllll::.llll.llllll.llllllfll.l.l.~~~~###',
+      '##.lllllllll::llllllll::::::::::::::::::lllll.##',
+      '##.......f....................................##',
+      '###l.lllllll::::::::::::lll.l:::::::::::lllll###',
+      '###~~~~.lllll.l.lllllllll.lll::lllllllllllll.###', // 30
+      '###~~~~..#.....##.#.##....#..::.......#....#####',
+      '#############################111################',
+      '#########...#......#.....#.##::.####..####.##.##',
+      '###..~~~~....................::...##.....,....##',
+      '###..~~~~.................,..::..............###', // 35
+      '###..~~~~...f.........:::::::::...............##',
+      '##.............##.....::..............~~~~~...##',
+      '##........,....##.....SS..............~~~~~...##',
+      '###...................SS............f.~~~~~..###',
+      '####..##.#...#....#....#.##...##......#.......##', // 40
+      '################################################',
+    ],
+    zona: [
+      { x: 1, y: 33, w: 46, h: 8, judul: 'Rawa gelap!', gelombang: [
+        [['katak', 2], ['capung', 1]],
+        [['capung', 2], ['katak', 1]],
+      ] },
+      { x: 1, y: 25, w: 46, h: 7, judul: 'Lumpur!', gelombang: [
+        [['katak', 2], ['sulur', 1]],
+        [['capung', 2], ['katak', 2]],
+      ] },
+      { x: 1, y: 12, w: 46, h: 8, judul: 'Akar hidup!', gelombang: [
+        [['sulur', 2], ['katak', 1]],
+        [['capung', 2], ['sulur', 1], ['katak', 2]],
+      ] },
+      { x: 1, y: 1, w: 46, h: 9, judul: 'Beringin Murung!', bos: true, gelombang: [[['beringin', 1]]] },
     ],
   },
 ];

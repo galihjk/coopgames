@@ -171,8 +171,9 @@ function gambarGua(wkt) {
     ctx.strokeStyle = 'rgba(40,110,160,0.9)'; ctx.lineWidth = 2; ctx.strokeRect(x + 4, y - 4, T - 8, T + 4);
     ctx.fillStyle = 'rgba(255,255,255,' + kilau + ')'; ctx.beginPath(); ctx.moveTo(x + 8, y + 24); ctx.lineTo(x + 14, y - 2); ctx.lineTo(x + 17, y - 2); ctx.lineTo(x + 11, y + 24); ctx.closePath(); ctx.fill();
   }
-  // celah di dinding di atas meja + ujung kertas yang tersangkut (sampai Lendi mengambilnya)
-  if (L.meja) {
+  // celah di dinding di atas meja + ujung kertas yang tersangkut (sampai Lendi mengambilnya). Meja di rawa tanpa celah
+  // (kristal dalam dudukan digambar rawa.js).
+  if (L.meja && !(L.def.gaya && L.def.gaya.rawa)) {
     const cx = L.meja.x, cy = L.meja.ty * T - 4;
     ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - 2, cy - 24); ctx.lineTo(cx + 3, cy - 14); ctx.lineTo(cx - 1, cy - 6); ctx.lineTo(cx + 2, cy + 2); ctx.stroke();

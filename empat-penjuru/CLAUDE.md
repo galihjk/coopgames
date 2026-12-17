@@ -3,7 +3,7 @@
 Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
 (satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 5 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 6 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md) untuk efek dan jatah build, serta
 [PROGRESS.md](PROGRESS.md) untuk status implementasi, parameter sementara dan pekerjaan berikutnya.
@@ -16,7 +16,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
   `fitur`), `WARISAN[peran][pasangan]`, validasi `opsiUpgrade`/`ambilUpgrade`, dan `pasangKuat(p, lv)`.
   `G.upgrade` dan snapshot memuat build per slot di memori. Prototipe `lv.warisan` menyimpan pasangan jalur.
-- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], tugu[n], bangun[n], bos[n], singgah[n]); pemilik boleh mengubahnya.
+- `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], catatan[n], tugu[n], bangun[n], bos[n], singgah[n]); pemilik boleh mengubahnya.
   Kosakata dialog mengikuti `CERITA.md` §1.2 (diuji: istilah lama seperti "Tugu Segel" tidak boleh muncul).
   Baris boleh punya `aksi` (nama fungsi di `AKSI_CERITA`, dijalankan saat baris tampil, juga bila dilewati);
   `musik: '@bos'` = lagu bos level itu.
@@ -72,6 +72,13 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   mesin yang sama lewat `mulaiBadaiSenja` (`L.badai.bos`). `petakTeduh` (cache per arah + status gerbang/kabut) dipakai
   gambar petak teduh dan bot (`botBerlindung` → `tempatBerlindung`). Gambar `gambarPasirIsapPetak`, `gambarBukitPasir`,
   `gambarPilarPetak` (dari `gambarDasarPeta` bila `gaya.gurun`), overlay `gambarGurun` (tanah) dan `gambarBadai` (atas).
+- `rawa.js` (setelah gurun.js): mekanik **Rawa Kunang** (Lv6). Petak `l` lumpur (`perlambatLumpur`, satu entri slow
+  bertanda `lumpur`), `f` sarang kunang-kunang (`L.lentera`, menyala setelah didekati `LENTERA.tahan` dtk; `bos` = di arena,
+  ikut menyala saat tugu menyala). Kegelapan `LEVEL.gelap` (`gambarGelap`: kanvas ¼ ukuran, lubang cahaya di pahlawan,
+  tugu, kunang-kunang menyala, dan zona beres; hanya menutup tanah, tokoh tetap terlihat). Akar hidup `LEVEL.akar.zona`
+  (`updateAkarZona`, telegraf `akar` dengan `status` root). Fase Beringin `L.padam` (`padamkanLenteraBos`,
+  `lenteraBosMenyala`, `selesaiPadam`, bot `botLentera`). Meja `m` di pondok rawa (adegan `catatan[6]` lewat gua.js) dengan
+  kristal di dudukan (`L.kristalRawa`; `L.kristal` tetap daftar petak kristal gua.js).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
   (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi, Lv11 tidak pernah digambar), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
   `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
@@ -83,7 +90,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   (`redup`/`aktif`/`baru`), `sudutSlotTanda`, latar cerita `tangan` (`gambarLatarTangan`) dan tangan di kuadran saat POSE
   (`gambarTanganPose`).
 - `hikayat.js` (sebelum cerita.js): ilustrasi tinta baris narator prolog (`ilustrasi`: `penjaga` siluet empat Penjaga
-  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`.
+  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6).
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
   (`latarBaris`, `c.tLatar` direset saat berganti, `c.tBaris` tiap baris), potret kanvas `TOKOH` + ekspresi `wajahEks`.
@@ -267,7 +274,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   ketukan (`pointer-events: none`) kecuali panelnya, supaya ketukan di peta sampai ke kanvas. Marker, label, dan
   rombongan digambar dalam satuan layar (bukan satuan peta) supaya terbaca di layar kecil; lokasi yang berdekatan
   memakai label samping (`LOKASI_PETA[i].label`). Dialog adegan peta di area di atas kotak dialog (`gambarLatarPeta`).
-- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini Lv3 dan Lv5)
+- **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini Lv3 dan Lv5; Lv6 tanpa singgah)
   diputar adegan singgah: baris pertama latar peta dengan rute ke istana (`keIstana`), lalu ruang arsip. Perjalanan ke
   level sesudah `SINGGAH_ISTANA` (peta.js) berangkat dari istana. Di Arena Tester hanya bila "Putar cerita" dicentang
   (centang yang sama juga membuka satu pilihan upgrade di tugu + POSE, `mulaiTugu`).
@@ -321,6 +328,22 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     Teka-teki = adegan `bangun[5]` (NASKAH), bukan mekanik.
   - Nama **Arka** pertama kali di `bos[5]` (NASKAH). Persinggahan istana `singgah[5]`; "memperbaiki jaringan tugu" di
     NASKAH menjadi "memperbaiki semua tugu" (sama dengan Lv4).
+- **Rawa Kunang (Lv6, Tahap 8)** — keputusan sementara Claude, perlu ditinjau pemilik:
+  - Ke **utara** (mulai bawah, tugu & bos di atas), peta 48×42. Zona 2 hampir penuh lumpur dengan jalur aman `:`.
+  - **Lumpur = slow** (seperti pasir isap Lv5), imun slow menangkal; bos, musuh terbang, dan musuh diam tidak terpengaruh.
+  - **Gelap** hanya menutup tanah (tokoh, musuh, telegraf tetap terlihat) supaya tidak menyulitkan di layar HP kecil; cahaya dari
+    tiap pahlawan, tugu, dan kunang-kunang yang menyala; zona beres jadi terang. Kunang-kunang opsional di jalan (bantu
+    melihat), wajib hanya saat fase padam bos.
+  - **Akar hidup** hanya di zona 3: lingkaran akar di bawah 1–2 pahlawan tiap 3,4 dtk, kena = root singkat. Ini status pertama
+    yang mengunci gerak (pemilik sebelumnya menyebut slow/root di Lv6 sebagai kandidat). Root hanya menghentikan gerak;
+    menyerang & skill tetap jalan. Imunitas root menangkalnya.
+  - **Beringin Murung**: di 66%/33% HP **Padamkan Cahaya** (pola fase kebal Tirta/Cermin/Senja): kunang-kunang arena padam, bos
+    kebal dan menjerat dengan akar; selesai lebih cepat bila ketiga sarang arena dinyalakan lagi. Sarang arena sengaja
+    rapat (±17 petak jalan untuk ketiganya), karena solo harus sempat; telegraf akar tepat di bawah bot membuat bot keluar
+    ke arah sarang tujuannya (dulu selalu ke kanan, bot solo bolak-balik).
+  - Kristal kecil (adegan `catatan[6]`, NASKAH) heksagon biru pucat; fungsinya tidak dijelaskan (CERITA: jangan bocorkan).
+    Latar `kristal` (sketsa alat berlekuk) dan `aliran` (proyeksi Kirana: aliran dulu vs sekarang, tanpa pelaku), hikayat.js.
+  - Tanpa persinggahan istana sesudah Lv6 (`SINGGAH_ISTANA`).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
@@ -356,7 +379,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); upgrade Lv3: `sim26` (kerusakan dengan vs tanpa fitur, Zirah, Kamuflase, Kedip, Bunga); Lendi & transformasi: `sim28` (Lendi terhalang sampai ke tim, masuk lingkaran tugu, wujud lama→baru); Level 3: `sim27` (siklus pasang,
   hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); Level 4: 5 tes "Level 4 · …" di harness
   permanen + `--matriks` menambah "Matriks Lv4" (12 kombinasi, benih 3300 + 10·jumlah + kesulitan); Level 5: 5 tes
-  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); Level 6: 6 tes "Level 6 · …" + "Matriks Lv6" (benih 3500 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -399,6 +422,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 17-12-2026 Level 6 Rawa Kunang (lumpur, gelap & kunang-kunang, akar hidup/root, 3 musuh, Beringin + Padamkan Cahaya, adegan
+  kristal & aliran, 2 lagu): lulus harness + matriks Lv6 + screenshot Edge; **belum diuji di HP**.
 - 17-12-2026 Level 5 Gurun Emas (pasir isap, badai pasir & petak teduh, 3 musuh, Senja + Badai Senja, adegan sampai
   persinggahan istana, 2 lagu): lulus harness + matriks Lv5 + screenshot Edge; **dicoba pemilik di HP: OK** (17-12-2026).
 - 17-12-2026 pemilik menguji di HP: Level 4, lag bayangan (sudah tanpa `ctx.filter`), tombol Ulangi level → OK.

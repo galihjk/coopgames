@@ -943,7 +943,7 @@ function updateBahaya(dt) {
         const nama = z.aksi?.nama;
         const pangkal = nama === 'terjang' ? z.dari : z.melee || nama === 'sengat' || nama === 'tukik' ? z.pangkal : z;
         lukaiPemain(p, z.dmg, z.melee ? pangkal.x : z.x, z.melee ? pangkal.y : z.y,
-          z.dorong || 90, z.pengaliTim, { pangkal, horizontal, jenis: z.melee ? 'melee' : 'area', dari: z.dari });
+          z.dorong || 90, z.pengaliTim, { pangkal, horizontal, jenis: z.melee ? 'melee' : 'area', dari: z.dari, status: z.status });
       }
     }
     if (z.garis) continue; // percikan ombak digambar efeknya sendiri

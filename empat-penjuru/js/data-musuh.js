@@ -64,6 +64,13 @@ const MUSUH = {
   ularPasir: { nama: 'Ular Pasir', hp: 36, cepat: 72, r: 12, gerak: 'samping', dekat: 26, serang: ['patukUlar'] },
   senja: { nama: 'Senja', gelar: 'Sfinks Pasir · Penjaga Agung Barat · dirasuki Kabut', hp: 1350, cepat: 30, r: 34, bos: true,
            gerak: 'jalan', dekat: 64, serang: ['cakarSenja', 'pusaranPasir', 'panasSenja'], tiap: 'senja', tiapDummy: true },
+  // ---- Level 6: Rawa Kunang ----
+  katak: { nama: 'Katak Lumpur', hp: 40, cepat: 46, r: 13, gerak: 'lompat', serang: ['ludahLumpur'] },
+  capung: { nama: 'Capung Kabut', hp: 22, cepat: 96, r: 11, gerak: 'terbang', terbang: true, serang: ['sambar'] },
+  // sulur: berakar di tempat (tak terdorong), menjerat dari jauh
+  sulur: { nama: 'Sulur Kabut', hp: 64, cepat: 0, r: 15, gerak: 'diam', tetap: true, serang: ['jeratAkar'] },
+  beringin: { nama: 'Beringin Murung', gelar: 'Pohon tua Rawa Kunang · dirasuki Kabut', hp: 1500, cepat: 0, r: 40, bos: true,
+              gerak: 'diam', dekat: 0, serang: ['sabetCabang', 'jeratBeringin', 'hujanBiji'], tiap: 'beringin', tiapDummy: true },
 };
 const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
@@ -410,6 +417,77 @@ SERANGAN_M.badaiSenja = {
   },
 };
 
+// ---- Level 6: Rawa Kunang ----
+// Jerat akar: lingkaran akar di bawah sasaran; yang terkena terluka & terjerat (root: tak bisa berjalan, tetap bisa
+// menyerang). Imunitas root tetap berlaku (lukaiPemain). Status dibawa telegraf lewat `status` (updateBahaya).
+const JERAT_AKAR = { root: 0.9, rootBos: 1.0 }; // lama terjerat (dtk), parameter playtest
+SERANGAN_M.ludahLumpur = { // katak: gumpalan lumpur melambung lurus ke sasaran
+  jarak: 200, siap: 0.6, pulih: 0.5, jeda: 1.8,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    peluru.push({ pihak: 'musuh', jenis: 'lumpur', dari: e, x: e.x, y: e.y - 6, vx: Math.cos(sd) * 150, vy: Math.sin(sd) * 150, r: 7, dmg: 8, pengaliTim: e.pengaliTim, umur: 2.2 });
+    Snd.main('sembur');
+  },
+};
+SERANGAN_M.jeratAkar = { // sulur kabut: akar mencuat di bawah sasaran
+  jarak: 280, siap: 0.5, dampak: 1.2, pulih: 0.6, jeda: 2.4,
+  mulai(e, a) {
+    const t = a.sasaran;
+    buatBahaya(t.x, t.y, 30, this.dampak * KES().siap, 8, e, { akar: true, mandiri: true, status: [{ jenis: 'root', durasi: JERAT_AKAR.root }] });
+  },
+  lepas() { Snd.main('tebas'); },
+};
+// ---- bos: Beringin Murung (tidak berjalan; sulur & cabangnya yang menyerang) ----
+SERANGAN_M.sabetCabang = {
+  nama: 'Sabetan Cabang', jarak: 130, siap: 1.0, pulih: 0.7, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 125, siapM(this), 15, e, { dorong: 260, melee: true }); },
+  lepas(e) { G.goyang = 0.25; Snd.main('putar'); efek.push({ jenis: 'putar', ikut: e, r: 125, t: 0, tMax: 0.4, daun: true }); },
+};
+SERANGAN_M.jeratBeringin = { // akar mencuat di bawah pemain (1 → 2 → 3 sasaran)
+  nama: 'Jerat Akar', jarak: 480, siap: 0.5, dampak: 1.3, pulih: 0.6, jeda: 1.4,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 38, this.dampak * KES().siap, 12, e, { akar: true, mandiri: true, status: [{ jenis: 'root', durasi: JERAT_AKAR.rootBos }] });
+    Snd.main('tanda');
+  },
+};
+SERANGAN_M.hujanBiji = { // biji keras berkipas ke arah sasaran (3; nyawa < 50%: 5)
+  nama: 'Hujan Biji', jarak: 520, siap: 0.8, pulih: 0.6, jeda: 1.6,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    for (const da of e.hp < e.hpMax * 0.5 ? [-0.5, -0.25, 0, 0.25, 0.5] : [-0.3, 0, 0.3])
+      peluru.push({ pihak: 'musuh', jenis: 'biji', dari: e, x: e.x + Math.cos(sd + da) * e.r, y: e.y - 10 + Math.sin(sd + da) * e.r,
+        vx: Math.cos(sd + da) * 165, vy: Math.sin(sd + da) * 165, r: 7, dmg: 9, pengaliTim: e.pengaliTim, umur: 3 });
+    Snd.main('lempar');
+  },
+};
+// Padamkan Cahaya (dipicu TIAP.beringin): kunang-kunang di arena padam, arena makin gelap, Beringin kebal. Nyalakan
+// lagi semua sarang kunang-kunang di arena (berdiri di dekatnya) → kebal selesai lebih cepat. Selama itu akar terus
+// mencuat di bawah pemain. Batas waktu = pulih (rawa.js mengatur lentera & gelap).
+SERANGAN_M.padamkanCahaya = {
+  nama: 'Padamkan Cahaya', jarak: 0, siap: 0.5, pulih: 14, jeda: 0.6, jedaAkar: 2.2,
+  mulai(e, a) {
+    e.kebal = true; a.akarT = 1.2;
+    padamkanLenteraBos(e);
+    pasangBanner('Beringin memadamkan cahaya! Nyalakan lagi kunang-kunang', 2.8);
+    Snd.main('raung');
+  },
+  tiap(e, a, dt, siap) {
+    const akhir = siap + this.pulih;
+    if (a.t > siap && a.t < akhir - 0.5) {
+      a.akarT -= dt;
+      if (a.akarT <= 0) {
+        a.akarT = this.jedaAkar;
+        const p = acak(tim.filter(q => !q.tumbang));
+        if (p) buatBahaya(p.x, p.y, 34, 1.3 * KES().siap, 10, e, { akar: true, mandiri: true, status: [{ jenis: 'root', durasi: JERAT_AKAR.root }] });
+      }
+      if (a.t > siap + 0.8 && lenteraBosMenyala()) a.t = akhir - 0.5;
+    }
+    if (a.t >= akhir - 0.4 && e.kebal) { e.kebal = false; selesaiPadam(); Snd.main('raung'); }
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -485,6 +563,14 @@ const TIAP = {
     if (e.badaiN >= batas.length || e.hp >= e.hpMax * batas[e.badaiN] || e.aksi) return;
     e.badaiN++;
     mulaiAksiMusuh(e, 'badaiSenja', e.target);
+  },
+  // Beringin Murung memadamkan cahaya saat nyawanya turun ke 66% dan 33%
+  beringin(e) {
+    e.padamN = e.padamN || 0;
+    const batas = [0.66, 0.33];
+    if (e.padamN >= batas.length || e.hp >= e.hpMax * batas[e.padamN] || e.aksi) return;
+    e.padamN++;
+    mulaiAksiMusuh(e, 'padamkanCahaya', e.target);
   },
   // Bayangan Penyembuh: tiap 3,2 dtk memulihkan bayangan lain (20%) dan cermin (1%) di dekatnya
   pulihBayang(e, dt) {

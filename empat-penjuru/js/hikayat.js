@@ -229,3 +229,67 @@ function gambarLatarCatatan(c) {
   for (const [dx, dy, r] of [[0, 0, 9], [10, 3, 6], [-9, 4, 5], [4, -6, 4]]) { ctx.beginPath(); ctx.arc(x0 + w * 0.66 + dx, y0 + h * 0.86 + dy, r, 0, TAU); ctx.fill(); }
   ctx.restore(); ctx.globalAlpha = 1;
 }
+
+// ---------- latar 'kristal' (Rawa Kunang): sketsa alat berlekuk + kristal kecil dalam dudukan ----------
+// Kiri: sketsa tinta sebuah alat (lingkaran bertingkat dengan lekukan berbentuk kristal di tengah). Kanan: kristal
+// yang ditemukan, berwarna, bentuknya pas dengan lekukan (garis putus-putus menghubungkan). Fungsi alat TIDAK dijelaskan.
+function gambarLatarKristal(c) {
+  ctx.fillStyle = '#1f2b26'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.5), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul;
+  ctx.fillStyle = '#efe0b8'; ctx.fillRect(x0, y0, w * 0.62, h); // lembar sketsa
+  ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, w * 0.62, h);
+  const cx = x0 + w * 0.31, cy = y0 + h * 0.5, s = Math.min(w * 0.62, h) * 0.36;
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(cx, cy, s, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, s * 0.7, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 8; i++) { const q = i / 8 * TAU; ctx.beginPath(); ctx.moveTo(cx + Math.cos(q) * s * 0.7, cy + Math.sin(q) * s * 0.7); ctx.lineTo(cx + Math.cos(q) * s, cy + Math.sin(q) * s); ctx.stroke(); }
+  const k = s * 0.34; // lekukan berbentuk kristal (heksagon memanjang)
+  ctx.setLineDash([4, 3]); ctx.beginPath();
+  ctx.moveTo(cx, cy - k); ctx.lineTo(cx + k * 0.5, cy - k * 0.5); ctx.lineTo(cx + k * 0.5, cy + k * 0.5); ctx.lineTo(cx, cy + k); ctx.lineTo(cx - k * 0.5, cy + k * 0.5); ctx.lineTo(cx - k * 0.5, cy - k * 0.5); ctx.closePath(); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(74,50,24,0.55)'; ctx.lineWidth = 1.2; // coretan catatan di pinggir
+  for (let i = 0; i < 4; i++) { const ly = y0 + h * 0.12 + i * h * 0.08, lx = x0 + w * 0.04; ctx.beginPath(); for (let n = 0; n <= 10; n++) ctx.lineTo(lx + w * 0.13 * n / 10, ly + Math.sin(n * 2 + i) * 1.4); ctx.stroke(); }
+  // kristal sungguhan di kanan, membesar perlahan; garis putus menunjuk ke lekukan
+  const kx = x0 + w * 0.82, ky = y0 + h * 0.5, uk = Math.min(w, h) / 70 * (0.9 + 0.1 * Math.sin(t * 2));
+  if (t > 0.5) {
+    ctx.strokeStyle = 'rgba(191,230,255,' + clamp((t - 0.5) * 2, 0, 0.8) + ')'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(kx - 12 * uk, ky); ctx.lineTo(cx + k * 0.7, cy); ctx.stroke(); ctx.setLineDash([]);
+  }
+  gambarKristalKecil(kx, ky, uk, t);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+// ---------- latar 'aliran' (Rawa Kunang): proyeksi Kirana, aliran energi tugu dulu vs sekarang ----------
+// Dua panel hologram ungu. Kiri "Dulu": cahaya mengalir dari pusat ke semua tugu. Kanan "Sekarang": beberapa jalur
+// berbalik arah dan membawa kabut kelabu ke arah pusat. Tidak menunjuk pelaku.
+function gambarLatarAliran(c) {
+  ctx.fillStyle = '#1c1830'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.42), w = Math.min((W - 60) / 2, h * 1.2), y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul;
+  [['Dulu', a.cx - w - 10, false], ['Sekarang', a.cx + 10, true]].forEach(([judul, x0, balik]) => {
+    ctx.fillStyle = 'rgba(155,106,216,0.14)'; ctx.fillRect(x0, y0, w, h);
+    ctx.strokeStyle = 'rgba(200,170,255,0.6)'; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, w, h);
+    ctx.fillStyle = '#e6d8ff'; ctx.font = 'bold ' + Math.round(Math.max(12, h * 0.08)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(judul, x0 + w / 2, y0 + 6);
+    const cx = x0 + w / 2, cy = y0 + h * 0.56, s = Math.min(w, h) * 0.34;
+    const luar = [[0, 1], [0.95, 0.1], [0, -1], [-0.95, 0.1], [0.6, 0.75], [-0.6, -0.75], [0.62, -0.72], [-0.62, 0.72]].map(([u, v]) => [cx + u * s, cy + v * s]);
+    ctx.strokeStyle = 'rgba(200,170,255,0.45)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); for (const [px, py] of luar) { ctx.moveTo(cx, cy); ctx.lineTo(px, py); } ctx.stroke();
+    luar.forEach(([px, py], i) => {
+      const berbalik = balik && i % 3 !== 1; // sebagian besar jalur berbalik
+      for (let n = 0; n < 2; n++) {
+        let f = ((t * 0.45 + n * 0.5 + i * 0.11) % 1);
+        if (berbalik) f = 1 - f;
+        ctx.fillStyle = berbalik ? 'rgba(160,158,175,' + (0.75 * Math.sin(f * Math.PI)) + ')' : 'rgba(255,226,140,' + (0.9 * Math.sin(f * Math.PI)) + ')';
+        ctx.beginPath(); ctx.arc(lerp(cx, px, f), lerp(cy, py, f), berbalik ? 4.5 : 3.2, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = berbalik ? '#9a96ac' : '#ffe28c'; // tugu kecil
+      ctx.beginPath(); ctx.moveTo(px - 3.5, py + 5); ctx.lineTo(px, py - 8); ctx.lineTo(px + 3.5, py + 5); ctx.closePath(); ctx.fill();
+    });
+    ctx.fillStyle = balik ? '#c9a8ff' : '#fff1b8'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, TAU); ctx.fill(); // pusat
+  });
+  ctx.restore(); ctx.globalAlpha = 1;
+}

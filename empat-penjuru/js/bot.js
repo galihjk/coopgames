@@ -115,7 +115,10 @@ function botUpdate(p, dt) {
     }
     const dx = p.x - z.x, dy = p.y - z.y, d = Math.hypot(dx, dy);
     if (d < z.r + p.r + 6) {
-      return d < 1 ? botHindari(p, v, 1, 0, dt, z) : botHindari(p, v, dx, dy, dt, z);
+      if (d >= 1) return botHindari(p, v, dx, dy, dt, z);
+      // telegraf tepat di bawah badan (akar rawa): keluar ke arah tujuan (kunang-kunang saat padam), bukan selalu ke kanan
+      const tuju = L.padam ? botLentera(p) : null;
+      return tuju ? botHindari(p, v, tuju.x - p.x, tuju.y - p.y, dt, z) : botHindari(p, v, p.botMacet.sisi || 1, 0, dt, z);
     }
   }
   // 1b. air akan pasang: keluar dari pasir basah lebih dulu
@@ -128,6 +131,13 @@ function botUpdate(p, dt) {
   if (teduh) {
     const a = pandangBebas(p, teduh) ? null : arahJalan(p, teduh.x, teduh.y, dt);
     if (a) botArah(v, a[0], a[1]); else if (Math.hypot(teduh.x - p.x, teduh.y - p.y) > 4) botArah(v, teduh.x - p.x, teduh.y - p.y);
+    return botCekMacet(p, v, dt);
+  }
+  // 1d. Beringin memadamkan cahaya (rawa.js): nyalakan lagi sarang kunang-kunang di arena
+  const lentera = L.padam ? botLentera(p) : null;
+  if (lentera) {
+    const a = pandangBebas(p, lentera) ? null : arahJalan(p, lentera.x, lentera.y, dt);
+    if (a) botArah(v, a[0], a[1]); else botArah(v, lentera.x - p.x, lentera.y - p.y);
     return botCekMacet(p, v, dt);
   }
   // 2. bangkitkan teman terdekat yang tumbang

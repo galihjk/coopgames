@@ -311,7 +311,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -409,6 +409,22 @@ const AKSI_CERITA = {
     if (b) lendiLoncat(b.x + (q.x < b.x ? -1 : 1) * (b.r + 26), b.y + 18);
     q.kertas = true; q.wajah = 'senang';
   },
+  // Rawa Kunang (rawa.js): Lendi melompat ke meja di pondok penelitian dan mengangkat kristal kecil dari dudukannya
+  lendiKristal() {
+    const q = L && L.lendi;
+    if (!q || !L.meja) return;
+    lendiLoncat(L.meja.x + T * 0.95, L.meja.y + T * 0.9);
+    q.kristal = true; q.wajah = 'kaget';
+    if (L.kristalRawa === 'ada') L.kristalRawa = 'diambil';
+  },
+  // ...lalu memasukkannya ke tas (tidak ada menu upgrade; NASKAH Lv6)
+  lendiSimpan() {
+    const q = L && L.lendi;
+    if (!q || !q.kristal) return;
+    q.kristal = false;
+    for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y - 10, '#bfe6ff', 70));
+    Snd.main('pop');
+  },
   // sekilas sosok berjubah kelabu di permukaan Cermin Kelabu (jam gambar, berjalan selama dialog)
   sosokCermin() { if (L) { L.sosokCermin = performance.now() / 1000; Snd.main('tink'); } },
   lendiMuncul() {
@@ -478,6 +494,7 @@ function gambarLendiDunia(q, wkt) {
   ctx.save(); ctx.translate(x, y + 9 - hop - (q.lompatTinggi || 0)); ctx.scale(0.3, 0.3);
   potretLendi(q.wajah || 'senang', wkt);
   ctx.restore();
+  if (q.kristal && !q.loncat) gambarKristalKecil(x + 1, y - 30 + Math.sin(wkt * 4) * 2, 1.1, wkt); // kristal rawa (rawa.js)
   if (q.kertas && !q.loncat) { // catatan diangkat tinggi-tinggi (adegan Senja)
     const ky = y - 30 + Math.sin(wkt * 4) * 2;
     ctx.save(); ctx.translate(x + 2, ky); ctx.rotate(Math.sin(wkt * 3) * 0.12);

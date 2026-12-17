@@ -44,6 +44,7 @@ function muatLevel(idx, d = LEVEL[idx]) {
   siapkanRintangan();
   siapkanGua(); // pelat, pintu kristal, meja penelitian (gua.js)
   siapkanGurun(); // pasir isap & badai pasir (gurun.js)
+  siapkanRawa(); // lumpur, kunang-kunang, gelap, akar hidup (rawa.js; setelah siapkanGua karena memakai L.meja)
   siapkanBosTidur();
   L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
   L.batuNyala = 0; L.kabutK = 1;
@@ -303,6 +304,10 @@ function gambarDasarPeta() {
       for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + r() * T, py + r() * T, 1.5 + r() * 1.5, 0, TAU); g.fill(); }
     } else if (ch === 'q') { // pasir isap (gurun.js)
       gambarPasirIsapPetak(g, x, y, r);
+    } else if (ch === 'l') { // lumpur (rawa.js)
+      gambarLumpurPetak(g, x, y, r);
+    } else if (ch === ',' && gy.rawa) { // rawa: paku & bunga putih kebiruan
+      gambarBungaRawa(g, px, py, r);
     } else if (ch === ',' && gy.gurun) { // gurun: kerikil & rumput kering
       for (let i = 0; i < 2; i++) { g.fillStyle = r() < 0.5 ? '#b58a52' : '#9c7444'; g.beginPath(); g.ellipse(px + 5 + r() * (T - 10), py + 5 + r() * (T - 10), 2.6, 1.8, r() * 3, 0, TAU); g.fill(); }
       const rx = px + 8 + r() * 16, ry = py + 22;
@@ -333,8 +338,9 @@ function gambarDasarPeta() {
       g.fillStyle = '#ff8f7a'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + 7 + r() * 18, py + 14 + r() * 10, 2 + r() * 1.5, 0, TAU); g.fill(); }
     } else if (ch === '~') {
       g.fillStyle = gy.air; g.fillRect(px, py, T, T);
-      if (petak(x, y - 1) !== '~' && petak(x, y - 1) !== '=') { g.fillStyle = '#c8f0ff'; g.fillRect(px, py, T, 4); }
-      if (petak(x, y + 1) !== '~' && petak(x, y + 1) !== '=') { g.fillStyle = '#3a9cc4'; g.fillRect(px, py + T - 4, T, 4); }
+      if (petak(x, y - 1) !== '~' && petak(x, y - 1) !== '=') { g.fillStyle = gy.rawa ? '#7aa098' : '#c8f0ff'; g.fillRect(px, py, T, 4); }
+      if (petak(x, y + 1) !== '~' && petak(x, y + 1) !== '=') { g.fillStyle = gy.rawa ? '#2c4e4a' : '#3a9cc4'; g.fillRect(px, py + T - 4, T, 4); }
+      if (gy.rawa) gambarTeratai(g, px, py, r); // genangan rawa: daun teratai (rawa.js)
     } else if (ch === '=') {
       g.fillStyle = '#5cc3ea'; g.fillRect(px, py, T, T);
       g.fillStyle = '#c08a55'; g.fillRect(px, py, T, T);
@@ -361,8 +367,9 @@ function gambarDasarPeta() {
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x];
     if (gy.gua && ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js
-    if (gy.gua && ch === 'm') { gambarMejaPetak(g, x, y); continue; }
-    if (ch === 'u') { gambarPilarPetak(g, x, y); continue; } // gurun.js
+    if ((gy.gua || gy.rawa) && ch === 'm') { gambarMejaPetak(g, x, y); continue; }
+    if (ch === 'u') { if (gy.rawa) gambarPilarRawa(g, x, y); else gambarPilarPetak(g, x, y); continue; } // gurun.js / rawa.js
+    if (ch === 'f') { gambarAlangKunang(g, x, y, r); continue; } // sarang kunang-kunang (rawa.js)
     if (ch !== '#') continue;
     if (gy.gua) { gambarBatuGua(g, x, y, r); continue; }
     if (gy.gurun) { gambarBukitPasir(g, x, y, r); continue; }

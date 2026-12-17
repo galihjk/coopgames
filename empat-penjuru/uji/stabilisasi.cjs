@@ -2344,7 +2344,161 @@ test('Level 5 · bot solo dan empat bot menamatkan Gurun Emas (Normal)', t => {
   }
 });
 
+test('Level 6 · Rawa Kunang ke utara: peta terjangkau, jalur aman melewati lumpur, lumpur memperlambat (imun menangkal)', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 5; G.peran = ['ksatria']; mulaiLevel(); G.mode = 'main';
+    assert.equal(L.def.nama, 'Rawa Kunang'); assert.deepEqual(L.def.progres, PROGRES_TUGU[6]);
+    assert.ok(L.peta.every(r => r.length === L.w));
+    assert.ok(L.tugu.y < L.mulai.y && L.bosXY.y < L.tugu.y, 'perjalanan ke utara: tugu & bos di atas');
+    assert.ok(L.lumpur.length > 60 && L.lentera.length >= 8 && L.gelap);
+    assert.ok(L.lentera.some(o => o.bos) && L.lentera.some(o => !o.bos), 'ada kunang-kunang di arena & di jalan');
+    L.zona.forEach(z => { z.status = 'beres'; });
+    const pj = petaJarak(Math.floor(L.mulai.x / T), Math.floor(L.mulai.y / T));
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (!padat(x, y)) assert.ok(pj[x + y * L.w] >= 0, 'petak ' + x + ',' + y);
+    const aman = petaJarak(Math.floor(L.mulai.x / T), Math.floor(L.mulai.y / T), (x, y) => padat(x, y) || petak(x, y) === 'l');
+    assert.ok(aman[Math.floor(L.tugu.x / T) + (Math.floor(L.tugu.y / T) + 2) * L.w] >= 0, 'zona lumpur bisa diseberangi tanpa menginjak lumpur');
+    const p = tim[0], q = L.lumpur.find(c => petak(c.x + 1, c.y) === 'l' && petak(c.x + 2, c.y) === 'l' && petak(c.x + 3, c.y) === 'l');
+    p.x = (q.x + 0.5) * T; p.y = (q.y + 0.5) * T;
+    updateRawa(1 / 60); updateRawa(1 / 60);
+    assert.equal(p.status.slow.filter(e => e.lumpur).length, 1, 'satu entri slow lumpur');
+    const x0 = p.x; IN[p.slot].mx = 1; IN[p.slot].my = 0;
+    for (let i = 0; i < 20; i++) { updateRawa(1 / 60); updatePemain(p, 1 / 60); }
+    const lambat = p.x - x0;
+    p.status = null; beriImunitasStatus(p, 'slow', 5); p.x = x0;
+    for (let i = 0; i < 20; i++) { updateRawa(1 / 60); updatePemain(p, 1 / 60); }
+    assert.ok(!p.status.slow.length, 'imun slow menangkal lumpur');
+    assert.ok(p.x - x0 > lambat * 1.3, 'di lumpur langkah lebih pendek');
+    render();
+  `);
+});
+
+test('Level 6 · kunang-kunang menyala setelah didekati sebentar; tugu menyalakan kunang-kunang arena', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 5; G.peran = ['pemanah']; mulaiLevel(); G.mode = 'main';
+    const p = tim[0], o = L.lentera.find(o => !o.bos);
+    assert.ok(L.lentera.every(o => !o.nyala), 'awal level: semua padam');
+    p.x = o.x + T; p.y = o.y;
+    for (let i = 0; i < Math.floor(60 * LENTERA.tahan) - 3; i++) updateRawa(1 / 60);
+    assert.ok(!o.nyala, 'belum cukup lama');
+    for (let i = 0; i < 6; i++) updateRawa(1 / 60);
+    assert.ok(o.nyala, 'menyala setelah berdiri dekat');
+    assert.ok(L.lentera.filter(o => o.bos).every(o => !o.nyala));
+    L.tuguFase = 'menyala'; updateRawa(1 / 60);
+    assert.ok(L.lentera.filter(o => o.bos).every(o => o.nyala), 'tugu menyala → arena terang');
+    render();
+  `);
+});
+
+test('Level 6 · akar hidup hanya di zona akar: lingkaran akar mengunci (root) dan imunitas root menangkal', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 5; G.peran = ['ksatria']; mulaiLevel(); G.mode = 'main';
+    const k = L.def.akar.zona[0];
+    L.zona.slice(0, k).forEach(z => { z.status = 'beres'; });
+    for (let i = 0; i < 300; i++) updateRawa(1 / 60);
+    assert.ok(!bahaya.some(z => z.akar), 'belum di zona akar: tidak ada akar');
+    aktifkanZona(k); L.gelT = 0; panggilGelombang();
+    musuh.forEach(e => { e.cd = 99; });
+    const p = tim[0]; p.hp = p.hpMax;
+    for (let i = 0; i < 60 * 3 && !bahaya.some(z => z.akar); i++) updateRawa(1 / 60);
+    const z = bahaya.find(z => z.akar);
+    assert.ok(z && z.status && z.status[0].jenis === 'root', 'akar muncul di bawah pahlawan');
+    z.x = p.x; z.y = p.y; z.t = z.tMax !== undefined ? z.tMax : z.t;
+    let root = 0;
+    for (let i = 0; i < 120; i++) { updateBahaya(1 / 60); root = Math.max(root, p.status ? p.status.root : 0); }
+    assert.ok(root > 0.5, 'pahlawan terkunci akar (' + root + ')');
+    p.status = null; beriImunitasStatus(p, 'root', 5);
+    buatBahaya(p.x, p.y, AKAR.r, 0.05, AKAR.dmg, null, { akar: true, mandiri: true, status: [{ jenis: 'root', durasi: AKAR.root }] });
+    for (let i = 0; i < 30; i++) updateBahaya(1 / 60);
+    assert.ok(!(p.status && p.status.root > 0), 'imun root menangkal akar');
+    render();
+  `);
+});
+
+test('Level 6 · Beringin memadamkan cahaya di 66%/33%: kebal sampai kunang-kunang arena dinyalakan lagi, bot menyalakannya', () => {
+  buatGame()(`
+    G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 5; G.peran = ['ksatria']; mulaiLevel(); G.mode = 'main';
+    const k = L.zona.findIndex(z => z.bos);
+    L.zona.slice(0, k).forEach(z => { z.status = 'beres'; });
+    aktifkanZona(k); L.gelT = 0; panggilGelombang();
+    L.bosTidur = null; L.tuguFase = 'bos'; L.arenaTutup = true;
+    updateRawa(1 / 60);
+    const bos = musuh.find(e => e.jenis === 'beringin'); bos.muncul = 0;
+    const p = tim[0]; p.x = L.tugu.x; p.y = L.tugu.y - T * 2; p.hp = p.hpMax;
+    for (const [batas, n] of [[0.65, 1], [0.32, 2]]) {
+      bos.hp = bos.hpMax * batas; bos.aksi = null; bos.cd = 5;
+      updateMusuh(bos, 1 / 60);
+      assert.equal(bos.aksi.nama, 'padamkanCahaya'); assert.equal(bos.kebal, true); assert.equal(bos.padamN, n);
+      assert.ok(L.padam && L.lentera.filter(o => o.bos).every(o => !o.nyala), 'kunang-kunang arena padam');
+      const hp = bos.hp; lukaiMusuh(bos, 50, p); assert.equal(bos.hp, hp, 'kebal selama padam');
+      let t = 0;
+      while ((bos.kebal || L.padam) && t < 20) {
+        p.hp = p.hpMax; bos.cd = 9; botUpdate(p, 1 / 60); updatePemain(p, 1 / 60); updateMusuh(bos, 1 / 60); updateRawa(1 / 60); updateBahaya(1 / 60);
+        t += 1 / 60;
+      }
+      assert.ok(!bos.kebal && !L.padam, 'padam selesai');
+      assert.ok(t < SERANGAN_M.padamkanCahaya.pulih - 1, 'bot menyalakan kunang-kunang sebelum waktu habis (' + t.toFixed(1) + ' dtk)');
+      musuh = musuh.filter(e => e.hidup);
+    }
+    bos.aksi = null; lukaiMusuh(bos, bos.hp + 1, p);
+    assert.equal(L.bosMurni.boneka, 'murni');
+    render();
+  `);
+});
+
+test('Level 6 · adegan: Lendi memungut kristal, latar kristal & aliran, kosakata tanpa istilah lama', () => {
+  buatGame()(`
+    const semua = ['peta', 'catatan', 'tugu', 'bangun', 'bos'].map(k => CERITA[k][6]);
+    assert.ok(semua.every(Boolean), 'lima adegan Lv6 ada');
+    const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
+    assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal|perangkat|Dimensi/.test(teks), 'kosakata');
+    assert.ok(!/Arka sendiri|pelaku/.test(teks), 'pelaku belum dibuka');
+    assert.ok(!SINGGAH_ISTANA.includes(5) || !CERITA.singgah[6], 'Lv6 tanpa persinggahan');
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 5; G.peran = ['penyihir']; mulaiLevel(); G.mode = 'main';
+    assert.equal(L.kristalRawa, 'ada'); assert.ok(Array.isArray(L.kristal), 'L.kristal tetap milik gua.js');
+    L.zona.forEach((z, i) => { if (i < 2) z.status = 'beres'; });
+    const p = tim[0]; p.x = L.meja.x; p.y = L.meja.y + T * 1.5;
+    updateGua(1 / 60);
+    assert.ok(G.cerita, 'adegan catatan diputar di dekat meja');
+    const latar = [];
+    for (let k = 0; k < 10 && G.cerita; k++) {
+      latar.push(latarBaris(G.cerita)); render(); updateCerita(5); updateCerita(1);
+      if (k === 0) assert.ok(L.lendi.kristal && L.kristalRawa === 'diambil', 'Lendi memungut kristal');
+      lanjutCerita();
+    }
+    assert.ok(latar.includes('kristal') && !L.lendi.kristal, 'kristal disimpan di tas');
+    L.bosTidur = null; L.bosMurni = bonekaBos('beringin', L.bosXY.x, L.bosXY.y, 'murni');
+    mulaiCerita(CERITA.bos[6]);
+    const latar2 = [];
+    for (let k = 0; k < 10 && G.cerita; k++) { latar2.push(latarBaris(G.cerita)); render(); updateCerita(5); updateCerita(1); lanjutCerita(); }
+    assert.ok(latar2.includes('aliran'));
+  `);
+});
+
+test('Level 6 · bot solo dan empat bot menamatkan Rawa Kunang (Normal)', t => {
+  for (const [jumlah, benih] of [[1, 3511], [4, 3541]]) {
+    const hasil = simulasiBot(5, 'normal', jumlah, benih);
+    t.diagnostic(jumlah + ' bot · benih ' + benih + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe);
+    assert.ok(hasil.tamat, JSON.stringify(hasil.macet));
+  }
+});
+
 if (process.argv.includes('--matriks')) {
+  test('Matriks Lv6 Rawa Kunang · 12 kombinasi bot', t => {
+    const gagal = [];
+    for (const [i, nama] of ['mudah', 'normal', 'sulit'].entries()) for (const jumlah of [1, 2, 3, 4]) {
+      const benih = 3500 + 10 * jumlah + i;
+      const hasil = simulasiBot(5, nama, jumlah, benih);
+      const namaSkenario = 'Lv6 ' + nama + ' ' + jumlah + ' bot · benih ' + benih;
+      t.diagnostic(namaSkenario + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe + ' · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
+      if (!hasil.tamat) { t.diagnostic(JSON.stringify(hasil.macet)); gagal.push(namaSkenario); }
+    }
+    assert.deepEqual(gagal, []);
+  });
   test('Matriks Lv5 Gurun Emas · 12 kombinasi bot', t => {
     const gagal = [];
     for (const [i, nama] of ['mudah', 'normal', 'sulit'].entries()) for (const jumlah of [1, 2, 3, 4]) {

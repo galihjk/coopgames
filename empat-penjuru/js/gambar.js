@@ -23,6 +23,9 @@ function gambarDunia() {
   gambarGerbang(wkt);
   gambarGua(wkt); // pelat, pintu kristal, kilau kristal, celah catatan (gua.js)
   gambarGurun(wkt); // pasir isap berputar (gurun.js)
+  gambarRawa(wkt); // gelembung lumpur (rawa.js)
+  gambarGelap(wkt); // rawa gelap: hanya menutupi tanah, telegraf & tokoh tetap terang (rawa.js)
+  gambarKunang(wkt); // kunang-kunang & kristal di pondok (rawa.js)
   gambarKabut(wkt);
   gambarLingkaranTugu(wkt);
   gambarPetunjukJalan(wkt);
@@ -206,6 +209,15 @@ function gambarBahaya(z) {
       const s = i * 1.57 + z.t * 2, rr = z.r * 0.5;
       gambarLidahApi(z.x + Math.cos(s) * rr, z.y + Math.sin(s) * rr * 0.6, 3 + f * 5, false);
     }
+  }
+  if (z.akar) { // akar hidup: ujung akar mulai mencuat dari tanah, menjulang saat telegraf penuh
+    ctx.strokeStyle = '#5a3d22'; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const s = i * 1.26 + 0.4, rr = z.r * (0.35 + (i % 2) * 0.3), x = z.x + Math.cos(s) * rr, y = z.y + Math.sin(s) * rr * 0.6;
+      const h = 3 + f * f * 16;
+      ctx.lineWidth = 4 - f; ctx.beginPath(); ctx.moveTo(x, y + 2); ctx.quadraticCurveTo(x + 4, y - h * 0.5, x - 2, y - h); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
   }
   if (z.serpih) { // serpihan cermin jatuh dari langit-langit gua
     const h = (1 - f) * 200;
@@ -711,7 +723,7 @@ function gambarMusuh(e, wkt) {
     ctx.restore(); ctx.globalAlpha = 1;
     return;
   }
-  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
+  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
   ctx.save(); ctx.translate(e.x, e.y - (e.lompatTinggi || 0));
   GAMBAR_MUSUH[e.jenis](e, wkt, siap);
   ctx.restore();
@@ -791,6 +803,88 @@ function gambarBayangan(e, wkt, siap) {
   ctx.beginPath(); ctx.ellipse(0, 1, 15, 19, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
 }
 const GAMBAR_MUSUH = {
+  // ---- Level 6 ----
+  katak(e, wkt, siap) {
+    const ka = Math.cos(e.hadap) >= 0 ? 1 : -1, lompat = Math.max(0, Math.sin((e.lompatT || 0) * TAU)) * 6, gembung = siap * 3;
+    ctx.translate(0, -lompat);
+    ctx.fillStyle = '#4e6a32'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 9, 9, 6, 3.5, sx * 0.3, 0, TAU); ctx.fill(); } // kaki
+    ctx.fillStyle = '#6f8f3e'; ctx.beginPath(); ctx.ellipse(0, 3, 12 + gembung, 9 + gembung * 0.6, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#a7b86a'; ctx.beginPath(); ctx.ellipse(ka * 2, 7, 8, 4.5, 0, 0, TAU); ctx.fill(); // perut
+    ctx.fillStyle = '#5c4a2e'; for (const [dx, dy] of [[-5, -1], [4, -3], [-1, 2]]) { ctx.beginPath(); ctx.arc(dx, dy, 1.6, 0, TAU); ctx.fill(); } // cipratan lumpur
+    for (const sx of [-1, 1]) { // mata menonjol
+      ctx.fillStyle = '#6f8f3e'; ctx.beginPath(); ctx.arc(ka * 3 + sx * 5, -6, 4, 0, TAU); ctx.fill();
+      ctx.fillStyle = siap ? '#ffb06a' : '#f4f0c8'; ctx.beginPath(); ctx.arc(ka * 3 + sx * 5, -6.5, 2.6, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#1a1a10'; ctx.fillRect(ka * 3 + sx * 5 - 1.6, -7, 3.2, 1.2);
+    }
+  },
+  capung(e, wkt, siap) {
+    const kepak = Math.sin(wkt * 40 + e.animT * 3), naik = -11 + Math.sin(e.animT * 3) * 2, a = e.hadap;
+    ctx.translate(0, naik);
+    ctx.fillStyle = 'rgba(200,220,235,0.55)'; ctx.strokeStyle = 'rgba(120,140,160,0.7)'; ctx.lineWidth = 0.8;
+    for (const sx of [-1, 1]) for (const dy of [-2, 2]) { // empat sayap bening
+      ctx.save(); ctx.rotate(a + sx * (Math.PI / 2 - 0.25 * kepak) + (dy > 0 ? sx * 0.35 : 0));
+      ctx.beginPath(); ctx.ellipse(9, 0, 9, 2.8, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    ctx.save(); ctx.rotate(a);
+    ctx.fillStyle = '#6c7a8a'; ctx.fillRect(-16, -1.5, 14, 3); // ekor panjang
+    ctx.fillStyle = '#8a9aa8'; ctx.beginPath(); ctx.ellipse(0, 0, 5, 3.5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = siap ? '#ff9a6a' : '#b9b4cc'; ctx.beginPath(); ctx.arc(5, -2.2, 2.2, 0, TAU); ctx.arc(5, 2.2, 2.2, 0, TAU); ctx.fill(); // mata kelabu (kabut)
+    ctx.restore();
+  },
+  sulur(e, wkt, siap) {
+    ctx.fillStyle = '#3d2e1c'; ctx.beginPath(); ctx.ellipse(0, 10, 15, 6, 0, 0, TAU); ctx.fill(); // tanah tersibak
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 4; i++) { // sulur meliuk
+      const dx = (i - 1.5) * 6, goyang = Math.sin(wkt * 2 + i * 1.3 + e.animT) * (4 + siap * 6), h = 18 + (i % 2) * 8 + siap * 6;
+      ctx.strokeStyle = i % 2 ? '#5d7a3a' : '#4a6630'; ctx.lineWidth = 5 - i * 0.5;
+      ctx.beginPath(); ctx.moveTo(dx, 9); ctx.quadraticCurveTo(dx + goyang, 9 - h * 0.5, dx - goyang * 0.6, 9 - h); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    ctx.fillStyle = 'rgba(150,150,170,0.35)'; ctx.beginPath(); ctx.arc(0, -8, 10, 0, TAU); ctx.fill(); // kabut di pucuk
+    ctx.fillStyle = siap ? '#ff9a6a' : '#c9c4dc'; ctx.beginPath(); ctx.arc(-3, -6, 1.8, 0, TAU); ctx.arc(3, -6, 1.8, 0, TAU); ctx.fill();
+  },
+  // Beringin Murung: batang tua berwajah, akar gantung, tajuk lebar. Dirasuki = mata kelabu & kabut; Padamkan Cahaya
+  // (kebal) = aura gelap berputar; murni = tajuk hijau segar dengan kunang-kunang.
+  beringin(e, wkt, siap) {
+    const tidur = e.boneka === 'tidur' && !e.bangun, murni = e.boneka === 'murni', kebal = !!e.kebal;
+    const goyang = Math.sin(wkt * 1.2 + (e.animT || 0)) * (tidur ? 0.5 : 1.5) + siap * Math.sin(wkt * 30) * 2;
+    ctx.fillStyle = 'rgba(20,30,20,0.35)'; ctx.beginPath(); ctx.ellipse(0, 30, 46, 11, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#5a3d22'; ctx.lineCap = 'round'; // akar di tanah
+    for (const [dx, dy, l] of [[-1, 0.2, 30], [1, 0.25, 32], [-0.6, 0.8, 20], [0.7, 0.7, 22]]) { ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(dx * 12, 22); ctx.quadraticCurveTo(dx * (12 + l * 0.6), 24 + dy * 4, dx * (12 + l), 26 + dy * 10); ctx.stroke(); }
+    ctx.fillStyle = '#6a4a2c'; // batang
+    ctx.beginPath(); ctx.moveTo(-20, 28); ctx.quadraticCurveTo(-14, 0, -18, -26); ctx.lineTo(18, -26); ctx.quadraticCurveTo(14, 0, 20, 28); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,25,12,0.5)'; ctx.lineWidth = 1.5;
+    for (const dx of [-10, -3, 6, 12]) { ctx.beginPath(); ctx.moveTo(dx, 26); ctx.quadraticCurveTo(dx + 3, 0, dx - 2, -24); ctx.stroke(); }
+    // tajuk
+    const daun = murni ? ['#4f9a48', '#66b85a', '#7fd06a'] : kebal ? ['#2a3a30', '#33463a', '#3d5244'] : ['#3d5f45', '#4a6e50', '#5a7e5e'];
+    for (const [dx, dy, r, w] of [[-28, -40, 22, 0], [26, -42, 22, 0], [0, -56, 28, 1], [-14, -62, 18, 2], [16, -60, 18, 2], [0, -36, 24, 1]]) {
+      ctx.fillStyle = daun[w]; ctx.beginPath(); ctx.arc(dx + goyang, dy, r, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = murni ? '#8a6a3e' : '#6a5236'; ctx.lineWidth = 2; // akar gantung
+    for (const dx of [-34, -24, 22, 32, -8, 10]) { const l = 26 + (Math.abs(dx) % 7) * 3; ctx.beginPath(); ctx.moveTo(dx + goyang, -34); ctx.quadraticCurveTo(dx + goyang + Math.sin(wkt + dx) * 3, -34 + l * 0.5, dx + goyang * 0.5, -34 + l); ctx.stroke(); }
+    ctx.lineCap = 'butt';
+    // wajah di batang
+    if (tidur) {
+      ctx.strokeStyle = '#2e1c0c'; ctx.lineWidth = 2; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 7, -8, 3.5, 0.2, Math.PI - 0.2); ctx.stroke(); }
+    } else {
+      ctx.fillStyle = '#2e1c0c'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 7, -9, 4.5, 3.5, 0, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = murni ? '#ffd56a' : kebal ? '#b89ae8' : siap ? '#ff9a6a' : '#b9b4cc';
+      for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 7, -9, 2, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = '#2e1c0c'; ctx.lineWidth = 2.2; ctx.beginPath();
+      if (murni) ctx.arc(0, -1, 6, 0.3, Math.PI - 0.3); else { ctx.moveTo(-6, 3); ctx.quadraticCurveTo(0, -1, 6, 3); }
+      ctx.stroke();
+    }
+    if (murni) for (let i = 0; i < 7; i++) { const a = wkt * 0.7 + i * 0.9; gambarKelip(Math.cos(a) * 40, -46 + Math.sin(a * 1.4) * 20, wkt * 4 + i); }
+    else if (!tidur) { // kabut kelabu
+      ctx.fillStyle = 'rgba(150,150,170,0.3)';
+      for (let i = 0; i < 5; i++) { const a = wkt * 1.1 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 34, -20 + Math.sin(a) * 18, 8, 0, TAU); ctx.fill(); }
+    }
+    if (kebal) { // Padamkan Cahaya: lingkaran gelap berputar, tak bisa dilukai
+      ctx.strokeStyle = 'rgba(120,90,170,' + (0.55 + 0.3 * Math.sin(wkt * 7)) + ')'; ctx.lineWidth = 3;
+      for (let i = 0; i < 3; i++) { const a = -wkt * 4 + i * 2.1; ctx.beginPath(); ctx.ellipse(0, -14, 52 - i * 5, 46 - i * 5, 0, a, a + 2.2); ctx.stroke(); }
+    }
+    if (siap > 0) { ctx.fillStyle = 'rgba(180,255,140,' + siap * 0.25 + ')'; ctx.beginPath(); ctx.arc(0, -30, 46, 0, TAU); ctx.fill(); }
+  },
   // ---- Level 5 ----
   nasar(e, wkt, siap) {
     const kepak = Math.sin(wkt * 12 + e.animT * 2), naik = -12 + Math.sin(e.animT * 2.5) * 2;
@@ -1278,6 +1372,17 @@ function gambarPeluru(b) {
       ctx.strokeStyle = i % 2 ? 'rgba(236,206,140,0.9)' : 'rgba(196,150,82,0.9)'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(b.x + Math.sin(s) * 2, y, lebar, lebar * 0.35, 0, s % TAU, s % TAU + 4.4); ctx.stroke();
     }
+  } else if (b.jenis === 'lumpur') { // gumpalan lumpur Katak Lumpur
+    ctx.fillStyle = 'rgba(60,45,25,0.3)'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 9, 7, 3, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#6a5434'; ctx.beginPath(); ctx.arc(b.x, b.y, 7, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8a7048'; ctx.beginPath(); ctx.arc(b.x - 2, b.y - 2, 3, 0, TAU); ctx.fill();
+  } else if (b.jenis === 'biji') { // biji keras Beringin
+    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
+    ctx.fillStyle = 'rgba(200,255,150,0.3)'; ctx.beginPath(); ctx.ellipse(-3, 0, 12, 7, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8a5a2e'; ctx.strokeStyle = '#4a2e14'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, 7, 4.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#6fae4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(-11, -3); ctx.stroke();
+    ctx.restore();
   } else if (b.jenis === 'serpih') { // serpihan Tunas Kristal
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
     ctx.fillStyle = 'rgba(160,240,255,0.35)'; ctx.beginPath(); ctx.ellipse(-4, 0, 12, 6, 0, 0, TAU); ctx.fill();
@@ -1339,8 +1444,8 @@ function gambarEfek(f) {
     for (let i = 0; i < n; i++) {
       const sudut = a + i * TAU / n;
       ctx.beginPath(); ctx.arc(p.x, p.y, r, sudut, sudut + (f.tarik ? 1.45 : 2.55));
-      ctx.strokeStyle = f.tarik ? '#184f66' : '#385d85'; ctx.lineWidth = 11 - k * 6; ctx.stroke();
-      ctx.strokeStyle = f.tarik ? '#83f5e9' : f.biru ? '#a3d7ff' : f.emas ? '#ffe39a' : '#f3f7ff'; ctx.lineWidth = 6 - k * 3; ctx.stroke();
+      ctx.strokeStyle = f.tarik ? '#184f66' : f.daun ? '#3f6b34' : '#385d85'; ctx.lineWidth = 11 - k * 6; ctx.stroke();
+      ctx.strokeStyle = f.tarik ? '#83f5e9' : f.biru ? '#a3d7ff' : f.emas ? '#ffe39a' : f.daun ? '#a8e07a' : '#f3f7ff'; ctx.lineWidth = 6 - k * 3; ctx.stroke();
       if (f.tarik) {
         const t = sudut + 0.7, x = p.x + Math.cos(t) * r, y = p.y + Math.sin(t) * r;
         ctx.beginPath(); ctx.moveTo(x - Math.sin(t) * 7, y + Math.cos(t) * 7);
