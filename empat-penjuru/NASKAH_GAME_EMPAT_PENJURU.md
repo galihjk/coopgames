@@ -139,7 +139,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **Lendi:** Kapaknya kecil, kok.
 
-**Raja Goblin:** JANGAN POTONG PIDATOKU! Sang Pemudar menjanjikan hutan ini jika aku memadamkan tugu!
+**Raja Goblin:** JANGAN POTONG PIDATOKU! Utusan Sang Pemudar sendiri yang berjanji: hutan ini milikku kalau aku memadamkan tugu!
 
 **Kirana:** Kamu sengaja membantu Sang Pemudar?!
 
@@ -202,6 +202,8 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 **Kirana:** Tirta! Mereka pahlawan yang dipanggil melalui Gerbang.
 
 **Tirta:** Pahlawan Gerbang… aku ingat. Dahulu ada empat. Mereka membebaskan kami, seperti kalian sekarang.
+
+**Tirta:** Lalu kami berempat mengepung Sang Pemudar dari empat penjuru, sementara mereka bertarung di tengah. Begitulah ia dikurung.
 
 **Lendi:** Aku tahu! Lalu mereka semua pulang dan punya patung!
 
@@ -497,9 +499,13 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **Kirana:** Penyihir? Bukankah kamu bekerja untuk Sang Pemudar?
 
-**Raja Goblin:** Iya! Tapi yang menunjukkan cara merusak tugu adalah orang berjubah itu. Katanya aku akan mendapat kerajaan!
+**Raja Goblin:** Iya! Utusannya yang selalu datang, si penyihir berjubah. Dia yang menunjukkan cara merusak tugu. Katanya aku akan mendapat kerajaan!
 
-**Kirana:** Siapa dia?
+**Kirana:** Kamu pernah bertemu Sang Pemudar sendiri?
+
+**Raja Goblin:** Er… belum. Tapi utusannya bilang Sang Pemudar sangat terkesan padaku!
+
+**Kirana:** Siapa utusan itu?
 
 **Raja Goblin:** Mana aku tahu! Dia selalu menutupi wajahnya. Kalau bertemu dia lagi, sampaikan aku minta ganti rugi!
 
@@ -541,7 +547,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **SINEMATIK**
 
-**Fajar:** Empat penjuru kembali bebas. Tetapi jaringan kita belum sepenuhnya aman.
+**Fajar:** Empat penjuru kembali bebas. Terakhir kali kami berempat bebas bersamaan adalah saat mengepung Sang Pemudar dahulu. Tetapi jaringan kita belum sepenuhnya aman.
 
 **Kirana:** Kami menemukan peta yang dipakai goblin. Arahnya cocok dengan catatan penelitian Arka.
 
@@ -817,7 +823,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 ### Rencana hampir berhasil
 
-**SINEMATIK FINAL · Kendali tidak aktif mulai di sini**
+**SINEMATIK** · Kendali dinonaktifkan sementara.
 
 *Musik pertarungan mereda. Arka berlutut dengan tongkat retak. Lendi keluar dari persembunyiannya, berlari mendekati rombongan sambil membuka tas.*
 
@@ -833,21 +839,15 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **Arka:** Aku tidak membutuhkan batas! Aku akan mengambil seluruh kekuatannya!
 
-*Gelombang hitam meledak dari tubuhnya. Seluruh avatar terhempas dan tumbang. Kristal terlepas, menggelinding di dekat reruntuhan. Lendi terpental ke balik batu; tasnya jatuh di sampingnya.*
+*Gelombang hitam meledak dari tubuhnya. Rombongan terhempas mundur, tetapi tetap berdiri. Kristal terlepas dan menggelinding ke dekat batu tempat Lendi bersembunyi. Kubah ungu baru menyelubungi perangkat; sulur-sulur cahaya darinya meraih Tanda di tangan para pahlawan.*
 
-*HUD pertarungan sudah tidak aktif. Tidak ada layar game over, tombol revive, fase bos tambahan atau penalti kepada pemain.*
+**Arka:** Kalian kira aku tidak bersiap menghadapi pemilik Tanda? Dulu aku salah satu dari kalian.
 
-### Saat tidak seorang pun bisa berdiri
+### Medan penyedot Tanda
 
-*Arka melayang mendekati para pahlawan. Garis energi dari Tanda mereka tertarik menuju tubuhnya. Ia menahan mereka dengan sihir yang menargetkan Tanda Penjuru.*
+**GAMEPLAY singkat** · Kendali aktif. Pemain dapat mencoba berlari ke perangkat. Di dalam medan, avatar melambat, Tanda di punggung tangan berkedip, lalu terdorong keluar. Tidak ada damage dan build tidak berkurang. Arka melayang di atas perangkat dan belum menyerang. Bila dalam beberapa detik tidak ada yang mencoba, satu avatar terdorong keluar secara otomatis agar aturannya terlihat.
 
-**Arka:** Kalian telah membawakan kekuatan sepuluh tugu kepadaku. Sekarang serahkan sisanya!
-
-*Lendi perlahan bangkit dari balik batu. Ia melihat para pahlawan yang tidak bergerak.*
-
-**Lendi:** Hei... bangun. Kita harus pulang!
-
-*Tidak ada jawaban. Lendi mencoba mencari proyeksi Kirana. Tidak ada yang muncul.*
+**Arka:** Selama Tanda itu ada di tangan kalian, alat ini bukan untuk kalian.
 
 ### Empat Penjaga datang
 
@@ -857,7 +857,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 *Montase cepat: Tirta, Senja, Himawan dan Fajar diselimuti cahaya. Empat aliran energi melesat melalui jaringan tugu yang telah pulih. Keempatnya muncul secara fisik di tugu kesepuluh, lalu memasuki portal. Tidak ada perjalanan darat; portal tetap terbuka berkat jaringan tugu.*
 
-**SINEMATIK · Kembali ke arena** · Arka mendekati pemain. Gelombang air menghantamnya dan memutus tarikan energi dari Tanda. Empat Penjaga memasuki arena.
+**SINEMATIK · Kembali ke arena** · Arka mengulurkan tangan ke arah rombongan; garis energi tertarik dari Tanda mereka. Gelombang air menghantamnya dan memutus tarikan itu. Empat Penjaga memasuki arena.
 
 **Tirta:** Belum selesai!
 
@@ -865,23 +865,41 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **Tirta:** Kau pikir aku berjalan ke sini?
 
-**Arka:** Bahkan kekuatan kalian berempat tidak akan mampu menandingiku!
+*Keempat Penjaga mengambil posisi sesuai penjuru, seperti yang pernah diceritakan Tirta. Tirta membelenggu Arka dengan arus air; Himawan membekukan geraknya; Senja menekan Kabut dengan cahaya api; Fajar mengurungnya dalam pusaran angin. Empat warna menyatu, membentuk belenggu raksasa. Arka tertahan di tempat, tetapi energi Hampa masih mengalir.*
 
-*Keempat Penjaga mengambil posisi sesuai penjuru. Tirta membelenggu Arka dengan arus air; Himawan membekukan geraknya; Senja menekan Kabut dengan cahaya api; Fajar mengurungnya dalam pusaran angin. Empat warna menyatu, membentuk belenggu raksasa. Arka tertahan, tetapi energi Hampa masih mengalir. Es mulai retak, air menguap, cahaya meredup.*
+**Arka:** Formasi ini… dulu aku berdiri di sana.
 
-**Himawan:** Kami tidak bisa menahannya lebih lama!
+**Himawan:** Kami tidak bisa menahannya lama!
 
-### Lendi menyelesaikan rencana
-
-*Kamera mengikuti pandangan Lendi menuju kristal yang jatuh, lalu perangkat yang sudah tidak terlindungi. Gema pendek instruksi Kirana dari Level 10 (ingatan, bukan komunikasi baru):*
+*Kamera mengikuti pandangan Lendi: kristal di dekat kakinya, para pahlawan yang tertahan di tepi medan, lalu perangkat yang sudah tidak terlindungi. Gema pendek instruksi Kirana dari Level 10 (ingatan, bukan komunikasi baru):*
 
 **Kirana (ingatan Lendi):** Setelah pelindung runtuh, pasang kristal di soket ini.
 
-*Lendi mengambil kristal. Tubuhnya gemetar. Ia memipihkan diri dan menyusup melalui celah reruntuhan, menghindari pecahan batu. Ia tidak memiliki Tanda sehingga tidak terikat sihir penyerapan Arka.*
+**Lendi:** Aku… aku tidak punya Tanda. *(menelan ludah)* Aku tidak punya Tanda!
+
+*Lendi mengambil kristal dan bersembunyi di balik batu pertama. Arka menggeram; pilar-pilar Hampa menjulang di sepanjang jalur menuju perangkat.*
+
+**Tirta:** Pahlawan! Buka jalan untuknya!
+
+### Buka jalan untuk Lendi
+
+**GAMEPLAY · Fase akhir, tanpa game over** · Arka terkunci formasi di pusat dan tidak dapat dikalahkan; bar nyawa bos diganti kemajuan perjalanan Lendi. Jalur Lendi terbagi beberapa ruas dengan batu reruntuhan sebagai tempat berlindung. Setiap ruas ditutup pilar Hampa yang memunculkan makhluk Kabut secara berkala; jumlahnya mengikuti ukuran tim. Pemain menghancurkan pilar dengan pertarungan biasa. Setelah ruas aman, Lendi berlari ke batu berikutnya. Arka menyerang pemain dari pusat dengan lingkaran, sinar dan meteor bertelegraf; makin retak belenggu, makin ganas serangannya. Medan tetap menolak pemain dari perangkat. Lendi tidak menjadi sasaran langsung selama fase yang dimainkan. Bila seluruh tim tumbang, Lendi tetap bersembunyi dan para Penjaga tetap menahan Arka; tim bangkit dan mengulang ruas yang sedang berjalan.
+
+**Lendi (berlari ke batu berikutnya, contoh):** Jangan lihat aku! Aku cuma batu! Batu yang berlari!
+
+**Arka (selama fase, contoh):** Kalian membuang tenaga demi seekor lendir?
+
+**Lendi (ruas berikutnya, contoh):** Ini lebih buruk daripada jembatan Golem!
+
+**Senja (saat belenggu retak, contoh):** Cepatlah, kecil. Cahaya kami mulai redup.
+
+### Lendi menyelesaikan rencana
+
+**SINEMATIK** · Ruas terakhir. Pilar terakhir runtuh. Lendi memipihkan diri dan menyusup melalui celah reruntuhan yang sempit menuju perangkat.
 
 **Arka:** Menjauhlah, makhluk kecil! Kau bukan pahlawan!
 
-*Lendi melihat rombongan yang tergeletak, lalu terus bergerak.*
+*Lendi melihat rombongan yang masih bertarung membuka jalan untuknya, lalu terus bergerak.*
 
 **Lendi:** Aku... bagian dari rombongan ini.
 
@@ -905,11 +923,11 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 *Arka terseret sepenuhnya. Cahaya Tanda miliknya menghilang ditelan Hampa. Pusaran mengerut. Suara dan musik hening sesaat. Sang Pemudar tidak muncul kembali.*
 
-*Garis energi yang menahan pemain putus. Avatar perlahan bangkit. Lendi masih berdiri di dekat perangkat, memegang tasnya yang kusut.*
+*Kubah medan padam. Rombongan berlari menghampiri Lendi, yang masih berdiri di dekat perangkat memegang tasnya yang kusut.*
 
 **Lendi:** Kalian baik-baik saja? …Kita benar-benar menang kali ini, kan?
 
-*Seorang avatar memberi isyarat kepada Lendi untuk kembali bersama rombongan. Sebuah jalur menuju portal pulang menyala. Portal tersebut tetap terbuka karena ditopang jaringan tugu yang stabil, terpisah dari perangkat Arka. Keempat Penjaga membantu pemain bangkit dan mengawal rombongan menuju portal.*
+*Seorang avatar memberi isyarat kepada Lendi untuk kembali bersama rombongan. Sebuah jalur menuju portal pulang menyala. Portal tersebut tetap terbuka karena ditopang jaringan tugu yang stabil, terpisah dari perangkat Arka. Keempat Penjaga mengawal rombongan menuju portal.*
 
 ### Kembali ke Arunika
 
@@ -956,7 +974,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 - Ritual tugu boleh memiliki animasi khas per wilayah, tetapi inti visual selalu sama: rombongan berkumpul, Tanda bersinar, pilihan upgrade, transformasi dengan ilustrasi tangan sementara, tugu menyala. Pada setiap transformasi yang memberikan upgrade baru, simbol terkait menyala; Warisan Legenda menyalakan inti. Gambar tangan tidak menjadi HUD permanen dan tidak muncul saat retry tanpa upgrade baru. Detail mengikuti `HUD_TANDA_PENJURU.md`. Setelah Level 1, tidak perlu mengulangi penjelasan ritual. Tugu selalu aktif sebelum bos.
 - Persinggahan istana setelah Lv3/5/7/9 merupakan bagian transisi, bukan level atau gameplay tambahan. Gunakan latar yang dapat dipakai ulang dan dialog singkat; skip harus tetap menyelesaikan aksi serah terima barang dan konteks cerita, tanpa memberi poin. Kirana fisik di istana dan proyeksi di lapangan.
 - Pada Level 4–9, jadikan penemuan penelitian bagian perjalanan utama agar pemain tidak perlu mencari informasi penting di area opsional. Pemain boleh melihat sketsa tambahan, tetapi tidak harus membaca seluruh catatan untuk memahami ending.
-- Level 10 dan 11 sengaja memiliki sinematik lebih panjang. Pecah Level 10 menjadi ritual terakhir, kesan kemenangan, jebakan Gerbang, montase pertahanan tugu, boss fight, pengungkapan Arka, eksplorasi singkat dan instruksi terakhir. Montase Penjaga pada Level 11 cukup beberapa detik; kemampuan perpindahan sudah diperkenalkan pada Level 3. Adegan final Level 11 adalah satu rangkaian yang dapat ditonton tanpa menekan tombol di tengah aksi; opsi lewati dapat tersedia, tetapi transisi status cerita harus tetap lengkap. Perkiraan tempo akhir perlu diuji setelah animasi dan UI jadi.
+- Level 10 dan 11 sengaja memiliki sinematik lebih panjang. Pecah Level 10 menjadi ritual terakhir, kesan kemenangan, jebakan Gerbang, montase pertahanan tugu, boss fight, pengungkapan Arka, eksplorasi singkat dan instruksi terakhir. Montase Penjaga pada Level 11 cukup beberapa detik; kemampuan perpindahan sudah diperkenalkan pada Level 3. Akhir Level 11 berurutan: sinematik kebangkitan Arka → uji medan penyedot Tanda singkat → kedatangan Penjaga → fase gameplay "Buka jalan untuk Lendi" (tanpa game over) → sinematik penutup. Sinematik boleh dilewati, tetapi transisi status cerita harus tetap lengkap; fase gameplay tetap dimainkan. Perkiraan tempo akhir perlu diuji setelah animasi dan UI jadi.
 - Nama Arka baru muncul Level 5; ia dikenang secara positif. Tidak ada visual wajah atau dialog rahasia dari sudut pandang Arka sebelum pengungkapan Level 10. Nama Level 11 hanya muncul setelah pengungkapan.
-- Jangan memberi pemain kekuatan tambahan lewat kristal. Perangkat menjadi terbuka karena pemain menang, Kirana menyediakan pengetahuan, Lendi melaksanakan rencana ketika pemain tumbang, dan Penjaga menahan Arka dalam formasi empat penjuru. Jaringan tugu yang telah pulih mempertahankan portal pulang. Tidak ada tokoh yang menggantikan perjuangan pemain.
+- Jangan memberi pemain kekuatan tambahan lewat kristal. Perangkat menjadi terbuka karena pemain menang, Kirana menyediakan pengetahuan, Lendi melaksanakan rencana karena medan menolak pemilik Tanda sementara pemain membuka jalannya, dan Penjaga menahan Arka dalam formasi empat penjuru dari perang pertama. Jaringan tugu yang telah pulih mempertahankan portal pulang. Tidak ada tokoh yang menggantikan perjuangan pemain.
 - Rancangan dialog, judul fase Arka, nama Kristal Jangkar, letak ruang penelitian, perilaku bos Level 4–11, serta komposisi zona dan mekanik baru Level 11 belum merupakan keputusan teknis. Nama wilayah dan bos Level 1–10 dipertahankan; sistem upgrade mengikuti dokumentasi upgrade tersendiri.

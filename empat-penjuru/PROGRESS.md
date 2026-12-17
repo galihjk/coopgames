@@ -1,5 +1,12 @@
 # Progres Empat Penjuru
 
+## Revisi cerita: Raja Goblin, formasi empat penjuru, ending Level 11 · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code bersama pemilik · dokumen saja, kode tidak berubah
+
+- Keputusan pemilik dari diskusi cerita: (1) Raja Goblin mengira bekerja untuk Sang Pemudar, padahal yang selalu menemuinya "si penyihir berjubah" (Arka) yang mengaku utusan; (2) formasi empat penjuru adalah cara Sang Pemudar dikurung pada perang pertama, ditanam lewat Tirta (Lv3) dan Fajar (Lv9); (3) akhir Level 11 menjadi fase gameplay tanpa game over "Buka jalan untuk Lendi" (Arka terkunci formasi, pemain menghancurkan pilar Hampa di jalur Lendi), menggantikan adegan semua pahlawan tumbang; (4) perangkat Arka diselubungi medan penyedot Tanda yang menolak pemilik Tanda, sehingga hanya Lendi yang dapat memasang kristal.
+- `CERITA.md` (catatan revisi, §3, §4.3, §4.6, Level 2/3/8/9/11, §7.2–7.3, §8.3–8.5, §9, §10) dan `NASKAH_GAME_EMPAT_PENJURU.md` (dialog Lv2, Lv3, Lv8, Lv9, ending Lv11, catatan penyutradaraan) diselaraskan. Implementasi Level 11 tetap di Tahap 9; penyelarasan dialog Lv1–3 dalam game di Tahap 7B.
+
 ## Gelembung Mana memantulkan proyektil · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code
