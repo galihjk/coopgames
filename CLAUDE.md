@@ -4,7 +4,10 @@ Kumpulan game **co-op** di browser (semua pemain satu tim). Jumlah pemain dan ca
 (satu HP, satu layar, HP masing-masing, bergiliran). Yang wajib hanya: co-op.
 
 - Repo GitHub `galihjk/coopgames`, branch `main`. Setiap push ke `main` otomatis di-deploy Netlify ke
-  https://gcoopgames.netlify.app. Isinya HTML statis, tanpa build step; publish dir = root.
+  https://gcoopgames.netlify.app (**live**). Isinya HTML statis, tanpa build step; publish dir = root.
+- **Dev:** branch `empat-penjuru/stabilisasi-fondasi` otomatis di-deploy ke situs Netlify terpisah
+  https://devgcoop.netlify.app (seluruh repo, bukan hanya Empat Penjuru). Alur: kerjakan & push ke branch dev → uji di
+  HP lewat situs dev → gabungkan ke `main` bila pemilik setuju. Push ke `main` = rilis ke pemain.
 - `index.html` di root = galeri kartu game (lihat "Galeri" di bawah).
 - Tiap game ada di foldernya sendiri dan punya `CLAUDE.md` sendiri. **Baca itu dulu** sebelum
   membaca kodenya.
@@ -44,7 +47,9 @@ dimasukkan lagi.
   desain + alasannya, resep uji. Jangan tulis daftar fitur atau angka balancing.
 
 ## Cara menguji
-Simpan skrip uji di folder scratchpad sesi, **bukan di repo**.
+Simpan skrip uji di folder scratchpad sesi, **bukan di repo**. Pengecualian: **harness uji permanen** sebuah game yang
+sengaja dipelihara bersama kodenya (sekarang hanya `empat-penjuru/uji/stabilisasi.cjs`; cara pakainya di `CLAUDE.md`/
+`AGENTS.md` game itu). Skrip uji sekali pakai tetap di scratchpad.
 - **Logika:** simulasi headless di Node. Muat JS game ke `vm` dengan DOM/canvas tiruan
   (Proxy untuk `ctx`, elemen palsu untuk `getElementById`), lalu jalankan `update(dt)` ribuan frame
   dan cek error serta perilakunya. Game yang memakai IIFE perlu disisipi satu baris yang
