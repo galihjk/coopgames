@@ -311,7 +311,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -381,9 +381,10 @@ function gambarBonekaAtas(o, wkt) {
     for (let i = 0; i < 3; i++) { const a = wkt * 4 + i * 2.1; gambarBintang(o.x + Math.cos(a) * 18, o.y - o.r - 20 + Math.sin(a) * 5, 4, '#ffd24a'); }
   }
 }
-// dipanggil kalahkanMusuh untuk bos: Penjaga/dirasuki dimurnikan, penjahat pusing (kabur lewat adegan)
+// dipanggil kalahkanMusuh untuk bos: Penjaga/dirasuki dimurnikan, penjahat pusing (kabur lewat adegan), cermin retak
 function bosDikalahkan(e) {
-  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : 'murni');
+  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : 'murni');
+  if (e.d.retak) { G.kilat = 0.3; Snd.main('tink'); }
   G.lambatT = 1.0;
   G.fokus = { x: e.x, y: e.y - 10, z: cam.z * 1.3, lambat: true };
   for (let i = 0; i < 18; i++) partikel.push({ x: e.x + rnd(-20, 20), y: e.y - rnd(0, 30), vx: rnd(-90, 90), vy: rnd(-90, 0), t: 0, tMax: rnd(0.8, 1.4), uk: rnd(6, 10), warna: 'rgba(150,150,170,0.6)' }); // kabut buyar
@@ -398,6 +399,11 @@ const AKSI_CERITA = {
     Snd.main('lempar');
     L.bosMurni = null;
   },
+  // Gua Kristal (gua.js): Lendi menyusup ke celah di atas meja penelitian / ke balik cermin yang retak
+  lendiCelah() { if (L) lendiKeCelah(); },
+  lendiSketsa() { if (L) lendiKeCermin(); },
+  // sekilas sosok berjubah kelabu di permukaan Cermin Kelabu (jam gambar, berjalan selama dialog)
+  sosokCermin() { if (L) { L.sosokCermin = performance.now() / 1000; Snd.main('tink'); } },
   lendiMuncul() {
     const b = (L && (L.bosMurni || L.bosTidur)) || tim[0];
     if (!b || L.lendi) return;
@@ -454,6 +460,7 @@ function lendiLoncat(x, y) {
   Snd.main('pop');
 }
 function gambarLendiDunia(q, wkt) {
+  if (gambarLendiCelah(q, wkt)) return; // menyusup ke celah / balik cermin (gua.js)
   let hop = q.gerak > 0 ? Math.abs(Math.sin(q.gerak * 9)) * 5 : 0, x = q.x, y = q.y;
   const l = q.loncat;
   if (l) { // busur loncatan, waktunya dari jam gambar supaya tetap jalan saat dunia berhenti (sinema/dialog)

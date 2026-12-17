@@ -1,5 +1,41 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 1): Level 4 Gua Kristal · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code atas perintah pemilik ("lanjutkan buat level 4")
+
+- **Peta** 72×17 ke **barat** (mulai kanan): 1 Mulut gua → 2 Lorong kristal → koridor (meja penelitian, pelat tekan, pintu
+  kristal) → 3 Aula kristal → 4 Tugu + Cermin Kelabu (kiri). Gaya gua: lantai batu ungu, dinding batu, kristal tiga warna,
+  gerbang zona berupa tumpukan batu-kristal. Jatah `PROGRES_TUGU[4]` (3 → 4).
+- **Mekanik** (`js/gua.js` baru): kristal `c` memantulkan proyektil pemain dan musuh (maks 2×); pelat `o` sekali injak
+  membuka pintu kristal `g` (bisa solo; bot tanpa manusia menuju pelat lewat `tujuanTim`; banner + panah petunjuk); meja
+  `m` memutar adegan catatan di tengah level (Lendi memipih masuk celah, sketsa jaringan tugu tanpa nama penulis).
+- **Musuh baru:** Kelelawar Gua (menukik), Kumbang Kristal (menyeruduk), Tunas Kristal (menembak serpih yang ikut memantul).
+- **Bos Cermin Kelabu:** Gelombang Cermin (dekat, dorong), Sinar Cermin (lajur lurus; <50% dua lajur), Hujan Serpih (1→3
+  sasaran). Di 70% dan 40% HP memanggil satu **bayangan kelabu per pahlawan** sesuai perannya (Ksatria tebas, Pemanah
+  panah, Penyihir lingkaran api, Penyembuh memulihkan bayangan & sedikit cermin) dan kebal sampai bayangannya habis (maks
+  7 dtk), pola cangkang Tirta. Kalah → cermin retak, bayangan buyar. Sosok berjubah kelabu muncul sekilas saat cermin bicara.
+- **Adegan:** `peta[4]`, `catatan[4]` (baru), `tugu[4]`, `bangun[4]`, `bos[4]`; tokoh baru "Suara dari cermin". Lagu `gua`
+  (lonceng kristal) dan `bosCermin`.
+- **Dialog usulan saya (mohon ditinjau, bukan dari NASKAH):** peta[4] ketiga baris ("Sekarang ke Barat…", "Gua penuh
+  kristal?…", "Kristal di sana memantulkan panah dan sihir…"); catatan "Ada kertas terselip di celah itu! Biar aku yang
+  ambil." (supaya pemain tahu kenapa Lendi melompat); tugu[4] kedua baris ("Tugu pertama di Barat…", "Cermin besar di sana
+  itu… kenapa bayanganku tidak ikut bergerak?"); bangun "Saat cermin memanggil bayangan, ia tidak bisa dilukai. Kalahkan
+  bayangannya dulu!". Baris Kirana sesudah bos: "memulihkan **jaringan**" di NASKAH menjadi "memulihkan **semua tugu**"
+  (kosakata §1.2). Baris lain sesuai NASKAH. NASKAH belum diubah.
+- **Parameter sementara (playtest):** HP Cermin 1200, bayangan 50–70 HP × `KES().nyawa`, pantulan kristal 2, kebal
+  bayangan maks 7 dtk, musuh gua (HP 22/56/44).
+- **Uji:** 5 regresi baru "Level 4 · …" (peta & pelat/pintu & bot ke pelat; pantulan kristal & batas; adegan catatan sekali
+  + tanpa manusia + kosakata; bayangan per pahlawan, kebal, retak, buyar, aksi Lendi; bot solo & 4 bot Normal tamat).
+  `--matriks` menambah "Matriks Lv4" (12 kombinasi): sim awal 12/12 tamat **tanpa wipe**, 85–255 dtk. Screenshot Edge:
+  koridor, aula, bos + 4 bayangan + dua sinar, sketsa catatan, Lendi ke celah, sosok di cermin, cermin retak.
+  `--edge --matriks` (PowerShell): **86/86**, 36/36 asli tamat + 12/12 Lv4 tamat. Matriks asli kini punya 3 skenario dengan
+  1 wipe (Lv1 sulit 3 & 4 bot, Lv2 sulit 3 bot); hasil yang sama persis (benih & detik) sudah muncul di `8aa5672` sebelum
+  Level 4, jadi asalnya perubahan Jubah Daun/bidik otomatis yang matriksnya belum dijalankan ulang, bukan Level 4.
+  **Belum diuji di HP.**
+- Belum: persinggahan istana sesudah Lv5 (Tahap 8 berikutnya), pantulan avatar "tidak serempak" di permukaan cermin hanya
+  lewat dialog (belum digambar), Lv5 Gurun Emas.
+
 ## Prolog bergambar, Gerbang menutup, Jubah Daun baru, dialog penyihir legendaris · 17 Desember 2026 (WIB)
 
 - Ide pemilik. Prolog: siluet empat Penjaga Agung di empat penjuru yang diselimuti kabut, patung batu empat pahlawan di

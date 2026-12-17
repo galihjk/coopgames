@@ -11,9 +11,11 @@
 //   T  Tugu Segel (padat)     K  dinding kabut: jalan biasa, padat selama arena bos tertutup
 //   h  sarang tawon (lahir saat zonanya aktif)   b  semak buah pulih
 //   p  pasir pasang (tergenang saat air pasang)  r  batu karang (padat, menghalangi tembakan)
+//   c  kristal (padat, MEMANTULKAN proyektil)     o  pelat tekan (sekali injak, membuka semua pintu kristal)
+//   g  pintu kristal (padat sampai pelat diinjak) m  meja penelitian (padat; catatan lama, adegan CERITA.catatan)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan. angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4 ke kiri/barat). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -174,6 +176,53 @@ const LEVEL = [
         [['kepiting', 2], ['camar', 2], ['kerang', 2]],
       ] },
       { x: 57, y: 1, w: 14, h: 13, judul: 'Tirta bangun!', bos: true, gelombang: [[['tirta', 1]]] },
+    ],
+  },
+  {
+    nama: 'Gua Kristal',
+    progres: PROGRES_TUGU[4],
+    musik: { jelajah: 'gua', bos: 'bosCermin' },
+    // batu ungu kelabu, kristal bercahaya; '#' digambar sebagai dinding batu gua (gua: true)
+    gaya: {
+      rumput: ['#867ca0', '#7f7599'], helai: ['#9a91b4', '#6f6689'], jalan: ['#b3a9c9', '#a398bb'],
+      pohon: [['#4a4262', '#5a5176']], pohonLangka: [['#4a4262', '#5a5176'], 0], hutan: '#2b2540', gua: true,
+    },
+    // Perjalanan ke BARAT (PETA_ARUNIKA §3.1): mulai di kanan. 1 Mulut gua → 2 Lorong kristal → koridor (meja
+    // penelitian + catatan, pelat tekan membuka pintu kristal) → 3 Aula kristal → 4 Tugu + Cermin Kelabu (kiri).
+    // c = kristal (padat, memantulkan proyektil), o = pelat tekan, g = pintu kristal, m = meja penelitian (gua.js).
+    peta: [
+      '########################################################################', // 0
+      '#######.....##########......,....#######################################',
+      '####...........#####...c......c...########..######....############..####',
+      '###.............###.........,......######.o.####..........#####.......##',
+      '##..............###..c....c....c...######...###...c....c..####....,....#',
+      '##..,...........###................#####....##.....,......###..c.......#', // 5
+      '#..............####....,...........##.m.....##..c......c..##...........#',
+      '#.....X.....T..K.3.......c...c......g........2.............1.......SS..#',
+      '#..........,...K.3::::::::::::::::::g::::::::2:::::::::::::1:::::::SS..#',
+      '#..............K.3.......c...c......g........2.............1...........#',
+      '#..............####................##.......##..c......c..##...........#', // 10
+      '##..........,..####..c....c....c...####...####......,.....###....c.....#',
+      '##..............###........,.......############...c....c..####...,.....#',
+      '###............#####...c......c...##############..........#####.......##',
+      '####..........########.....,.....#################....############..####',
+      '#######.....###########........#########################################', // 15
+      '########################################################################',
+    ],
+    zona: [
+      { x: 60, y: 2, w: 11, h: 13, judul: 'Kelelawar gua!', gelombang: [
+        [['kelelawar', 3]],
+        [['kelelawar', 2], ['kumbang', 1]],
+      ] },
+      { x: 46, y: 2, w: 12, h: 13, judul: 'Lorong kristal!', gelombang: [
+        [['kumbang', 2], ['tunas', 1]],
+        [['kelelawar', 2], ['kumbang', 1], ['tunas', 1]],
+      ] },
+      { x: 19, y: 1, w: 16, h: 15, judul: 'Aula kristal!', gelombang: [
+        [['tunas', 2], ['kumbang', 2]],
+        [['kelelawar', 3], ['kumbang', 2], ['tunas', 1]],
+      ] },
+      { x: 1, y: 1, w: 14, h: 15, judul: 'Cermin Kelabu!', bos: true, gelombang: [[['cermin', 1]]] },
     ],
   },
 ];

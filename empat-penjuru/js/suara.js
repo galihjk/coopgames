@@ -232,6 +232,22 @@ const Snd = (() => {
         'G5 - - - F#5 - E5 - C5 - - - E5 - G5 -', 'F#5 - - - - - - - D5 - E5 - F#5 - A5 -',
         'B5 - - - A5 - G5 - F#5 - G5 - E5 - - -', 'E5 - G5 - B5 - - - A5 - G5 - F#5 - - -',
         'G5 - - - E5 - C5 - E5 - - - G5 - - -', 'F#5 - - - D#5 - - - F#5 - - - B5 - - -'] },
+    // Level 4, Gua Kristal: misterius tapi cerah, D dorian, lonceng kristal
+    gua: { bpm: 92, bas: 'jalan', drum: 'ringan', pad: 'padLembut', arp: true, lead: 'lonceng',
+      akor: [[38, 41, 45], [36, 40, 43], [34, 38, 41], [33, 36, 40]],
+      melodi: [
+        'D5 - F5 - A5 - - - G5 - F5 - E5 - D5 -', 'E5 - - - G5 - C6 - - - B5 - G5 - - -',
+        'F5 - D5 - F5 - Bb5 - - - A5 - F5 - - -', 'E5 - - - C5 - - - A4 - - - . . . .',
+        'A5 - - - G5 - F5 - G5 - A5 - D6 - - -', 'C6 - - - B5 - G5 - E5 - - - G5 - - -',
+        'D5 - F5 - Bb5 - A5 - G5 - F5 - D5 - - -', 'E5 - - - - - - - C#5 - - - E5 - - -'] },
+    // Bos Cermin Kelabu: dingin & tegang, B minor
+    bosCermin: { bpm: 132, bas: 'dorong', drum: 'berat', pad: 'pad', arp: true, lead: 'terompet',
+      akor: [[35, 38, 42], [35, 38, 42], [31, 35, 38], [33, 37, 40], [35, 38, 42], [35, 38, 42], [40, 43, 47], [42, 46, 49]],
+      melodi: [
+        'B4 - - - F#5 - B5 - A5 - F#5 - D5 - E5 -', 'F#5 - - - - - - - D5 - - - E5 - F#5 -',
+        'G5 - - - F#5 - E5 - D5 - - - B4 - D5 -', 'C#5 - - - - - - - A4 - C#5 - E5 - A5 -',
+        'B5 - - - A5 - F#5 - E5 - F#5 - D5 - - -', 'B4 - D5 - F#5 - - - E5 - D5 - C#5 - - -',
+        'E5 - - - G5 - B5 - A5 - - - G5 - - -', 'F#5 - - - A#4 - - - C#5 - - - F#5 - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

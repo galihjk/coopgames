@@ -3,7 +3,7 @@
 Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
 (satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 3 level, 3 tingkat kesulitan, upgrade sebelum bos.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 4 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md) untuk efek dan jatah build, serta
 [PROGRESS.md](PROGRESS.md) untuk status implementasi, parameter sementara dan pekerjaan berikutnya.
@@ -60,6 +60,12 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `rintangan.js`: sarang tawon (`MUSUH.sarang`, `TIAP.sarang`, `lahirkanSarang`), embusan angin (`updateAngin`,
   `terlindung`, `gambarAngin`), semak buah pulih (`L.buah`), air pasang-surut (`PASANG`, `L.pasang`, `updatePasang`,
   `pasangTutup`, `daratDekat`, `hanyutkan`, `gambarPasang`). Data dari peta (`h`, `b`, `p`) dan `LEVEL.angin`.
+- `gua.js` (setelah rintangan.js): mekanik **Gua Kristal** (Lv4). Petak `c` kristal (padat; proyektil yang membentur
+  memantul, `pantulKristal`, maks `PANTUL_KRISTAL_MAKS`), `o` pelat tekan (sekali injak, `injakPelat`), `g` pintu kristal
+  (`pintuKristalTutup`, penghalang progres), `m` meja penelitian (adegan `CERITA.catatan[n]` via `updateGua`).
+  `pelatTerjangkau` (BFS dari pelat, cache per status zona) dipakai `tujuanTim` dan panah petunjuk. Gambar petak gua
+  (`gambarBatuGua`, `gambarKristalPetak`, `gambarMejaPetak`, dipanggil `gambarDasarPeta` bila `gaya.gua`), overlay
+  `gambarGua`, animasi Lendi ke celah / balik cermin (`lendiKeCelah`, `lendiKeCermin`, `gambarLendiCelah`).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
   (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi, Lv11 tidak pernah digambar), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
   `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
@@ -280,6 +286,20 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Jubah Daun (Pemanah DEF Lv1)** = kecepatan +24 tanpa bonus tahan + `bidikOtomatis` (`cariTarget(p, semuaArah)`):
   diam tanpa musuh di kerucut depan → bidik musuh terdekat ke segala arah. Kerucut depan tetap diutamakan supaya pemain
   masih memilih sasaran lewat arah hadap. Keputusan pemilik 17-12-2026.
+- **Gua Kristal (Lv4, Tahap 8)** — keputusan sementara Claude, perlu ditinjau pemilik:
+  - Arah ke **barat** (mulai kanan, tugu & bos kiri), sesuai PETA_ARUNIKA §3.1. Kode tidak mengandaikan arah ke kanan.
+  - Kristal memantulkan proyektil KEDUA pihak (CERITA: "kristal memantulkan cahaya dan sihir"), maks 2 pantulan supaya
+    tembakan tidak berputar selamanya. Garis pandang AI tetap menganggap kristal penghalang (tidak membidik lewat pantulan).
+  - Pelat tekan: sekali injak tetap tertekan, satu orang cukup (RENCANA §4: puzzle wajib bisa solo/bot). Pelat ada di
+    koridor antara gerbang 2 dan pintu kristal (bukan kotak zona), jadi baru terjangkau setelah zona 2 beres. Bot tanpa
+    manusia diarahkan `tujuanTim` (berdiri tepat di pelat, bukan jarak ikut 60 px).
+  - Catatan lama = "mesin petunjuk/dialog di tengah zona" (RENCANA Tahap 8): adegan diputar saat tim dekat meja dan tak ada
+    zona aktif, sekali per level, tester hanya dengan "Putar cerita". Latar `catatan` (hikayat.js) = sketsa jaringan tugu,
+    nama penulis berupa noda tinta (NASKAH: nama tak terbaca; Arka baru di Lv5).
+  - **Cermin Kelabu** memakai pola cangkang Tirta: di 70%/40% HP `bayangkan` → kebal, satu bayangan kelabu PER PAHLAWAN
+    meniru perannya (`JENIS_BAYANGAN`, nyawa dikali `KES().nyawa` saja karena jumlahnya sudah mengikuti ukuran tim);
+    bayangan habis → kebal selesai lebih cepat. Bayangan digambar `gambarPahlawan` + filter kelabu. Bos kalah → boneka
+    `retak` (`d.retak`), bayangan yang tersisa buyar (`d.anakBuyar`). Sosok berjubah hanya sekilas (`aksi: 'sosokCermin'`).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
@@ -313,7 +333,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   pulih saat zona beres. Path2D tidak ada di Node: `L.pudar=null`, tidak digambar.
 - Pemicu upgrade sebelum bos dan aktivasi kotak zona bos dilewati bila `L.tugu` ada; uji alur tugu: `sim21`
   (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); upgrade Lv3: `sim26` (kerusakan dengan vs tanpa fitur, Zirah, Kamuflase, Kedip, Bunga); Lendi & transformasi: `sim28` (Lendi terhalang sampai ke tim, masuk lingkaran tugu, wujud lama→baru); Level 3: `sim27` (siklus pasang,
-  hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); Level 4: 5 tes "Level 4 · …" di harness
+  permanen + `--matriks` menambah "Matriks Lv4" (12 kombinasi, benih 3300 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
 
 ## Menambah konten
@@ -356,6 +377,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 17-12-2026 Level 4 Gua Kristal (kristal pemantul, pelat & pintu, catatan lama, 3 musuh, Cermin Kelabu + bayangan,
+  adegan, 2 lagu): lulus harness + matriks Lv4 + screenshot Edge; **belum diuji di HP**.
 - 14-12-2026 upgrade Lv3 + Level 3 Pantai Karang (pasang-surut, 4 musuh baru, Tirta, adegan, 2 lagu): lulus
   sim12/14/17/21–27 + screenshot; **belum diuji di HP**.
 - 14-12-2026 laporan pemilik: angka pulih pecahan (hati/buah), Lendi tertinggal saat kumpul di tugu, efek Tanda

@@ -172,11 +172,12 @@ function botUpdate(p, dt) {
     // Titik ikut per urutan di antara bot (bukan nomor slot): dulu bot slot 0 mengincar titik tepat di badan
     // pemain manusia di slot lain, jadi terus mendesaknya.
     const ikutManusia = tim.includes(pm) && !pm.bot;
-    const off = diTugu ? [[-26, 0], [26, 0], [-26, -26], [26, -26]][p.slot]
+    const off = pm.pelat ? [0, 0] // pelat tekan (gua.js): berdiri tepat di atasnya
+      : diTugu ? [[-26, 0], [26, 0], [-26, -26], [26, -26]][p.slot]
       : ikutManusia ? [[-40, 28], [40, 28], [0, 52], [0, -52]][tim.filter(q => q.bot).indexOf(p)]
       : [[0, 0], [-34, 26], [34, 26], [0, 46]][p.slot];
     const tx = pm.x + off[0], ty = pm.y + off[1];
-    if (Math.hypot(tx - p.x, ty - p.y) > (pm === p || diTugu ? 8 : BOT_JARAK_IKUT)) {
+    if (Math.hypot(tx - p.x, ty - p.y) > (pm === p || diTugu || pm.pelat ? 8 : BOT_JARAK_IKUT)) {
       // terhalang (mis. gerbang di sisi lain dinding pada peta bertangga) → cari jalan ke pemimpin
       const a = !pandangBebas(p, pm) ? arahJalan(p, pm.x, pm.y, dt) : null;
       if (a) botArah(v, a[0], a[1]); else botArah(v, tx - p.x, ty - p.y);

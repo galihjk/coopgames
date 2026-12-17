@@ -9,7 +9,8 @@
 //   Tanpa pemain manusia (semua bot) adegan langsung dilewati.
 // Potret digambar di kanvas (TOKOH[siapa].gambar), ekspresi lewat wajahEks().
 // Latar: 'dunia' (bawaan, dunia game di belakang), 'hikayat' (perkamen), 'peta' (peta Arunika, peta.js),
-//   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana), 'tangan' (close-up Tanda Penjuru, tanda.js). Baris boleh punya `latar` sendiri
+//   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana), 'tangan' (close-up Tanda Penjuru, tanda.js),
+//   'catatan' (sketsa jaringan tugu dari Gua Kristal, hikayat.js). Baris boleh punya `latar` sendiri
 //   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti, `c.tBaris` tiap baris.
 //   Baris hikayat boleh punya `ilustrasi` ('penjaga' | 'patung' | 'kabut', gambar tinta di perkamen); baris istana boleh
 //   punya `gerbang` ('buka' | 'menutup'); tanpa itu Gerbang tampil TERTUTUP (lengkung batu).
@@ -27,6 +28,7 @@ const TOKOH = {
   golem: { nama: 'Golem Lumut', warna: '#6b8f3c', blip: 210, sisi: 'kanan', gambar: potretGolem, jenis: 'golem' },
   raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja, jenis: 'rajaGoblin' },
   tirta: { nama: 'Tirta', warna: '#3f8a6a', blip: 150, sisi: 'kanan', gambar: potretTirta, jenis: 'tirta' },
+  cermin: { nama: 'Suara dari cermin', warna: '#5a5272', blip: 260, sisi: 'kanan', gambar: potretCermin, jenis: 'cermin' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -137,6 +139,7 @@ function gambarCerita() {
   else if (latar === 'istana') gambarLatarIstana(c);
   else if (latar === 'arsip') gambarLatarArsip(c);
   else if (latar === 'tangan') gambarLatarTangan(c);
+  else if (latar === 'catatan') gambarLatarCatatan(c); // sketsa catatan peneliti (hikayat.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
@@ -569,4 +572,23 @@ function potretTirta(eks, t) {
   ctx.fillStyle = '#f4f4f0';
   for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 11, -73 + angguk, 9, 3.5, sx * 0.25, 0, TAU); ctx.fill(); }
   ctx.beginPath(); ctx.moveTo(-6, -42 + angguk); ctx.quadraticCurveTo(0, -30 + angguk, 6, -42 + angguk); ctx.fill();
+}
+// Cermin Kelabu: cermin berbingkai kristal, permukaan kabut, mata ungu (tanpa wajah tokoh).
+function potretCermin(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  ctx.fillStyle = '#8a82a8'; ctx.beginPath(); ctx.ellipse(0, -52, 36, 50, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#3d3556'; ctx.lineWidth = 3; ctx.stroke();
+  for (const [dx, h, a, w] of [[-20, 16, -0.5, '#a28ff2'], [0, 22, 0, '#6fdcf5'], [20, 16, 0.5, '#ef94e0']]) {
+    ctx.save(); ctx.translate(dx, -98); ctx.rotate(a); ctx.fillStyle = w;
+    ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-5, -h + 5); ctx.lineTo(0, -h); ctx.lineTo(5, -h + 5); ctx.lineTo(5, 0); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, -52, 28, 41, 0, 0, TAU); ctx.clip();
+  ctx.fillStyle = '#3a3550'; ctx.fillRect(-30, -95, 60, 86);
+  ctx.strokeStyle = 'rgba(190,185,215,0.35)'; ctx.lineWidth = 4;
+  for (let i = 0; i < 3; i++) { const a = t * 1.1 + i * 2.1; ctx.beginPath(); ctx.arc(Math.cos(a) * 6, -52 + Math.sin(a) * 10, 12 + i * 7, a, a + 2.2); ctx.stroke(); }
+  ctx.fillStyle = 'rgba(22,19,31,' + (0.18 + 0.3 * Math.max(0, Math.sin(t * 1.7))) + ')'; // bayang sosok berjubah, samar & timbul-tenggelam
+  ctx.beginPath(); ctx.moveTo(0, -84); ctx.quadraticCurveTo(-14, -80, -13, -64); ctx.lineTo(-20, -14); ctx.lineTo(20, -14); ctx.lineTo(13, -64); ctx.quadraticCurveTo(14, -80, 0, -84); ctx.fill();
+  ctx.fillStyle = '#c9a8ff';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 5, -68, 2.6, 1.6, sx * 0.25, 0, TAU); ctx.fill(); }
+  ctx.restore();
 }

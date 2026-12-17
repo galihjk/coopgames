@@ -122,6 +122,8 @@ function didalamZona(p, z) {
 // Tujuan bot bila tak ada manusia yang bisa diikuti.
 function tujuanTim() {
   if (zonaTuguMenunggu() >= 0) return { x: L.tugu.x, y: L.tugu.y };
+  const pelat = L.zonaAktif < 0 ? pelatTerjangkau() : null; // pintu kristal tertutup: injak pelatnya dulu (gua.js)
+  if (pelat) return { x: pelat.x, y: pelat.y, pelat: true };
   const k = L.zonaAktif >= 0 ? L.zonaAktif : L.zona.findIndex(z => z.status !== 'beres');
   if (k < 0) return null;
   const z = L.zona[k];
@@ -355,6 +357,7 @@ function update(dt) {
   updateTugu(dt);
   updateWarna(dt);
   updateRintangan(dt); // sarang, angin, buah
+  updateGua(dt); // pelat tekan & catatan lama (gua.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }

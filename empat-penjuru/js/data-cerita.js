@@ -3,12 +3,13 @@
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
 // Tiap baris: { siapa, wajah, teks, jikaAda, aksi, latar }
-//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta'
+//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
-//   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari)
-//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'dunia'
+//   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari) |
+//             'lendiCelah' / 'lendiSketsa' (Lendi mengambil kertas dari celah / balik cermin) | 'sosokCermin'
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'dunia'
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
@@ -19,6 +20,7 @@
 //   peta[n]     : peta perjalanan sebelum Level n (n ≥ 2), setelah menekan LANJUT
 //   tugu[n]     : saat semua berkumpul di tugu Level n, sebelum Tanda bangkit & upgrade (sekali)
 //   bangun[n]   : setelah tugu menyala dan bos bangun, sebelum bertarung (sekali; bos sudah terlihat)
+//   catatan[n]  : di tengah level, saat tim mendekati meja penelitian (petak 'm', gua.js) dan tak ada zona aktif
 //   bos[n]      : setelah bos Level n kalah, sebelum ringkasan
 //   singgah[n]  : setelah bos[n] bila Level n menutup satu penjuru (3/5/7/9): pulang ke istana (keIstana = rute peta
 //                 ke istana), Kirana hadir fisik. Perjalanan ke level berikutnya lalu berangkat dari istana.
@@ -59,6 +61,21 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', teks: 'Awas air pasang. Pasir basah bisa tergenang dalam sekejap. Tunggu surut sebelum menyeberang.' },
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Aku bisa mengapung. Tapi aku tidak bisa memilih mau ke mana.' },
     ] },
+    4: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'senang', teks: 'Sekarang ke Barat. Tugu pertamanya ada di Gua Kristal.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Gua penuh kristal? Aku bisa melihat wajahku seratus kali!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Kristal di sana memantulkan panah dan sihir. Pakai pantulannya, tapi awas tembakan musuh yang ikut memantul.' },
+    ] },
+  },
+
+  // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
+  catatan: {
+    4: { baris: [
+      { siapa: 'lendi', wajah: 'kaget', aksi: 'lendiCelah', teks: 'Ada kertas terselip di celah itu! Biar aku yang ambil.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Barang berhasil diselamatkan! Ada bonus untuk pembawa barang?' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'catatan', teks: 'Ini catatan peneliti kerajaan. Lihat, jalur energi menghubungkan semua tugu.' },
+      { siapa: 'ratu', wajah: 'sedih', latar: 'catatan', teks: 'Kalau benar, Kabut bisa menyebar lewat jalur itu. Aku akan mempelajarinya.' },
+    ] },
   },
 
   tugu: {
@@ -74,6 +91,10 @@ const CERITA = {
     3: { musik: 'tugu', baris: [
       { siapa: 'lendi', wajah: 'kaget', teks: 'Pulau di sana itu… bernapas?' },
       { siapa: 'ratu', wajah: 'kaget', teks: 'Itu bukan pulau, Lendi. Itu cangkangnya. Tirta sedang tidur… diselimuti Kabut.' },
+    ] },
+    4: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu pertama di Barat. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Cermin besar di sana itu… kenapa bayanganku tidak ikut bergerak?' },
     ] },
   },
 
@@ -97,6 +118,11 @@ const CERITA = {
       { siapa: 'tirta', wajah: 'marah', teks: 'Pantai… ini… milik… Kabut… sekaraaang…' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Tirta, ini aku, Kirana! Cucu dari cucu dari… ah, sudahlah. Kabut masih ada dalam tubuhnya.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Ombaknya menyapu satu jalur lurus, menyingkirlah ke samping! Bila ia masuk cangkang, kalahkan anak-anak kepitingnya.' },
+    ] },
+    4: { musik: '@bos', baris: [
+      { siapa: 'cermin', wajah: 'marah', aksi: 'sosokCermin', teks: 'Pahlawan… datang lagi. Mari lihat seberapa kuat kalian.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Tadi ada orang di dalam sana! Dan itu bukan aku!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Saat cermin memanggil bayangan, ia tidak bisa dilukai. Kalahkan bayangannya dulu!' },
     ] },
   },
 
@@ -140,6 +166,10 @@ const CERITA = {
       { siapa: 'tirta', wajah: 'biasa', teks: 'Kami para Penjaga… bisa berpindah melalui tugu. Tapi hanya jika… seluruh tugu telah pulih.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Oh! Pantas saja kamu tidak pernah terburu-buru.' },
       { siapa: 'tirta', wajah: 'senang', teks: 'Pergilah ke Barat. Aku akan menjaga… dua tugu Selatan.' },
+    ] },
+    4: { baris: [
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Sang Pemudar mulai bisa menjangkau penjuru lain. Kita harus memulihkan semua tugu sebelum segelnya benar-benar lepas.' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSketsa', teks: 'Catatan lagi? Pahlawan ternyata banyak membaca.' },
     ] },
   },
 

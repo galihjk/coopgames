@@ -183,3 +183,49 @@ function patungPahlawan(peran) {
     ctx.beginPath(); ctx.arc(0, -66, 19, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(18, -54); ctx.lineTo(-18, -54); ctx.closePath(); isi();
   }
 }
+
+// ---------- latar 'catatan' (Gua Kristal): lembar catatan peneliti kerajaan ----------
+// Sketsa jaringan sepuluh tugu (dua di pusat, dua di tiap penjuru) dengan garis energi; titik kabut kelabu mengalir
+// di sepanjang garis (Kabut bisa menyebar lewat jalur itu). Lambang penelitian di pojok; nama penulis tak terbaca
+// (noda tinta), sesuai NASKAH Lv4. Waktu = c.tBaris.
+function gambarLatarCatatan(c) {
+  ctx.fillStyle = '#2b2540'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.45), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul; ctx.translate(a.cx, y0 + h / 2); ctx.rotate(-0.02); ctx.translate(-a.cx, -(y0 + h / 2));
+  // kertas tua, sudut sobek
+  ctx.fillStyle = '#efe0b8'; ctx.beginPath();
+  ctx.moveTo(x0, y0); ctx.lineTo(x0 + w * 0.82, y0); ctx.lineTo(x0 + w * 0.86, y0 + h * 0.04); ctx.lineTo(x0 + w * 0.9, y0 + h * 0.01); ctx.lineTo(x0 + w, y0 + h * 0.06);
+  ctx.lineTo(x0 + w, y0 + h); ctx.lineTo(x0, y0 + h); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+  // jaringan tugu (tata letak serupa peta Arunika: pusat, lalu Selatan, Barat, Utara, Timur)
+  const cx = x0 + w * 0.42, cy = y0 + h * 0.52, s = Math.min(w, h) * 0.36;
+  const pusat = [[cx - s * 0.12, cy], [cx + s * 0.12, cy]];
+  const luar = [[0, 0.55], [0, 0.95], [-0.6, -0.05], [-1.05, -0.12], [0.05, -0.55], [-0.08, -0.95], [0.6, 0.02], [1.05, -0.1]].map(([u, v]) => [cx + u * s, cy + v * s]);
+  const garis = [[0, 1], [0, 2], [2, 3], [0, 4], [4, 5], [1, 6], [6, 7], [1, 8], [8, 9]];
+  const titik = [...pusat, ...luar];
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); for (const [i, j] of garis) { ctx.moveTo(...titik[i]); ctx.lineTo(...titik[j]); } ctx.stroke(); ctx.setLineDash([]);
+  for (const [px, py] of titik) { // tugu kecil
+    ctx.fillStyle = TINTA; ctx.beginPath(); ctx.moveTo(px - 4, py + 6); ctx.lineTo(px - 2.5, py - 7); ctx.lineTo(px, py - 10); ctx.lineTo(px + 2.5, py - 7); ctx.lineTo(px + 4, py + 6); ctx.closePath(); ctx.fill();
+  }
+  // kabut mengalir di sepanjang jalur energi
+  if (t > 0.6) for (const [i, j] of garis) for (let n = 0; n < 2; n++) {
+    const f = ((t - 0.6) * 0.35 + n * 0.5 + i * 0.13) % 1, [ax, ay] = titik[i], [bx, by] = titik[j];
+    ctx.fillStyle = 'rgba(120,118,135,' + (0.55 * Math.sin(f * Math.PI)) + ')';
+    ctx.beginPath(); ctx.arc(lerp(ax, bx, f), lerp(ay, by, f), 4.5, 0, TAU); ctx.fill();
+  }
+  // tulisan tangan (coretan), lambang penelitian, dan noda tinta di tempat nama
+  ctx.strokeStyle = 'rgba(74,50,24,0.55)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 6; i++) {
+    const ly = y0 + h * 0.14 + i * h * 0.12, lx = x0 + w * 0.74, lw = w * (i % 3 === 2 ? 0.14 : 0.2);
+    ctx.beginPath(); for (let k = 0; k <= 16; k++) { const xx = lx + lw * k / 16; ctx.lineTo(xx, ly + Math.sin(k * 1.9 + i) * 1.6); } ctx.stroke();
+  }
+  const lx = x0 + w * 0.84, ly = y0 + h * 0.84, lr = Math.min(w, h) * 0.06;
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(lx, ly, lr, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.arc(lx - lr * 0.15, ly, lr * 0.62, Math.PI * 0.35, Math.PI * 1.65); ctx.stroke(); // bulan sabit
+  gambarBintang(lx + lr * 0.25, ly - lr * 0.05, lr * 0.32, TINTA);
+  ctx.fillStyle = 'rgba(40,28,18,0.75)'; // noda tinta: nama penulis tak terbaca
+  for (const [dx, dy, r] of [[0, 0, 9], [10, 3, 6], [-9, 4, 5], [4, -6, 4]]) { ctx.beginPath(); ctx.arc(x0 + w * 0.66 + dx, y0 + h * 0.86 + dy, r, 0, TAU); ctx.fill(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}

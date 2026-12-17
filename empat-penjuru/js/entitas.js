@@ -803,7 +803,7 @@ function updateMusuh(e, dt) {
   e.cd -= dt;
   e.pancingT = (e.pancingT || 0) - dt;
   if (waktu.aksi <= 0) return;
-  if (e.d.tiap && (!L.tester?.arenaDummy || e.d.tiap === 'tirta') && (!e.d.bos || !e.aksi)) TIAP[e.d.tiap](e, waktu.aksi);
+  if (e.d.tiap && (!L.tester?.arenaDummy || e.d.tiapDummy) && (!e.d.bos || !e.aksi)) TIAP[e.d.tiap](e, waktu.aksi);
 
   if (e.aksi) {
     const a = e.aksi, sd = SERANGAN_M[a.nama], akhir = Math.max(a.lepasT, a.siap + sd.pulih);
@@ -884,6 +884,11 @@ function kalahkanMusuh(e) {
   // bos: gerak lambat, lalu tetap berdiri sebagai boneka (dimurnikan / pusing) untuk adegan setelah bos.
   // Penjahat (Raja Goblin) tidak jadi konfeti; ia kabur lewat aksi 'kabur' di naskah (sinema.js).
   if (e.d.bos) bosDikalahkan(e);
+  if (e.d.anakBuyar) for (const a of musuh) if (a.hidup && a.d.bayangan) { // Cermin Kelabu: bayangannya ikut buyar
+    a.hidup = false; a.aksi = null;
+    bahaya = bahaya.filter(z => z.dari !== a || z.mandiri || z.aksi?.lepas);
+    for (let i = 0; i < 10; i++) partikel.push({ x: a.x + rnd(-8, 8), y: a.y - rnd(0, 16), vx: rnd(-60, 60), vy: rnd(-70, 0), t: 0, tMax: rnd(0.6, 1.1), uk: rnd(5, 8), warna: 'rgba(140,135,165,0.6)' });
+  }
   if (e.d.kabur) { for (let i = 0; i < 14; i++) partikel.push(percikan(e.x, e.y + 10, '#c9b38a', 120)); Snd.main('sakit'); return; }
   const warna = ['#ff8fb8', '#fff27a', '#8fe0ff', '#b9ff8f', '#c89bff'];
   const n = e.d.bos ? 70 : 16;
@@ -959,8 +964,10 @@ function updatePeluru(dt) {
     const awal = b.pangkal || { x: b.x, y: b.y };
     b.pangkal = null;
     b.x += b.vx * dt; b.y += b.vy * dt; b.umur -= dt;
-    const kontak = kontakPetak(awal, b, halangiTembak);
+    let kena = null; // petak yang dibentur: kristal memantulkan proyektil (gua.js)
+    const kontak = kontakPetak(awal, b, (x, y) => halangiTembak(x, y) && !!(kena = { x, y }));
     if (kontak !== null) {
+      if (kena && petak(kena.x, kena.y) === 'c' && pantulKristal(b, awal, kontak, kena)) continue;
       const f = Math.max(0, kontak - 0.0001);
       b.x = lerp(awal.x, b.x, f); b.y = lerp(awal.y, b.y, f);
       b.mati = true;

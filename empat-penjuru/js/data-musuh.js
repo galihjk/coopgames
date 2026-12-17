@@ -10,7 +10,10 @@
 //   bos     : true = bar nyawa besar, tak terdorong, tak ikut pengali jumlah
 //   terbang : true = bisa melintas di atas air
 //   renang  : true = melintasi air & pasir pasang (kepiting); digambar setengah terendam di air
-//   kebal   : (keadaan) e.kebal = true → tak bisa dilukai (Tirta di dalam cangkang)
+//   kebal   : (keadaan) e.kebal = true → tak bisa dilukai (Tirta di dalam cangkang, Cermin memanggil bayangan)
+//   tiapDummy : TIAP tetap jalan di arena boneka Tester (fase bos yang ingin diamati)
+//   bayangan  : salinan kelabu sebuah peran (digambar dengan gambarPahlawan); anakBuyar (bos) = buyar saat bos kalah
+//   retak     : bos kalah jadi boneka 'retak' (Cermin Kelabu), bukan dimurnikan
 //
 // Serangan musuh memiliki ancang-ancang. Serangan area memakai telegraf merah
 // (buatBahaya) yang mengisi penuh sebelum melukai.
@@ -40,10 +43,23 @@ const MUSUH = {
   camar:  { nama: 'Camar', hp: 24, cepat: 96, r: 11, gerak: 'terbang', terbang: true, serang: ['tukik'] },
   kerang: { nama: 'Kerang Sembur', hp: 48, cepat: 16, r: 15, gerak: 'jaga', jarakJaga: 190, serang: ['semburAir'] },
   tirta:  { nama: 'Tirta', gelar: 'Penyu Karang · Penjaga Agung Selatan · dirasuki Kabut', hp: 1300, cepat: 24, r: 38, bos: true,
-            gerak: 'jalan', dekat: 58, serang: ['sapu', 'ombak', 'pancur'], tiap: 'tirta' },
+            gerak: 'jalan', dekat: 58, serang: ['sapu', 'ombak', 'pancur'], tiap: 'tirta', tiapDummy: true },
   rajaGoblin: { nama: 'Raja Goblin', gelar: 'Raja para Goblin · sekutu Kabut', kabur: 'Aku akan kembali!', hp: 1100, cepat: 46, r: 26, bos: true, gerak: 'jalan', dekat: 40,
             serang: ['putar', 'terjang'], tiap: 'rajaGoblin' },
+  // ---- Level 4: Gua Kristal ----
+  kelelawar: { nama: 'Kelelawar Gua', hp: 22, cepat: 92, r: 11, gerak: 'terbang', terbang: true, serang: ['sambar'] },
+  kumbang: { nama: 'Kumbang Kristal', hp: 56, cepat: 50, r: 14, gerak: 'jalan', dekat: 30, serang: ['seruduk'] },
+  tunas:  { nama: 'Tunas Kristal', hp: 44, cepat: 12, r: 14, gerak: 'jaga', jarakJaga: 200, serang: ['serpih'] },
+  cermin: { nama: 'Cermin Kelabu', gelar: 'Cermin tua Gua Kristal · dirasuki Kabut', hp: 1200, cepat: 22, r: 32, bos: true,
+            gerak: 'jalan', dekat: 110, serang: ['tolakCermin', 'sinarCermin', 'serpihCermin'], tiap: 'cermin', tiapDummy: true,
+            anakBuyar: true, retak: true },
+  // salinan kelabu yang keluar dari cermin; satu per pahlawan, meniru perannya
+  bayanganKsatria: { nama: 'Bayangan Ksatria', hp: 70, cepat: 72, r: 12, gerak: 'jalan', dekat: 22, serang: ['tebasBayang'], bayangan: 'ksatria' },
+  bayanganPemanah: { nama: 'Bayangan Pemanah', hp: 50, cepat: 62, r: 12, gerak: 'jaga', jarakJaga: 210, serang: ['panahBayang'], bayangan: 'pemanah' },
+  bayanganPenyihir: { nama: 'Bayangan Penyihir', hp: 50, cepat: 52, r: 12, gerak: 'jaga', jarakJaga: 190, serang: ['apiBayang'], bayangan: 'penyihir' },
+  bayanganPenyembuh: { nama: 'Bayangan Penyembuh', hp: 56, cepat: 56, r: 12, gerak: 'jaga', jarakJaga: 170, serang: ['sinarBayang'], bayangan: 'penyembuh', tiap: 'pulihBayang' },
 };
+const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
 const SERANGAN_M = {
   loncat: {
@@ -239,6 +255,105 @@ SERANGAN_M.cangkang = {
   },
 };
 
+// ---- Level 4: Gua Kristal ----
+SERANGAN_M.sambar = { // kelelawar menukik ke titik sasaran
+  jarak: 140, siap: 0.65, pulih: 0.5, jeda: 1.5, pindah: true,
+  mulai(e, a) { a.zx = a.sasaran.x; a.zy = a.sasaran.y; buatBahaya(a.zx, a.zy, 24, siapM(this), 8, e); },
+  lepas(e, a) { e.vx += (a.zx - e.x) * 5.5; e.vy += (a.zy - e.y) * 5.5; Snd.main('sembur'); },
+};
+SERANGAN_M.seruduk = { // kumbang: menyeruduk pendek ke depan
+  jarak: 70, siap: 0.75, pulih: 0.6, jeda: 1.4, pindah: true,
+  mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 40; a.zy = e.y + Math.sin(a.a) * 40; buatBahaya(a.zx, a.zy, 30, siapM(this), 12, e, { melee: true, dorong: 160 }); },
+  lepas(e, a) { e.vx += Math.cos(a.a) * 260; e.vy += Math.sin(a.a) * 260; Snd.main('tebas'); },
+};
+SERANGAN_M.serpih = { // tunas kristal: serpihan yang ikut memantul di kristal
+  jarak: 250, siap: 0.7, pulih: 0.5, jeda: 2.0,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    peluru.push({ pihak: 'musuh', jenis: 'serpih', dari: e, x: e.x, y: e.y - 6, vx: Math.cos(sd) * 150, vy: Math.sin(sd) * 150, r: 6, dmg: 8, pengaliTim: e.pengaliTim, umur: 2.6 });
+    Snd.main('tink');
+  },
+};
+// ---- bos: Cermin Kelabu ----
+SERANGAN_M.tolakCermin = {
+  nama: 'Gelombang Cermin', jarak: 92, siap: 1.0, pulih: 0.7, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 96, siapM(this), 14, e, { dorong: 240, melee: true }); },
+  lepas(e) { G.goyang = 0.25; Snd.main('dentum'); efek.push({ jenis: 'putar', ikut: e, r: 96, t: 0, tMax: 0.35, biru: true }); },
+};
+SERANGAN_M.sinarCermin = { // sinar lurus dari permukaan cermin; nyawa < 50%: dua sinar berkipas
+  nama: 'Sinar Cermin', jarak: 560, siap: 1.15, pulih: 0.8, jeda: 1.5,
+  boleh: (e, t, d) => d >= e.r,
+  mulai(e, a) {
+    const arah = e.hp < e.hpMax * 0.5 ? [a.a - 0.35, a.a + 0.35] : [a.a];
+    a.jalur = [];
+    for (const sudut of arah) {
+      const c = Math.cos(sudut), s = Math.sin(sudut), lebar = 44;
+      const ax = e.x + c * e.r, ay = e.y + s * e.r;
+      const l = panjangOmbak(ax, ay, c, s, lebar, 560 - e.r);
+      if (l > 0) a.jalur.push({ ax, ay, bx: ax + c * l, by: ay + s * l, lebar });
+    }
+    for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 15, e, { garis: g });
+    Snd.main('tanda');
+  },
+  lepas(e, a) { for (const g of a.jalur) efek.push({ jenis: 'sinarCermin', g, t: 0, tMax: 0.45 }); Snd.main('tink'); },
+};
+SERANGAN_M.serpihCermin = { // serpihan cermin jatuh di posisi pemain (1 → 2 → 3 sasaran)
+  nama: 'Hujan Serpih', jarak: 470, siap: 0.5, dampak: 1.35, pulih: 0.6, jeda: 1.3,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 36, this.dampak * KES().siap, 12, e, { serpih: true });
+    Snd.main('lempar');
+  },
+};
+// Memanggil bayangan (dipicu TIAP.cermin): kebal, satu salinan kelabu per pahlawan. Bayangan habis → selesai lebih cepat.
+SERANGAN_M.bayangkan = {
+  nama: 'Panggil Bayangan', jarak: 0, siap: 0.4, pulih: 7.0, jeda: 0.6,
+  mulai(e, a) {
+    e.kebal = true; e.anak = [];
+    const dummy = L.tester?.arenaDummy;
+    const daftar = dummy ? [] : tim.map(p => JENIS_BAYANGAN[p.peranId]).filter(Boolean);
+    daftar.forEach((jenis, i) => {
+      const s = Math.PI / 2 + (i - (daftar.length - 1) / 2) * 0.9, q = titikBebasDekat(e.x + Math.cos(s) * 78, e.y + Math.sin(s) * 78, 12);
+      const k = buatMusuh(jenis, q.x, q.y, KES().nyawa); k.muncul = 0.6;
+      e.anak.push(k); musuh.push(k);
+    });
+    if (!dummy) pasangBanner('Cermin memanggil bayangan kalian! Kalahkan bayangannya');
+    Snd.main('tink');
+  },
+  tiap(e, a, dt, siap) {
+    const akhir = siap + this.pulih;
+    if (a.t > siap + 0.8 && a.t < akhir - 0.5 && !e.anak.some(k => k.hidup)) a.t = akhir - 0.5;
+    if (a.t >= akhir - 0.4 && e.kebal) { e.kebal = false; Snd.main('raung'); }
+  },
+};
+// ---- bayangan: serangan meniru peran, lebih lemah dari aslinya ----
+SERANGAN_M.tebasBayang = {
+  jarak: 40, siap: 0.6, pulih: 0.45, jeda: 1.0,
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 22, e.y + Math.sin(a.a) * 22, 28, siapM(this), 10, e, { melee: true }); },
+  lepas() { Snd.main('tebas'); },
+};
+SERANGAN_M.panahBayang = {
+  jarak: 260, siap: 0.6, pulih: 0.5, jeda: 1.6,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    peluru.push({ pihak: 'musuh', jenis: 'bayang', panah: true, dari: e, x: e.x, y: e.y - 6, vx: Math.cos(sd) * 210, vy: Math.sin(sd) * 210, r: 5, dmg: 8, pengaliTim: e.pengaliTim, umur: 2 });
+    Snd.main('sembur');
+  },
+};
+SERANGAN_M.apiBayang = { // lingkaran api kelabu di tempat sasaran
+  jarak: 240, siap: 0.9, pulih: 0.5, jeda: 2.0,
+  mulai(e, a) { buatBahaya(a.sasaran.x, a.sasaran.y, 34, siapM(this), 11, e); },
+  lepas() { Snd.main('sembur'); },
+};
+SERANGAN_M.sinarBayang = {
+  jarak: 220, siap: 0.6, pulih: 0.5, jeda: 1.8,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    peluru.push({ pihak: 'musuh', jenis: 'bayang', dari: e, x: e.x, y: e.y - 6, vx: Math.cos(sd) * 130, vy: Math.sin(sd) * 130, r: 6, dmg: 6, pengaliTim: e.pengaliTim, umur: 2.4 });
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -298,6 +413,29 @@ const TIAP = {
     if (e.cangkangN >= batas.length || e.hp >= e.hpMax * batas[e.cangkangN] || e.aksi) return; // tunggu serangan yang sedang berjalan selesai
     e.cangkangN++;
     mulaiAksiMusuh(e, 'cangkang', e.target);
+  },
+  // Cermin Kelabu memanggil bayangan saat nyawanya turun ke 70% dan 40% (pola cangkang Tirta)
+  cermin(e) {
+    e.bayangN = e.bayangN || 0;
+    const batas = [0.7, 0.4];
+    if (e.bayangN >= batas.length || e.hp >= e.hpMax * batas[e.bayangN] || e.aksi) return;
+    e.bayangN++;
+    mulaiAksiMusuh(e, 'bayangkan', e.target);
+  },
+  // Bayangan Penyembuh: tiap 3,2 dtk memulihkan bayangan lain (20%) dan cermin (1%) di dekatnya
+  pulihBayang(e, dt) {
+    e.pulihT = (e.pulihT ?? 2) - dt;
+    if (e.pulihT > 0) return;
+    e.pulihT = 3.2;
+    let ada = false;
+    for (const q of musuh) {
+      if (!q.hidup || q === e || q.muncul > 0 || jarak(q, e) > 220 || q.hp >= q.hpMax) continue;
+      if (!q.d.bayangan && !q.d.bos) continue;
+      const n = Math.round(q.hpMax * (q.d.bos ? 0.01 : 0.2));
+      q.hp = Math.min(q.hpMax, q.hp + n); ada = true;
+      tambahTeks(q.x, q.y - q.r - 6, '+' + n, '#b9b4cc');
+    }
+    if (ada) efek.push({ jenis: 'aura', ikut: e, r: 220, t: 0, tMax: 0.6 });
   },
   rajaGoblin(e) { panggilBantuan(e, [0.66, 0.33], [['goblin', 2], ['tawon', 1]], 'Raja Goblin memanggil pasukan!'); },
   // Golem memanggil lendir saat nyawanya turun ke 66% dan 33%.

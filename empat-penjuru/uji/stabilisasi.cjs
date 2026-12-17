@@ -2084,7 +2084,143 @@ test('Tester · Skip Wave mengalahkan bos kebal dan menutup level tanpa menulis 
   `);
 });
 
+test('Level 4 · Gua Kristal ke barat: peta terjangkau, pelat sekali injak membuka pintu kristal, bot tanpa manusia menuju pelat', () => {
+  buatGame()(`
+    G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 3; mulaiLevel();
+    assert.equal(L.def.nama, 'Gua Kristal'); assert.deepEqual(L.def.progres, { awal: 3, akhir: 4 });
+    assert.ok(L.peta.every(r => r.length === L.w));
+    assert.ok(L.tugu.x < L.mulai.x && L.bosXY.x < L.tugu.x, 'perjalanan ke barat: tugu & bos di kiri');
+    assert.equal(L.pelat.length, 1); assert.ok(L.pintu.length > 0); assert.ok(L.meja); assert.ok(L.kristal.length > 20);
+    // semua lantai terjangkau dari S bila gerbang & pintu terbuka
+    L.zona.forEach(z => { z.status = 'beres'; }); L.pintuBuka = true;
+    const pj = petaJarak(Math.floor(L.mulai.x / T), Math.floor(L.mulai.y / T));
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (!padat(x, y)) assert.ok(pj[x + y * L.w] >= 0, 'petak ' + x + ',' + y);
+    // pintu tertutup: padat & menahan tembakan; pelat belum terjangkau sebelum gerbang 2 terbuka
+    mulaiLevel();
+    const g = L.pintu[0];
+    assert.ok(padat(g.x, g.y) && halangiTembak(g.x, g.y));
+    assert.equal(pelatTerjangkau(), null);
+    L.zona[0].status = 'beres'; L.zona[1].status = 'beres';
+    const p = tim[0]; p.x = 44.5 * T; p.y = 8.5 * T; // koridor sesudah gerbang 2
+    const o = pelatTerjangkau();
+    assert.ok(o);
+    const tj = tujuanTim(); assert.deepEqual([tj.x, tj.y, tj.pelat], [o.x, o.y, true]);
+    for (let i = 0; i < 900 && !L.pintuBuka; i++) update(1 / 60);
+    assert.ok(L.pintuBuka && o.injak, 'bot menginjak pelat');
+    assert.ok(!padat(g.x, g.y) && !halangiTembak(g.x, g.y));
+    assert.ok(!tujuanTim().pelat);
+    render();
+  `);
+});
+
+test('Level 4 · kristal memantulkan proyektil paling banyak dua kali; dinding batu tetap menghentikan', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 3; mulaiLevel(); G.mode = 'main';
+    const k = L.kristal.find(q => [1, 2, 3].every(d => !padat(q.x - d, q.y)));
+    const y = (k.y + 0.5) * T;
+    const b = { pihak: 'tim', jenis: 'panah', dari: tim[0], x: (k.x - 2.5) * T, y, vx: 300, vy: 0, r: 4, dmg: 1, umur: 3 };
+    peluru.push(b);
+    for (let i = 0; i < 40 && b.vx > 0; i++) updatePeluru(1 / 60);
+    assert.ok(b.vx < 0 && !b.mati, 'panah memantul balik'); assert.equal(b.pantulKristal, 1);
+    assert.ok(b.x < k.x * T);
+    const c = { pihak: 'musuh', jenis: 'serpih', x: (k.x - 0.5) * T, y, vx: 200, vy: 0, r: 6, dmg: 1, umur: 3, pantulKristal: PANTUL_KRISTAL_MAKS };
+    peluru.push(c);
+    for (let i = 0; i < 10; i++) updatePeluru(1 / 60);
+    assert.ok(c.mati, 'jatah pantul habis: proyektil hilang');
+    const d = { pihak: 'tim', jenis: 'panah', dari: tim[0], x: 1.5 * T, y: 8.5 * T, vx: -300, vy: 0, r: 4, dmg: 1, umur: 3 };
+    peluru.push(d);
+    for (let i = 0; i < 10; i++) updatePeluru(1 / 60);
+    assert.ok(d.mati && !d.pantulKristal, 'batu biasa tidak memantulkan');
+  `);
+});
+
+test('Level 4 · meja penelitian memutar adegan catatan sekali (Lendi ke celah, sketsa); tanpa manusia dilewati', () => {
+  const run = buatGame();
+  run(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 3; G.peran = ['pemanah']; mulaiLevel(); G.mode = 'main';
+    L.zona[0].status = 'beres'; L.zona[1].status = 'beres';
+    const p = tim[0]; p.x = L.meja.x + T * 1.5; p.y = L.meja.y + T * 2;
+    update(1 / 60);
+    assert.equal(G.mode, 'cerita'); assert.equal(L.catatan, 'diambil');
+    assert.equal(G.cerita.baris[0].aksi, 'lendiCelah'); assert.ok(L.lendi.celah, 'Lendi menyusup ke celah');
+    const latar = [];
+    for (let k = 0; k < 10 && G.cerita; k++) { latar.push(latarBaris(G.cerita)); render(); updateCerita(5); updateCerita(1); lanjutCerita(); }
+    assert.ok(latar.includes('catatan') && latar.includes('dunia'));
+    assert.equal(G.mode, 'main');
+    update(1 / 60); assert.equal(G.mode, 'main', 'tidak diputar ulang');
+  `);
+  run(`
+    G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 3; mulaiLevel(); G.mode = 'main';
+    L.zona[0].status = 'beres'; L.zona[1].status = 'beres';
+    tim[0].x = L.meja.x + T * 1.5; tim[0].y = L.meja.y + T * 2;
+    update(1 / 60);
+    assert.equal(G.mode, 'main'); assert.equal(L.catatan, 'diambil');
+    const teks = [CERITA.peta[4], CERITA.catatan[4], CERITA.tugu[4], CERITA.bangun[4], CERITA.bos[4]].flatMap(a => a.baris.map(b => b.teks)).join(' ');
+    assert.ok(!/Arka|Jangkar|Tugu Segel|jaringan/.test(teks), 'kosakata & tanpa spoiler');
+  `);
+});
+
+test('Level 4 · Cermin Kelabu memanggil bayangan tiap pahlawan di 70%/40% dan kebal selama itu; kalah → retak, bayangan buyar', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'bot', 'bot', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 3; G.peran = ['ksatria', 'ksatria', 'penyembuh']; mulaiLevel(); G.mode = 'main';
+    const k = L.zona.findIndex(z => z.bos);
+    L.zona.slice(0, k).forEach(z => { z.status = 'beres'; });
+    aktifkanZona(k); L.gelT = 0; panggilGelombang();
+    L.bosTidur = null; L.tuguFase = 'bos'; L.arenaTutup = true;
+    const bos = musuh.find(e => e.jenis === 'cermin'); bos.muncul = 0;
+    tim.forEach((p, i) => { p.x = bos.x + 140; p.y = bos.y + (i - 1) * 30; });
+    const panggil = batas => {
+      bos.hp = bos.hpMax * batas; bos.aksi = null; bos.cd = 5;
+      updateMusuh(bos, 1 / 60);
+      assert.equal(bos.aksi.nama, 'bayangkan'); assert.equal(bos.kebal, true);
+      assert.deepEqual(musuh.filter(e => e.hidup && e.d.bayangan).map(e => e.d.bayangan).sort(), ['ksatria', 'ksatria', 'penyembuh']);
+      const hp = bos.hp; lukaiMusuh(bos, 50, tim[0]); assert.equal(bos.hp, hp, 'kebal selama memanggil');
+      for (const e of musuh.filter(e => e.d.bayangan)) lukaiMusuh(e, e.hp + 1, tim[0]);
+      let t = 0;
+      while (bos.kebal && t < 8) { updateMusuh(bos, 1 / 60); t += 1 / 60; }
+      assert.ok(!bos.kebal && t < 2.5, 'bayangan habis → kebal selesai lebih cepat');
+      musuh = musuh.filter(e => e.hidup);
+    };
+    panggil(0.69); assert.equal(bos.bayangN, 1);
+    panggil(0.39); assert.equal(bos.bayangN, 2);
+    const sisa = buatMusuh('bayanganPemanah', bos.x + 40, bos.y, 1); sisa.muncul = 0; musuh.push(sisa);
+    bos.aksi = null; lukaiMusuh(bos, bos.hp + 1, tim[0]);
+    assert.ok(!bos.hidup && !sisa.hidup, 'bayangan buyar bersama cermin');
+    assert.equal(L.bosMurni.boneka, 'retak');
+    render();
+    // adegan sesudah bos: Lendi mengambil sketsa dari balik cermin
+    mulaiCerita(CERITA.bos[4]);
+    updateCerita(5); updateCerita(1); lanjutCerita();
+    assert.equal(G.cerita.baris[G.cerita.i].aksi, 'lendiSketsa'); assert.ok(L.lendi.celah);
+    render();
+  `);
+});
+
+test('Level 4 · bot solo dan empat bot menamatkan Gua Kristal (Normal)', t => {
+  for (const [jumlah, benih] of [[1, 3311], [4, 3341]]) {
+    const hasil = simulasiBot(3, 'normal', jumlah, benih);
+    t.diagnostic(jumlah + ' bot · benih ' + benih + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe);
+    assert.ok(hasil.tamat, JSON.stringify(hasil.macet));
+  }
+});
+
 if (process.argv.includes('--matriks')) {
+  test('Matriks Lv4 Gua Kristal · 12 kombinasi bot', t => {
+    const gagal = [];
+    for (const [i, nama] of ['mudah', 'normal', 'sulit'].entries()) for (const jumlah of [1, 2, 3, 4]) {
+      const benih = 3300 + 10 * jumlah + i;
+      const hasil = simulasiBot(3, nama, jumlah, benih);
+      const namaSkenario = 'Lv4 ' + nama + ' ' + jumlah + ' bot · benih ' + benih;
+      t.diagnostic(namaSkenario + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe + ' · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
+      if (!hasil.tamat) { t.diagnostic(JSON.stringify(hasil.macet)); gagal.push(namaSkenario); }
+    }
+    assert.deepEqual(gagal, []);
+  });
   test('Matriks 36 kombinasi bot dari audit', t => {
     const gagal = [];
     const kesulitan = ['mudah', 'normal', 'sulit'];
