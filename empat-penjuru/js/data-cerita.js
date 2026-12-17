@@ -33,7 +33,7 @@ const CERITA = {
     { siapa: 'kisah', teks: 'Kini, Kabut Kelabu kembali.' },
     { siapa: 'ratu', wajah: 'kaget', latar: 'istana', teks: 'Berhasil?! Gerbangnya terbuka! Ah… selamat datang di Arunika! Aku Ratu Kirana.' },
     { siapa: 'ratu', wajah: 'malu', latar: 'istana', teks: 'Maaf memanggil kalian mendadak. Tadinya mantraku mau kuucapkan dengan lebih… megah.' },
-    { siapa: 'ratu', wajah: 'sedih', latar: 'istana', teks: 'Empat Penjaga kami kembali mengamuk. Hanya pemilik Tanda Penjuru, tanda bercahaya di tangan kalian itu, yang bisa memurnikan tugu.' },
+    { siapa: 'ratu', wajah: 'sedih', latar: 'tangan', teks: 'Empat Penjaga kami kembali mengamuk. Hanya pemilik Tanda Penjuru, tanda bercahaya di tangan kalian itu, yang bisa memurnikan tugu.' },
     { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Pulihkan sepuluh tugu dan bebaskan para Penjaga. Setiap tugu akan membangkitkan bagian dari Tanda kalian.' },
     { siapa: 'ratu', wajah: 'senang', latar: 'peta', teks: 'Setelah negeri ini aman, aku akan membuka jalan pulang kalian. Kita mulai dari Lembah Bunga, yang terdekat.' },
     { siapa: 'ratu', wajah: 'biasa', latar: 'istana', teks: 'Aku tidak bisa meninggalkan istana, tapi aku akan menemani kalian lewat proyeksi.' },

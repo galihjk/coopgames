@@ -66,6 +66,10 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   lapisan keadaan `gambarPeta(area, k)` dengan `k = { selesai, terbuka, pilih, nyala, rute, ruteT }`. Menu:
   `keadaanPetaMenu` (progres tersimpan, kumulatif semua kesulitan), `areaPetaMenu`, `pasangPetaMenu` (ketuk marker,
   ←/→). Adegan: `keadaanPetaPerjalanan` (progres perjalanan = level sebelum `G.levelIdx`, bukan simpanan).
+- `tanda.js` (sebelum cerita.js): **Tanda Penjuru** di punggung tangan (HUD_TANDA_PENJURU.md). `gambarTanganTanda(x, y, tinggi, o)`
+  (satu tangan, satu warna kulit untuk semua tokoh), `gambarSimbolTanda` (9 slot luar + inti), `keadaanSlotTanda`
+  (`redup`/`aktif`/`baru`), `sudutSlotTanda`, latar cerita `tangan` (`gambarLatarTangan`) dan tangan di kuadran saat POSE
+  (`gambarTanganPose`).
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
   (`latarBaris`, `c.tLatar` direset saat berganti), potret kanvas `TOKOH` + ekspresi `wajahEks`.
@@ -254,6 +258,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Koreksi sudut** (`geserSudut`, dunia.js): gerak satu sumbu yang terhalang menggeser badan tegak lurus ke celah
   terdekat (≤0,9 r). Laporan pemilik 17-12-2026: P1 tidak bisa masuk jembatan bila hanya menyeret ke kanan dan badannya
   sedikit di atas jalur jembatan (sudut petak air menahan, gerak per sumbu tidak meluncur).
+- **Tanda Penjuru (Tahap 6)**: prolog menampilkan close-up satu tangan besar sebagai simbol bersama (latar `tangan`, baris
+  "tanda bercahaya di tangan kalian itu"), semua slot redup. Saat POSE, tangan muncul di kuadran tiap pemain **manusia**
+  yang mendapat upgrade (bot tidak, supaya kuadran kosong tidak berisi tangan), dari tepi luar kuadran (pojok atas =
+  tangan menggantung dari atas). Sebelum kilat slot tujuan diisi cincin warna jalur; tepat saat kilat slot PILIHAN
+  menyala (ide pemilik 17-12-2026), Warisan = cahaya dua jalur prasyarat mengalir ke inti. Satu tangan & satu warna kulit
+  = keputusan pemilik 17-12-2026. Lapisan layar sinema: `def.layar(k, wkt)` lewat `gambarSinemaLayar` (main.js render).
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.

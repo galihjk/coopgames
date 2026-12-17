@@ -9,7 +9,7 @@
 //   Tanpa pemain manusia (semua bot) adegan langsung dilewati.
 // Potret digambar di kanvas (TOKOH[siapa].gambar), ekspresi lewat wajahEks().
 // Latar: 'dunia' (bawaan, dunia game di belakang), 'hikayat' (perkamen), 'peta' (peta Arunika, peta.js),
-//   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana). Baris boleh punya `latar` sendiri
+//   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana), 'tangan' (close-up Tanda Penjuru, tanda.js). Baris boleh punya `latar` sendiri
 //   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti.
 // Kotak dialog satu menghadap normal; salinan terbalik bila ada pemain sentuh di kuadran atas.
 // =====================================================================
@@ -132,6 +132,7 @@ function gambarCerita() {
   else if (latar === 'peta') gambarLatarPeta();
   else if (latar === 'istana') gambarLatarIstana(c);
   else if (latar === 'arsip') gambarLatarArsip(c);
+  else if (latar === 'tangan') gambarLatarTangan(c);
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);

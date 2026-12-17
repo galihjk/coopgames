@@ -1,5 +1,21 @@
 # Progres Empat Penjuru
 
+## Tahap 6: Tanda Penjuru di punggung tangan · 17 Desember 2026 (WIB)
+
+- File baru `js/tanda.js`: tangan kanan dilihat dari punggungnya (kanvas, satu warna kulit), simbol 9 slot luar
+  (ATK atas, DEF kanan bawah, SKILL kiri bawah; segitiga/belah ketupat/lingkaran, Lv1→Lv3 searah jarum jam dan makin besar)
+  + inti Warisan (bintang empat penjuru emas).
+- Prolog: baris Kirana "tanda bercahaya di tangan kalian itu" kini memakai latar baru `tangan` (close-up satu tangan besar,
+  Tanda berpendar, 10 slot redup, empat titik cahaya warna pemain mengitari). Keputusan pemilik: satu tangan bersama,
+  satu warna kulit.
+- POSE sesudah memilih upgrade: tangan muncul di kuadran pemain manusia yang mendapat upgrade. Slot lama tetap menyala,
+  slot tujuan diisi cincin sebelum kilat, lalu slot PILIHAN berkilat saat wujud berganti (ide pemilik). Warisan: dua
+  jalur prasyarat mengalir ke inti.
+- Uji: `Tahap 6 · Tanda Penjuru…` di harness (keadaan slot, prolog sampai latar tangan, POSE hanya untuk manusia,
+  render tanpa galat). Screenshot prolog dan POSE (sebelum/sesudah kilat) diperiksa.
+- Belum: tangan pada layar jeda/pohon upgrade, ikon per-upgrade di tiap slot (sekarang bentuk per jalur), warna lengan
+  baju per peran (sekarang warna slot pemain). **Belum diuji di HP.**
+
 ## Tahap 7B (bagian 2): orientasi peta lokal · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code

@@ -50,6 +50,14 @@ function gambarSinemaDunia(wkt) {
   const s = G.sinema;
   if (s && s.dunia) s.dunia(Math.min(1, s.t / s.lama), wkt);
 }
+// lapisan layar (di atas dunia, satuan layar), mis. tangan bertanda di kuadran pemain saat POSE
+function gambarSinemaLayar() {
+  const s = G.sinema;
+  if (!s || !s.layar) return;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  s.layar(Math.min(1, s.t / s.lama), performance.now() / 1000);
+  ctx.globalAlpha = 1; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
 
 // ---------- langkah-langkah rangkaian Tugu ----------
 const ujungTugu = () => ({ x: L.tugu.x, y: L.tugu.y - 42 });
@@ -173,7 +181,7 @@ const POSE_KILAT = 0.42; // titik k saat wujud berganti
 const POSE = () => ({
   lama: 2.6,
   mulai() {
-    this.nama = []; this.kilat = false;
+    this.nama = []; this.kilat = false; this.tangan = [];
     const tb = timBerdiri();
     for (const p of tb) {
       p.hadap = Math.PI / 2;
@@ -184,6 +192,8 @@ const POSE = () => ({
       if (baru) {
         const { ikon, warna } = gayaUpgrade(baru.j);
         this.nama.push({ p, teks: baru.u.nama, ikon, lv: baru.n, warna });
+        // Tanda di punggung tangan, di kuadran pemain manusia: slot pilihannya menyala saat kilat (tanda.js)
+        if (slotManusia(p.slot)) this.tangan.push({ p, lama: salinBuild(lama), kini: salinBuild(kini), j: baru.j });
       }
     }
     if (tb.length) {
@@ -217,6 +227,7 @@ const POSE = () => ({
     }
   },
   selesai() { for (const p of tim) { p.poseLv = null; p.poseAngkat = 0; p.poseJ = null; p.kilat = 0; } G.fokus = null; },
+  layar(k) { for (const t of this.tangan) gambarTanganPose(t, k, POSE_KILAT); },
   dunia(k, wkt) {
     for (const p of timBerdiri()) {
       const w = p.poseJ ? gayaUpgrade(p.poseJ).warna : WARNA_SLOT[p.slot];

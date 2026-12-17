@@ -371,6 +371,7 @@ function render() {
   else if (G.mode === 'upgrade') gambarUpgrade();
   else if (G.mode === 'transisi') gambarTransisi();
   else if (G.mode === 'cerita') gambarCerita();
+  else if (G.mode === 'sinema') gambarSinemaLayar();
   if (G.kilat > 0) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, G.kilat * 2.2) + ')'; ctx.fillRect(0, 0, W, H); }
   if (layarTegak() && modeKanvas()) gambarPutarHP();
 }

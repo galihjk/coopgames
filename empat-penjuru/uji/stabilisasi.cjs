@@ -1510,6 +1510,48 @@ test('Tahap 7B · persinggahan istana setelah Lv3: bos → singgah (rute ke ista
   `);
 });
 
+test('Tahap 6 · Tanda Penjuru: prolog close-up tangan, slot redup → slot pilihan menyala saat kilat POSE', () => {
+  buatGame()(`
+    // prolog: baris "tanda bercahaya di tangan kalian itu" memakai latar tangan
+    const b = CERITA.prolog.baris.find(b => b.teks.includes('tangan kalian'));
+    assert.equal(b.latar, 'tangan');
+    // keadaan slot
+    const lv = { ofensif: 2, defensif: 0, skill: 3, warisan: null };
+    assert.equal(keadaanSlotTanda(lv, 'ofensif', 1, null), 'aktif');
+    assert.equal(keadaanSlotTanda(lv, 'ofensif', 2, 'ofensif'), 'baru');
+    assert.equal(keadaanSlotTanda(lv, 'ofensif', 1, 'ofensif'), 'aktif');
+    assert.equal(keadaanSlotTanda(lv, 'ofensif', 3, 'ofensif'), 'redup');
+    assert.equal(keadaanSlotTanda(lv, 'defensif', 1, null), 'redup');
+    assert.equal(keadaanSlotTanda(lv, 'inti', 0, null), 'redup');
+    const lw = { ofensif: 3, defensif: 0, skill: 3, warisan: 'AS' };
+    assert.equal(keadaanSlotTanda(lw, 'inti', 0, 'AS'), 'baru');
+    assert.equal(keadaanSlotTanda(lw, 'skill', 3, 'AS'), 'aktif');
+    // sembilan slot di sudut berbeda
+    const sudut = new Set(); for (const j of URUT_JALUR) for (let n = 1; n <= 3; n++) sudut.add(sudutSlotTanda(j, n).toFixed(3));
+    assert.equal(sudut.size, 9);
+    // prolog sampai latar tangan, render tanpa galat
+    G.kontrol = ['kb1', 'kosong', 'sentuh', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 0; G.dariMenu = true; mulaiPilih();
+    let ketemu = false;
+    for (let k = 0; k < 20 && G.cerita; k++) {
+      if (latarBaris(G.cerita) === 'tangan') { ketemu = true; render(); updateCerita(0.3); render(); }
+      updateCerita(5); lanjutCerita(); updateCerita(1); lanjutCerita();
+    }
+    assert.ok(ketemu, 'prolog melewati latar tangan');
+    // POSE: hanya pemain manusia yang dapat tangan; bot tidak
+    G.kontrol = ['kb1', 'bot', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 0; G.peran = ['penyihir', 'ksatria']; mulaiLevel(); G.mode = 'main';
+    G.upgradeSblm = salinUpgrade(G.upgrade);
+    G.upgrade[0].skill = 1; G.upgrade[1].ofensif = 1;
+    for (const p of tim) pasangKuat(p, G.upgrade[p.slot]);
+    sinema(POSE())(() => {});
+    assert.equal(G.sinema.tangan.length, 1);
+    assert.equal(G.sinema.tangan[0].j, 'skill'); assert.equal(G.sinema.tangan[0].lama.skill, 0); assert.equal(G.sinema.tangan[0].kini.skill, 1);
+    for (let i = 0; i < 200 && G.mode === 'sinema'; i++) { update(1 / 60); if (i % 10 === 0) render(); }
+    assert.equal(G.mode, 'main');
+  `);
+});
+
 test('Mulai dari menu: Level 1 memutar prolog, level lain memutar adegan peta perjalanan seperti LANJUT', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong'];
