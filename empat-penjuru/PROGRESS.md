@@ -13,6 +13,9 @@
   jalur prasyarat mengalir ke inti.
 - Uji: `Tahap 6 · Tanda Penjuru…` di harness (keadaan slot, prolog sampai latar tangan, POSE hanya untuk manusia,
   render tanpa galat). Screenshot prolog dan POSE (sebelum/sesudah kilat) diperiksa.
+- Arena Tester (laporan pemilik "di tester tidak ada pilih upgrade"): Uji Level dengan "Putar cerita" kini membuka satu
+  pilihan upgrade di tugu (jatah = build panel + 1) lalu POSE dengan Tanda; P1 boleh klik/ketuk kartu. Tanpa centang
+  tetap langsung ke bos.
 - Belum: tangan pada layar jeda/pohon upgrade, ikon per-upgrade di tiap slot (sekarang bentuk per jalur), warna lengan
   baju per peran (sekarang warna slot pemain). **Belum diuji di HP.**
 

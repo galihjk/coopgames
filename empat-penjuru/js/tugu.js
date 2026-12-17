@@ -49,15 +49,22 @@ function mulaiTugu() {
   // Rangkaian (sinema.js): kabut naik → [dialog → Tanda bangkit → upgrade → pose] → tugu menyala → bos bangun
   // → [dialog bos] → kartu nama. Bagian [ ] hanya pertama kali; setelah tumbang langsung menyala & bangun.
   const pertama = !L.sudahUpgradeBos, n = L.idx + 1, kz = L.zona.findIndex(z => z.bos);
-  const beriJatah = pertama && !L.tester && adaJatahTugu(L.def);
+  // Arena Tester: upgrade tugu hanya bila "Putar cerita" dicentang (untuk melihat cerita + POSE/Tanda), satu pilihan
+  // di atas build yang diatur panel. Tanpa centang tester langsung ke bos seperti sebelumnya.
+  const tester = !!L.tester, beriJatah = pertama && (tester ? !!L.tester.putarCerita : adaJatahTugu(L.def));
   L.sudahUpgradeBos = true;
   urutan([
     sinema(KABUT_NAIK()),
     pertama && (next => mulaiCerita(CERITA.tugu[n], next)),
     pertama && sinema(TANDA_BANGKIT()),
     beriJatah && (next => {
+      let jatah = L.def.progres.akhir;
+      if (tester) { // build tester diambil dari tokoh (panel), jatah = build terbesar + 1
+        G.upgrade = [0, 1, 2, 3].map(s => salinBuild(pemainSlot(s)?.lv || lvKosong()));
+        jatah = Math.max(...G.upgrade.map(totalLv)) + 1;
+      }
       G.upgradeSblm = salinUpgrade(G.upgrade);
-      bukaUpgrade(L.def.progres.akhir, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; next(); });
+      bukaUpgrade(jatah, 'Tugu Segel: Tanda bangkit!', () => { G.mode = 'main'; next(); });
     }),
     beriJatah && sinema(POSE()),
     sinema(NYALA()),

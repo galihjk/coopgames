@@ -254,7 +254,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   memakai label samping (`LOKASI_PETA[i].label`). Dialog adegan peta di area di atas kotak dialog (`gambarLatarPeta`).
 - **Persinggahan istana (Tahap 7B)**: setelah adegan bos level penutup penjuru (`CERITA.singgah[n]`, kini hanya Lv3)
   diputar adegan singgah: baris pertama latar peta dengan rute ke istana (`keIstana`), lalu ruang arsip. Perjalanan ke
-  level sesudah `SINGGAH_ISTANA` (peta.js) berangkat dari istana. Di Arena Tester hanya bila "Putar cerita" dicentang.
+  level sesudah `SINGGAH_ISTANA` (peta.js) berangkat dari istana. Di Arena Tester hanya bila "Putar cerita" dicentang
+  (centang yang sama juga membuka satu pilihan upgrade di tugu + POSE, `mulaiTugu`).
 - **Koreksi sudut** (`geserSudut`, dunia.js): gerak satu sumbu yang terhalang menggeser badan tegak lurus ke celah
   terdekat (≤0,9 r). Laporan pemilik 17-12-2026: P1 tidak bisa masuk jembatan bila hanya menyeret ke kanan dan badannya
   sedikit di atas jalur jembatan (sudut petak air menahan, gerak per sumbu tidak meluncur).

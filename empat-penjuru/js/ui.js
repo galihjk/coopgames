@@ -38,6 +38,7 @@ const dalamKotak = (b, x, y) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b
 function bolehKetuk(s, e) {
   const k = G.kontrol[s], mouse = e.pointerType === 'mouse' && G.kontrol.includes('mouse');
   if (k === 'bot') return true;
+  if (L?.tester && s === 0) return true; // Arena Tester: P1 (keyboard) juga boleh klik/ketuk kartu
   if (k === 'sentuh') return !mouse;
   if (k === 'mouse') return mouse;
   return false;

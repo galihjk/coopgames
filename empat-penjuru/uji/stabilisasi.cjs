@@ -1958,6 +1958,34 @@ test('Tester · Uji Level dengan "Putar cerita" memutar adegan pembuka lalu kemb
   `);
 });
 
+test('Tester · Uji Level + "Putar cerita": tugu membuka satu pilihan upgrade lalu POSE dengan Tanda; tanpa centang tidak', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    const keTugu = putar => {
+      mulaiArenaTester({ ...setelan, level: 0 });
+      L.tester.putarCerita = putar;
+      L.zona.forEach(z => { if (!z.bos) z.status = 'beres'; });
+      taruhTim(L.tugu); mulaiTugu();
+      for (let i = 0; i < 60 && G.mode !== 'upgrade' && !(G.mode === 'sinema' && G.sinema.tangan); i++) {
+        if (G.mode === 'cerita') { updateCerita(1); lewatiCerita(); }
+        else if (G.mode === 'sinema') updateSinema(4);
+        else break;
+      }
+    };
+    keTugu(true);
+    assert.equal(G.mode, 'upgrade');
+    assert.ok(G.up.opsi[0].length > 0, 'P1 dapat pilihan');
+    assert.equal(G.upgrade[0].ofensif, 2, 'build dari panel tester');
+    // P1 keyboard di tester juga boleh mengetuk kartu
+    assert.equal(bolehKetuk(0, { pointerType: 'mouse' }), true);
+    tombolUpgrade(0, 'skill'); updateUpgrade(0.71);
+    assert.equal(G.mode, 'sinema'); assert.equal(G.sinema.tangan.length, 1, 'tangan hanya untuk P1 (kawan bot)');
+    assert.equal(totalLv(pemainSlot(0).lv), 3);
+    keTugu(false);
+    assert.notEqual(G.mode, 'upgrade'); assert.equal(G.up, null);
+  `);
+});
+
 test('Tester · satu klik melewati satu gelombang level, termasuk saat menunggu spawn', () => {
   buatGame()(`
     ${setelanArenaTester}
