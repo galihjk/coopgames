@@ -52,7 +52,12 @@ function mulaiPilih() {
   muatLevel(G.levelIdx);
   aturKamera(true);
   tampil('menu', false); tampil('akhir', false); tampil('jeda', false);
-  if (G.dariMenu) { G.dariMenu = false; if (G.levelIdx === 0) mulaiCerita(CERITA.prolog); }
+  // Mulai dari menu: Level 1 = prolog, level lain = adegan peta perjalanan level itu (sama dengan tombol LANJUT)
+  if (G.dariMenu) {
+    G.dariMenu = false;
+    const adegan = G.levelIdx === 0 ? CERITA.prolog : CERITA.peta[G.levelIdx + 1];
+    if (adegan) mulaiCerita(adegan);
+  }
 }
 
 function mulaiMain() {
@@ -510,7 +515,7 @@ function pasangMenu() {
   document.getElementById('tombolMulai').addEventListener('click', () => {
     Snd.siap(); layarPenuh();
     simpanan.kesulitan = G.kesulitan; simpanan.level = G.levelIdx; tulisSimpanan();
-    resetUpgrade(); G.ulangLevel = false; G.dariMenu = true; // prolog bila mulai dari Level 1
+    resetUpgrade(); G.ulangLevel = false; G.dariMenu = true; // prolog (Level 1) / peta perjalanan (level lain)
     bukaKontroler('menu');
   });
   document.getElementById('tGantiKontroler').addEventListener('click', () => bukaKontroler('jeda'));

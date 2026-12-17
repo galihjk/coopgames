@@ -68,6 +68,12 @@ function mulaiArenaTester(setelan) {
   aturKameraTester();
 }
 
+// Adegan pembuka untuk Uji Level (pilihan "Putar cerita" di panel). Tanpa pilihan itu tester langsung bertarung.
+function mulaiCeritaPembukaTester(idx) {
+  const adegan = idx === 0 ? CERITA.prolog : CERITA.peta[idx + 1];
+  if (adegan) mulaiCerita(adegan);
+}
+
 function aturKameraTester() {
   if (!L?.tester) return;
   if (!L.tester.arenaDummy) { aturKamera(true); return; }
@@ -223,6 +229,8 @@ function gambarPanelTester(paksa = false) {
   uiTester.renderLagi = kini + 125;
   uiTester.skip.disabled = !bisaSkipWaveTester();
   uiTester.jeda.disabled = G.mode !== 'main';
+  const petunjuk = document.getElementById('testerPetunjuk');
+  if (petunjuk) petunjuk.hidden = G.mode === 'cerita'; // jangan menumpuk kotak dialog adegan
   uiTester.pakaiSkill.disabled = t.jeda || G.mode !== 'main';
   const gelombang = statusGelombangTester();
   if (uiTester.gelombang.textContent !== gelombang) uiTester.gelombang.textContent = gelombang;
@@ -325,6 +333,7 @@ function pasangArenaTester() {
     $('AturLawan').hidden = ujiLevel;
     $('AturMedan').hidden = ujiLevel;
     $('AturPerilakuKawan').hidden = ujiLevel;
+    $('AturCerita').hidden = !ujiLevel;
   });
 
   function mulai() {
@@ -345,6 +354,8 @@ function pasangArenaTester() {
     $('Sasaran').replaceChildren();
     $('UmpanBalik').textContent = '';
     jedaArenaTester(false);
+    // Uji Level + "Putar cerita": adegan pembuka yang sama dengan MULAI dari menu (prolog Level 1, peta perjalanan lainnya)
+    if (!L.tester.arenaDummy && $('Cerita').checked) mulaiCeritaPembukaTester(G.levelIdx);
     gambarPanelTester(true);
   }
   function fokusArena() { cv.focus({ preventScroll: true }); }

@@ -1,5 +1,14 @@
 # Progres Empat Penjuru
 
+## Adegan pembuka saat mulai dari level tengah · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `e4d3643` · dikerjakan Claude Code
+
+- Laporan pemilik: MULAI dari menu di Level 2 langsung ke layar pilih peran tanpa cerita, berbeda dengan LANJUT setelah Level 1. Penyebab: `mulaiPilih` hanya memutar `CERITA.prolog` untuk Level 1; adegan `CERITA.peta[n]` hanya dipicu tombol LANJUT.
+- `main.js` `mulaiPilih`: bila `G.dariMenu`, Level 1 memutar prolog dan level lain memutar `CERITA.peta[level]`, sama dengan LANJUT. Regresi baru "Mulai dari menu…" (Level 1/2/3).
+- Arena Tester sengaja melewati cerita (Uji Level langsung bertarung). Atas persetujuan pemilik ditambah centang **"Putar cerita pembuka"** (`#testerCerita`, hanya tampil untuk Uji Level, bawaan mati): `mulaiCeritaPembukaTester` memutar prolog (Level 1) atau `CERITA.peta[level]`, lalu kembali bertarung. Petunjuk kontrol tester disembunyikan selama adegan. Musik tetap mati di tester (perilaku lama). Regresi baru "Tester · Uji Level dengan Putar cerita…".
+- `--edge --matriks` (PowerShell): **68/68**, 36/36 tamat (wipe 1 tetap di Lv3 sulit 3 bot · benih 3232). Dicek juga di Edge: alur klik MULAI → OK kontroler memutar prolog (Lv1) dan peta (Lv2); panel tester menampilkan adegan peta. Catatan: di Edge headless `requestAnimationFrame` hampir tidak berjalan, jadi kemajuan adegan diuji dengan memanggil `updateCerita` manual. Android fisik belum.
+
 ## Selubung Bintang menggantikan Jubah Bintang · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `fa9a9e4` · dikerjakan Claude Code

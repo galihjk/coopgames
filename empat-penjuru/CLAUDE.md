@@ -72,6 +72,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   dan `L.catatTempur` untuk menerima peristiwa dari simulasi. Tester berbagi loop tempur dengan kampanye.
   Mode ini menangani jeda, laju, dan auto-bangkit sendiri. Uji Level menjalankan zona dan tugu tanpa menyimpan tamat.
   `skipWaveTester` memakai resolver kalah musuh dan alur zona yang sama. Lihat `PROGRESS.md` untuk resep uji.
+  Uji Level langsung bertarung tanpa cerita kecuali centang "Putar cerita pembuka" (`mulaiCeritaPembukaTester`).
   Tombol "Arena Tester" di menu tersembunyi bagi pemain biasa (`#tautanTester[hidden]`). **Mode developer** = ketuk
   judul menu 5× dalam 2 dtk (`pasangModeDeveloper`, main.js), disimpan per perangkat di `localStorage`
   `empatpenjuru.dev`, terpisah dari simpanan game. Tanpa password (keputusan pemilik 17-12-2026): situs statis, kode
@@ -82,7 +83,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 tersambung: `#koneksi` → `pilih` (panel per kuadran, semua manusia SIAP → hitung mundur `G.pilihT`) → `transisi`
 (tokoh terbang dari panel ke peta, `LAMA_TRANSISI`) → `main` ⇄ `jeda`
 (bisa "Ganti kontroler"), `main` → `upgrade` → `main` → `akhir` (ringkasan). Mode `cerita` (adegan dialog) menyela di
-mana saja: prolog (MULAI dari menu di Level 1, `G.dariMenu`), peta perjalanan (LANJUT), tugu (sebelum upgrade, sekali
+mana saja: prolog (MULAI dari menu di Level 1, `G.dariMenu`; MULAI dari level lain = adegan peta level itu), peta perjalanan (LANJUT), tugu (sebelum upgrade, sekali
 per level), setelah bos (`G.menangT` habis → adegan → `selesaiLevel`). Mode `sinema` (sinema.js) juga menyela. Selesai = kembali ke mode semula + `lalu()` → LANJUT ke `pilih` level berikutnya /
 MAIN LAGI / ganti peran / menu. localStorage `empatpenjuru`: `kontrol`, `peran` (per slot, bot juga), level,
 kesulitan, `tamat`.

@@ -1,5 +1,7 @@
 .tautan-tester { display: block; box-sizing: border-box; text-decoration: none; }
 .tautan-tester[hidden] { display: none; }
+.centang-tester { display: flex; gap: .5em; align-items: center; }
+.centang-tester[hidden] { display: none; }
 #judulMenu { user-select: none; -webkit-user-select: none; }
 html.mode-tester, body.mode-tester { touch-action: auto; }
 .mode-tester {

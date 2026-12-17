@@ -1327,6 +1327,21 @@ test('Gelembung Mana dan Kedip memakai indikator cooldown terpisah', () => {
   `);
 });
 
+test('Mulai dari menu: Level 1 memutar prolog, level lain memutar adegan peta perjalanan seperti LANJUT', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong'];
+    segarkanSlot(); resetUpgrade();
+    for (const [idx, adegan] of [[0, CERITA.prolog], [1, CERITA.peta[2]], [2, CERITA.peta[3]]]) {
+      G.levelIdx = idx; G.cerita = null; G.dariMenu = true;
+      mulaiPilih();
+      assert.equal(G.mode, 'cerita', 'level ' + (idx + 1));
+      assert.equal(G.cerita.latar, adegan.latar || 'dunia');
+      assert.equal(G.cerita.baris[0].teks, adegan.baris[0].teks);
+      assert.equal(G.dariMenu, false);
+    }
+  `);
+});
+
 test('Selubung Bintang (M-D1) menahan separuh satu pukulan, berjeda 12 dtk, dan menjadi Gelembung penuh di Lv2', () => {
   buatGame()(`
     ${arenaUpgrade}
@@ -1669,6 +1684,21 @@ test('Tester · Skip Wave membersihkan arena dummy dan tidak bisa dipakai di kam
     assert.ok(musuh.length > 0);
     assert.equal(skipWaveTester(), null);
     assert.ok(musuh.every(o => o.hidup));
+  `);
+});
+
+test('Tester · Uji Level dengan "Putar cerita" memutar adegan pembuka lalu kembali bertarung', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    for (const [idx, adegan] of [[0, CERITA.prolog], [1, CERITA.peta[2]]]) {
+      mulaiArenaTester({ ...setelan, level: idx });
+      mulaiCeritaPembukaTester(G.levelIdx);
+      assert.equal(G.mode, 'cerita');
+      assert.equal(G.cerita.baris[0].teks, adegan.baris[0].teks);
+      selesaiCerita();
+      assert.equal(G.mode, 'main'); assert.ok(L.tester);
+      const w = G.waktu; update(1 / 60); assert.ok(G.waktu > w);
+    }
   `);
 });
 
