@@ -1,5 +1,14 @@
 # Progres Empat Penjuru
 
+## Revisi cerita kedua: ending Level 11 disederhanakan, aturan kosakata · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code bersama pemilik · dokumen saja, kode tidak berubah
+
+- Prinsip pemilik: *jangan bikin pemain bingung*. Menggantikan butir (3) dan (4) revisi sebelumnya: medan penyedot Tanda, pilar Hampa, fase "Buka jalan untuk Lendi" dan potongan adegan Kirana memanggil Penjaga dihapus.
+- Alur baru: instruksi Kirana tidak menunjuk siapa pun (Lendi hanya menjaga kristal) → Arka pergi ke portal untuk mengejar keabadian lewat Hampa, bukan kabur → Arka kalah, kehilangan akal, ingin menghapus semua warna di seluruh negeri, semua pahlawan terpental → Lendi panik ("sepertinya dunia akan kiamat"), keempat Penjaga datang sebagai kejutan dan membelenggu Arka → Lendi memutuskan sendiri → gameplay "Tahan perhatian Arka" (tanpa bar HP, tanpa game over; Lendi maju selama Arka diserang, membeku bila Arka menoleh; Penjaga hanya menahan) → "Hei. Apa kamu melupakan sesuatu?" → penjelasan di Kepulangan (dialog pemilik). Arka menyuruh Lendi minggir di awal Lv11 sebagai penanaman.
+- Aturan kosakata dialog (`CERITA.md` §1.2): tugu, segel, Tanda, Kabut, Gerbang, portal, kristal, alat, Hampa. Cameo Golem memeluk tugu Lembah Bunga di montase Lv10.
+- `NASKAH`: baris Lv1 "Itu tugunya!", baris rawa Lv6, Lv10 (cameo, kalimat Arka, instruksi), seluruh akhir Lv11, catatan penyutradaraan. Dialog di kode (`data-cerita.js`: "Tugu Segel", "Seribu tahun") diselaraskan di Tahap 7B.
+
 ## Tahap 7A (bagian 1): peta Arunika untuk menu dan adegan perjalanan · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code

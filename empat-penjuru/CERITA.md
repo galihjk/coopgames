@@ -7,6 +7,17 @@
 
 **Revisi ending (ditetapkan pemilik 17-12-2026):** Raja Goblin mengira bekerja untuk Sang Pemudar, padahal yang selalu menemuinya adalah "si penyihir berjubah". Formasi empat penjuru berasal dari perang pertama dan ditanam lewat cerita Penjaga. Akhir Level 11 menjadi fase gameplay tanpa game over, "Buka jalan untuk Lendi", menggantikan adegan pemain tumbang. Perangkat Arka dilindungi medan penyedot Tanda, sehingga hanya Lendi yang tak memiliki Tanda dapat memasang kristal. Lihat Bagian 3, 4.6, 6 (Level 2, 3, 8, 9, 11), 7.2 dan 8.
 
+**Revisi ending kedua (ditetapkan pemilik 17-12-2026, menggantikan sebagian revisi di atas).** Prinsipnya: *jangan bikin pemain bingung*. Medan penyedot Tanda, pilar Hampa, fase "Buka jalan untuk Lendi" dan potongan adegan Kirana memanggil Penjaga **dihapus**. Yang tetap: Raja Goblin dan "utusan berjubah", serta formasi empat penjuru dari perang pertama. Alur baru:
+
+1. Instruksi Kirana di Level 10 tidak menunjuk siapa pun; Lendi memegang kristal karena tugasnya membawa barang.
+2. Arka pergi ke portal bukan untuk kabur, melainkan melanjutkan tujuannya: mengambil kekuatan Hampa demi keabadian.
+3. Setelah kalah, Arka kehilangan akal. Tujuannya berubah dari keabadian menjadi menghapus semua warna di seluruh negeri.
+4. Lendi panik, lalu keempat Penjaga datang sebagai kejutan.
+5. Lendi memutuskan sendiri. Gameplay "Tahan perhatian Arka" menjadi pengalih perhatian: tanpa bar HP dan tanpa game over.
+6. Kejutan "Apa kamu melupakan sesuatu?", lalu penjelasan singkat di Kepulangan.
+
+Ditambah aturan kosakata (Bagian 1.2) dan cameo Golem pada montase Level 10. Lihat Bagian 1.2, 4, 6 (Level 10, 11, Penutup), 7 dan 8.
+
 Dokumen ini menjadi acuan naratif bagi pengembang. Bagian **Fondasi** memuat arah cerita yang telah dibahas dan diterima. Alur jebakan Level 10, pertahanan dan perpindahan Penjaga, pertarungan terakhir serta aksi Lendi adalah keputusan cerita. Dialog contoh, nama kerja, bentuk arena, dan koreografi merupakan rincian fleksibel yang masih dapat disempurnakan. Jangan menganggapnya sebagai perintah untuk langsung mengubah kode atau sebagai daftar fitur yang sudah diimplementasikan.
 
 ## 1. Fondasi cerita
@@ -26,6 +37,24 @@ Pemain memurnikan tugu kesepuluh tanpa bos penjaga tugu. Ritual pembukaan Gerban
 - Ritual berkumpul di tugu untuk memperoleh kekuatan merupakan identitas permainan dan bagian penting dari cerita. Mekanik lain tidak wajib memiliki penjelasan metafisik.
 - Pertahankan nuansa petualangan yang cerah, humor Lendi dan Raja Goblin, serta adegan serius pada saat yang tepat. Hindari ceramah moral dan eksposisi panjang.
 - Pemain adalah pahlawan tanpa dialog tetap. Jangan bergantung pada jumlah empat pemain manusia atau komposisi empat peran berbeda.
+
+### 1.2 Kosakata untuk pemain (ditetapkan 17-12-2026)
+
+Dialog pendek tidak boleh memuat banyak istilah. Satu benda punya satu nama di semua dialog. Nama kerja di dokumen ini (Tugu Penghubung, Tugu Gerbang, Kristal Jangkar, perangkat, jangkar penstabil) boleh dipakai pengembang, tetapi **tidak muncul di dialog**.
+
+| Kata di dialog | Artinya | Catatan |
+|---|---|---|
+| **tugu** | kesepuluh tugu | Jangan "Tugu Segel", "Tugu Penghubung", atau "Tugu Gerbang" di dialog. Penanda urutan boleh ("tugu terakhir", "tugu kesepuluh"). |
+| **segel** | penjara Sang Pemudar | Hanya untuk itu, tidak untuk tugu. |
+| **Tanda** | Tanda Penjuru di tangan pahlawan | "Tanda Penjuru" lengkap cukup sesekali. |
+| **Kabut** | Kabut Kelabu | |
+| **Gerbang** | Gerbang Empat Penjuru di istana | jalan datang dan pulang pahlawan |
+| **portal** | jalan ke dunia Arka di bawah Benteng Kelabu | Bukan "Gerbang". |
+| **kristal** | artefak dari rawa | Jangan "Kristal Jangkar". |
+| **alat** | alat penelitian Arka di Level 11 | Jangan "perangkat", "soket", atau "jangkar". |
+| **Hampa** | kekuatan di balik retakan | Baru disebut mulai Level 10. |
+
+"Dimensi Perbatasan" hanya muncul sebagai judul tempat Level 11, tidak diucapkan tokoh. "Dua ratus tahun" (bukan seribu). Dialog yang sudah ada di kode diselaraskan pada Tahap 7B.
 
 ## 2. Dunia dan aturan cerita
 
@@ -124,7 +153,7 @@ Pemimpin Arunika yang memanggil para pahlawan. Berada di istana; menyambut merek
 
 Kirana bukan hanya pemberi tugas. Ia ikut menyelidiki penyebab bencana melalui laporan lapangan serta catatan dan barang asli yang Lendi serahkan ketika rombongan singgah di istana. Ia memeriksa arsip kerajaan di sela perjalanan berikutnya. Lendi tetap membawa kristal setelah Kirana memeriksanya. Hasil penelitian Penyihir legendaris benar-benar membantu usahanya. Pada awalnya ia tidak mengetahui bahwa Arka masih hidup dan menjadi pengkhianat. Ia boleh berharap sang peneliti bisa ditemukan untuk membantu mereka.
 
-Menjelang Level 11, Kirana menggabungkan temuan sepanjang perjalanan, menjelaskan fungsi benda kunci, dan memberi strategi mengakhiri ancaman Arka. Ia mengetahui proyeksinya tidak bisa mencapai dimensi lain dan menyampaikan instruksi terakhir sebelum rombongan masuk. Pada Level 10 ia sigap menghubungi Penjaga di wilayah masing-masing untuk mempertahankan jaringan. Setelah jaringan pulih, ia mengawasi portal dari Arunika; saat portal bergejolak akibat kebangkitan terakhir Arka, ia memanggil keempat Penjaga untuk membantu secara langsung. Ini tidak memerlukan komunikasi dengan rombongan di dalam dimensi.
+Menjelang Level 11, Kirana menggabungkan temuan sepanjang perjalanan, menjelaskan fungsi benda kunci, dan memberi strategi mengakhiri ancaman Arka. Ia mengetahui proyeksinya tidak bisa mencapai dimensi lain dan menyampaikan instruksi terakhir sebelum rombongan masuk. Pada Level 10 ia sigap menghubungi Penjaga di wilayah masing-masing untuk mempertahankan jaringan. Setelah jaringan pulih, ia mengawasi portal dari Arunika; saat portal bergetar hebat akibat Arka yang kehilangan akal, ia memanggil keempat Penjaga untuk membantu secara langsung. Ini tidak memerlukan komunikasi dengan rombongan di dalam dimensi. **Pemanggilan itu tidak ditampilkan saat kejadian** (kedatangan Penjaga adalah kejutan bagi pemain); Kirana baru menceritakannya di Kepulangan.
 
 ### 4.3 Lendi
 
@@ -134,7 +163,7 @@ Lendi menyukai kisah pahlawan terdahulu. Ia ingin ikut menyelamatkan Arunika dan
 
 Karakter: lucu, banyak bertanya, mudah panik dan sering bersembunyi saat bertarung, tetapi tidak meninggalkan rombongan. Kemampuan alami lendir (tubuh lentur, melewati celah sempit, membawa barang) boleh diperkenalkan melalui humor dan kejadian kecil. Jangan memberinya kemampuan tempur baru atau mengungkap bahwa ia sebenarnya makhluk terpilih pada akhir cerita.
 
-Lendi mendengarkan instruksi Kirana sebelum masuk Level 11. Pada akhir Level 11, medan pelindung perangkat Arka menolak setiap pemilik Tanda. Lendi, yang tidak memiliki Tanda, menyelesaikan langkah terakhir rencana tersebut sementara para pahlawan membuka jalannya dan para Penjaga menahan Arka. Perannya merupakan hasil penanaman sejak Level 1 (tanpa Tanda, tubuh lentur, pembawa barang, diremehkan), bukan solusi mendadak.
+Lendi mendengarkan instruksi Kirana sebelum masuk Level 11. Instruksi itu tidak menunjuk siapa pun; Lendi hanya diminta menjaga kristal. Pada akhir Level 11, setelah Arka kehilangan akal dan semua pahlawan terpental, **Lendi memutuskan sendiri** untuk memasang kristal. Ia mengendap ke alat sementara para pahlawan menyibukkan Arka dan para Penjaga membelenggunya. Inilah puncak perkembangan wataknya: si penakut yang selalu bersembunyi akhirnya bertindak tanpa disuruh. Keberhasilannya lahir dari penanaman sejak Level 1 (pembawa barang, pandai bersembunyi, tubuh lentur, diremehkan Arka), bukan dari kekuatan baru. Arka tidak pernah menganggapnya ancaman, jadi tidak pernah mengawasinya.
 
 Tidak perlu cerita lanjutan khusus tentang Lendi setelah kemenangan. Impian patung dapat dipenuhi melalui gambar penutup singkat bersama patung para pahlawan (usulan visual), tanpa epilog tambahan yang panjang.
 
@@ -152,13 +181,15 @@ Ia memahami seluruh bentuk kekuatan Penyihir legendaris, mengembangkan sihir sel
 
 Rencana: manfaatkan pahlawan baru untuk membebaskan para Penjaga dan memurnikan jaringan; alihkan energi ritual pembukaan Gerbang pulang agar Sang Pemudar bebas, lalu manfaatkan kekalahan Sang Pemudar di tangan pemain; rebut kekuatan Sang Pemudar, lalu gunakan Dimensi Perbatasan untuk mengakses Hampa dan menyerap energi dalam skala jauh lebih besar. Ia ingin menjadi makhluk yang tidak dapat ditandingi lagi.
 
-Arka tidak perlu diberi penebusan. Setelah kalah dalam pertarungan, ia menolak menerima kekalahan, menyerap Hampa tanpa pembatas dan kehilangan kendali. Tindakan Lendi memutus jangkar penstabilnya dan ia lenyap ditelan Hampa.
+Arka tidak perlu diberi penebusan. Setelah kalah dalam pertarungan, ia menolak menerima kekalahan, menyerap Hampa tanpa pembatas dan **kehilangan akal**. Tujuannya bergeser: semula hanya ingin hidup abadi, kini ia ingin menghapus semua warna di seluruh negeri, karena itulah sifat utama Hampa. Pergeseran ini membuat ancaman terakhir terasa sebesar mungkin dan berlawanan langsung dengan perjalanan pemain yang memulihkan warna. Tindakan Lendi memutus alat yang menopangnya dan ia lenyap ditelan Hampa.
+
+Pada Level 10 Arka **tidak kabur** ke portal. Ia melanjutkan tujuannya: kekuatan Sang Pemudar baru langkah pertama, dan di balik portal ada Hampa yang ia yakini memberi keabadian.
 
 ### 4.6 Tokoh pendukung
 
-- **Golem Lumut:** penjaga lokal yang dirasuki pada Level 1. Setelah dibebaskan, ia kembali menjaga lembah dan berpisah baik-baik dengan sahabatnya Lendi.
+- **Golem Lumut:** penjaga lokal yang dirasuki pada Level 1. Setelah dibebaskan, ia kembali menjaga lembah dan berpisah baik-baik dengan sahabatnya Lendi. Janjinya menjaga lembah ditepati: pada montase pertahanan Level 10 ada cameo ±2 detik, Golem memeluk tugu Lembah Bunga yang berkedip, tanpa dialog.
 - **Raja Goblin:** antagonis berulang yang sombong dan lucu, sadar bekerja sama dengan pihak yang menjanjikan kekuasaan. Kabur pada Level 2, kembali bersama Goblinator pada Level 8. Ia memberi informasi karena kepentingannya sendiri dan/atau karena dikhianati, bukan karena semua penjahat wajib bertobat. **Ia mengira bekerja untuk Sang Pemudar**, padahal yang selalu datang menemuinya adalah "si penyihir berjubah" (Arka), yang mengaku sebagai utusan Sang Pemudar. Raja Goblin tidak pernah bertemu Sang Pemudar sendiri. Petunjuknya pada Level 8 jujur menurut sepengetahuannya, tetapi menyesatkan: pemain dan Kirana mencari "utusan" Sang Pemudar, bukan pahlawan lama.
-- **Empat Penjaga Agung:** menyimpan ingatan perang pertama dan memberikan informasi bertahap setelah dimurnikan. Mereka menjadi sekutu dalam klimaks. Di Level 10 mereka membendung pencemaran dari wilayah masing-masing. Pada akhir Level 11, setelah pemain memenangkan boss fight dan Arka bangkit lagi, mereka berpindah lewat jaringan tugu, memasuki portal dan mengepung Arka dengan formasi empat penjuru seperti pada perang pertama agar Lendi dapat memasang kristal. Mereka tidak menggantikan kemenangan tempur pemain.
+- **Empat Penjaga Agung:** menyimpan ingatan perang pertama dan memberikan informasi bertahap setelah dimurnikan. Mereka menjadi sekutu dalam klimaks. Di Level 10 mereka membendung pencemaran dari wilayah masing-masing. Pada akhir Level 11, setelah pemain memenangkan boss fight dan Arka kehilangan akal, mereka datang tiba-tiba (dipanggil Kirana, diceritakan belakangan), lalu membelenggu Arka dengan formasi empat penjuru seperti pada perang pertama. Selama fase gameplay terakhir mereka hanya menahan, tidak menyerang. Mereka tidak menggantikan kemenangan tempur pemain dan tidak mengetahui rencana Lendi.
 
 ## 5. Pengungkapan misteri kepada pemain
 
@@ -302,13 +333,13 @@ Benteng dipenuhi Kabut dan musuh biasa. Rombongan mencapai tugu terakhir tanpa b
 
 **Jebakan Arka.** Jalur energi telah dimodifikasi secara tersembunyi. Ketika Kirana memulai ritual di halaman istana, energi dari sepuluh tugu yang seharusnya disalurkan ke istana dialihkan di Tugu Gerbang menuju segel Sang Pemudar di Benteng Kelabu, memecahkannya. Cahaya Gerbang istana padam sebelum terbuka; kamera kembali kepada rombongan di benteng. Gerbang pulang tidak jadi terbuka. Sang Pemudar bebas sepenuhnya. Pemurnian oleh pemain bukan kesalahan; jebakan berada pada jalur ritual yang sebelumnya tidak diketahui Kirana.
 
-**Pertahanan empat penjuru.** Sang Pemudar mencoba menguasai kembali seluruh jaringan seperti pada perang pertama. Simbol tugu meredup, Kabut mulai keluar. Kirana segera menghubungi Tirta, Senja, Himawan dan Fajar di wilayah masing-masing. Mereka memancarkan energi murni untuk membendung pencemaran pada delapan tugu wilayah. Empat aliran melalui jaringan turut melindungi kedua tugu pusat. Tugu kesepuluh berkedip karena dekat dengan sumber serangan; tidak ada yang benar-benar padam. Penjaga tidak kembali dirasuki karena pencemaran tertahan. Kekuatan yang telah dibangkitkan dalam Tanda pemain tidak hilang. Pertahanan hanya sementara, tetapi bukan timer gameplay.
+**Pertahanan empat penjuru.** Sang Pemudar mencoba menguasai kembali seluruh jaringan seperti pada perang pertama. Simbol tugu meredup, Kabut mulai keluar. Kirana segera menghubungi Tirta, Senja, Himawan dan Fajar di wilayah masing-masing. Mereka memancarkan energi murni untuk membendung pencemaran pada delapan tugu wilayah. Empat aliran melalui jaringan turut melindungi kedua tugu pusat. Tugu kesepuluh berkedip karena dekat dengan sumber serangan; tidak ada yang benar-benar padam. Montase ini memuat cameo singkat Golem Lumut yang memeluk tugu Lembah Bunga (Bagian 4.6). Penjaga tidak kembali dirasuki karena pencemaran tertahan. Kekuatan yang telah dibangkitkan dalam Tanda pemain tidak hilang. Pertahanan hanya sementara, tetapi bukan timer gameplay.
 
 **Boss fight Sang Pemudar.** Pemain menggunakan build lengkap. Sang Pemudar dapat memanggil bayangan para Penjaga (bukan Penjaga asli), memudarkan arena dan menyerang melalui Jantung Kabut. Para Penjaga tetap di tempat masing-masing menahan pencemaran. Jika ada aktivasi titik penjuru, mekaniknya wajib dapat diselesaikan oleh komposisi tim yang sah, termasuk solo. Setelah Sang Pemudar kalah, pengaruhnya atas jaringan terputus: seluruh tugu kembali normal dan para Penjaga tidak lagi perlu menahan pencemaran.
 
-Arka muncul, mengungkap identitasnya, dan menyerap Sang Pemudar yang masih lemah. Sang Pemudar lenyap sepenuhnya. Arka mengakui perannya dalam jebakan dan penggunaan pahlawan baru. Ia pergi ke ruang penelitian bawah benteng dan melintasi portal menuju Dimensi Perbatasan untuk memperoleh kekuatan Hampa lebih besar.
+Arka muncul, mengungkap identitasnya, dan menyerap Sang Pemudar yang masih lemah. Sang Pemudar lenyap sepenuhnya. Arka mengakui perannya dalam jebakan dan penggunaan pahlawan baru. Ia tidak kabur: dengan tenang ia menyatakan bahwa kekuatan Sang Pemudar hanyalah langkah pertama, lalu pergi ke ruang penelitian bawah benteng dan melintasi portal untuk mengambil kekuatan Hampa yang ia yakini memberi keabadian.
 
-Kirana menyadari bencana belum berakhir dan memberi strategi Kristal Jangkar (Bagian 7). Setelah seluruh jaringan pulih, portal Dimensi Perbatasan dapat dipertahankan oleh energi jaringan tugu secara terpisah dari perangkat Arka. Kirana tetap berada secara fisik di istana dan mengawasi kestabilan portal melalui jaringan tugu serta proyeksinya di sisi Arunika. Ia tidak dapat melihat kejadian di seberang portal. Level 11 baru terungkap setelah peristiwa ini; jangan tampilkan sebagai tujuan sejak prolog.
+Kirana menyadari bencana belum berakhir dan memberi instruksi tentang kristal (Bagian 7). Setelah seluruh jaringan pulih, portal Dimensi Perbatasan dapat dipertahankan oleh energi jaringan tugu secara terpisah dari perangkat Arka. Kirana tetap berada secara fisik di istana dan mengawasi kestabilan portal melalui jaringan tugu serta proyeksinya di sisi Arunika. Ia tidak dapat melihat kejadian di seberang portal. Level 11 baru terungkap setelah peristiwa ini; jangan tampilkan sebagai tujuan sejak prolog.
 
 ### Level 11 — Dimensi Perbatasan
 
@@ -320,15 +351,15 @@ Rombongan memasuki dimensi terbuka dengan pecahan lanskap Arunika. Proyeksi Kira
 
 Contoh kombinasi: pulau es diterpa angin hutan; reruntuhan gurun dengan gelombang air; kristal yang membelokkan aliran sihir di atas jurang; jembatan energi dan portal pendek antarpulau. Variasi gravitasi atau perubahan arena dapat dipertimbangkan jika sesuai kontrol dan kamera. Jangan mewajibkan semua mekanik lama muncul satu per satu atau memaksakan durasi yang melelahkan.
 
-Arka mengungkap bahwa ia tidak ingin kehilangan kehidupan dan kekuatan yang didapat di Arunika. Ia memilih mengkhianati negeri untuk melampaui batas Tanda dan memperoleh keabadian. Ia memahami kemampuan pahlawan karena dahulu ia adalah salah satu dari mereka. Namun, ia meremehkan kekuatan rombongan baru dan menganggap Lendi tidak penting.
+Arka mengungkap bahwa ia tidak ingin kehilangan kehidupan dan kekuatan yang didapat di Arunika. Ia memilih mengkhianati negeri untuk melampaui batas Tanda dan memperoleh keabadian. Ia memahami kemampuan pahlawan karena dahulu ia adalah salah satu dari mereka. Namun, ia meremehkan kekuatan rombongan baru dan **secara terang-terangan menyuruh Lendi minggir** karena tidak penting (penanaman untuk kejutan akhir).
 
-Pemain menghadapi Arka yang jauh lebih kuat daripada Penyihir dengan seluruh upgrade. Setelah menang dalam pertarungan yang bisa dikontrol, Arka bangkit dengan cara yang tidak diperkirakan Kirana. Perangkatnya diselubungi medan yang menolak pemilik Tanda. Keempat Penjaga datang melalui jaringan tugu dan portal, lalu mengepung Arka dengan formasi empat penjuru. Fase terakhir, "Buka jalan untuk Lendi", tetap dimainkan: pemain menghancurkan penghalang di jalur Lendi sampai Lendi memasang kristal. Rincian ada di Bagian 7–8.
+Pemain menghadapi Arka yang jauh lebih kuat daripada Penyihir dengan seluruh upgrade. Setelah kalah, Arka kehilangan akal, membuka Hampa tanpa batas, dan ingin menghapus semua warna di seluruh negeri. Semua pahlawan terpental. Lendi panik, lalu keempat Penjaga datang sebagai kejutan dan membelenggu Arka dengan formasi empat penjuru. Lendi memutuskan sendiri untuk memasang kristal. Fase terakhir, "Tahan perhatian Arka", dimainkan sebagai pengalih perhatian sampai Lendi tiba di alat. Rincian ada di Bagian 7–8.
 
 ### Penutup
 
 Arka lenyap ditelan Hampa. Sang Pemudar sudah lenyap sejak diserap pada Level 10. Tidak ada kebangkitan penjahat tambahan, pengampunan wajib, atau pertarungan lagi setelah cutscene final.
 
-Medan perangkat padam. Rombongan dan Lendi kembali bersama empat Penjaga melalui portal yang ditopang jaringan tugu. Setelah semua selamat, keempat Penjaga menutup portal Dimensi Perbatasan dengan bantuan Kirana melalui proyeksi. Jalur energi yang disabotase Arka dipulihkan oleh Kirana dan para Penjaga; cukup animasi singkat, tanpa misi atau ritual upgrade tambahan. Kirana menyambut mereka dari Arunika melalui proyeksi di Benteng Kelabu. Rombongan kemudian kembali ke istana; di halaman istana Kirana hadir fisik dan menepati janji membuka Gerbang menuju dunia asal para pahlawan.
+Rombongan dan Lendi kembali bersama empat Penjaga melalui portal yang ditopang jaringan tugu. Setelah semua selamat, keempat Penjaga menutup portal Dimensi Perbatasan dengan bantuan Kirana melalui proyeksi. Jalur energi yang disabotase Arka dipulihkan oleh Kirana dan para Penjaga; cukup animasi singkat, tanpa misi atau ritual upgrade tambahan. Kirana menyambut mereka dari Arunika melalui proyeksi di Benteng Kelabu. Rombongan kemudian kembali ke istana; di halaman istana Kirana hadir fisik dan menepati janji membuka Gerbang menuju dunia asal para pahlawan.
 
 Akhiri dengan adegan singkat Arunika kembali berwarna, para pahlawan berpamitan dan pulang. Gambar monumen para pahlawan bersama patung kecil Lendi dapat menjadi penutup visual atau bagian kredit. Tidak perlu menambah cerita khusus Lendi setelah cerita utama berakhir.
 
@@ -342,42 +373,40 @@ Kirana mempelajari catatan yang ditemukan secara bertahap. Sebagian catatan menj
 
 Lendi menyimpan artefak sebagai bagian dari tanggung jawabnya membawa perlengkapan. Kenalkan bentuknya secara visual sebelum Level 11 agar pemain dapat mengenalinya saat muncul kembali. Hindari petunjuk yang langsung mengungkap bahwa artefak tersebut akan mengalahkan Arka.
 
-### 7.2 Aturan perangkat Arka (rancangan logika)
+### 7.2 Aturan alat Arka (rancangan logika)
 
-Perangkat penelitian di Dimensi Perbatasan mempunyai dua fungsi terkait: mengatur besarnya energi Hampa yang dapat diserap Arka, serta mempertahankan kestabilan keberadaannya selama proses penyerapan. Perangkat memiliki tempat pemasangan kristal untuk menjalankan prosedur pemutusan hubungan darurat. Arka sengaja tidak membawa atau memasang kristal yang menjadi pengaman tersebut, dan menjaga perangkat dengan perlindungan sihirnya.
+Alat penelitian di Dimensi Perbatasan mempunyai dua fungsi terkait: mengatur besarnya energi Hampa yang dapat diserap Arka, serta mempertahankan kestabilan keberadaannya selama proses penyerapan. Alat memiliki tempat pemasangan kristal untuk menjalankan prosedur pemutusan hubungan darurat. Arka sengaja tidak membawa atau memasang kristal yang menjadi pengaman tersebut, dan menjaga alat dengan perlindungan sihirnya. Perlindungan itu runtuh ketika Arka kalah dalam pertarungan.
 
-**Medan penyedot Tanda.** Saat Arka membuka pembatas Hampa (Bagian 8.3), perangkat diselubungi medan yang menyedot energi Tanda Penjuru dari siapa pun yang mendekat. Arka merancangnya khusus melawan pahlawan, karena ia tahu kekuatan pahlawan bersumber dari Tanda. Pemilik Tanda yang memasuki medan melambat, Tandanya berkedip, lalu terdorong keluar. Medan tidak melukai dan tidak mengurangi build. Arka tidak pernah memperhitungkan makhluk tanpa Tanda, sejalan dengan sikapnya yang meremehkan Lendi. Kirana tidak mengetahui keberadaan medan ini karena ia tidak dapat melihat ke dalam dimensi.
+Pada penggunaan normal, pemutusan hubungan menghentikan penyerapan dengan aman. Akan tetapi, jika Arka telah menyerap Hampa secara berlebihan sampai tidak mampu mempertahankan dirinya sendiri, ia menjadi bergantung pada penopang dari alat. Memasang kristal menghentikan penopang tersebut. Kekuatan Hampa yang sudah menyatu dengannya tidak serta-merta menghilang; Arka kehilangan kendali dan terseret kembali menuju sumbernya.
 
-Pada penggunaan normal, pemutusan hubungan menghentikan penyerapan dengan aman. Akan tetapi, jika Arka telah menyerap Hampa secara berlebihan sampai tidak mampu mempertahankan dirinya sendiri, ia menjadi bergantung pada jangkar penstabil perangkat. Mengaktifkan prosedur pemutusan akan menghentikan dukungan tersebut. Kekuatan Hampa yang sudah menyatu dengannya tidak serta-merta menghilang; Arka kehilangan kendali dan terseret kembali menuju sumbernya.
+Dengan demikian, kristal bukan senjata baru yang lebih kuat daripada pemain. Ia hanya mengaktifkan fungsi alat yang sudah ada. Kepada pemain cukup disampaikan dengan bahasa sederhana: "kalahkan Arka, lalu pasang kristal ini pada alatnya". Tidak ada medan khusus yang menolak pemilik Tanda (dihapus pada revisi kedua). Pahlawan tidak memasang kristal karena kristal ada pada Lendi dan seluruh perhatian Arka tertuju pada para pahlawan; tidak perlu aturan tambahan.
 
-Dengan demikian, kristal bukan senjata baru yang lebih kuat daripada pemain. Ia hanya mengaktifkan fungsi perangkat yang sudah ada. Pemain harus lebih dahulu merusak perlindungan perangkat melalui kemenangan dalam pertarungan. Mekanisme ini perlu disampaikan dengan bahasa sederhana melalui dialog dan visual, bukan uraian teknis panjang kepada pemain.
-
-Perangkat ini **tidak mengendalikan portal kepulangan ke Arunika**. Portal ditopang jaringan tugu yang telah pulih dan diawasi Kirana dari sisi Arunika; tidak memerlukan keempat Penjaga untuk terus memancarkan energi di sekelilingnya. Pastikan bentuk dan efek visual keduanya dapat dibedakan.
+Alat ini **tidak mengendalikan portal kepulangan ke Arunika**. Portal ditopang jaringan tugu yang telah pulih dan diawasi Kirana dari sisi Arunika; tidak memerlukan keempat Penjaga untuk terus memancarkan energi di sekelilingnya. Pastikan bentuk dan efek visual keduanya dapat dibedakan.
 
 ### 7.3 Instruksi terakhir sebelum masuk Level 11
 
-Di ruang tersembunyi bawah Benteng Kelabu, setelah Arka melewati portal, Kirana menyatukan petunjuk dari catatan dan perangkat yang ditemukan. Ia mengetahui bahwa Arka memerlukan perangkat untuk menggunakan Hampa dalam skala besar.
+Di ruang tersembunyi bawah Benteng Kelabu, setelah Arka melewati portal, Kirana menyatukan petunjuk dari catatan dan alat yang ditemukan. Ia mengetahui bahwa Arka memerlukan alat itu untuk menggunakan Hampa dalam skala besar.
 
 Kirana menjelaskan kepada seluruh rombongan, termasuk Lendi:
 
-1. Masuki Dimensi Perbatasan dan temukan Arka.
-2. Kalahkan Arka agar perlindungan sihirnya terhadap perangkat hancur.
-3. Pasang Kristal Jangkar pada perangkat untuk memutus hubungan Arka dengan sumber Hampa sehingga ia tidak dapat menggunakan sumber itu untuk bangkit kembali.
-4. Kembali melalui portal yang ditopang jaringan tugu dan diawasi Kirana dari Arunika. Setelah rombongan keluar, portal dapat ditutup dengan aman.
+1. Masuki portal dan temukan Arka.
+2. Kalahkan Arka agar perlindungan sihirnya terhadap alat hancur.
+3. Pasang kristal pada alatnya untuk memutus hubungan Arka dengan Hampa.
+4. Kembali melalui portal yang ditopang jaringan tugu dan diawasi Kirana dari Arunika.
 
-Kirana memperingatkan bahwa proyeksinya tidak bisa melintasi dimensi. Ia tidak dapat memberi petunjuk tambahan kepada rombongan di dalam dimensi. Ia tetap dapat menghubungi para Penjaga di Arunika dan memantau perubahan portal dari luar. Ia mengingatkan Lendi untuk menjaga kristal dan menyerahkannya kepada pahlawan setelah pertarungan.
+Instruksi ini **tidak menunjuk siapa yang memasang kristal**. Lendi hanya diminta menjaga kristal, sesuai tugasnya sebagai pembawa barang. Dengan begitu keputusan Lendi di akhir Level 11 benar-benar keputusannya sendiri.
+
+Kirana memperingatkan bahwa proyeksinya tidak bisa melintasi portal. Ia tetap dapat menghubungi para Penjaga di Arunika dan memantau portal dari luar.
 
 Contoh dialog (bukan naskah final):
 
-> **Kirana:** Kalian harus mengalahkan Arka terlebih dahulu. Setelah perlindungannya hancur, pasang kristal pada perangkat itu. Aliran Hampa akan terputus.
+> **Kirana:** Kalahkan Arka, lalu pasang kristal ini pada alatnya. Hubungannya dengan Hampa akan terputus.
 >
-> **Kirana:** Begitu kalian melewati portal, aku tidak akan bisa menghubungi kalian lagi. Jaringan tugu akan menjaga portal tetap terbuka. Aku akan mengawasinya dari sini.
+> **Kirana:** Begitu kalian melewati portal, aku tidak akan bisa menghubungi kalian lagi. Aku akan mengawasinya dari sini.
 >
 > **Kirana:** Lendi, jaga kristal itu baik-baik.
 >
 > **Lendi:** Tenang saja! Aku pembawa barang terbaik di seluruh Arunika!
-
-Rencana awal adalah **pahlawan** yang memasang kristal setelah menang, bukan Lendi. Lendi baru mengambil peran tersebut ketika medan penyedot Tanda menolak para pahlawan, sesuatu yang tidak diketahui Kirana.
 
 ## 8. Rancangan pertarungan dan adegan terakhir
 
@@ -397,75 +426,80 @@ Nama fase dan jurus bukan keputusan final. Seluruh fase yang dimainkan harus dap
 
 Dimensi Perbatasan memungkinkan meteor, badai, naga, dan fenomena langit tanpa persoalan langit-langit ruang bawah tanah. Pertarungan akhir berlangsung di arena terbuka yang memiliki ruang untuk seluruh kemampuan pemain.
 
-### 8.2 Kemenangan pemain
+Selama boss fight Lendi bersembunyi di balik reruntuhan, seperti biasanya.
 
-Pemain menyelesaikan seluruh fase pertarungan yang dapat dikontrol. Arka jatuh, perlindungan sihir perangkat runtuh, dan situasi sesaat terlihat aman. Ini merupakan kemenangan nyata pemain, bukan kemenangan palsu yang menghapus seluruh kontribusi mereka. Kondisi perangkat yang sudah tidak terlindungi tetap berlaku pada adegan berikutnya.
+### 8.2 Kemenangan pemain dan Arka kehilangan akal
 
-Lendi keluar dari persembunyian dan menyerahkan Kristal Jangkar kepada salah satu pahlawan. Mereka hendak menyelesaikan rencana Kirana.
+Pemain menyelesaikan seluruh fase pertarungan yang dapat dikontrol. Arka jatuh dan perlindungan sihir alat runtuh. Ini merupakan kemenangan nyata pemain, bukan kemenangan palsu yang menghapus kontribusi mereka: tanpa runtuhnya perlindungan itu, kristal tidak dapat dipasang.
 
-### 8.3 Arka bangkit kembali dan medan penyedot Tanda
+Tanpa jeda untuk menyerahkan kristal, Arka menolak kalah. Ia membuka pembatas alat dan menyerap Hampa jauh melebihi kemampuan tubuhnya. Ia **kehilangan akal**: tujuannya berubah dari keabadian menjadi menghapus semua warna di seluruh negeri. Warna di sekitar arena memudar menjadi kelabu, retakan membesar, tubuh Arka mulai retak. Gelombang Hampa menghempaskan semua pahlawan. Seolah Arka menang.
 
-Arka tidak mau menerima kekalahannya. Selama pertarungan ia masih membatasi aliran Hampa agar kekuatan yang diserap dapat dikendalikan. Kini, dalam tindakan nekat yang tidak diperhitungkan Kirana, ia membuka pembatas dan menyerap kekuatan jauh melebihi kemampuan tubuhnya.
+### 8.3 Lendi panik, Penjaga datang
 
-Retakan membesar, cahaya langit memudar, batu-batu tertarik ke pusaran, dan tubuh Arka mulai berubah serta retak. Gelombangnya menghempaskan rombongan tanpa membuat mereka tumbang; kristal terlepas dari tangan pahlawan dan jatuh di dekat persembunyian Lendi. Perangkat diselubungi medan penyedot Tanda (Bagian 7.2).
+Lendi, gemetar di balik batu, berkata dengan polos bahwa dunia sepertinya akan kiamat. Tepat saat itu keempat Penjaga menerobos masuk. **Tidak ada potongan adegan Kirana memanggil mereka**; kedatangan mereka kejutan bagi pemain, sama seperti bagi Lendi. Penjelasannya baru diberikan di Kepulangan.
 
-Para pahlawan dapat mencoba menyerbu perangkat. Medan menahan dan mendorong mereka keluar, sehingga pemain memahami tanpa penjelasan panjang bahwa mereka tidak dapat memasang kristal sendiri. Kirana tidak dapat melihat atau berbicara kepada rombongan, tetapi gejolak Hampa membuat portal di Arunika bergetar. Ia segera memanggil para Penjaga dari wilayah masing-masing melalui proyeksi.
+Para Penjaga langsung membentuk formasi empat penjuru yang pernah dikenang Tirta dan Fajar: Tirta membelenggu dengan air, Himawan membekukan gerak, Senja menekan Kabut dengan cahaya/api, Fajar mengurung dengan pusaran angin. Formasi menahan Arka di tengah arena tetapi tidak dapat mengalahkannya, dan belenggu perlahan retak karena Arka terus menyerap Hampa. Arka mengenali formasi itu (contoh: *"Formasi ini... dulu aku berdiri di sana."*), tanpa monolog panjang. Para pahlawan bangkit.
 
-### 8.4 Formasi empat penjuru dan fase "Buka jalan untuk Lendi"
+Kamera menyorot Lendi: kristal di tasnya, para pahlawan yang kembali menyerang, dan alat di seberang arena yang sudah tidak terlindungi. Lendi teringat instruksi Kirana ("kalahkan Arka, lalu pasang kristal ini pada alatnya"), lalu **memutuskan sendiri** tanpa memberi tahu siapa pun. Ia menyelinap. Pemain melihat keputusan ini; Arka tidak.
 
-**Bantuan empat penjuru (sinematik singkat).** Tampilkan potongan di Arunika: Kirana memanggil bantuan, empat Penjaga diselimuti cahaya di wilayah masing-masing, empat aliran menuju tugu kesepuluh, dan mereka muncul kembali secara fisik. Keempatnya melintasi portal menuju arena. Portal tetap terbuka karena jaringan tugu stabil; tidak ada Penjaga yang harus tinggal memegangi portal. Kirana tidak ikut masuk. Humor singkat tentang Tirta yang biasanya lambat dapat muncul saat kedatangannya.
+### 8.4 GAMEPLAY — Tahan perhatian Arka (pengalih perhatian)
 
-Para Penjaga langsung mengepung Arka dengan formasi empat penjuru yang pernah dikenang Tirta: Tirta membelenggu dengan air, Himawan membekukan gerak, Senja menekan Kabut dengan cahaya/api, Fajar membatasi gerak dengan pusaran angin. Formasi mengunci Arka di pusat, tetapi belenggu mulai retak karena Arka terus menyerap Hampa. Arka mengenali formasi itu, karena dahulu ia ikut di dalamnya (contoh: *"Formasi ini... dulu aku berdiri di sana."*), tanpa monolog panjang.
+Fase terakhir yang dimainkan, tanpa game over:
 
-Lendi melihat kristal, para pahlawan yang tertahan medan, dan perangkat yang perlindungannya sudah dihancurkan. Ia teringat instruksi Kirana dan menyadari bahwa ia tidak memiliki Tanda (contoh: *"Aku... aku tidak punya Tanda."*). Semua pengetahuan yang dibutuhkan telah disampaikan sebelum masuk dimensi; Lendi tidak mendadak memahami penelitian rumit. Ia tetap rentan terhadap serangan fisik dan tidak kebal secara ajaib.
+- **Arka tidak punya bar HP** dan tidak dapat dikalahkan. Ia terbelenggu di tengah dan menyerang para pahlawan dengan serangan bertelegraf (lingkaran, sinar, meteor). Makin lama, makin retak belenggunya dan makin ganas serangannya.
+- **Para Penjaga** berdiri di empat penjuru arena, mengalirkan cahaya warnanya ke Arka. Seluruh tenaga mereka untuk menahan, jadi mereka tidak menyerang. Mereka tidak mengetahui rencana Lendi.
+- **Lendi** terlihat kecil, mengendap dari batu ke batu menuju alat di sisi arena yang jauh dari arah pandang Arka.
+- **Mekanik perhatian:** Lendi maju selama para pahlawan terus menyerang Arka. Bila Arka tidak diserang beberapa detik, ia mulai menoleh ke sekeliling dan Lendi membeku di balik batu sampai serangan berlanjut. Salah satu Penjaga berseru dengan kalimat yang tidak membocorkan rencana (contoh, Tirta: *"Jangan beri dia waktu bernapas!"*), jadi pemain tahu apa yang harus dilakukan tanpa layar petunjuk.
+- Lendi tidak pernah ditemukan atau diserang; mekanik ini hanya menahan kemajuannya. Lendi tidak menjadi sasaran yang harus dilindungi pemain.
+- Bila seluruh tim tumbang, para Penjaga tetap menahan Arka dan Lendi bersembunyi sampai tim bangkit.
+- Durasi singkat, karena pemain baru menuntaskan pertarungan panjang. Fase harus dapat diselesaikan oleh seluruh komposisi tim yang sah, termasuk solo.
 
-**GAMEPLAY — Buka jalan untuk Lendi.** Fase terakhir yang dimainkan, tanpa game over:
+### 8.5 Kejutan: "Apa kamu melupakan sesuatu?"
 
-- Arka terkunci formasi di pusat dan tidak dapat dikalahkan; bar nyawa digantikan kemajuan perjalanan Lendi menuju perangkat.
-- Jalur Lendi terbagi beberapa ruas dengan tempat berlindung (misalnya batu reruntuhan). Arka menutup tiap ruas dengan **pilar Hampa**: sasaran diam yang memunculkan makhluk Kabut secara berkala, seperti sarang tawon. Jumlah pilar dan makhluk mengikuti ukuran tim.
-- Pemain menghancurkan pilar dengan pertarungan biasa. Setelah ruas aman, Lendi berlari ke tempat berlindung berikutnya dengan komentar panik yang singkat. Lendi tidak menjadi sasaran langsung selama fase yang dimainkan; pemain tidak perlu mekanik menghadang.
-- Arka menyerang pemain dari pusat dengan serangan bertelegraf (lingkaran, sinar, meteor). Makin retak belenggu, makin ganas serangannya.
-- Medan penyedot Tanda tetap menolak pemain dari perangkat.
-- Bila seluruh tim tumbang, Lendi tetap bersembunyi dan para Penjaga tetap menahan Arka; tim bangkit dan mengulang ruas yang sedang berjalan. Durasi fase singkat, karena pemain baru menuntaskan pertarungan panjang.
+**Sinematik.** Belenggu hampir putus; Arka melepaskan satu tangannya dan mendorong para Penjaga mundur. Ia mengira sudah menang dan berbicara kepada para pahlawan, membelakangi alat:
 
-**Ruas terakhir (sinematik).** Arka berbalik ke arah Lendi dan mencoba menghentikannya; para Penjaga mengerahkan sisa tenaga menahan gerak dan serangannya. Lendi memipihkan diri melewati celah reruntuhan yang sempit dan memasang kristal pada tempat yang sudah ditunjukkan dalam instruksi Kirana.
+> **Arka:** Kalian hanya menunda. Sebentar lagi belenggu ini putus, dan seluruh Arunika akan kelabu selamanya.
 
-Contoh dialog singkat:
+Dari belakangnya terdengar suara kecil. Lendi sudah berdiri di atas alat, kristal di tangan:
 
-> **Arka:** Menjauhlah. Kau bukan pahlawan.
+> **Lendi:** Hei. Apa kamu melupakan sesuatu?
+
+Klik. Kalimat ini membalas Arka yang di awal Level 11 menyuruh Lendi minggir. Alat menghentikan aliran Hampa dan penopangnya. Para Penjaga melepaskan belenggu dan menjauh dari tarikan Hampa. Arka kehilangan kendali atas kekuatannya sendiri. Pusaran menariknya menuju Hampa; ia berusaha bertahan dan melarikan diri, tetapi gagal. Ia lenyap bersama kekuatan yang dicuri dari Sang Pemudar.
+
+Jangan menampilkan Sang Pemudar sebagai sosok terpisah pada adegan ini. Jangan menambahkan penebusan Arka atau mengisyaratkan bahwa kekalahannya belum selesai.
+
+### 8.6 Kepulangan dan penjelasan
+
+Rombongan keluar melalui portal bersama Lendi dan para Penjaga sebelum Dimensi Perbatasan menjadi terlalu tidak stabil. Kirana menyambut mereka dari sisi Arunika. Penjelasan cukup dua baris (dialog pemilik):
+
+> **Kirana:** Aku merasakan portalnya bergetar hebat, jadi kupanggil para Penjaga.
 >
-> **Lendi:** Aku... bagian dari rombongan ini.
+> **Lendi:** Kamu tidak akan percaya apa yang sudah aku lakukan! Aku sendiri saja tidak!
 
-Perangkat menghentikan aliran dan dukungan penstabil. Para Penjaga melepaskan belenggu dan menjauh dari tarikan Hampa. Arka, yang sudah menyerap Hampa di luar batas, kehilangan kendali atas kekuatannya sendiri. Pusaran menariknya menuju Hampa. Ia berusaha bertahan dan melarikan diri, tetapi gagal. Ia lenyap bersama kekuatan yang sebelumnya dicuri dari Sang Pemudar.
-
-Jangan menampilkan Sang Pemudar sebagai sosok terpisah pada adegan ini. Jangan menambahkan penebusan Arka atau mengisyaratkan bahwa kekalahan keduanya belum selesai.
-
-### 8.5 Kepulangan
-
-Setelah Arka lenyap, medan perangkat padam dan para pahlawan dapat menghampiri Lendi. Lendi tidak perlu memperoleh kekuatan baru atau menerima gelar melalui dialog panjang. Rombongan keluar melalui portal sebelum Dimensi Perbatasan menjadi terlalu tidak stabil. Para Penjaga membantu pemain keluar bersama Lendi; Kirana menyambut mereka dari sisi Arunika. Setelah semua selamat, para Penjaga menutup portal dengan arahan Kirana dari sisi Arunika, secara terpisah dari perangkat Hampa. Kirana dan para Penjaga memulihkan jalur energi Gerbang yang disabotase; tampilkan simbol asing yang padam dan aliran energi kembali menuju istana dalam animasi singkat. Rombongan kembali ke istana untuk ritual pulang. Tidak ada misi tambahan.
+Setelah semua selamat, para Penjaga menutup portal dengan arahan Kirana, secara terpisah dari alat Arka. Kirana dan para Penjaga memulihkan jalur energi Gerbang yang disabotase; tampilkan simbol asing yang padam dan aliran energi kembali menuju istana dalam animasi singkat. Rombongan kembali ke istana untuk ritual pulang. Tidak ada misi tambahan. Lendi tidak perlu memperoleh kekuatan baru atau gelar melalui dialog panjang.
 
 Kemenangan merupakan hasil tindakan yang saling melengkapi:
 
 | Tokoh | Kontribusi yang menentukan |
 |---|---|
-| Pemain | Memulihkan tugu dan Penjaga, mengalahkan dua antagonis secara tempur, menghancurkan perlindungan perangkat, lalu membuka jalan bagi Lendi. |
-| Kirana | Menyelidiki catatan, menemukan fungsi artefak, menyusun rencana, dan mengoordinasikan kepulangan. |
-| Empat Penjaga Agung | Membendung Kabut pada Level 10, melindungi dua tugu pusat melalui jaringan, lalu menahan Arka pada klimaks Level 11 agar Lendi dapat bertindak. |
-| Lendi | Menyelesaikan langkah terakhir yang tidak dapat dilakukan pemilik Tanda. |
+| Pemain | Memulihkan tugu dan Penjaga, mengalahkan dua antagonis secara tempur, meruntuhkan perlindungan alat, lalu menyibukkan Arka agar Lendi tidak terlihat. |
+| Kirana | Menyelidiki catatan, menemukan fungsi kristal, menyusun rencana, memanggil para Penjaga, dan mengoordinasikan kepulangan. |
+| Empat Penjaga Agung | Membendung Kabut pada Level 10, lalu membelenggu Arka pada klimaks Level 11. |
+| Lendi | Memutuskan sendiri dan memasang kristal saat semua mata Arka tertuju pada para pahlawan. |
 
-Tidak satu pun kontribusi ini menggantikan kontribusi lainnya. Arka tumbang karena kekalahan dalam pertarungan, kesalahan pilihannya sendiri, dan tindakan Lendi yang dimungkinkan oleh pengetahuan Kirana, keberhasilan para pahlawan serta pertahanan gabungan empat Penjaga.
+Tidak satu pun kontribusi ini menggantikan kontribusi lainnya. Arka tumbang karena kekalahan dalam pertarungan, kesalahan pilihannya sendiri, dan keberanian Lendi yang dimungkinkan oleh pengetahuan Kirana, keberhasilan para pahlawan serta belenggu empat Penjaga.
 
 ## 9. Pedoman kesinambungan dan implementasi naratif
 
 - Pertahankan urutan bos Level 1–10; perubahan lore tidak dengan sendirinya mengharuskan mengganti peta, jurus, atau desain visual bos.
 - Dialog lama Level 1–3 perlu diselaraskan dengan latar baru: prolog tanpa pengungkapan Arka; Lendi teman Golem dan ingin ikut sebagai pembawa barang; Tirta mengenang tiga pahlawan pulang dan seorang Penyihir menetap, serta mengenalkan perpindahan Penjaga melalui jaringan tugu.
-- Ratu hadir secara fisik di istana pada prolog, empat persinggahan dan ending; di lapangan ia hadir melalui proyeksi sampai sebelum portal Level 11. Peta, menu dan transisi mengikuti `PETA_ARUNIKA.md`. Jangan menampilkan proyeksi atau dialog baru darinya di dalam Dimensi Perbatasan. Potongan sinematik Kirana di Arunika saat memanggil para Penjaga diperbolehkan.
+- Ratu hadir secara fisik di istana pada prolog, empat persinggahan dan ending; di lapangan ia hadir melalui proyeksi sampai sebelum portal Level 11. Peta, menu dan transisi mengikuti `PETA_ARUNIKA.md`. Jangan menampilkan proyeksi atau dialog baru darinya di dalam Dimensi Perbatasan. Pemanggilan Penjaga oleh Kirana tidak ditampilkan saat kejadian, hanya diceritakan di Kepulangan.
 - Punggung tangan diperlihatkan singkat pada prolog dan saat transformasi setelah pemilihan upgrade tugu (bukan HUD permanen). Jangan memutar animasi aktivasi saat mengulang bos dengan build yang sama.
 - Gunakan adegan sebelum/sesudah ritual tugu dan sesudah bos untuk pengungkapan bertahap. Pertahankan jeda antara pertarungan dan cerita; tidak semua informasi harus masuk dalam satu percakapan.
 - Beri petunjuk visual pada barang penelitian, kristal, dan perangkat sebelum adegan penyelesaian. Fungsi akhir kristal harus dijelaskan kepada pemain pada Level 10.
 - Hindari spoiler melalui nama level, daftar bos, judul tambahan, ilustrasi prolog, dan ringkasan peta. Identitas Level 11 baru dibuka sesudah Level 10; jangan mengubahnya menjadi level bonus opsional.
 - Bedakan pemurnian makhluk yang dirasuki, kekalahan penjahat sadar, dan buyarnya makhluk Kabut. Tidak semua musuh mendapat penyelesaian yang sama.
-- Pastikan dialog dan adegan tugu, pertempuran, serta final konsisten untuk jumlah pemain dan komposisi peran yang didukung game. Fase "Buka jalan untuk Lendi" harus dapat diselesaikan oleh seluruh komposisi tim yang sah, termasuk solo.
+- Pastikan dialog dan adegan tugu, pertempuran, serta final konsisten untuk jumlah pemain dan komposisi peran yang didukung game. Fase "Tahan perhatian Arka" harus dapat diselesaikan oleh seluruh komposisi tim yang sah, termasuk solo.
 - Jangan menjadikan fase akhir sebagai hukuman, kegagalan gameplay (tanpa game over) atau syarat membuka upgrade tambahan. Tidak ada tugu kesebelas.
 
 ## 10. Detail fleksibel untuk tahap pengembangan
@@ -475,10 +509,10 @@ Tidak satu pun kontribusi ini menggantikan kontribusi lainnya. Arka tumbang kare
 | Nama tokoh pengkhianat | Arka sebagai nama kerja; waktu penyebutan pertama di Level 5 merupakan usulan. |
 | Nama tugu pusat dan geografi | Tugu Penghubung Level 1, Tugu Gerbang Level 10; posisi geografis diselaraskan dengan peta. |
 | Jangka waktu sejarah | 200 tahun (ditetapkan); waktu tepat pengkhianatan dan hilangnya Arka masih fleksibel. |
-| Kristal Jangkar | Nama, bentuk, lokasi penemuan, wujud perangkat, dan visual pemutusan hubungan masih dapat disempurnakan. |
+| Kristal (nama kerja Kristal Jangkar) | Bentuk, lokasi penemuan, wujud alat, dan visual pemutusan hubungan masih dapat disempurnakan. Di dialog cukup "kristal" dan "alat". |
 | Penelitian Arka | Isi catatan, cara ditemukan, serta detail dialog yang menjelaskan fungsi artefak. |
 | Level 11 | Nama Dimensi Perbatasan sebagai sebutan kerja, tata letak, kombinasi mekanik, durasi, desain musuh dan jurus Arka. |
-| Fase akhir Level 11 | Jumlah ruas dan pilar, durasi, jurus Arka selama terkunci, koreografi formasi, bentuk visual medan penyedot Tanda, dan lenyapnya Arka. Alur inti sudah ditetapkan. |
+| Fase akhir Level 11 | Durasi, berapa detik tanpa serangan sebelum Arka menoleh, apakah kemajuan Lendi diberi penanda di layar atau cukup terlihat dari posisinya, jurus Arka selama terbelenggu, koreografi formasi, dan lenyapnya Arka. Alur inti sudah ditetapkan. |
 | Raja Goblin | Apakah membantu singkat di Level 10 atau cukup mengungkap petunjuk lalu kabur di Level 8. Ia mengira bekerja untuk Sang Pemudar lewat "utusan berjubah" (ditetapkan). |
 | Penutup | Visual patung Lendi bersama para pahlawan, bila digunakan, cukup sebagai bagian ending tanpa cerita lanjutan. |
 
