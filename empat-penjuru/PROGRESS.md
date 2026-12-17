@@ -60,7 +60,7 @@ di HP dan OK, lanjut").
   - arena bos dengan Badai Senja dan pusaran;
   - teka-teki Senja;
   - adegan Lendi dan catatan.
-- **Belum:** uji di HP.
+- **Uji HP:** pemilik sudah memainkan Lv5 di HP: OK.
 - **Berikutnya** (perlu perintah pemilik): Level 6 Rawa Kunang (Utara 1).
 
 ## Masukan main Lv4 dari pemilik · 17 Desember 2026 (WIB)

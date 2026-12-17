@@ -400,7 +400,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 
 ## Riwayat uji HP
 - 17-12-2026 Level 5 Gurun Emas (pasir isap, badai pasir & petak teduh, 3 musuh, Senja + Badai Senja, adegan sampai
-  persinggahan istana, 2 lagu): lulus harness + matriks Lv5 + screenshot Edge; **belum diuji di HP**.
+  persinggahan istana, 2 lagu): lulus harness + matriks Lv5 + screenshot Edge; **dicoba pemilik di HP: OK** (17-12-2026).
 - 17-12-2026 pemilik menguji di HP: Level 4, lag bayangan (sudah tanpa `ctx.filter`), tombol Ulangi level → OK.
 - 17-12-2026 Level 4 Gua Kristal (kristal pemantul, pelat & pintu, catatan lama, 3 musuh, Cermin Kelabu + bayangan,
   adegan, 2 lagu): lulus harness + matriks Lv4 + screenshot Edge; **belum diuji di HP**.
