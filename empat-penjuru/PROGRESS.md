@@ -139,7 +139,7 @@ Nama dan efek kartu menggunakan `UPGRADE` dan diperiksa untuk keempat peran. `ga
 
 ### Mulai Tahap 4 saat sesi dilanjutkan
 
-1. Baca `AGENTS.md`, `UPGRADE.md`, `MEKANIK.md`, `MEKANIK_TAHAP_3.md` dan gerbang Tahap 4 di `RENCANA.md`. `PROMPT_CODEX.md` merekam tugas historis Tahap 2. Audit historis tersedia di [AUDIT_PROYEK.md](../AUDIT_PROYEK.md) bila perlu menelusuri asal temuan.
+1. Baca `AGENTS.md`, `UPGRADE.md`, `MEKANIK.md`, `MEKANIK_TAHAP_3.md` dan gerbang Tahap 4 di `RENCANA.md`. `PROMPT_CODEX.md` merekam tugas historis Tahap 2. Audit historis tersedia di [AUDIT_PROYEK.md](AUDIT_PROYEK.md) bila perlu menelusuri asal temuan.
 2. Jalankan `node empat-penjuru/uji/stabilisasi.cjs --edge --matriks` sebagai baseline sesi. Cocokkan 36 definisi reguler dengan `js/data-upgrade.js`, jalur benturan/status/revive di `js/entitas.js`, kartu upgrade, dan penggunaan skill bot. Implementasikan per peran dengan regresi per efek. Perubahan Berkah dasar menuju revive bertahap masuk Tahap 4 dan memakai resolver yang sudah ada.
 3. Gunakan angka definitif dari desain. Tandai parameter uji dan angka terbuka. Warisan Legenda, Peri, 9+1, Tanda Penjuru, peta dan perluasan level mengikuti gate masing-masing. Pertahankan kompatibilitas save dan 36 benih asli.
 

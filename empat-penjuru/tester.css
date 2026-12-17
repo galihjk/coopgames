@@ -1,4 +1,6 @@
 .tautan-tester { display: block; box-sizing: border-box; text-decoration: none; }
+.tautan-tester[hidden] { display: none; }
+#judulMenu { user-select: none; -webkit-user-select: none; }
 html.mode-tester, body.mode-tester { touch-action: auto; }
 .mode-tester {
   --uji-kertas: #f8f3e7;

@@ -531,6 +531,31 @@ function pasangMenu() {
   document.querySelectorAll('.tEfek').forEach(b => b.addEventListener('click', () => { Snd.siap(); simpanan.efek = simpanan.efek === false; tulisSimpanan(); segarkanTombolSuara(); }));
   segarkanTombolSuara();
   document.addEventListener('visibilitychange', () => { if (document.hidden) jeda(); });
+  pasangModeDeveloper();
+}
+
+// Mode developer: tombol Arena Tester tersembunyi bagi pemain biasa. Ketuk judul menu 5× dalam 2 dtk untuk
+// menyalakan/mematikannya; tersimpan per perangkat (kunci localStorage terpisah dari simpanan game).
+// Ini bukan pengaman (kode tester publik, `?tester=1` tetap bisa dibuka), hanya agar menu pemain tetap bersih.
+const KUNCI_DEV = 'empatpenjuru.dev';
+function modeDeveloper() { try { return localStorage.getItem(KUNCI_DEV) === '1'; } catch (e) { return false; } }
+function pasangModeDeveloper() {
+  const judul = document.getElementById('judulMenu'), tombol = document.getElementById('tautanTester');
+  if (!judul || !tombol) return;
+  const segarkan = () => { tombol.hidden = !modeDeveloper(); };
+  segarkan();
+  let ketuk = [];
+  judul.addEventListener('click', () => {
+    const kini = performance.now();
+    ketuk = ketuk.filter(t => kini - t < 2000); ketuk.push(kini);
+    if (ketuk.length < 5) return;
+    ketuk = [];
+    const nyala = !modeDeveloper();
+    try { if (nyala) localStorage.setItem(KUNCI_DEV, '1'); else localStorage.removeItem(KUNCI_DEV); } catch (e) { /* abaikan */ }
+    segarkan();
+    judul.textContent = nyala ? '🛠️ Mode developer aktif' : 'Mode developer mati';
+    clearTimeout(judul.kembaliT); judul.kembaliT = setTimeout(() => { judul.textContent = 'Empat Penjuru'; }, 1500);
+  });
 }
 
 if (/(^\?|&)tester=1(?:&|$)/.test(location.search || '')) pasangArenaTester();

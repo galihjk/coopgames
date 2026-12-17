@@ -72,6 +72,10 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   dan `L.catatTempur` untuk menerima peristiwa dari simulasi. Tester berbagi loop tempur dengan kampanye.
   Mode ini menangani jeda, laju, dan auto-bangkit sendiri. Uji Level menjalankan zona dan tugu tanpa menyimpan tamat.
   `skipWaveTester` memakai resolver kalah musuh dan alur zona yang sama. Lihat `PROGRESS.md` untuk resep uji.
+  Tombol "Arena Tester" di menu tersembunyi bagi pemain biasa (`#tautanTester[hidden]`). **Mode developer** = ketuk
+  judul menu 5× dalam 2 dtk (`pasangModeDeveloper`, main.js), disimpan per perangkat di `localStorage`
+  `empatpenjuru.dev`, terpisah dari simpanan game. Tanpa password (keputusan pemilik 17-12-2026): situs statis, kode
+  tester publik, dan tester hanya memengaruhi browser sendiri, jadi password di klien tidak melindungi apa pun.
 
 ## Alur
 `G.mode`: `menu` (HTML: level, kesulitan) → MULAI → HTML `#kontroler` (kontroler per slot) → bila ada HP yang belum
