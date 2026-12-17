@@ -280,6 +280,22 @@ const Snd = (() => {
         'Bb4 - - - D5 - F5 - Bb5 - - - A5 - G5 -', 'A5 - - - - - - - E5 - - - C#5 - - -',
         'D6 - - - C6 - Bb5 - A5 - G5 - F5 - - -', 'E5 - F5 - G5 - - - A5 - - - E5 - - -',
         'F5 - - - G5 - A5 - Bb5 - - - A5 - G5 -', 'A5 - - - C#5 - - - E5 - - - A4 - - -'] },
+    // Puncak Salju: jernih & dingin, A lidia, lonceng di atas dengung
+    salju: { bpm: 92, bas: 'dengung', drum: 'ringan', pad: 'padLembut', arp: true, lead: 'lonceng',
+      akor: [[33, 37, 40], [35, 39, 42], [33, 37, 40], [28, 32, 35]],
+      melodi: [
+        'E5 - - - A5 - B5 - C#6 - - - B5 - - -', 'D#6 - - - C#6 - B5 - A5 - - - - - - -',
+        'E5 - - - F#5 - G#5 - A5 - - - B5 - - -', 'G#5 - - - - - - - . . . . . . . .',
+        'C#6 - - - B5 - A5 - G#5 - A5 - B5 - - -', 'D#6 - - - C#6 - - - B5 - - - A5 - - -',
+        'A5 - B5 - C#6 - E6 - D#6 - C#6 - B5 - - -', 'A5 - - - - - - - E5 - - - A5 - - -'] },
+    // Bos Himawan: berat & megah, F minor, terompet menderu
+    bosHimawan: { bpm: 124, bas: 'dorong', drum: 'berat', pad: 'pad', arp: true, lead: 'terompet',
+      akor: [[29, 32, 36], [29, 32, 36], [37, 41, 44], [36, 40, 43], [29, 32, 36], [34, 37, 41], [37, 41, 44], [36, 40, 43]],
+      melodi: [
+        'F4 - - - C5 - F5 - G#5 - G5 - F5 - - -', 'C5 - - - - - - - G#4 - - - C5 - - -',
+        'C#5 - - - F5 - G#5 - C#6 - - - C6 - Bb5 -', 'C6 - - - - - - - G5 - - - E5 - - -',
+        'F5 - - - G5 - G#5 - Bb5 - G#5 - G5 - - -', 'Bb4 - - - C#5 - F5 - - - Eb5 - C#5 - - -',
+        'C#5 - F5 - G#5 - - - C6 - - - Bb5 - G#5 -', 'G5 - - - E5 - - - C5 - - - - - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

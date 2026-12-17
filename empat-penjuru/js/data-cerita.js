@@ -3,15 +3,16 @@
 // data-cerita.js — NASKAH adegan dialog. Boleh diubah tanpa menyentuh kode.
 //
 // Tiap baris: { siapa, wajah, teks, jikaAda, aksi, latar }
-//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja' | 'beringin'
+//   siapa   : 'kisah' (narator, tanpa potret) | 'ratu' | 'lendi' | 'golem' | 'raja' | 'tirta' | 'cermin' | 'senja' | 'beringin' | 'himawan'
 //             (tokoh baru: tambah potretnya di TOKOH, cerita.js)
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
 //   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari) |
 //             'lendiCelah' / 'lendiSketsa' (Lendi mengambil kertas dari celah / balik cermin) | 'sosokCermin' |
 //             'lendiCatatan' (Lendi melompat ke depan bos yang dimurnikan sambil mengangkat catatan) |
-//             'lendiKristal' / 'lendiSimpan' (Lendi memungut kristal di pondok rawa / memasukkannya ke tas)
-//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'dunia'
+//             'lendiKristal' / 'lendiSimpan' (Lendi memungut kristal di pondok rawa / memasukkannya ke tas) |
+//             'lendiBeku' / 'lendiAmbilSketsa' / 'lendiSimpanSketsa' (Puncak Salju: membeku, memungut & menyimpan sketsa)
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'dunia'
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
@@ -22,7 +23,7 @@
 //   peta[n]     : peta perjalanan sebelum Level n (n ≥ 2), setelah menekan LANJUT
 //   tugu[n]     : saat semua berkumpul di tugu Level n, sebelum Tanda bangkit & upgrade (sekali)
 //   bangun[n]   : setelah tugu menyala dan bos bangun, sebelum bertarung (sekali; bos sudah terlihat)
-//   catatan[n]  : di tengah level, saat tim mendekati meja penelitian (petak 'm', gua.js; Lv4 gua, Lv6 pondok rawa) dan tak ada zona aktif
+//   catatan[n]  : di tengah level, saat tim mendekati meja penelitian (petak 'm', gua.js; Lv4 gua, Lv6 pondok rawa, Lv7 tempat pengamatan) dan tak ada zona aktif
 //   bos[n]      : setelah bos Level n kalah, sebelum ringkasan
 //   singgah[n]  : setelah bos[n] bila Level n menutup satu penjuru (3/5/7/9): pulang ke istana (keIstana = rute peta
 //                 ke istana), Kirana hadir fisik. Perjalanan ke level berikutnya lalu berangkat dari istana.
@@ -78,6 +79,11 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'bingung', teks: 'Kunang? Seperti kunang-kunang yang berkedip-kedip itu?' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Dulu rawa itu terang oleh kunang-kunang. Sekarang Kabut membuatnya gelap. Dekati kunang-kunang agar mereka menyala lagi, dan hati-hati dengan lumpurnya.' },
     ] },
+    7: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Himawan menjaga Utara. Jika kita bisa membebaskannya, mungkin ia ingat lebih banyak tentang penelitian Arka.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Baik. Aku sudah siap menghadapi apa pun!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Jalan ke puncak licin dan salju bisa longsor dari tebing. Berlindunglah di balik bongkah es.' },
+    ] },
   },
 
   // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
@@ -95,6 +101,12 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'bingung', teks: 'Jadi bukan permata?' },
       { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', teks: 'Belum tentu. Simpan baik-baik. Benda ini mungkin berguna.' },
       { siapa: 'ratu', wajah: 'biasa', aksi: 'lendiSimpan', teks: 'Catatan Arka juga menunjukkan arah aliran tugu. Aku akan membandingkannya dengan kondisi sekarang.' },
+    ] },
+    // Lv7: sisa tempat pengamatan di celah dua tebing. Lendi membeku sesaat, lalu memungut sketsa (NASKAH "Mendaki puncak").
+    7: { baris: [
+      { siapa: 'lendi', wajah: 'kaget', aksi: 'lendiBeku', teks: 'Koreksi! Aku belum siap menghadapi dingin!' },
+      { siapa: 'lendi', wajah: 'bingung', aksi: 'lendiAmbilSketsa', teks: 'Eh, ada kertas di sini. Gambarnya ada retakannya.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'retakan', aksi: 'lendiSimpanSketsa', teks: 'Aliran energi yang menyeberangi sebuah retakan… Simpan sketsa itu bersama kristalnya, Lendi.' },
     ] },
   },
 
@@ -123,6 +135,10 @@ const CERITA = {
     6: { musik: 'tugu', baris: [
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu pertama di Utara. Berdiri bersama, biarkan Tanda kalian bangkit.' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Pohon besar itu gelap sekali. Kunang-kunangnya ke mana semua?' },
+    ] },
+    7: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu kedua di Utara. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Ada yang bergerak di balik kabut putih itu… besar sekali!' },
     ] },
   },
 
@@ -163,6 +179,11 @@ const CERITA = {
       { siapa: 'beringin', wajah: 'marah', teks: 'Pergi… semua cahaya harus padam…' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Pohon bisa bicara juga? Aku kira cuma aku yang aneh.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Saat ia memadamkan cahaya, ia tidak bisa dilukai. Nyalakan lagi kunang-kunang di sekitar kalian!' },
+    ] },
+    7: { musik: '@bos', baris: [
+      { siapa: 'himawan', wajah: 'marah', teks: 'Kalian… tidak boleh mencapai puncak ini!' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Himawan! Kami datang untuk membebaskanmu!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Saat badai salju datang, ia tidak bisa dilukai. Hancurkan kristal badainya!' },
     ] },
   },
 
@@ -226,6 +247,16 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'kaget', teks: 'Jadi tugu-tugu itu bukan rusak sendiri?' },
       { siapa: 'ratu', wajah: 'marah', teks: 'Bukan. Kita harus menemukan siapa yang mengubahnya.' },
     ] },
+    7: { baris: [
+      { siapa: 'himawan', wajah: 'senang', teks: 'Aku mengenali cahaya Tanda itu. Sudah lama sekali sejak pahlawan terakhir mengunjungiku.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Apakah Arka pernah datang ke sini?' },
+      { siapa: 'himawan', wajah: 'biasa', teks: 'Ya. Ia ingin mengetahui mengapa kami dapat hidup begitu lama. Ia juga meneliti celah antara dunia kita dan dunia lain.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Lalu ke mana ia pergi?' },
+      { siapa: 'himawan', wajah: 'sedih', teks: 'Ia berangkat untuk melanjutkan penelitiannya. Setelah itu, aku tidak pernah melihatnya lagi.' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Seandainya catatan terakhirnya masih ada…' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Kita cari saja! Kita sudah jauh-jauh naik gunung, masa berhenti sekarang?' },
+      { siapa: 'himawan', wajah: 'senang', teks: 'Aku akan menjaga tugu-tugu Utara. Teruskan perjalanan kalian.' },
+    ] },
   },
 
   // Persinggahan istana setelah satu penjuru pulih (PETA_ARUNIKA.md §3). Kirana hadir fisik.
@@ -242,6 +273,13 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'bingung', teks: 'Ini catatannya! Kenapa penyihir zaman dulu suka menulis banyak-banyak?' },
       { siapa: 'ratu', wajah: 'biasa', latar: 'catatan', teks: 'Arka, benar. Catatannya mungkin membantu kita memperbaiki semua tugu. Aku akan mencari arsip lainnya.' },
       { siapa: 'ratu', wajah: 'senang', teks: 'Sementara itu, pergilah ke Utara.' },
+    ] },
+    7: { latar: 'arsip', keIstana: true, baris: [
+      { siapa: 'lendi', wajah: 'senang', latar: 'peta', teks: 'Utara pulih! Tiga Penjaga sudah bebas. Ayo pulang ke istana.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', teks: 'Bentuknya sama dengan sketsa ini. Aku belum tahu persis bagaimana alatnya bekerja.' },
+      { siapa: 'ratu', wajah: 'senang', teks: 'Simpan kristalnya baik-baik, ya. Mungkin kita menemukan alat pasangannya.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Tenang! Belum pernah ada barang yang hilang dari tasku!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Jalur Timur sudah terbuka. Berangkatlah ke Benteng Goblin.' },
     ] },
   },
 };

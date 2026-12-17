@@ -311,7 +311,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : b.jenis === 'himawan' ? '#dff1fb' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -425,6 +425,30 @@ const AKSI_CERITA = {
     for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y - 10, '#bfe6ff', 70));
     Snd.main('pop');
   },
+  // Puncak Salju (salju.js): Lendi membeku sesaat lalu menggigil (jam gambar, berjalan selama dialog)
+  lendiBeku() {
+    const q = L && L.lendi;
+    if (!q) return;
+    q.beku = performance.now() / 1000; q.wajah = 'kaget';
+    for (let i = 0; i < 10; i++) partikel.push(percikan(q.x, q.y - 6, '#dff3ff', 70));
+    Snd.main('tink');
+  },
+  // ...lalu melompat ke meja pengamatan dan mengangkat sketsa
+  lendiAmbilSketsa() {
+    const q = L && L.lendi;
+    if (!q || !L.meja) return;
+    lendiLoncat(L.meja.x + T * 0.95, L.meja.y + T * 0.9);
+    q.kertas = true; q.beku = 0; q.wajah = 'bingung';
+    if (L.sketsaSalju === 'ada') L.sketsaSalju = 'diambil';
+  },
+  // ...dan menyimpannya di tas bersama kristal
+  lendiSimpanSketsa() {
+    const q = L && L.lendi;
+    if (!q || !q.kertas) return;
+    q.kertas = false;
+    for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y - 10, '#f4ead0', 70));
+    Snd.main('pop');
+  },
   // sekilas sosok berjubah kelabu di permukaan Cermin Kelabu (jam gambar, berjalan selama dialog)
   sosokCermin() { if (L) { L.sosokCermin = performance.now() / 1000; Snd.main('tink'); } },
   lendiMuncul() {
@@ -491,9 +515,15 @@ function gambarLendiDunia(q, wkt) {
     if (l.k >= 1) { q.loncat = null; for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y + 6, '#7ed957', 90)); }
     else { x = lerp(l.x0, q.x, l.k); y = lerp(l.y0, q.y, l.k); hop = Math.sin(l.k * Math.PI) * Math.min(90, 30 + Math.hypot(q.x - l.x0, q.y - l.y0) * 0.25); }
   }
+  const beku = q.beku ? wkt - q.beku : -1; // Puncak Salju: membeku 1,3 dtk, lalu menggigil
+  if (beku > 1.3 && beku < 3.2) x += Math.sin(wkt * 70) * 1.6;
   ctx.save(); ctx.translate(x, y + 9 - hop - (q.lompatTinggi || 0)); ctx.scale(0.3, 0.3);
   potretLendi(q.wajah || 'senang', wkt);
   ctx.restore();
+  if (beku >= 0 && beku < 1.3) { // bongkah es tipis menyelimuti
+    ctx.fillStyle = 'rgba(190,230,250,0.55)'; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x - 13, y + 10); ctx.lineTo(x - 14, y - 22); ctx.lineTo(x - 4, y - 30); ctx.lineTo(x + 12, y - 26); ctx.lineTo(x + 14, y + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
   if (q.kristal && !q.loncat) gambarKristalKecil(x + 1, y - 30 + Math.sin(wkt * 4) * 2, 1.1, wkt); // kristal rawa (rawa.js)
   if (q.kertas && !q.loncat) { // catatan diangkat tinggi-tinggi (adegan Senja)
     const ky = y - 30 + Math.sin(wkt * 4) * 2;

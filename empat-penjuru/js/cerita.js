@@ -32,6 +32,7 @@ const TOKOH = {
   cermin: { nama: 'Suara dari cermin', warna: '#5a5272', blip: 260, sisi: 'kanan', gambar: potretCermin, jenis: 'cermin' },
   senja: { nama: 'Senja', warna: '#b8862e', blip: 380, sisi: 'kanan', gambar: potretSenja, jenis: 'senja' },
   beringin: { nama: 'Beringin', warna: '#4a6e3a', blip: 170, sisi: 'kanan', gambar: potretBeringin, jenis: 'beringin' },
+  himawan: { nama: 'Himawan', warna: '#4f86a8', blip: 120, sisi: 'kanan', gambar: potretHimawan, jenis: 'himawan' },
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -147,6 +148,7 @@ function gambarCerita() {
   else if (latar === 'catatan') gambarLatarCatatan(c); // sketsa catatan peneliti (hikayat.js)
   else if (latar === 'kristal') gambarLatarKristal(c); // sketsa alat berlekuk + kristal (hikayat.js)
   else if (latar === 'aliran') gambarLatarAliran(c); // dua arah aliran energi tugu (hikayat.js)
+  else if (latar === 'retakan') gambarLatarRetakan(c); // sketsa aliran energi menyeberangi retakan (hikayat.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
@@ -620,6 +622,25 @@ function potretBeringin(eks, t) {
     for (let i = 0; i < 5; i++) { const a = t * 1.1 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 50, -60 + Math.sin(a) * 34, 10, 0, TAU); ctx.fill(); }
   } else for (let i = 0; i < 5; i++) { const a = t * 0.8 + i * 1.3; ctx.fillStyle = 'rgba(240,255,170,' + (0.6 + 0.4 * Math.sin(t * 4 + i)) + ')'; ctx.beginPath(); ctx.arc(Math.cos(a) * 56, -100 + Math.sin(a * 1.3) * 24, 2.5, 0, TAU); ctx.fill(); }
   wajahEks(eks, 0, -44, 24, { mata: dirasuki ? '#9a96ac' : '#ffd56a', pipi: false, alis: '#3a2410' });
+}
+// Himawan, Beruang Es: kepala beruang putih, telinga bulat, kristal es di bahu. Dirasuki (marah) = mata kelabu & kabut.
+function potretHimawan(eks, t) {
+  const ctx = kanvasPotret || ctxUtama();
+  const dirasuki = eks === 'marah';
+  ctx.fillStyle = '#eaf1f7'; ctx.beginPath(); ctx.ellipse(0, 10, 70, 44, 0, Math.PI, TAU); ctx.fill(); // bahu
+  ctx.fillStyle = '#9fd8f2'; ctx.strokeStyle = '#4f9cc4'; ctx.lineWidth = 2;
+  for (const [dx, h] of [[-52, 26], [-38, 36], [38, 36], [52, 26]]) { ctx.beginPath(); ctx.moveTo(dx - 7, -18); ctx.lineTo(dx, -18 - h); ctx.lineTo(dx + 7, -18); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = '#f3f7fb';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 30, -82, 13, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#c8d8e6'; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 30, -82, 6.5, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = '#f3f7fb'; ctx.beginPath(); ctx.arc(0, -52, 40, 0, TAU); ctx.fill(); // kepala
+  ctx.fillStyle = '#dde8f1'; ctx.beginPath(); ctx.ellipse(0, -36, 19, 14, 0, 0, TAU); ctx.fill(); // moncong
+  ctx.fillStyle = '#2a2f38'; ctx.beginPath(); ctx.ellipse(0, -43, 7, 5, 0, 0, TAU); ctx.fill(); // hidung
+  if (dirasuki) {
+    ctx.fillStyle = 'rgba(150,150,170,0.35)';
+    for (let i = 0; i < 5; i++) { const a = t * 1.1 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 52, -56 + Math.sin(a) * 30, 10, 0, TAU); ctx.fill(); }
+  } else { ctx.fillStyle = 'rgba(255,230,150,0.3)'; ctx.beginPath(); ctx.arc(-20, -70, 26, 0, TAU); ctx.fill(); }
+  wajahEks(eks, 0, -60, 26, { mata: dirasuki ? '#9a96ac' : '#4a3a2a', pipi: false, alis: '#8a9aaa' });
 }
 // Cermin Kelabu: cermin berbingkai kristal, permukaan kabut, mata ungu (tanpa wajah tokoh).
 function potretCermin(eks, t) {

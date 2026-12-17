@@ -45,6 +45,7 @@ function muatLevel(idx, d = LEVEL[idx]) {
   siapkanGua(); // pelat, pintu kristal, meja penelitian (gua.js)
   siapkanGurun(); // pasir isap & badai pasir (gurun.js)
   siapkanRawa(); // lumpur, kunang-kunang, gelap, akar hidup (rawa.js; setelah siapkanGua karena memakai L.meja)
+  siapkanSalju(); // es licin, longsoran, salju turun (salju.js)
   siapkanBosTidur();
   L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
   L.batuNyala = 0; L.kabutK = 1;
@@ -65,14 +66,14 @@ function penghalangProgres(c) {
 }
 function padat(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u') return true;
+  if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u' || c === 'w') return true;
   if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
   return penghalangProgres(c);
 }
 // Penghalang pandangan / proyektil: pohon & gerbang tertutup (air tidak).
 function halangiTembak(tx, ty) {
   const c = petak(tx, ty);
-  if (c === '#' || c === 'r' || c === 'c' || c === 'u') return true; // karang, kristal & pilar menghalangi tembakan; air & pasir pasang tidak
+  if (c === '#' || c === 'r' || c === 'c' || c === 'u' || c === 'w') return true; // karang, kristal, pilar & bongkah es menghalangi tembakan; air & pasir pasang tidak
   // (proyektil yang membentur kristal dipantulkan, lihat pantulKristal di gua.js)
   return penghalangProgres(c);
 }
@@ -210,7 +211,7 @@ function batasTempurBebas(a, b) {
   if (kunci) {
     // Hanya perbedaan konektivitas akibat gerbang/kabut yang membatasi keluarga
     // penembus tembok. Label dihitung ulang saat progres berubah, bukan per hit.
-    const tembok = (x, y) => { const c = petak(x, y); return c === '#' || c === 'r' || c === 'c' || c === 'u'; };
+    const tembok = (x, y) => { const c = petak(x, y); return c === '#' || c === 'r' || c === 'c' || c === 'u' || c === 'w'; };
     if (!L.wilayahTempur || L.wilayahTempur.kunci !== kunci) {
       L.wilayahTempur = { kunci, terbuka: L.wilayahTempur?.terbuka || wilayahTempur(tembok),
         tertutup: wilayahTempur((x, y) => tembok(x, y) || halangiProgres(x, y)) };
@@ -304,6 +305,10 @@ function gambarDasarPeta() {
       for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(px + r() * T, py + r() * T, 1.5 + r() * 1.5, 0, TAU); g.fill(); }
     } else if (ch === 'q') { // pasir isap (gurun.js)
       gambarPasirIsapPetak(g, x, y, r);
+    } else if (ch === 'i') { // es licin (salju.js)
+      gambarEsPetak(g, x, y, r);
+    } else if (ch === ',' && gy.salju) { // salju: batu kecil & rumput kering menyembul
+      gambarBatuSalju(g, px, py, r);
     } else if (ch === 'l') { // lumpur (rawa.js)
       gambarLumpurPetak(g, x, y, r);
     } else if (ch === ',' && gy.rawa) { // rawa: paku & bunga putih kebiruan
@@ -367,12 +372,14 @@ function gambarDasarPeta() {
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x];
     if (gy.gua && ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js
-    if ((gy.gua || gy.rawa) && ch === 'm') { gambarMejaPetak(g, x, y); continue; }
+    if ((gy.gua || gy.rawa || gy.salju) && ch === 'm') { gambarMejaPetak(g, x, y); continue; }
+    if (ch === 'w') { gambarBongkahEs(g, x, y, r); continue; } // salju.js
     if (ch === 'u') { if (gy.rawa) gambarPilarRawa(g, x, y); else gambarPilarPetak(g, x, y); continue; } // gurun.js / rawa.js
     if (ch === 'f') { gambarAlangKunang(g, x, y, r); continue; } // sarang kunang-kunang (rawa.js)
     if (ch !== '#') continue;
     if (gy.gua) { gambarBatuGua(g, x, y, r); continue; }
     if (gy.gurun) { gambarBukitPasir(g, x, y, r); continue; }
+    if (gy.salju) { gambarPinusSalju(g, x, y, r); continue; } // salju.js
     const cx = (x + 0.5) * T + (r() - 0.5) * 6, cy = (y + 0.5) * T + (r() - 0.5) * 6;
     const terbuka = petak(x, y + 1) !== '#';
     if (terbuka) { g.fillStyle = '#8a5a35'; g.fillRect(cx - 4, cy + 4, 8, 14); }

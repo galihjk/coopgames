@@ -39,7 +39,8 @@ function cariTarget(p, semuaArah) {
     if (d > s.jarak + e.r) continue;
     if (!semuaArah && d > e.r + p.r + 6 && Math.abs(sudutBeda(p.hadap, Math.atan2(dy, dx))) > s.kerucut) continue;
     if (!pandangBebas(p, e) || !batasTempurBebas(p, e)) continue;
-    if (d < bd) { bd = d; terbaik = e; }
+    const skor = d + (e.kebal ? 2000 : 0); // musuh kebal (cangkang, fase bos) hanya bila tak ada sasaran lain
+    if (skor < bd) { bd = skor; terbaik = e; }
   }
   if (!terbaik && !semuaArah && p.fitur && p.fitur.has('bidikOtomatis')) return cariTarget(p, true);
   return terbaik;
@@ -167,11 +168,14 @@ function updatePemain(p, dt) {
   }
 
   const m = Math.hypot(v.mx, v.my);
+  // es licin (salju.js): langkah meluncur, juga saat diam (tetap menyerang sambil meluncur)
+  const licin = waktu.gerak > 0 && diEs(p);
+  if (licin) luncurEs(p, m > 0.01 ? v : null, waktu.gerak, dt); else p.luncur = null;
   if (m > 0.01 && waktu.gerak > 0) {
     // seret = jalan; arah hadap langsung mengikuti arah seretan
     p.bergerak = true;
     p.hadap = Math.atan2(v.my, v.mx);
-    gerakkan(p, v.mx * p.cepat * waktu.gerak, v.my * p.cepat * waktu.gerak);
+    if (!licin) gerakkan(p, v.mx * p.cepat * waktu.gerak, v.my * p.cepat * waktu.gerak);
     p.jalanT += waktu.gerak * m * 9;
     p.target = null;
   } else {

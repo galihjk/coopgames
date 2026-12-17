@@ -360,6 +360,7 @@ function update(dt) {
   updateGua(dt); // pelat tekan & catatan lama (gua.js)
   updateGurun(dt); // pasir isap & badai pasir (gurun.js)
   updateRawa(dt); // lumpur, kunang-kunang, akar hidup (rawa.js)
+  updateSalju(dt); // es licin, longsoran, Badai Salju (salju.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }

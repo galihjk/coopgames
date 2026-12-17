@@ -10,7 +10,8 @@
 //   bos     : true = bar nyawa besar, tak terdorong, tak ikut pengali jumlah
 //   terbang : true = bisa melintas di atas air
 //   renang  : true = melintasi air & pasir pasang (kepiting); digambar setengah terendam di air
-//   kebal   : (keadaan) e.kebal = true → tak bisa dilukai (Tirta di dalam cangkang, Cermin memanggil bayangan)
+//   kebal   : (keadaan) e.kebal = true → tak bisa dilukai (Tirta di dalam cangkang, Cermin memanggil bayangan, dll.);
+//             pemain & bot mendahulukan musuh lain yang tidak kebal
 //   tiapDummy : TIAP tetap jalan di arena boneka Tester (fase bos yang ingin diamati)
 //   bayangan  : salinan kelabu sebuah peran (digambar dengan gambarPahlawan); anakBuyar (bos) = buyar saat bos kalah
 //   retak     : bos kalah jadi boneka 'retak' (Cermin Kelabu), bukan dimurnikan
@@ -71,6 +72,14 @@ const MUSUH = {
   sulur: { nama: 'Sulur Kabut', hp: 64, cepat: 0, r: 15, gerak: 'diam', tetap: true, serang: ['jeratAkar'] },
   beringin: { nama: 'Beringin Murung', gelar: 'Pohon tua Rawa Kunang · dirasuki Kabut', hp: 1500, cepat: 0, r: 40, bos: true,
               gerak: 'diam', dekat: 0, serang: ['sabetCabang', 'jeratBeringin', 'hujanBiji'], tiap: 'beringin', tiapDummy: true },
+  // ---- Level 7: Puncak Salju ----
+  serigala: { nama: 'Serigala Salju', hp: 40, cepat: 84, r: 13, gerak: 'jalan', dekat: 26, serang: ['terkam'] },
+  manusiaSalju: { nama: 'Manusia Salju', hp: 52, cepat: 22, r: 15, gerak: 'jaga', jarakJaga: 200, serang: ['bolaSalju'] },
+  landak: { nama: 'Landak Es', hp: 58, cepat: 38, r: 14, gerak: 'jalan', dekat: 70, serang: ['duriEs'] },
+  himawan: { nama: 'Himawan', gelar: 'Beruang Es · Penjaga Agung Utara · dirasuki Kabut', hp: 1600, cepat: 34, r: 38, bos: true,
+             gerak: 'jalan', dekat: 60, serang: ['hantamBeku', 'tombakEs', 'bongkahEs'], tiap: 'himawan', tiapDummy: true },
+  // kristal yang menghidupi Badai Salju Himawan: diam, tidak menyerang; semua pecah → badai reda
+  kristalBadai: { nama: 'Kristal Badai', hp: 60, cepat: 0, r: 15, gerak: 'diam', tetap: true, serang: [] },
 };
 const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
@@ -488,6 +497,83 @@ SERANGAN_M.padamkanCahaya = {
   },
 };
 
+// ---- Level 7: Puncak Salju ----
+SERANGAN_M.terkam = { // serigala: menerkam pendek ke depan
+  jarak: 90, siap: 0.65, pulih: 0.55, jeda: 1.4, pindah: true,
+  mulai(e, a) { a.zx = e.x + Math.cos(a.a) * 46; a.zy = e.y + Math.sin(a.a) * 46; buatBahaya(a.zx, a.zy, 26, siapM(this), 10, e, { melee: true }); },
+  lepas(e, a) { e.vx += Math.cos(a.a) * 260; e.vy += Math.sin(a.a) * 260; Snd.main('tebas'); },
+};
+SERANGAN_M.bolaSalju = { // manusia salju: melempar bola salju
+  jarak: 250, siap: 0.7, pulih: 0.5, jeda: 2.0,
+  lepas(e, a) {
+    const t = a.sasaran, sd = Math.atan2(t.y - e.y, t.x - e.x);
+    peluru.push({ pihak: 'musuh', jenis: 'salju', dari: e, x: e.x, y: e.y - 10, vx: Math.cos(sd) * 140, vy: Math.sin(sd) * 140, r: 8, dmg: 9, pengaliTim: e.pengaliTim, umur: 2.4 });
+    Snd.main('lempar');
+  },
+};
+SERANGAN_M.duriEs = { // landak es: duri es memancar ke segala arah
+  jarak: 120, siap: 0.8, pulih: 0.6, jeda: 2.2,
+  lepas(e) {
+    for (let i = 0; i < 8; i++) {
+      const s = i / 8 * TAU + 0.2;
+      peluru.push({ pihak: 'musuh', jenis: 'duri', dari: e, x: e.x + Math.cos(s) * 12, y: e.y + Math.sin(s) * 12, vx: Math.cos(s) * 150, vy: Math.sin(s) * 150, r: 5, dmg: 7, pengaliTim: e.pengaliTim, umur: 1.1 });
+    }
+    Snd.main('tink');
+  },
+};
+// ---- bos: Himawan, Beruang Es ----
+const DINGIN = { laju: 0.6, lama: 1.6 }; // Hantaman Beku: kena = melambat sebentar (parameter playtest)
+SERANGAN_M.hantamBeku = {
+  nama: 'Hantaman Beku', jarak: 100, siap: 1.05, pulih: 0.75, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 104, siapM(this), 16, e, { dorong: 220, melee: true, status: [{ jenis: 'slow', durasi: DINGIN.lama, laju: DINGIN.laju }] }); },
+  lepas(e) {
+    G.goyang = 0.35; Snd.main('dentum'); efek.push({ jenis: 'putar', ikut: e, r: 104, t: 0, tMax: 0.4, biru: true });
+    for (let i = 0; i < 16; i++) { const s = i / 16 * TAU; partikel.push({ x: e.x + Math.cos(s) * 50, y: e.y + Math.sin(s) * 40, vx: Math.cos(s) * 110, vy: Math.sin(s) * 90, t: 0, tMax: 0.6, warna: i % 2 ? '#ffffff' : '#bfe6ff', uk: 4, jenis: 'bulat' }); }
+  },
+};
+SERANGAN_M.tombakEs = { // deretan tombak es mencuat lurus ke arah sasaran; nyawa < 50%: dua deret berkipas
+  nama: 'Tombak Es', jarak: 540, siap: 1.2, pulih: 0.8, jeda: 1.5,
+  boleh: (e, t, d) => d >= e.r,
+  mulai(e, a) {
+    const arah = e.hp < e.hpMax * 0.5 ? [a.a - 0.35, a.a + 0.35] : [a.a];
+    a.jalur = [];
+    for (const sudut of arah) {
+      const c = Math.cos(sudut), s = Math.sin(sudut), lebar = 46;
+      const ax = e.x + c * e.r, ay = e.y + s * e.r;
+      const l = panjangOmbak(ax, ay, c, s, lebar, 540 - e.r);
+      if (l > 0) a.jalur.push({ ax, ay, bx: ax + c * l, by: ay + s * l, lebar });
+    }
+    for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 15, e, { garis: g });
+    Snd.main('tanda');
+  },
+  lepas(e, a) { for (const g of a.jalur) efek.push({ jenis: 'tombakEs', g, t: 0, tMax: 0.7 }); G.goyang = 0.2; Snd.main('tink'); },
+};
+SERANGAN_M.bongkahEs = { // bongkah es jatuh dari tebing di posisi pemain (1 → 2 → 3 sasaran)
+  nama: 'Bongkah Es', jarak: 480, siap: 0.5, dampak: 1.4, pulih: 0.6, jeda: 1.3,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 40, this.dampak * KES().siap, 13, e, { es: true, mandiri: true });
+    Snd.main('lempar');
+  },
+};
+// Badai Salju (dipicu TIAP.himawan): Himawan kebal di dalam badai; kristal badai muncul di arena dan badai membuat tim
+// melambat & sedikit terluka (salju.js). Semua kristal pecah → badai reda lebih cepat. Batas waktu = pulih.
+SERANGAN_M.badaiSalju = {
+  nama: 'Badai Salju', jarak: 0, siap: 0.5, pulih: 14, jeda: 0.6,
+  mulai(e) {
+    e.kebal = true;
+    mulaiBadaiSalju(e);
+    if (!L.tester?.arenaDummy) pasangBanner('Badai Salju! Hancurkan kristal badai', 2.8);
+    Snd.main('raung');
+  },
+  tiap(e, a, dt, siap) {
+    const akhir = siap + this.pulih;
+    if (a.t > siap + 0.8 && a.t < akhir - 0.5 && !(e.anak || []).some(k => k.hidup)) a.t = akhir - 0.5;
+    if (a.t >= akhir - 0.4 && e.kebal) { e.kebal = false; selesaiBadaiSalju(e); Snd.main('raung'); }
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -571,6 +657,14 @@ const TIAP = {
     if (e.padamN >= batas.length || e.hp >= e.hpMax * batas[e.padamN] || e.aksi) return;
     e.padamN++;
     mulaiAksiMusuh(e, 'padamkanCahaya', e.target);
+  },
+  // Himawan memanggil Badai Salju saat nyawanya turun ke 66% dan 33%
+  himawan(e) {
+    e.badaiN = e.badaiN || 0;
+    const batas = [0.66, 0.33];
+    if (e.badaiN >= batas.length || e.hp >= e.hpMax * batas[e.badaiN] || e.aksi) return;
+    e.badaiN++;
+    mulaiAksiMusuh(e, 'badaiSalju', e.target);
   },
   // Bayangan Penyembuh: tiap 3,2 dtk memulihkan bayangan lain (20%) dan cermin (1%) di dekatnya
   pulihBayang(e, dt) {

@@ -293,3 +293,54 @@ function gambarLatarAliran(c) {
   });
   ctx.restore(); ctx.globalAlpha = 1;
 }
+
+// ---------- latar 'retakan' (Puncak Salju): sketsa peneliti, aliran energi menyeberangi sebuah retakan ----------
+// Lembar sketsa tinta: di kiri tugu kecil, garis aliran (berpendar emas) bergerak ke kanan dan menyeberangi retakan
+// bergerigi di tengah; sisi seberang retakan hanya diarsir samar (tidak dijelaskan apa di sana).
+function gambarLatarRetakan(c) {
+  ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.42), w = Math.min(W - 60, h * 1.7), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul;
+  ctx.fillStyle = '#efe0b8'; ctx.fillRect(x0, y0, w, h);
+  ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, w, h);
+  const cx = x0 + w * 0.55;
+  // sisi seberang: arsiran miring samar
+  ctx.strokeStyle = 'rgba(74,50,24,0.22)'; ctx.lineWidth = 1;
+  ctx.save(); ctx.beginPath(); ctx.rect(cx, y0 + 4, w * 0.45 - 4, h - 8); ctx.clip();
+  for (let i = -h; i < w; i += 9) { ctx.beginPath(); ctx.moveTo(cx + i, y0); ctx.lineTo(cx + i + h, y0 + h); ctx.stroke(); }
+  ctx.restore();
+  // retakan bergerigi
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2.4; ctx.beginPath();
+  for (let i = 0; i <= 12; i++) { const y = y0 + 8 + (h - 16) * i / 12; ctx.lineTo(cx + (i % 2 ? 9 : -7) + Math.sin(i * 2.3) * 4, y); }
+  ctx.stroke();
+  // tugu-tugu kecil di kiri
+  ctx.lineWidth = 1.6;
+  const tugu = [[0.12, 0.3], [0.2, 0.7], [0.3, 0.45]];
+  for (const [fx, fy] of tugu) { const x = x0 + w * fx, y = y0 + h * fy; ctx.beginPath(); ctx.moveTo(x - 6, y + 9); ctx.lineTo(x, y - 12); ctx.lineTo(x + 6, y + 9); ctx.closePath(); ctx.stroke(); }
+  // garis aliran: dari tugu, berkumpul, menyeberang retakan
+  const tuju = { x: x0 + w * 0.82, y: y0 + h * 0.5 };
+  ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6;
+  for (const [fx, fy] of tugu) {
+    const x = x0 + w * fx + 8, y = y0 + h * fy;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(cx - 20, y0 + h * 0.5, tuju.x, tuju.y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // panah ujung + tanda tanya kecil di seberang
+  ctx.beginPath(); ctx.moveTo(tuju.x + 10, tuju.y); ctx.lineTo(tuju.x - 4, tuju.y - 7); ctx.lineTo(tuju.x - 4, tuju.y + 7); ctx.closePath(); ctx.fillStyle = TINTA; ctx.fill();
+  ctx.font = 'bold ' + Math.round(h * 0.12) + 'px Georgia, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('?', x0 + w * 0.92, y0 + h * 0.5);
+  // titik cahaya emas mengalir sepanjang garis
+  for (const [fx, fy] of tugu) {
+    const x = x0 + w * fx + 8, y = y0 + h * fy;
+    for (let n = 0; n < 2; n++) {
+      const f = (t * 0.4 + n * 0.5 + fx) % 1, u = 1 - f;
+      const px = u * u * x + 2 * u * f * (cx - 20) + f * f * tuju.x, py = u * u * y + 2 * u * f * (y0 + h * 0.5) + f * f * tuju.y;
+      ctx.fillStyle = 'rgba(255,200,80,' + (0.85 * Math.sin(f * Math.PI)) + ')'; ctx.beginPath(); ctx.arc(px, py, 3.2, 0, TAU); ctx.fill();
+    }
+  }
+  // coretan catatan di pojok
+  ctx.strokeStyle = 'rgba(74,50,24,0.55)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) { const ly = y0 + h * 0.84 + i * h * 0.05, lx = x0 + w * 0.05; ctx.beginPath(); for (let n = 0; n <= 10; n++) ctx.lineTo(lx + w * 0.2 * n / 10, ly + Math.sin(n * 2 + i) * 1.3); ctx.stroke(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}

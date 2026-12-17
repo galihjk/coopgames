@@ -150,11 +150,11 @@ function botUpdate(p, dt) {
     return botCekMacet(p, v, dt);
   }
   // 3. lawan
-  let sasaran = null, sd = 1e9;
+  let sasaran = null, sd = 1e9, skorBaik = 1e9;
   for (const e of musuh) {
     if (!e.hidup || e.muncul > 0) continue;
-    const d = jarak(p, e);
-    if (d < sd) { sd = d; sasaran = e; }
+    const d = jarak(p, e), skor = d + (e.kebal ? 2000 : 0); // musuh kebal hanya bila tak ada yang lain
+    if (skor < skorBaik) { skorBaik = skor; sd = d; sasaran = e; }
   }
   // musuh jauh tetap didatangi selama zona aktif (mis. Jamur yang berjaga di pojok)
   if (sasaran && (sd < 420 || L.zonaAktif >= 0)) {

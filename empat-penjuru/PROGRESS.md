@@ -1,5 +1,57 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 4): Level 7 Puncak Salju · 18 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi`, baseline `339d8b1` · dikerjakan Claude Code atas perintah pemilik ("lanjut bikin
+lv 7 aja"). Belum di-commit.
+
+- **Level 7 Puncak Salju** (`LEVEL[6]`, `PROGRES_TUGU[7]`), 48×44, perjalanan ke **utara** (mendaki, tugu kedua di Utara):
+  1. Lereng bersalju.
+  2. Danau es licin dengan bongkah es.
+  3. Celah dua tebing dengan sisa tempat pengamatan (meja + sketsa, adegan catatan[7]).
+  4. Longsoran, dengan bongkah es sebagai pelindung.
+  5. Tugu dan Himawan di atas.
+- `js/salju.js` (baru):
+  - Petak `i` es licin: langkah meluncur (momentum), tetap meluncur sambil menyerang setelah seretan dilepas.
+  - Petak `w` bongkah es: padat, menahan tembakan dan longsoran.
+  - Longsoran di zona 3: lajur dari utara di bawah 1–2 pahlawan, bola salju menggelinding, terpotong bongkah es.
+  - Salju turun (hiasan), lebih tebal saat Badai Salju.
+- **Musuh baru:**
+  - Serigala Salju: menerkam.
+  - Manusia Salju: melempar bola salju.
+  - Landak Es: duri es memancar ke 8 arah.
+- **Bos Himawan, Beruang Es:**
+  - Jurus: Hantaman Beku (area dekat + slow singkat), Tombak Es (lajur; 2 berkipas di bawah 50%), Bongkah Es (1 → 3 di posisi pemain).
+  - Di 66% dan 33% HP: **Badai Salju**, yaitu kebal, tiga Kristal Badai muncul di arena, tim melambat dan sedikit terluka.
+    Semua kristal pecah → badai reda.
+  - Setelah kalah: dimurnikan, cahaya matahari di bulunya.
+- **Pemilihan sasaran:** serangan otomatis pemain dan bot kini mendahulukan musuh yang tidak kebal (skor +2000). Tanpa ini bot
+  terus memukul Himawan yang kebal. Berlaku juga untuk fase kebal bos lama; harness lama tetap lulus.
+- **Adegan:** peta[7], catatan[7] (Lendi membeku lalu memungut sketsa, latar `retakan`), tugu[7], bangun[7], bos[7] (NASKAH
+  "Sang peneliti yang hilang"), **singgah[7]** (persinggahan istana "Kristal dan sketsa", latar `kristal`).
+- **Gambar dan suara:** potret Himawan, Himawan di peta dunia (setelah Lv7 tamat), latar `retakan`, 2 lagu (`salju` A lidia,
+  `bosHimawan` F minor).
+- Root galeri, CLAUDE.md root/game, dan RENCANA: "7 level".
+- **Dialog usulan saya (mohon ditinjau, bukan dari NASKAH):**
+  - peta[7]: petunjuk "Jalan ke puncak licin dan salju bisa longsor dari tebing. Berlindunglah di balik bongkah es."
+  - catatan[7]: Lendi "Eh, ada kertas di sini. Gambarnya ada retakannya." dan Kirana "Aliran energi yang menyeberangi sebuah
+    retakan… Simpan sketsa itu bersama kristalnya, Lendi." (NASKAH hanya menulis "Kirana menerima temuan itu").
+  - tugu[7]: "Tugu kedua di Utara. Berdiri bersama, biarkan Tanda kalian bangkit." / Lendi "Ada yang bergerak di balik
+    kabut putih itu… besar sekali!"
+  - bangun[7]: petunjuk "Saat badai salju datang, ia tidak bisa dilukai. Hancurkan kristal badainya!"
+  - singgah[7]: pembuka "Utara pulih! Tiga Penjaga sudah bebas. Ayo pulang ke istana." dan penutup "Jalur Timur sudah
+    terbuka. Berangkatlah ke Benteng Goblin."
+  - Baris lain sesuai NASKAH. Baris Lendi "Koreksi! Aku belum siap menghadapi dingin!" dipindah dari gameplay ke awal
+    adegan tempat pengamatan (Lendi membeku di sana).
+- **Parameter sementara (playtest):**
+  - HP Himawan 1600. Musuh (HP): serigala 40, manusia salju 52, landak 58, kristal badai 60 (dikali pengali nyawa tim).
+  - Es: sisa laju lama 6%/dtk saat diseret, 25%/dtk saat dilepas.
+  - Longsoran: tiap 3,6 dtk, telegraf 1,5 dtk, lebar 54 px, dmg 10, dorong 240.
+  - Hantaman Beku: slow 60% selama 1,6 dtk. Badai Salju: maks 14 dtk, slow 72%, luka 3 per dtk.
+- **Uji:** `--edge --matriks` 106/106 lulus, termasuk 5 tes Level 7 dan Matriks Lv7 (12 kombinasi bot, semua tamat
+  tanpa tim tumbang). Screenshot Edge lereng, danau es, longsoran, Badai Salju, adegan, dan peta sudah diperiksa.
+  **Belum diuji di HP** (Lv6 juga belum).
+
 ## Tahap 8 (bagian 3): Level 6 Rawa Kunang · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `6a67bda` · dikerjakan Claude Code atas perintah pemilik ("lanjut lv6,

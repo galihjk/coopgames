@@ -340,6 +340,15 @@ function gambarPenjagaPeta(l, wkt) {
     ctx.fillStyle = '#3a6aa8'; ctx.fillRect(x - 13, y - 9, 8, 1.6);
     return;
   }
+  if (l.penjaga === 'himawan') { // Beruang Es duduk di lereng
+    const x = l.x + 38, y = l.y + 14 + ay * 0.5;
+    ctx.fillStyle = '#eef4f9'; ctx.beginPath(); ctx.ellipse(x, y, 10, 7, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - 8, y - 7, 5.5, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - 11, y - 12, 2, 0, TAU); ctx.arc(x - 5, y - 12, 2, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2a2f38'; ctx.beginPath(); ctx.arc(x - 12.5, y - 6, 1.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(80,120,150,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, 10, 7, 0, 0, TAU); ctx.stroke();
+    return;
+  }
   // Penjaga lain (level belum dibuat): bola cahaya berwarna penjuru
   const w = { senja: '#ffcf5a', himawan: '#bfe6ff', fajar: '#ffe9a8' }[l.penjaga] || '#fff';
   ctx.fillStyle = w; ctx.beginPath(); ctx.arc(l.x + 30, l.y - 30 + ay, 5, 0, TAU); ctx.fill();

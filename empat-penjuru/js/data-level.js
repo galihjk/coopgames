@@ -15,12 +15,14 @@
 //   g  pintu kristal (padat sampai pelat diinjak) m  meja penelitian (padat; catatan lama, adegan CERITA.catatan)
 //   q  pasir isap (bisa dilalui, memperlambat)    u  pilar reruntuhan (padat, menghalangi tembakan, teduh dari badai)
 //   l  lumpur (bisa dilalui, memperlambat)         f  sarang kunang-kunang (bisa dilalui, menyala saat didekati)
+//   i  es licin (bisa dilalui, langkah meluncur)    w  bongkah es (padat, menghalangi tembakan & longsoran)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6 ke atas/utara). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
 // gelap: true = rawa gelap, diterangi pahlawan, kunang-kunang & zona yang sudah pulih (rawa.js).
 // akar: { zona: [k, ...] } = akar hidup mencuat di bawah pahlawan selama zona itu aktif (rawa.js).
+// longsor: { zona: [k, ...] } = longsoran salju dari utara selama zona itu aktif (salju.js).
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -350,6 +352,82 @@ const LEVEL = [
         [['capung', 2], ['sulur', 1], ['katak', 2]],
       ] },
       { x: 1, y: 1, w: 46, h: 9, judul: 'Beringin Murung!', bos: true, gelombang: [[['beringin', 1]]] },
+    ],
+  },
+  {
+    nama: 'Puncak Salju',
+    progres: PROGRES_TUGU[7],
+    musik: { jelajah: 'salju', bos: 'bosHimawan' },
+    // lereng bersalju; '#' pinus bersalju, 'i' es licin, 'w' bongkah es (salju.js)
+    gaya: {
+      rumput: ['#eef3f8', '#e6edf5'], helai: ['#d6e2ee', '#ffffff'], jalan: ['#d2dbe4', '#c2ccd6'],
+      pohon: [['#2f6a5a', '#3f8a72']], pohonLangka: [['#3a6f80', '#4f8ea0'], 0.12], hutan: '#cfdce8',
+      air: '#7fb2d6', salju: true,
+    },
+    // Perjalanan ke UTARA, mendaki (PETA_ARUNIKA §3.1, Lv6–7): 1 Lereng bersalju → 2 Danau es (licin, bongkah es) →
+    // celah dua tebing dengan sisa tempat pengamatan (meja: sketsa, adegan catatan[7]) → 3 Longsoran (bongkah es =
+    // pelindung) → 4 Tugu + Himawan (atas). i = es licin (meluncur), w = bongkah es (padat, menahan tembakan & longsoran).
+    longsor: { zona: [2] },
+    peta: [
+      '################################################', // 0
+      '####.#..#.......#.#..####.....#...##.#........##',
+      '###.iii...............................iiiii..###',
+      '##..iii.........w.......X.......w.....iiiii...##',
+      '###.............w...............w.....iiiii...##',
+      '##............................................##', // 5
+      '###..........................................###',
+      '##..........T.......ww.......iii...........#####',
+      '##..........::...............iii...........#####',
+      '######.#.#..::#..#...##...#......#...###.#.#####',
+      '###########KKK##################################', // 10
+      '###########333##################################',
+      '##..####.###::....#.#...###..#...#.#.#...##.####',
+      '##..##......::....w...........................##',
+      '###.........::.......ww...........ww.........###',
+      '##.....ww...::::::::::::::...................###', // 15
+      '##......................::.ww...........ww....##',
+      '##............ww........::::::::::::iiii......##',
+      '###.......iii...........###....w..::..........##',
+      '###..###.#.#..#....#...#####...#..::...##.#...##',
+      '###############################u::...u##########', // 20
+      '###############################.::m..u##########',
+      '###############################.::....##########',
+      '###############################.:::...##########',
+      '#################################222############',
+      '##....##....#..#.#.#.#.#.......##.###.....#.####', // 25
+      '##..iiiiiiiiwiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii..##',
+      '##..iiiiiiiiiiiiiiiiwwiiiiiiiiiiiwwiiiiiiiii.###',
+      '##..iiiiwwiiiiiii..iiiiiiiiiiiiiiiii..iiiiii.###',
+      '###.iiiiiiiiiiiiiiiiiiiiiiiwwiiiiiiiiiiiiiii.###',
+      '###.iiiiiiiiiiiwwiiiiiiiiiiiii..iiiiiiiwwiii..##', // 30
+      '##..iiiiiiiiiiiiiiiiiiiiiwiiii..iiiiiiiiiiii..##',
+      '###.##.#.......#.#..#..#..#.#.###.#.###..#....##',
+      '##########111###################################',
+      '###.#..##.::::::::::::::.#......#.##...#..######',
+      '##................##..::......#..............###', // 35
+      '##......iiii......##..::......#..........##..###',
+      '###.....iiii..........::.................##...##',
+      '###...................::::::::::::::::........##',
+      '##........................iiii......::.,.....###',
+      '###...,.............................SS.......###', // 40
+      '###.................................SS........##',
+      '##....#.#..##.......#...##........##..##......##',
+      '################################################',
+    ],
+    zona: [
+      { x: 1, y: 34, w: 46, h: 9, judul: 'Lereng bersalju!', gelombang: [
+        [['serigala', 2], ['manusiaSalju', 1]],
+        [['landak', 2], ['serigala', 1]],
+      ] },
+      { x: 1, y: 25, w: 46, h: 8, judul: 'Es licin!', gelombang: [
+        [['serigala', 2], ['landak', 1]],
+        [['manusiaSalju', 2], ['serigala', 2]],
+      ] },
+      { x: 1, y: 12, w: 46, h: 8, judul: 'Longsoran!', gelombang: [
+        [['manusiaSalju', 2], ['serigala', 1]],
+        [['landak', 2], ['manusiaSalju', 1], ['serigala', 2]],
+      ] },
+      { x: 1, y: 1, w: 46, h: 9, judul: 'Himawan!', bos: true, gelombang: [[['himawan', 1]]] },
     ],
   },
 ];
