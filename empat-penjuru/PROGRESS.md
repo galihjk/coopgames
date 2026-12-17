@@ -1,5 +1,22 @@
 # Progres Empat Penjuru
 
+## Gelembung Mana memantulkan proyektil · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · dikerjakan Claude Code
+
+- Ide pemilik: Gelembung Mana (M-D2) memantulkan proyektil. Sim 4 bot (Lv1–3, Normal/Sulit, 3 benih) sebelum memutuskan jeda: ±90% pukulan yang mengenai Penyihir bot adalah proyektil; Gelembung menyerap 40–64% damage pada jeda 8 dan 34–73% pada jeda 6. Damage pantulan = damage proyektil (spora 8, tetes air 6), ±+1 dps dibanding serangan dasar ±15 dps. Keputusan pemilik: jeda **7 dtk** (`ATURAN_REGULER.gelembung.jeda`).
+- `lukaiPemain`: saat Gelembung pecah oleh `kena.jenis === 'proyektil'`, `pantulkanKeMusuh` membalik proyektil (teks "Pantul!", bunyi `tink`, status proyektil tidak diterapkan). Pukulan dekat/area tetap hanya diserap. Selubung Bintang tidak memantulkan. Regresi baru "Gelembung Mana (M-D2) memantulkan proyektil…" (gagal tanpa perubahan); dua regresi lama disesuaikan ke 7 dtk.
+- `--edge --matriks` (PowerShell): **71/71**, 36/36 tamat tanpa wipe. Android fisik belum.
+
+## Jeda Selubung/Gelembung dipercepat, tabrakan antar-manusia lunak · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `a07726f` · dikerjakan Claude Code
+
+- Playtest pemilik: jeda Selubung Bintang 12 dtk terasa terlalu lama. Pemilik juga menyoroti bahwa Gelembung Mana (Lv2) kehilangan +20% HP Jubah Bintang yang dulu terbawa dari Lv1. Keputusan pemilik: `ATURAN_REGULER.selubung.jeda` 12 → **8**, `ATURAN_REGULER.gelembung.jeda` 8 → **6** (parameter playtest; kemudian 7 bersama pantulan, lihat entri di atas). Teks kartu, UPGRADE.md dan regresi Selubung/indikator ikut diperbarui.
+- `entitas.js` `pisahkanBadan(dt)`: antar-pemain manusia, dorongan per frame dibatasi `DORONG_SESAMA` = 30 px/dtk (kecepatan jalan 92–108). Yang berjalan tetap maju dan menggeser temannya ke samping, sedangkan yang diam bertumpuk memisah perlahan. Pasangan manusia–bot dan bot–bot tidak berubah. Regresi baru "Sesama pemain manusia saling menyelinap…" (gagal pada kode lama).
+- Mode developer (ketuk judul 5×) sudah dicoba pemilik di HP: OK.
+- `--edge --matriks` (PowerShell): **70/70**, 36/36 tamat, **tanpa wipe**. Wipe Lv3 sulit 3 bot · benih 3232 yang muncul sejak Selubung kini hilang. Android fisik belum untuk jeda baru dan tabrakan lunak.
+
 ## Bot rekan tidak menghalangi pemain · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `bbf7eae` · dikerjakan Claude Code

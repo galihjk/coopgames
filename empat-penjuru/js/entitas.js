@@ -607,6 +607,14 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     tambahTeks(p.x, p.y - 22, '', WARNA_TERTAHAN, true);
     for (let i = 0; i < 10; i++) partikel.push(percikan(p.x, p.y - 4, '#bfe6ff', 110));
     Snd.main('pop');
+    // Proyektil yang memecahkan Gelembung berbalik ke arah datangnya (aturan pantul yang sama dengan Ksatria);
+    // jedanya ikut jeda Gelembung. Status proyektil tidak mengenai Penyihir.
+    if (kena.jenis === 'proyektil' && pantulkanKeMusuh(kena.proyektil, p)) {
+      tambahTeks(p.x, p.y - 34, 'Pantul!', '#b1f1ff');
+      Snd.main('tink');
+      L?.catatTempur?.('blok', kena.dari, p, null, 'Gelembung Mana (dipantulkan)');
+      return true;
+    }
     L?.catatTempur?.('blok', kena.dari, p, null, 'Gelembung Mana');
     terapkanStatus();
     return;
@@ -1163,7 +1171,11 @@ function updateEfek(dt) {
 }
 
 // Badan tidak saling tumpuk (dorong lembut, tetap menghormati dinding).
-function pisahkanBadan() {
+// Antar-manusia lunak: dorongan dibatasi DORONG_SESAMA px/dtk (di bawah kecepatan jalan), jadi yang berjalan tetap
+// maju sambil menggeser temannya ke samping (saling menyelinap), dan yang diam bertumpuk memisah perlahan.
+const DORONG_SESAMA = 30;
+const pemainManusia = x => x.slot != null && !x.bot;
+function pisahkanBadan(dt = 1 / 60) {
   const badan = [];
   for (const p of tim) if (!p.tumbang) badan.push(p);
   for (const e of musuh) if (e.hidup && e.muncul <= 0) badan.push(e);
@@ -1171,11 +1183,12 @@ function pisahkanBadan() {
     const a = badan[i], b = badan[j];
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d === 0) continue;
-    const dorong = (min - d) * 0.5, ux = dx / d, uy = dy / d;
+    const sesama = pemainManusia(a) && pemainManusia(b);
+    const dorong = sesama ? Math.min((min - d) * 0.5, DORONG_SESAMA * dt) : (min - d) * 0.5, ux = dx / d, uy = dy / d;
     // Bot selalu mengalah pada pemain manusia: manusia tidak pernah tertahan/terbelokkan oleh bot rekan.
     // Bila bot terjepit dinding, badan dibiarkan bertumpuk sementara (manusia tetap lewat).
-    const ka = a.d.bos || a.d.tetap || a.dummyPasif || (a.slot !== undefined && !a.bot && b.bot),
-      kb = b.d.bos || b.d.tetap || b.dummyPasif || (b.slot !== undefined && !b.bot && a.bot);
+    const ka = a.d.bos || a.d.tetap || a.dummyPasif || (pemainManusia(a) && b.bot),
+      kb = b.d.bos || b.d.tetap || b.dummyPasif || (pemainManusia(b) && a.bot);
     if (ka && kb) continue;
     const ba = ka ? 0 : kb ? 1 : 0.5;
     const bb = kb ? 0 : ka ? 1 : 0.5;

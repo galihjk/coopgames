@@ -149,8 +149,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (tiap level jalur sedikit menaikkan dmg/hp/skill). Kode pemain WAJIB membaca `p.sr`/`p.sk`/`p.ps`/`p.tahan`/`p.cepat`,
   bukan `p.d.*`, dan mengalikan `p.kuat.dmg` (skill juga `p.kuat.skill`). Wujud: `gambarPahlawan(..., rupa)` dengan
   `rupa = { lv, diam }`, dibaca GAMBAR_PERAN lewat `lvR(jalur)`. Bot memilih upgrade acak.
-- **Defensif Penyihir = sihir pelindung bertingkat:** Selubung Bintang (Lv1, separuh satu pukulan, 12 dtk) → Gelembung
-  Mana (Lv2, satu pukulan penuh, 8 dtk) → Kedip. Selubung & Gelembung berbagi `p.gelembung`/`p.gelembungT`
+- **Defensif Penyihir = sihir pelindung bertingkat:** Selubung Bintang (Lv1, separuh satu pukulan, 8 dtk) → Gelembung
+  Mana (Lv2, satu pukulan penuh + memantulkan proyektil pemecahnya, 7 dtk) → Kedip. Selubung & Gelembung berbagi `p.gelembung`/`p.gelembungT`
   (`punyaGelembung`, `jedaGelembung`). Dulu Lv1 = Jubah Bintang (+HP); diganti karena pemilik menguji damage dan
   bonus nyawa tidak terasa maupun terlihat (17-12-2026).
 - Aura Penyembuh Lv0 digambar sebagai cincin tipis putus-putus (diam saja), Lv1+ sebagai area hijau: supaya pemain
@@ -186,7 +186,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Bot rekan mengalah pada manusia** (`pisahkanBadan`): pasangan manusia–bot = bot yang didorong penuh, manusia tidak
   pernah tertahan/terbelok; bot terjepit dinding → badan boleh bertumpuk sementara. Titik ikut bot dihitung per urutan
   di antara bot saat pemimpinnya manusia (dulu per slot: bot slot 0 mengincar titik badan pemain). Laporan pemilik
-  17-12-2026 "main bareng 3 bot susah gerak". Antar-manusia dan bot–bot tetap 50:50.
+  17-12-2026 "main bareng 3 bot susah gerak". Bot–bot tetap 50:50. **Antar-manusia lunak** (`DORONG_SESAMA` px/dtk,
+  di bawah kecepatan jalan): bisa saling menyelinap, yang diam bertumpuk memisah perlahan (permintaan pemilik 17-12-2026).
 - Aura Teduh hanya untuk teman (bukan Penyembuh sendiri), sesuai prinsip PULIH_DIRI.
 - **Sinar Kasih** (`pantulkan` dengan `b.kasih`): total 2 pantulan, tujuan = musuh ATAU teman yang belum penuh
   (Penyembuh sendiri pulih × PULIH_DIRI), yang terdekat; hanya sasaran yang baru saja terkena (`b.terakhir`) yang

@@ -336,7 +336,7 @@ function update(dt) {
   updateBangkit(dt);
   for (const e of musuh) updateMusuh(e, dt);
   musuh = musuh.filter(e => e.hidup);
-  pisahkanBadan();
+  pisahkanBadan(dt);
   updatePeluru(dt);
   updateJadwal(dt); // kejadian tertunda: meteor jatuh, kawah api, putaran kedua, pantulan sinar
   updateBahaya(dt);

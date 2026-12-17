@@ -623,6 +623,32 @@ test('Bot rekan mengalah: pemain manusia tidak tertahan bot, bot tidak mengincar
   }
 });
 
+test('Sesama pemain manusia saling menyelinap: yang berjalan tetap maju, yang diam bertumpuk memisah perlahan', () => {
+  // Permintaan pemilik 17-12-2026: tabrakan antar-manusia dibuat lunak.
+  buatGame(7)(`
+    G.kontrol = ['kb1', 'kb2', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade(); mulaiLevel(false);
+    G.cerita = null; G.mode = 'main';
+    const a = pemainSlot(0), b = pemainSlot(1);
+    let arah = [0, 0];
+    const asli = bacaInput; bacaInput = function () { asli(); IN[0].mx = arah[0]; IN[0].my = arah[1]; IN[1].mx = 0; IN[1].my = 0; };
+    b.x = a.x + 22; b.y = a.y + 2;
+    const x0 = a.x, bx0 = b.x;
+    arah = [1, 0];
+    for (let i = 0; i < 60; i++) { update(1 / 60); musuh.length = 0; }
+    assert.ok(a.x - x0 > a.cepat * 0.6, 'yang berjalan tetap maju: ' + (a.x - x0).toFixed(1));
+    assert.ok(a.x > b.x, 'pemain berhasil melewati temannya');
+    assert.ok(Math.abs(b.x - bx0) + Math.abs(b.y - a.y) > 0, 'teman tergeser');
+    // Diam bertumpuk → memisah perlahan, tidak meloncat dalam satu frame.
+    arah = [0, 0];
+    b.x = a.x + 10; b.y = a.y;
+    const d0 = jarak(a, b);
+    update(1 / 60);
+    assert.ok(jarak(a, b) - d0 <= 30 / 60 * 2 + 1e-6, 'pemisahan satu frame dibatasi');
+    for (let i = 0; i < 90; i++) update(1 / 60);
+    assert.ok(jarak(a, b) >= a.r + b.r - 0.5, 'akhirnya tidak bertumpuk');
+  `);
+});
+
 function simulasiBot(level, nama, jumlah, benih) {
   const run = buatGame(benih);
   return run(`(() => {
@@ -1339,13 +1365,13 @@ test('Gelembung Mana dan Kedip memakai indikator cooldown terpisah', () => {
     const meter = [];
     gambarSiapPasif = (...arg) => meter.push(arg);
     gambarPemain(p, 0);
-    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[0, 8], [10, 10]]);
+    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[0, 7], [10, 10]]);
     assert.ok(meter[0][0] < meter[1][0]);
     p.kebal = 0;
     lukaiPemain(p, 10, p.x + 30, p.y, 0);
     updatePemain(p, 2);
     gambarPemain(p, 0);
-    assert.deepEqual(meter.slice(2).map(([, , sisa, jeda]) => [sisa, jeda]), [[6, 8], [8, 10]]);
+    assert.deepEqual(meter.slice(2).map(([, , sisa, jeda]) => [sisa, jeda]), [[5, 7], [8, 10]]);
     assert.ok(efek.some(f => f.jenis === 'pecahMana'));
   `);
 });
@@ -1365,7 +1391,7 @@ test('Mulai dari menu: Level 1 memutar prolog, level lain memutar adegan peta pe
   `);
 });
 
-test('Selubung Bintang (M-D1) menahan separuh satu pukulan, berjeda 12 dtk, dan menjadi Gelembung penuh di Lv2', () => {
+test('Selubung Bintang (M-D1) menahan separuh satu pukulan, berjeda 8 dtk, dan menjadi Gelembung penuh di Lv2', () => {
   buatGame()(`
     ${arenaUpgrade}
     const p = pemainUji(0, 'penyihir', { defensif: 1 }, 240);
@@ -1385,14 +1411,45 @@ test('Selubung Bintang (M-D1) menahan separuh satu pukulan, berjeda 12 dtk, dan 
     const meter = [];
     gambarSiapPasif = (...arg) => meter.push(arg);
     gambarPemain(p, 0);
-    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[12, 12]]);
-    updatePemain(p, 11.9); assert.equal(p.gelembung, false);
+    assert.deepEqual(meter.map(([, , sisa, jeda]) => [sisa, jeda]), [[8, 8]]);
+    updatePemain(p, 7.9); assert.equal(p.gelembung, false);
     updatePemain(p, 0.2); assert.equal(p.gelembung, true);
     const r = pemainUji(2, 'penyihir', { defensif: 2 }, 240);
     tim = [r]; updatePemain(r, 0);
     const hr0 = r.hp; r.kebal = 0;
     lukaiPemain(r, 40, r.x + 30, r.y, 0);
-    assert.equal(r.hp, hr0); assert.equal(r.gelembungT, 8);
+    assert.equal(r.hp, hr0); assert.equal(r.gelembungT, 7);
+  `);
+});
+
+test('Gelembung Mana (M-D2) memantulkan proyektil pemecahnya, berjeda 7 dtk; pukulan dekat hanya diserap', () => {
+  // Keputusan pemilik 17-12-2026: Gelembung memantulkan proyektil, jeda 7 dtk. Selubung (Lv1) tidak memantulkan.
+  buatGame()(`
+    ${arenaUpgrade}
+    const p = pemainUji(0, 'penyihir', { defensif: 2 }, 240);
+    tim = [p]; updatePemain(p, 0); p.kebal = 0;
+    assert.equal(p.gelembung, true);
+    const jamur = Object.assign(buatMusuh('jamur', 330, 240, 1), { muncul: 0 });
+    musuh = [jamur];
+    const b = { pihak: 'musuh', jenis: 'spora', dari: jamur, x: 252, y: 240, vx: -125, vy: 0, r: 7, dmg: 8, umur: 2 };
+    const hp = p.hp, hpJ = jamur.hp;
+    peluru = [b]; updatePeluru(0.05);
+    assert.equal(p.hp, hp);
+    assert.equal(p.gelembung, false); assert.equal(p.gelembungT, 7);
+    assert.equal(b.pihak, 'tim'); assert.equal(b.dari, p); assert.ok(b.vx > 0);
+    for (let i = 0; i < 30 && peluru.length; i++) updatePeluru(0.05);
+    assert.equal(jamur.hp, hpJ - 8);
+    // Pukulan dekat: diserap tanpa pantulan.
+    p.gelembung = true; p.gelembungT = 0; p.kebal = 0;
+    lukaiPemain(p, 20, p.x + 20, p.y, 0, 1, { jenis: 'melee', dari: jamur });
+    assert.equal(p.hp, hp); assert.equal(p.gelembung, false);
+    // Selubung Bintang (Lv1) tidak memantulkan: proyektil tetap mengenai (separuh).
+    const q = pemainUji(1, 'penyihir', { defensif: 1 }, 240);
+    tim = [q]; updatePemain(q, 0); q.kebal = 0;
+    const c = { pihak: 'musuh', jenis: 'spora', dari: jamur, x: 252, y: 240, vx: -125, vy: 0, r: 7, dmg: 8, umur: 2 };
+    const hq = q.hp;
+    peluru = [c]; updatePeluru(0.05);
+    assert.ok(q.hp < hq); assert.equal(c.pihak, 'musuh');
   `);
 });
 

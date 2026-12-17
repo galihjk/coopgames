@@ -58,8 +58,8 @@ Serangan dasar bola api dengan ledakan; skill Meteor.
 | M-A1 | Api Besar | Damage dan luas ledakan meningkat; ujung topi menyala. |
 | M-A2 | Api Beruntun | Tiap serangan ketiga menjadi tiga bola api. |
 | M-A3 | Api Biru | Api biru, musuh terbakar (damage berkala). |
-| M-D1 | Selubung Bintang | Selubung mana tipis berbintang menahan separuh damage satu pukulan, lalu muncul lagi setelah 12 detik (parameter playtest). Versi lemah Gelembung Mana; jubah berbintang tetap menjadi wujud tokoh. Menggantikan Jubah Bintang (+HP) atas keputusan pemilik 17-12-2026. |
-| M-D2 | Gelembung Mana | Menyerap satu pukulan, pecah dengan riak sian, lalu muncul kembali. Indikator mengisi selama cooldown 8 detik. |
+| M-D1 | Selubung Bintang | Selubung mana tipis berbintang menahan separuh damage satu pukulan, lalu muncul lagi setelah 8 detik (parameter playtest; 12 dtk terasa terlalu lama, 17-12-2026). Versi lemah Gelembung Mana; jubah berbintang tetap menjadi wujud tokoh. Menggantikan Jubah Bintang (+HP) atas keputusan pemilik 17-12-2026. |
+| M-D2 | Gelembung Mana | Menyerap satu pukulan, pecah dengan riak sian, lalu muncul kembali. Proyektil yang memecahkannya dipantulkan balik (aturan pantul sama dengan Ksatria; status proyektil tidak kena). Indikator mengisi selama cooldown 7 detik (dulu 8; pantulan dan jeda 7 dtk keputusan pemilik 17-12-2026, mengganti +20% HP Jubah Bintang yang hilang). |
 | M-D3 | Kedip | Otomatis pindah keluar telegraf lingkaran/lajur yang hampir aktif saat siap. Pertahankan perbaikan batas progres A3; rintangan biasa dapat dilompati sesuai konektivitas sah. Indikator cooldown terlihat saat kesiapan pulih. Baseline cooldown 10 detik. |
 | M-S1 | Meteor Raksasa | Meteor lebih besar dan kuat, benturan memberi stun. |
 | M-S2 | Kawah Api | Meteor menyisakan lantai api yang melukai berkala. |

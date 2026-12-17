@@ -34,8 +34,8 @@ const ATURAN_REGULER = {
   langkahAngin: { jeda: 4, lama: 0.22, laju: 360 },
   perangkap: { lama: 12, batas: 3, radius: 24, jarak: 145, dmg: 0.9, stun: 1.4 },
   hujanLangit: { jenis: 'slow', durasi: 0.7, laju: 0.45 },
-  gelembung: { jeda: 8 },
-  selubung: { jeda: 12, serap: 0.5 }, // Selubung Bintang (M-D1): gelembung tipis, menahan separuh satu pukulan
+  gelembung: { jeda: 7 },
+  selubung: { jeda: 8, serap: 0.5 }, // Selubung Bintang (M-D1): gelembung tipis, menahan separuh satu pukulan
   kedip: { jeda: 10 },
   meteor: { jenis: 'stun', durasi: 1.3 },
   tombak: { jenis: 'stun', durasi: 1.05 },
@@ -87,8 +87,8 @@ const UPGRADE = {
       { nama: 'Api Biru', ket: 'Musuh terbakar (kerusakan berlanjut), semua api jadi biru', fitur: 'apiBiru' },
     ],
     defensif: [
-      { nama: 'Selubung Bintang', ket: 'Selubung tipis menahan separuh 1 pukulan tiap 12 dtk', fitur: 'selubung' },
-      { nama: 'Gelembung Mana', ket: 'Gelembung menyerap 1 pukulan tiap 8 dtk', fitur: 'gelembung' },
+      { nama: 'Selubung Bintang', ket: 'Selubung tipis menahan separuh 1 pukulan tiap 8 dtk', fitur: 'selubung' },
+      { nama: 'Gelembung Mana', ket: 'Gelembung menyerap 1 pukulan tiap 7 dtk, proyektil dipantulkan', fitur: 'gelembung' },
       { nama: 'Kedip', ket: 'Tiap 10 dtk: otomatis berpindah keluar dari lingkaran merah yang hampir penuh', fitur: 'kedip' },
     ],
     skill: [
