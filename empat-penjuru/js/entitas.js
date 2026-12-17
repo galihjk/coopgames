@@ -1172,7 +1172,10 @@ function pisahkanBadan() {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), min = a.r + b.r;
     if (d >= min || d === 0) continue;
     const dorong = (min - d) * 0.5, ux = dx / d, uy = dy / d;
-    const ka = a.d.bos || a.d.tetap || a.dummyPasif, kb = b.d.bos || b.d.tetap || b.dummyPasif;
+    // Bot selalu mengalah pada pemain manusia: manusia tidak pernah tertahan/terbelokkan oleh bot rekan.
+    // Bila bot terjepit dinding, badan dibiarkan bertumpuk sementara (manusia tetap lewat).
+    const ka = a.d.bos || a.d.tetap || a.dummyPasif || (a.slot !== undefined && !a.bot && b.bot),
+      kb = b.d.bos || b.d.tetap || b.dummyPasif || (b.slot !== undefined && !b.bot && a.bot);
     if (ka && kb) continue;
     const ba = ka ? 0 : kb ? 1 : 0.5;
     const bb = kb ? 0 : ka ? 1 : 0.5;

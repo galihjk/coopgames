@@ -600,6 +600,29 @@ test('A9 · tepi ombak diagonal berhenti pada sudut karang', () => {
   `);
 });
 
+test('Bot rekan mengalah: pemain manusia tidak tertahan bot, bot tidak mengincar titik badan pemain', () => {
+  // Laporan pemilik 17-12-2026: main bersama 3 bot, susah bergerak karena terhalang rekan.
+  for (const [kontrol, slot] of [[['kb1', 'bot', 'bot', 'bot'], 0], [['bot', 'kb1', 'bot', 'bot'], 1]]) {
+    buatGame(7)(`
+      G.kontrol = ${JSON.stringify(kontrol)}; segarkanSlot(); resetUpgrade(); mulaiLevel(false);
+      G.cerita = null; G.mode = 'main';
+      const h = pemainSlot(${slot});
+      let arah = [0, 0];
+      const asli = bacaInput; bacaInput = function () { asli(); IN[${slot}].mx = arah[0]; IN[${slot}].my = arah[1]; };
+      for (let i = 0; i < 180; i++) update(1 / 60);
+      for (const q of tim) if (q.bot) assert.ok(jarak(q, h) >= q.r + h.r - 1, 'bot berkumpul tanpa menumpuk pemain');
+      // Tabrakan langsung: bot berdiri tepat di jalur, pemain menembusnya tanpa melambat.
+      const b = tim.find(q => q.bot);
+      b.x = h.x + 20; b.y = h.y;
+      const x0 = h.x, y0 = h.y;
+      arah = [1, 0];
+      for (let i = 0; i < 20; i++) { update(1 / 60); musuh.length = 0; }
+      assert.ok(Math.abs(h.y - y0) < 0.5, 'pemain tidak dibelokkan bot');
+      assert.ok(h.x - x0 > h.cepat * 20 / 60 * 0.95, 'pemain tidak diperlambat bot');
+    `);
+  }
+});
+
 function simulasiBot(level, nama, jumlah, benih) {
   const run = buatGame(benih);
   return run(`(() => {

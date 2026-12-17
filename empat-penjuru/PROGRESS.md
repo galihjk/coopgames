@@ -1,5 +1,13 @@
 # Progres Empat Penjuru
 
+## Bot rekan tidak menghalangi pemain · 17 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `bbf7eae` · dikerjakan Claude Code
+
+- Laporan pemilik: main bersama 3 bot, susah bergerak karena terhalang pemain lain. Sim (pemain bolak-balik 320 frame di antara 3 bot): frame melambat 21 (sendiri) → 62 (pemain P1) / 98 (pemain P2). Penyebab: `pisahkanBadan` membagi dorongan teman 50:50, dan titik ikut bot slot 0 = `[0,0]`, yaitu tepat di badan pemain bila manusianya di slot lain.
+- `entitas.js` `pisahkanBadan`: pasangan manusia–bot, hanya bot yang didorong (manusia tak pernah tertahan/terbelok). `bot.js`: saat mengikuti manusia, titik ikut dihitung per urutan bot (`[-40,28]`, `[40,28]`, `[0,52]`, `[0,-52]`). Alur semua-bot tetap memakai titik lama. Setelahnya sim: frame melambat 21/320 (sama dengan main sendiri).
+- Regresi baru "Bot rekan mengalah…" (gagal pada kode lama, lulus sekarang). `--edge --matriks` (PowerShell): **69/69**, 36/36 tamat (wipe 1 tetap di Lv3 sulit 3 bot · benih 3232). Android fisik belum.
+
 ## Adegan pembuka saat mulai dari level tengah · 17 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi` · Baseline `e4d3643` · dikerjakan Claude Code

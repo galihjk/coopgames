@@ -183,6 +183,10 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   bila musuh tak terlihat, jauh, atau pendekatan langsung terhalang collision badan (`jalanLurusBebas`). Air
   dapat dilalui tembakan, sehingga bot jarak jauh yang sudah berada dalam jangkauan bisa menyerang dari seberang.
   Untuk menghindari telegraf, `botHindari` mencoba menyingkir menyamping saat arah menjauh terhalang.
+- **Bot rekan mengalah pada manusia** (`pisahkanBadan`): pasangan manusia–bot = bot yang didorong penuh, manusia tidak
+  pernah tertahan/terbelok; bot terjepit dinding → badan boleh bertumpuk sementara. Titik ikut bot dihitung per urutan
+  di antara bot saat pemimpinnya manusia (dulu per slot: bot slot 0 mengincar titik badan pemain). Laporan pemilik
+  17-12-2026 "main bareng 3 bot susah gerak". Antar-manusia dan bot–bot tetap 50:50.
 - Aura Teduh hanya untuk teman (bukan Penyembuh sendiri), sesuai prinsip PULIH_DIRI.
 - **Sinar Kasih** (`pantulkan` dengan `b.kasih`): total 2 pantulan, tujuan = musuh ATAU teman yang belum penuh
   (Penyembuh sendiri pulih × PULIH_DIRI), yang terdekat; hanya sasaran yang baru saja terkena (`b.terakhir`) yang

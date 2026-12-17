@@ -169,7 +169,12 @@ function botUpdate(p, dt) {
   const diTugu = zonaTuguMenunggu() >= 0 && pm && dalamLingkaranTugu(pm);
   if (diTugu) pm = { x: L.tugu.x, y: L.tugu.y + T * 1.2 };
   if (pm) {
-    const off = diTugu ? [[-26, 0], [26, 0], [-26, -26], [26, -26]][p.slot] : [[0, 0], [-34, 26], [34, 26], [0, 46]][p.slot];
+    // Titik ikut per urutan di antara bot (bukan nomor slot): dulu bot slot 0 mengincar titik tepat di badan
+    // pemain manusia di slot lain, jadi terus mendesaknya.
+    const ikutManusia = tim.includes(pm) && !pm.bot;
+    const off = diTugu ? [[-26, 0], [26, 0], [-26, -26], [26, -26]][p.slot]
+      : ikutManusia ? [[-40, 28], [40, 28], [0, 52], [0, -52]][tim.filter(q => q.bot).indexOf(p)]
+      : [[0, 0], [-34, 26], [34, 26], [0, 46]][p.slot];
     const tx = pm.x + off[0], ty = pm.y + off[1];
     if (Math.hypot(tx - p.x, ty - p.y) > (pm === p || diTugu ? 8 : BOT_JARAK_IKUT)) {
       // terhalang (mis. gerbang di sisi lain dinding pada peta bertangga) → cari jalan ke pemimpin
