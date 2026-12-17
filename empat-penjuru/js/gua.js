@@ -45,7 +45,7 @@ function updateGua(dt) {
   for (const o of L.pelat) if (!o.injak && tim.some(p => !p.tumbang && Math.hypot(p.x - o.x, p.y - o.y) < R_PELAT + p.r * 0.5)) injakPelat(o);
   if (!L.pintuBuka && !L.tipsPelat && L.zonaAktif < 0 && pelatTerjangkau()) {
     L.tipsPelat = true;
-    pasangBanner('Injak pelat batu untuk membuka pintu kristal!', 3);
+    pasangBanner(L.benteng ? 'Tarik tuas untuk membuka pintu besi!' : 'Injak pelat batu untuk membuka pintu kristal!', 3);
   }
   // catatan lama di meja penelitian: adegan sekali per level, hanya saat tidak ada pertarungan
   if (L.catatan === 'ada' && G.mode === 'main' && L.zonaAktif < 0 && !G.menangT && !G.kalahT &&
@@ -70,7 +70,7 @@ function bukaPintuKristal() {
     partikel.push({ x: (g.x + 0.5) * T, y: (g.y + 0.5) * T, vx: Math.cos(s) * v, vy: Math.sin(s) * v - 80, g: 300, t: 0, tMax: rnd(0.6, 1.1), uk: rnd(4, 7), jenis: 'kotak', putar: rnd(0, 6), warna: acak(['#9ff0ff', '#d6b8ff', '#e8fbff']) });
   }
   G.goyang = Math.max(G.goyang || 0, 0.25);
-  pasangBanner('Pintu kristal terbuka!', 1.8);
+  pasangBanner(L.benteng ? 'Pintu besi terbuka!' : 'Pintu kristal terbuka!', 1.8);
   Snd.main('buka');
 }
 
@@ -123,12 +123,13 @@ function gambarKristalPetak(g, x, y, r) {
     g.restore();
   }
 }
-function gambarMejaPetak(g, x, y) {
+function gambarMejaPetak(g, x, y, tanpaKertas) {
   const px = x * T, py = y * T;
   g.fillStyle = 'rgba(20,10,40,0.3)'; g.beginPath(); g.ellipse(px + 16, py + 29, 20, 5, 0, 0, TAU); g.fill();
   g.fillStyle = '#6a4426'; g.fillRect(px + 1, py + 14, 4, 15); g.fillRect(px + 27, py + 14, 4, 15); // kaki
   g.fillStyle = '#8a5a35'; g.fillRect(px - 4, py + 8, 40, 9); // papan
   g.fillStyle = '#a8744a'; g.fillRect(px - 4, py + 8, 40, 3);
+  if (tanpaKertas) return; // benteng: peta di atas meja digambar dinamis (benteng.js)
   // lembar sketsa: titik-titik tugu dihubungkan garis
   g.fillStyle = '#f1e2bd'; g.save(); g.translate(px + 10, py + 5); g.rotate(-0.12); g.fillRect(-9, -6, 18, 12);
   g.strokeStyle = '#7a5a3a'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(-6, -3); g.lineTo(0, 0); g.lineTo(6, -3); g.moveTo(0, 0); g.lineTo(-4, 4); g.moveTo(0, 0); g.lineTo(5, 4); g.stroke();
@@ -149,6 +150,7 @@ function gambarGua(wkt) {
   }
   // pelat tekan
   for (const o of L.pelat) {
+    if (L.benteng) { gambarTuasPintu(o); continue; } // benteng.js
     const d = o.injak ? 0 : 3;
     ctx.fillStyle = '#5a5272'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 3, 13, 9, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = o.injak ? '#7d76a0' : '#9a92bd'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 3 - d, 12, 8, 0, 0, TAU); ctx.fill();
@@ -166,6 +168,7 @@ function gambarGua(wkt) {
   }
   // pintu kristal tertutup: dinding kristal bening yang berkilau
   if (!L.pintuBuka) for (const p of L.pintu) {
+    if (L.benteng) { gambarPintuBesi(p); continue; } // benteng.js
     const x = p.x * T, y = p.y * T, kilau = 0.5 + 0.3 * Math.sin(wkt * 3 + p.y);
     ctx.fillStyle = 'rgba(150,225,255,0.55)'; ctx.fillRect(x + 4, y - 4, T - 8, T + 4);
     ctx.strokeStyle = 'rgba(40,110,160,0.9)'; ctx.lineWidth = 2; ctx.strokeRect(x + 4, y - 4, T - 8, T + 4);
@@ -173,7 +176,7 @@ function gambarGua(wkt) {
   }
   // celah di dinding di atas meja + ujung kertas yang tersangkut (sampai Lendi mengambilnya). Meja di rawa tanpa celah
   // (kristal dalam dudukan digambar rawa.js; sketsa di tempat pengamatan salju.js).
-  if (L.meja && !(L.def.gaya && (L.def.gaya.rawa || L.def.gaya.salju))) {
+  if (L.meja && !(L.def.gaya && (L.def.gaya.rawa || L.def.gaya.salju || L.def.gaya.benteng))) {
     const cx = L.meja.x, cy = L.meja.ty * T - 4;
     ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(cx - 2, cy - 24); ctx.lineTo(cx + 3, cy - 14); ctx.lineTo(cx - 1, cy - 6); ctx.lineTo(cx + 2, cy + 2); ctx.stroke();

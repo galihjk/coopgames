@@ -361,6 +361,7 @@ function update(dt) {
   updateGurun(dt); // pasir isap & badai pasir (gurun.js)
   updateRawa(dt); // lumpur, kunang-kunang, akar hidup (rawa.js)
   updateSalju(dt); // es licin, longsoran, Badai Salju (salju.js)
+  updateBenteng(dt); // jebakan duri, tuas Perisai Uap (benteng.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }

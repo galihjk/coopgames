@@ -11,8 +11,11 @@
 //             'lendiCelah' / 'lendiSketsa' (Lendi mengambil kertas dari celah / balik cermin) | 'sosokCermin' |
 //             'lendiCatatan' (Lendi melompat ke depan bos yang dimurnikan sambil mengangkat catatan) |
 //             'lendiKristal' / 'lendiSimpan' (Lendi memungut kristal di pondok rawa / memasukkannya ke tas) |
-//             'lendiBeku' / 'lendiAmbilSketsa' / 'lendiSimpanSketsa' (Puncak Salju: membeku, memungut & menyimpan sketsa)
-//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'dunia'
+//             'lendiBeku' / 'lendiAmbilSketsa' / 'lendiSimpanSketsa' (Puncak Salju: membeku, memungut & menyimpan sketsa) |
+//             'lendiJeruji' / 'lendiSimpanPeta' (Benteng Goblin: menyelip lewat jeruji mengambil peta, menyimpannya) |
+//             'mesinPamer' (Goblinator mengangkat lengan) | 'rajaKeluar' (Raja merangkak keluar dari reruntuhan mesin)
+//   tanpaBadan: (opsional) kamera tidak menuju badan pembicara (mis. Raja berteriak dari kejauhan)
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'petaGoblin' | 'dunia'
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
@@ -23,7 +26,7 @@
 //   peta[n]     : peta perjalanan sebelum Level n (n ≥ 2), setelah menekan LANJUT
 //   tugu[n]     : saat semua berkumpul di tugu Level n, sebelum Tanda bangkit & upgrade (sekali)
 //   bangun[n]   : setelah tugu menyala dan bos bangun, sebelum bertarung (sekali; bos sudah terlihat)
-//   catatan[n]  : di tengah level, saat tim mendekati meja penelitian (petak 'm', gua.js; Lv4 gua, Lv6 pondok rawa, Lv7 tempat pengamatan) dan tak ada zona aktif
+//   catatan[n]  : di tengah level, saat tim mendekati meja penelitian (petak 'm', gua.js; Lv4 gua, Lv6 pondok rawa, Lv7 tempat pengamatan, Lv8 sel berjeruji) dan tak ada zona aktif
 //   bos[n]      : setelah bos Level n kalah, sebelum ringkasan
 //   singgah[n]  : setelah bos[n] bila Level n menutup satu penjuru (3/5/7/9): pulang ke istana (keIstana = rute peta
 //                 ke istana), Kirana hadir fisik. Perjalanan ke level berikutnya lalu berangkat dari istana.
@@ -84,6 +87,10 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', teks: 'Baik. Aku sudah siap menghadapi apa pun!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Jalan ke puncak licin dan salju bisa longsor dari tebing. Berlindunglah di balik bongkah es.' },
     ] },
+    8: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tujuh tugu menyala. Tugu pertama di Timur ada di Benteng Goblin.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Bentengnya penuh jebakan. Duri mencuat bergantian, jadi pindahlah ke lajur yang tidak menyala. Cari tuas untuk membuka pintunya.' },
+    ] },
   },
 
   // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
@@ -107,6 +114,14 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'kaget', aksi: 'lendiBeku', teks: 'Koreksi! Aku belum siap menghadapi dingin!' },
       { siapa: 'lendi', wajah: 'bingung', aksi: 'lendiAmbilSketsa', teks: 'Eh, ada kertas di sini. Gambarnya ada retakannya.' },
       { siapa: 'ratu', wajah: 'biasa', latar: 'retakan', aksi: 'lendiSimpanSketsa', teks: 'Aliran energi yang menyeberangi sebuah retakan… Simpan sketsa itu bersama kristalnya, Lendi.' },
+    ] },
+    // Lv8: ruang penjagaan Benteng Goblin. Peta di meja dalam sel berjeruji; Lendi menyelip mengambilnya (NASKAH "Sambutan kerajaan").
+    8: { baris: [
+      { siapa: 'lendi', wajah: 'senang', teks: 'Aku ingat mahkota itu. Kita akan bertemu si kapak kecil lagi!' },
+      { siapa: 'raja', wajah: 'marah', tanpaBadan: true, teks: 'AKU MENDENGARNYA!' },
+      { siapa: 'lendi', wajah: 'kaget', aksi: 'lendiJeruji', teks: 'Ada peta di balik jeruji itu! Biar aku yang menyelip.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'petaGoblin', teks: 'Peta itu dibuat oleh seseorang yang memahami semua tugu. Simpan, Lendi.' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSimpanPeta', teks: 'Siap! Tas semakin berat, jasa semakin besar!' },
     ] },
   },
 
@@ -139,6 +154,10 @@ const CERITA = {
     7: { musik: 'tugu', baris: [
       { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu kedua di Utara. Berdiri bersama, biarkan Tanda kalian bangkit.' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Ada yang bergerak di balik kabut putih itu… besar sekali!' },
+    ] },
+    8: { musik: 'tugu', baris: [
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Tugu pertama di Timur. Berdiri bersama, biarkan Tanda kalian bangkit.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Tumpukan besi di sana itu… barusan mendengkur!' },
     ] },
   },
 
@@ -184,6 +203,13 @@ const CERITA = {
       { siapa: 'himawan', wajah: 'marah', teks: 'Kalian… tidak boleh mencapai puncak ini!' },
       { siapa: 'ratu', wajah: 'kaget', teks: 'Himawan! Kami datang untuk membebaskanmu!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Saat badai salju datang, ia tidak bisa dilukai. Hancurkan kristal badainya!' },
+    ] },
+    8: { musik: '@bos', baris: [
+      { siapa: 'raja', wajah: 'senang', aksi: 'mesinPamer', teks: 'KUBILANG AKU AKAN KEMBALI! Perkenalkan… GOBLINATOR!' },
+      { siapa: 'lendi', wajah: 'biasa', teks: 'Kapakmu memang lebih besar sekarang.' },
+      { siapa: 'raja', wajah: 'senang', teks: 'AKHIRNYA KAU MENGAKUINYA!' },
+      { siapa: 'raja', wajah: 'marah', teks: 'Setelah kalian kalah, seluruh Arunika akan menjadi milikku!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Saat mesin itu diselimuti uap, ia tidak bisa dilukai. Tarik kedua tuas di tepi arena!' },
     ] },
   },
 
@@ -256,6 +282,17 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'sedih', teks: 'Seandainya catatan terakhirnya masih ada…' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Kita cari saja! Kita sudah jauh-jauh naik gunung, masa berhenti sekarang?' },
       { siapa: 'himawan', wajah: 'senang', teks: 'Aku akan menjaga tugu-tugu Utara. Teruskan perjalanan kalian.' },
+    ] },
+    8: { baris: [
+      { siapa: 'raja', wajah: 'kaget', aksi: 'rajaKeluar', teks: 'Ini semua gara-gara penyihir itu! Katanya mesin ini tidak akan bisa dikalahkan!' },
+      { siapa: 'ratu', wajah: 'bingung', teks: 'Penyihir? Bukankah kamu bekerja untuk Sang Pemudar?' },
+      { siapa: 'raja', wajah: 'marah', teks: 'Iya! Utusannya yang selalu datang, si penyihir berjubah. Dia yang menunjukkan cara merusak tugu. Katanya aku akan mendapat kerajaan!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Kamu pernah bertemu Sang Pemudar sendiri?' },
+      { siapa: 'raja', wajah: 'malu', teks: 'Er… belum. Tapi utusannya bilang Sang Pemudar sangat terkesan padaku!' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Siapa utusan itu?' },
+      { siapa: 'raja', wajah: 'marah', teks: 'Mana aku tahu! Dia selalu menutupi wajahnya. Kalau bertemu dia lagi, sampaikan aku minta ganti rugi!' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'kabur', teks: 'Kapak besar, mesin besar, kekalahan besar.' },
+      { siapa: 'ratu', wajah: 'sedih', teks: 'Seseorang membantu Sang Pemudar dari luar segel. Peta tadi mungkin menunjukkan bagaimana ia melakukannya.' },
     ] },
   },
 

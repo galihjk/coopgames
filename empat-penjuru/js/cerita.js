@@ -27,7 +27,7 @@ const TOKOH = {
   ratu: { nama: 'Ratu Kirana', warna: '#9b6ad8', blip: 640, sisi: 'kiri', gambar: potretRatu },
   lendi: { nama: 'Lendi', warna: '#4fae3a', blip: 900, sisi: 'kanan', gambar: potretLendi },
   golem: { nama: 'Golem Lumut', warna: '#6b8f3c', blip: 210, sisi: 'kanan', gambar: potretGolem, jenis: 'golem' },
-  raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja, jenis: 'rajaGoblin' },
+  raja: { nama: 'Raja Goblin', warna: '#b8323f', blip: 330, sisi: 'kanan', gambar: potretRaja, jenis: 'rajaGoblin', jenisLain: ['goblinator'] }, // Lv8: Raja di kokpit Goblinator
   tirta: { nama: 'Tirta', warna: '#3f8a6a', blip: 150, sisi: 'kanan', gambar: potretTirta, jenis: 'tirta' },
   cermin: { nama: 'Suara dari cermin', warna: '#5a5272', blip: 260, sisi: 'kanan', gambar: potretCermin, jenis: 'cermin' },
   senja: { nama: 'Senja', warna: '#b8862e', blip: 380, sisi: 'kanan', gambar: potretSenja, jenis: 'senja' },
@@ -69,14 +69,19 @@ const latarBaris = c => (c.baris[c.i] && c.baris[c.i].latar) || c.latar;
 function entitasPembicara(siapa) {
   if (!L) return null;
   if (siapa === 'lendi') return L.lendi || null;
-  const j = TOKOH[siapa] && TOKOH[siapa].jenis;
-  if (!j) return null;
-  return musuh.find(e => e.hidup && e.jenis === j) || [L.bosMurni, L.bosTidur].find(o => o && o.jenis === j) || null;
+  const t = TOKOH[siapa];
+  if (!t || !t.jenis) return null;
+  for (const j of [t.jenis, ...(t.jenisLain || [])]) {
+    const e = musuh.find(e => e.hidup && e.jenis === j) || [L.bosMurni, L.bosTidur].find(o => o && o.jenis === j);
+    if (e) return e;
+  }
+  return null;
 }
 function posPembicara(c) {
   const b = c.baris[c.i];
   if (latarBaris(c) !== 'dunia') return null;
   if (b.siapa === 'ratu') return c.proyeksi ? { x: c.proyeksi.x, y: c.proyeksi.y - 30 } : null;
+  if (b.tanpaBadan) return null; // suara dari kejauhan: kamera tetap
   const e = entitasPembicara(b.siapa);
   return e ? { x: e.x, y: e.y - (e.r || 10) } : null;
 }
@@ -93,7 +98,7 @@ function updateCerita(dt) {
     const pos = posPembicara(c);
     G.fokus = pos ? { x: pos.x, y: pos.y } : c.fokusLama;
     aturKamera(false, dt);
-    const e = entitasPembicara(b.siapa);
+    const e = b.tanpaBadan ? null : entitasPembicara(b.siapa);
     if (e) { e.lompatTinggi = c.n < len ? Math.abs(Math.sin(c.t * 14)) * 3 : 0; if (e.lendi) e.wajah = b.wajah || 'biasa'; c.badan = e; }
   }
   if (c.n < len) {
@@ -149,6 +154,7 @@ function gambarCerita() {
   else if (latar === 'kristal') gambarLatarKristal(c); // sketsa alat berlekuk + kristal (hikayat.js)
   else if (latar === 'aliran') gambarLatarAliran(c); // dua arah aliran energi tugu (hikayat.js)
   else if (latar === 'retakan') gambarLatarRetakan(c); // sketsa aliran energi menyeberangi retakan (hikayat.js)
+  else if (latar === 'petaGoblin') gambarLatarPetaGoblin(c); // peta tugu yang dicoret dari Benteng Goblin (hikayat.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);

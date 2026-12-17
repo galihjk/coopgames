@@ -344,3 +344,44 @@ function gambarLatarRetakan(c) {
   for (let i = 0; i < 3; i++) { const ly = y0 + h * 0.84 + i * h * 0.05, lx = x0 + w * 0.05; ctx.beginPath(); for (let n = 0; n <= 10; n++) ctx.lineTo(lx + w * 0.2 * n / 10, ly + Math.sin(n * 2 + i) * 1.3); ctx.stroke(); }
   ctx.restore(); ctx.globalAlpha = 1;
 }
+
+// Latar Lv8 (catatan[8]): peta tugu dari ruang penjagaan Benteng Goblin. Garis pantai kasar, tugu-tugu kecil (sebagian
+// dicoret merah), panah putus-putus arah aliran yang berkumpul ke tengah, cap mahkota goblin di pojok. Tanpa nama tempat.
+function gambarLatarPetaGoblin(c) {
+  ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.42), w = Math.min(W - 60, h * 1.6), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul;
+  ctx.fillStyle = '#e9d6a6'; ctx.fillRect(x0, y0, w, h);
+  ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, w, h);
+  const cx = x0 + w * 0.5, cy = y0 + h * 0.52, rx = w * 0.36, ry = h * 0.38;
+  // garis pantai kasar
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const s = i / 24 * TAU, k = 1 + Math.sin(i * 2.7) * 0.07; ctx.lineTo(cx + Math.cos(s) * rx * k, cy + Math.sin(s) * ry * k); }
+  ctx.closePath(); ctx.stroke();
+  // tugu: sepuluh titik di sekitar tengah; sebagian dicoret
+  const tugu = [];
+  for (let i = 0; i < 9; i++) { const s = -Math.PI / 2 + i / 9 * TAU + 0.2; tugu.push([cx + Math.cos(s) * rx * 0.68, cy + Math.sin(s) * ry * 0.66, i % 3 !== 1]); }
+  ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4;
+  for (const [x, y] of tugu) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, cx, 0.82), lerp(y, cy, 0.82)); ctx.stroke(); }
+  ctx.setLineDash([]);
+  for (const [x, y] of tugu) { // ujung panah ke tengah
+    const s = Math.atan2(cy - y, cx - x), px = lerp(x, cx, 0.82), py = lerp(y, cy, 0.82);
+    ctx.fillStyle = TINTA; ctx.beginPath(); ctx.moveTo(px + Math.cos(s) * 7, py + Math.sin(s) * 7);
+    ctx.lineTo(px + Math.cos(s + 2.5) * 6, py + Math.sin(s + 2.5) * 6); ctx.lineTo(px + Math.cos(s - 2.5) * 6, py + Math.sin(s - 2.5) * 6); ctx.closePath(); ctx.fill();
+  }
+  ctx.lineWidth = 1.6;
+  for (const [x, y, coret] of tugu) {
+    ctx.strokeStyle = TINTA; ctx.beginPath(); ctx.moveTo(x - 5, y + 8); ctx.lineTo(x, y - 10); ctx.lineTo(x + 5, y + 8); ctx.closePath(); ctx.stroke();
+    if (coret) { ctx.strokeStyle = '#b8323f'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x - 8, y - 8); ctx.lineTo(x + 8, y + 8); ctx.moveTo(x + 8, y - 8); ctx.lineTo(x - 8, y + 8); ctx.stroke(); ctx.lineWidth = 1.6; }
+  }
+  // tengah: lingkaran tebal bertitik (tujuan aliran), berdenyut pelan
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 9 + Math.sin(t * 3) * 1.5, 0, TAU); ctx.stroke();
+  ctx.fillStyle = TINTA; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, TAU); ctx.fill();
+  // cap mahkota goblin & noda di pojok
+  const mx = x0 + w * 0.88, my = y0 + h * 0.15;
+  ctx.fillStyle = 'rgba(184,50,63,0.75)';
+  ctx.beginPath(); ctx.moveTo(mx - 14, my + 8); ctx.lineTo(mx - 14, my - 6); ctx.lineTo(mx - 7, my + 1); ctx.lineTo(mx, my - 10); ctx.lineTo(mx + 7, my + 1); ctx.lineTo(mx + 14, my - 6); ctx.lineTo(mx + 14, my + 8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(90,60,30,0.25)'; ctx.beginPath(); ctx.ellipse(x0 + w * 0.14, y0 + h * 0.82, 16, 9, 0.4, 0, TAU); ctx.fill();
+  ctx.restore();
+}

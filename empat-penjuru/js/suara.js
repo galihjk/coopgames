@@ -296,6 +296,22 @@ const Snd = (() => {
         'C#5 - - - F5 - G#5 - C#6 - - - C6 - Bb5 -', 'C6 - - - - - - - G5 - - - E5 - - -',
         'F5 - - - G5 - G#5 - Bb5 - G#5 - G5 - - -', 'Bb4 - - - C#5 - F5 - - - Eb5 - C#5 - - -',
         'C#5 - F5 - G#5 - - - C6 - - - Bb5 - G#5 -', 'G5 - - - E5 - - - C5 - - - - - - -'] },
+    // Benteng Goblin: berderap nakal, D frigia (Eb), marimba
+    benteng: { bpm: 108, bas: 'jalan', drum: 'umpah', pad: 'pad', arp: false, lead: 'marimba',
+      akor: [[38, 41, 45], [39, 43, 46], [38, 41, 45], [36, 40, 43]],
+      melodi: [
+        'D5 . F5 . A5 - - - G5 . F5 . Eb5 - - -', 'D5 - - - F5 . Eb5 . D5 . C5 . D5 - - -',
+        'A5 . A5 . Bb5 - A5 . G5 . F5 . G5 - - -', 'E5 - - - C5 - - - G4 - - - . . . .',
+        'D5 . D5 . F5 . A5 . D6 - - - C6 . Bb5 .', 'A5 - - - G5 . F5 . Eb5 - - - D5 - - -',
+        'F5 . E5 . F5 . A5 . G5 . F5 . Eb5 . D5 .', 'C5 - - - E5 - - - G5 - - - C6 - - -'] },
+    // Bos Goblinator: mesin um-pa yang berat, C minor
+    bosGoblinator: { bpm: 144, bas: 'umpah', drum: 'berat', pad: 'pad', arp: false, lead: 'terompet',
+      akor: [[36, 39, 43], [36, 39, 43], [32, 36, 39], [31, 35, 38], [36, 39, 43], [41, 44, 48], [32, 36, 39], [31, 35, 38]],
+      melodi: [
+        'C5 . Eb5 . G5 - - - G5 . Ab5 . G5 - F5 -', 'Eb5 - - - D5 . C5 . G4 - - - C5 - - -',
+        'Ab4 . C5 . Eb5 - Ab5 - G5 . F5 . Eb5 - - -', 'D5 - - - B4 - - - G4 . B4 . D5 . G5 .',
+        'C6 - - - Bb5 . Ab5 . G5 - Eb5 . C5 - - -', 'F5 . Ab5 . C6 - - - Bb5 . Ab5 . G5 - F5 -',
+        'Eb5 - Ab5 - C6 - - - Bb5 - Ab5 - G5 - - -', 'G5 - - - B4 - - - D5 - - - G5 - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

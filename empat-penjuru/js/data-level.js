@@ -16,13 +16,16 @@
 //   q  pasir isap (bisa dilalui, memperlambat)    u  pilar reruntuhan (padat, menghalangi tembakan, teduh dari badai)
 //   l  lumpur (bisa dilalui, memperlambat)         f  sarang kunang-kunang (bisa dilalui, menyala saat didekati)
 //   i  es licin (bisa dilalui, langkah meluncur)    w  bongkah es (padat, menghalangi tembakan & longsoran)
+//   j  jebakan duri (bisa dilalui; lajur bergantian) n  jeruji (padat, tembakan lewat)   z  lantai sel (padat)
+//   v  tuas arena (Perisai Uap Goblinator)          o/g di benteng = tuas & pintu besi
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8 ke kanan/timur). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
 // gelap: true = rawa gelap, diterangi pahlawan, kunang-kunang & zona yang sudah pulih (rawa.js).
 // akar: { zona: [k, ...] } = akar hidup mencuat di bawah pahlawan selama zona itu aktif (rawa.js).
 // longsor: { zona: [k, ...] } = longsoran salju dari utara selama zona itu aktif (salju.js).
+// jebakan: { zona: [k, ...] } = lajur jebakan duri bergantian selama zona itu aktif (benteng.js).
 // zona: dibaca berurutan. Zona aktif saat ada pemain masuk kotaknya
 //   (x, y, w, h dalam petak). Gelombang dipanggil satu per satu; tiap
 //   gelombang = daftar [jenis, jumlah]. Jumlah dikali pengali ukuran tim.
@@ -428,6 +431,57 @@ const LEVEL = [
         [['landak', 2], ['manusiaSalju', 1], ['serigala', 2]],
       ] },
       { x: 1, y: 1, w: 46, h: 9, judul: 'Himawan!', bos: true, gelombang: [[['himawan', 1]]] },
+    ],
+  },
+  {
+    nama: 'Benteng Goblin',
+    progres: PROGRES_TUGU[8],
+    musik: { jelajah: 'benteng', bos: 'bosGoblinator' },
+    // benteng batu Raja Goblin; '#' tembok bata berbendera mahkota, lantai batu (benteng.js)
+    gaya: {
+      rumput: ['#b9ae99', '#b3a892'], helai: ['#a59a84', '#c6bca8'], jalan: ['#9f927b', '#968970'],
+      pohon: [['#6e6557', '#857a69']], pohonLangka: [['#6e6557', '#857a69'], 0], hutan: '#4f473d',
+      air: '#5c8fa8', benteng: true,
+    },
+    // Perjalanan ke TIMUR (PETA_ARUNIKA §3.1, Lv8–9): 1 Halaman luar → 2 Lorong jebakan (lajur duri bergantian) →
+    // ruang penjagaan (meja di balik jeruji: peta tugu yang dicoret, adegan catatan[8]; tuas membuka pintu besi) →
+    // 3 Mesin perang (meriam, jebakan) → 4 Tugu + Goblinator (kanan; tuas v untuk Perisai Uap).
+    jebakan: { zona: [1, 2] },
+    peta: [
+      '############################################################################', // 0
+      '#................###########################.............####.............##',
+      '#..,.............####################zzzz###.....jj.jj...##..........v.....#',
+      '#.....##.........#..jj..jj..jj....###zmzz###.....jj.jj#..##................#',
+      '#.............#..#..jj..jj..jj.,..###nnnn###..##.jj.jj...##................#',
+      '#........,.......#..jj..jj..jj....#........#.....jj.jj...##..............,.#', // 5
+      '#................#..jj..jj..jj....#,.......#.....jj.jj..,##................#',
+      '#................1..jj..jj..jj....2........g.............3K................#',
+      '#.SS:::::::::::::1..jj..jj..jj....2::::::::g:::::::::::::3K................#',
+      '#.SS:::::::::::::1..jj..jj..jj....2::::::::g:::::::::::::3K....T......X....#',
+      '#................1..jj..jj..jj....2........g.............3K................#', // 10
+      '#.......,......,.#..jj..jj..jj....#........#.,...........##................#',
+      '#...,............#..jj..jj..jj....#........#.....jj.jj...##................#',
+      '#...........#....#.,jj..jj..jj....#.o....,.#.....jj.jj...##..,.............#',
+      '#....#.....##....#..jj..jj..jj....#........#..##.jj.jj...##................#',
+      '#................###########################.....jj.jj##.##................#', // 15
+      '#.........,......###########################.....jj.jj...##..........v.....#',
+      '#................###########################.............####.............##',
+      '############################################################################',
+    ],
+    zona: [
+      { x: 1, y: 1, w: 16, h: 17, judul: 'Halaman benteng!', gelombang: [
+        [['goblin', 3], ['goblinBom', 1]],
+        [['goblinPerisai', 2], ['goblin', 2]],
+      ] },
+      { x: 18, y: 3, w: 16, h: 12, judul: 'Lorong jebakan!', gelombang: [
+        [['goblin', 2], ['goblinBom', 2]],
+        [['goblinPerisai', 2], ['goblinBom', 1], ['goblin', 1]],
+      ] },
+      { x: 44, y: 1, w: 13, h: 17, judul: 'Mesin perang!', gelombang: [
+        [['meriam', 2], ['goblin', 2]],
+        [['goblinPerisai', 2], ['goblinBom', 2], ['meriam', 1]],
+      ] },
+      { x: 58, y: 1, w: 17, h: 17, judul: 'Goblinator!', bos: true, gelombang: [[['goblinator', 1]]] },
     ],
   },
 ];

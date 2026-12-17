@@ -1,5 +1,67 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 5): Level 8 Benteng Goblin · 18 Desember 2026 (WIB)
+
+Branch `empat-penjuru/stabilisasi-fondasi`, baseline `ea11c28` (Lv7) · dikerjakan Claude Code atas perintah pemilik
+("commit, push, bikin lv8"). Lv8 belum di-commit.
+
+- **Level 8 Benteng Goblin** (`LEVEL[7]`, `PROGRES_TUGU[8]`), 76×19, perjalanan ke **timur** (tugu pertama di Timur):
+  1. Halaman benteng.
+  2. Lorong jebakan.
+  3. Ruang penjagaan, bukan zona. Ada tuas yang membuka pintu besi, dan meja di dalam sel berjeruji dengan peta tugu yang
+     dicoret (adegan catatan[8]).
+  4. Mesin perang (meriam).
+  5. Tugu dan Goblinator.
+- `js/benteng.js` (baru):
+  - Petak `j` jebakan duri. Petak yang berdempetan membentuk lajur selebar 2 petak. Lajur bergantian menyala per kolom
+    (telegraf 1 dtk, lalu duri mencuat), hanya selama zona 2–3 aktif. Lajur di sebelahnya selalu aman.
+  - Petak `n` jeruji (padat, tembakan lewat) dan `z` lantai sel.
+  - `o`/`g` di benteng digambar sebagai tuas dan pintu besi; mekaniknya tetap pelat dan pintu gua.js.
+  - Tembok bata dengan bendera mahkota dan obor; hiasan jerami, tulang, dan peti.
+- **Musuh baru:**
+  - Goblin Perisai: menyeruduk dengan perisai, mendorong jauh.
+  - Goblin Bom: melempar bom ke posisi pemain.
+  - Meriam Goblin: diam, menembakkan bola besi sepanjang lajur; hanya menembak bila lajurnya tidak tertahan peti.
+- **Bos Goblinator**, dikemudikan Raja Goblin:
+  - Jurus: Tinju Mesin (area dekat), Roket Goblin (1 → 3 di posisi pemain), Gilas (mesin melaju lurus sepanjang jalurnya).
+  - Di 66% dan 33% HP: **Perisai Uap**. Mesin kebal dan diselimuti uap, cincin uap melukai yang terlalu dekat.
+  - Kedua tuas di tepi arena ditarik (berdiri sebentar di dekatnya) → pemberat jatuh, mesin **macet 3,5 dtk** dan menerima
+    kerusakan ×1,5.
+  - Kalah: mesin ambruk berasap (boneka `rusak`). Raja merangkak keluar, lalu kabur.
+- **Adegan:**
+  - peta[8].
+  - catatan[8]: "Sambutan kerajaan" dan Lendi menyelip lewat jeruji (latar `petaGoblin`).
+  - tugu[8].
+  - bangun[8]: Raja memamerkan Goblinator, mesin mengangkat lengan dan Raja hampir jatuh.
+  - bos[8]: NASKAH "Raja yang ditipu".
+  - Tanpa persinggahan istana.
+- **Teknis:**
+  - Pembicara `raja` juga mencari Goblinator (`TOKOH.raja.jenisLain`).
+  - Opsi baris `tanpaBadan`: kamera tetap, untuk suara dari kejauhan.
+- **Gambar dan suara:** 3 musuh, Goblinator (tidur / uap / macet / rusak / pamer), reruntuhan + Raja pusing, latar `petaGoblin`,
+  2 lagu (`benteng` D frigia dengan um-pa, `bosGoblinator` C minor).
+- Root galeri, CLAUDE.md root/game, dan RENCANA: "8 level".
+- **Penempatan dialog (mohon ditinjau):**
+  - Baris NASKAH "Sambutan kerajaan" (Lendi "Aku ingat mahkota itu…", Raja "AKU MENDENGARNYA!") saya pindah ke awal adegan
+    catatan[8] di dalam benteng (bendera mahkota terlihat), bukan adegan peta.
+  - Teriakan Raja tanpa menggerakkan kamera.
+- **Dialog usulan saya (bukan dari NASKAH):**
+  - peta[8]: Kirana "Tujuh tugu menyala. Tugu pertama di Timur ada di Benteng Goblin." dan petunjuk "Bentengnya penuh
+    jebakan. Duri mencuat bergantian, jadi pindahlah ke lajur yang tidak menyala. Cari tuas untuk membuka pintunya."
+  - catatan[8]: Lendi "Ada peta di balik jeruji itu! Biar aku yang menyelip."
+  - tugu[8]: "Tugu pertama di Timur. Berdiri bersama, biarkan Tanda kalian bangkit." / Lendi "Tumpukan besi di sana itu…
+    barusan mendengkur!"
+  - bangun[8]: petunjuk "Saat mesin itu diselimuti uap, ia tidak bisa dilukai. Tarik kedua tuas di tepi arena!"
+- **Baris NASKAH yang saya ubah:** "Peta itu dibuat oleh seseorang yang memahami jaringan tugu" menjadi "…memahami semua tugu"
+  (aturan kosakata §1.2: tanpa "jaringan").
+- **Parameter sementara (playtest):**
+  - HP Goblinator 1800. Musuh (HP): goblin perisai 78, goblin bom 34, meriam 70.
+  - Jebakan: telegraf 1,0 dtk, dmg 8, siklus ±2 dtk per set.
+  - Perisai Uap: maks 16 dtk; cincin uap tiap 2,6 dtk (r 128, dmg 10).
+  - Tuas: ditahan 0,5 dtk dalam radius 0,9 petak.
+  - Macet: 3,5 dtk, kerusakan ×1,5.
+- **Uji:** `node uji/stabilisasi.cjs --edge --matriks` 112/112 lulus (5 uji Level 8 baru + Matriks Lv8 12/12 tamat tanpa wipe, 86–165 dtk; bot solo Normal 119 dtk, 4 bot 130 dtk). Screenshot Edge dicek: halaman, lorong jebakan, ruang penjagaan, lajur meriam, Gilas, Perisai Uap + tuas, pemberat, latar peta, Raja keluar dari bangkai. **Belum diuji di HP** (Lv6 dan Lv7 juga belum).
+
 ## Tahap 8 (bagian 4): Level 7 Puncak Salju · 18 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `339d8b1` · dikerjakan Claude Code atas perintah pemilik ("lanjut bikin

@@ -868,6 +868,7 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy, kena = {}) {
     L?.catatTempur?.('blok', dari, e, null, 'Kebal damage');
     return;
   }
+  if (e.macet) dmg = Math.round(dmg * MACET.pengali); // Goblinator macet setelah kedua tuas ditarik (benteng.js)
   const dummy = L.tester?.arenaDummy;
   const kenaHP = dummy ? dmg : Math.min(dmg, e.hp);
   e.hp -= dmg; e.kilat = 0.1;
@@ -894,6 +895,11 @@ function kalahkanMusuh(e) {
     for (let i = 0; i < 10; i++) partikel.push({ x: a.x + rnd(-8, 8), y: a.y - rnd(0, 16), vx: rnd(-60, 60), vy: rnd(-70, 0), t: 0, tMax: rnd(0.6, 1.1), uk: rnd(5, 8), warna: 'rgba(140,135,165,0.6)' });
   }
   if (e.d.kabur) { for (let i = 0; i < 14; i++) partikel.push(percikan(e.x, e.y + 10, '#c9b38a', 120)); Snd.main('sakit'); return; }
+  if (e.d.rusak) { // mesin ambruk: asap & percikan, bukan konfeti
+    for (let i = 0; i < 24; i++) partikel.push({ x: e.x + rnd(-30, 30), y: e.y - rnd(0, 40), vx: rnd(-40, 40), vy: rnd(-90, -20), t: 0, tMax: rnd(0.8, 1.6), uk: rnd(8, 14), warna: 'rgba(90,85,80,0.55)' });
+    for (let i = 0; i < 14; i++) partikel.push(percikan(e.x, e.y - 10, acak(['#ffd24a', '#ff9a3a']), 160));
+    G.goyang = Math.max(G.goyang || 0, 0.5); Snd.main('dentum'); return;
+  }
   const warna = ['#ff8fb8', '#fff27a', '#8fe0ff', '#b9ff8f', '#c89bff'];
   const n = e.d.bos ? 70 : 16;
   for (let i = 0; i < n; i++) {

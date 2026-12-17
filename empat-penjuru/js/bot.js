@@ -117,7 +117,7 @@ function botUpdate(p, dt) {
     if (d < z.r + p.r + 6) {
       if (d >= 1) return botHindari(p, v, dx, dy, dt, z);
       // telegraf tepat di bawah badan (akar rawa): keluar ke arah tujuan (kunang-kunang saat padam), bukan selalu ke kanan
-      const tuju = L.padam ? botLentera(p) : null;
+      const tuju = L.padam ? botLentera(p) : L.uap ? botTuas(p) : null;
       return tuju ? botHindari(p, v, tuju.x - p.x, tuju.y - p.y, dt, z) : botHindari(p, v, p.botMacet.sisi || 1, 0, dt, z);
     }
   }
@@ -133,8 +133,9 @@ function botUpdate(p, dt) {
     if (a) botArah(v, a[0], a[1]); else if (Math.hypot(teduh.x - p.x, teduh.y - p.y) > 4) botArah(v, teduh.x - p.x, teduh.y - p.y);
     return botCekMacet(p, v, dt);
   }
-  // 1d. Beringin memadamkan cahaya (rawa.js): nyalakan lagi sarang kunang-kunang di arena
-  const lentera = L.padam ? botLentera(p) : null;
+  // 1d. Beringin memadamkan cahaya (rawa.js): nyalakan lagi sarang kunang-kunang di arena;
+  //     Perisai Uap Goblinator (benteng.js): tarik tuas arena
+  const lentera = L.padam ? botLentera(p) : L.uap ? botTuas(p) : null;
   if (lentera) {
     const a = pandangBebas(p, lentera) ? null : arahJalan(p, lentera.x, lentera.y, dt);
     if (a) botArah(v, a[0], a[1]); else botArah(v, lentera.x - p.x, lentera.y - p.y);

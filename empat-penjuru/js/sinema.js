@@ -311,7 +311,7 @@ const BANGUN = kz => ({
     if (!b) return;
     if (k < 0.55) {
       b.gemetar = k * 2;
-      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : b.jenis === 'himawan' ? '#dff1fb' : '#c9b38a' });
+      if (Math.random() < 0.35) partikel.push({ x: b.x + rnd(-b.r, b.r), y: b.y - b.r - rnd(0, 20), vx: rnd(-20, 20), vy: 0, g: 260, t: 0, tMax: 0.8, uk: 3, warna: b.jenis === 'golem' ? '#6b8f3c' : b.jenis === 'tirta' ? '#8fd8ff' : b.jenis === 'cermin' ? '#c9c4dc' : b.jenis === 'senja' ? '#e8c47a' : b.jenis === 'beringin' ? '#5a7e5e' : b.jenis === 'himawan' ? '#dff1fb' : b.jenis === 'goblinator' ? '#8d8579' : '#c9b38a' });
     } else {
       if (!b.bangun) { b.bangun = true; G.goyang = 0.6; Snd.main('raung'); Snd.main('dentum');
         efek.push({ jenis: 'aura', ikut: b, r: b.r * 2.5, t: 0, tMax: 0.6 }); }
@@ -334,7 +334,7 @@ function bonekaBos(jenis, x, y, keadaan) {
   return { boneka: keadaan, jenis, d, x, y, r: d.r, hadap: Math.PI / 2, animT: 0, aksi: null, kilat: 0, muncul: 0, hidup: true, lompatTinggi: keadaan === 'tidur' && jenis === 'rajaGoblin' ? 20 : 0 };
 }
 function siapkanBosTidur() {
-  L.bosTidur = null; L.bosMurni = null;
+  L.bosTidur = null; L.bosMurni = null; L.bosRuntuh = null; // bosRuntuh: reruntuhan Goblinator setelah Raja keluar
   const z = L.zona.find(z => z.bos);
   if (!L.tugu || !z || !L.bosXY) return;
   L.bosTidur = bonekaBos(z.gelombang[0][0][0], L.bosXY.x, L.bosXY.y, 'tidur');
@@ -377,13 +377,15 @@ function gambarBonekaAtas(o, wkt) {
     ctx.globalAlpha = 1;
   } else if (o.boneka === 'murni') { // kilau tenang
     for (let i = 0; i < 4; i++) { const a = wkt * 1.5 + i * 1.57; gambarBintang(o.x + Math.cos(a) * (o.r + 8), o.y - 10 + Math.sin(a) * 10, 3.5, '#fff6b0'); }
+  } else if (o.boneka === 'rusak') { // reruntuhan mesin: asap tebal
+    partikelAsap(o, rnd(-20, 20), -20, true);
   } else if (o.boneka === 'pusing') { // bintang berputar di atas kepala
     for (let i = 0; i < 3; i++) { const a = wkt * 4 + i * 2.1; gambarBintang(o.x + Math.cos(a) * 18, o.y - o.r - 20 + Math.sin(a) * 5, 4, '#ffd24a'); }
   }
 }
 // dipanggil kalahkanMusuh untuk bos: Penjaga/dirasuki dimurnikan, penjahat pusing (kabur lewat adegan), cermin retak
 function bosDikalahkan(e) {
-  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : 'murni');
+  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : e.d.rusak ? 'rusak' : 'murni');
   if (e.d.retak) { G.kilat = 0.3; Snd.main('tink'); }
   G.lambatT = 1.0;
   G.fokus = { x: e.x, y: e.y - 10, z: cam.z * 1.3, lambat: true };
@@ -447,6 +449,32 @@ const AKSI_CERITA = {
     if (!q || !q.kertas) return;
     q.kertas = false;
     for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y - 10, '#f4ead0', 70));
+    Snd.main('pop');
+  },
+  // Benteng Goblin (benteng.js): Lendi menyelip lewat jeruji ke meja di dalam sel dan keluar membawa peta
+  lendiJeruji() { if (L) lendiKeJeruji(); },
+  // ...lalu memasukkannya ke tas
+  lendiSimpanPeta() {
+    const q = L && L.lendi;
+    if (!q) return;
+    q.celah = null; q.kertas = false;
+    for (let i = 0; i < 8; i++) partikel.push(percikan(q.x, q.y - 10, '#efe0b8', 70));
+    Snd.main('pop');
+  },
+  // Goblinator mengangkat lengan, mesin bergetar, Raja hampir terjatuh (jam gambar, berjalan selama dialog)
+  mesinPamer() {
+    const e = (typeof musuh !== 'undefined' && musuh.find(e => e.hidup && e.jenis === 'goblinator')) || (L && L.bosTidur);
+    if (!e) return;
+    e.pamer = performance.now() / 1000; G.goyang = Math.max(G.goyang || 0, 0.3); Snd.main('dentum');
+  },
+  // Raja Goblin merangkak keluar dari reruntuhan Goblinator (boneka Raja pusing; reruntuhan tetap di tempat)
+  rajaKeluar() {
+    const b = L && L.bosMurni;
+    if (!b || b.jenis !== 'goblinator') return;
+    b.rajaKeluar = true; L.bosRuntuh = b;
+    const t = titikBebasDekat(b.x + 40, b.y + b.r + 20, 26);
+    L.bosMurni = bonekaBos('rajaGoblin', t.x, t.y, 'pusing');
+    for (let i = 0; i < 12; i++) partikel.push(percikan(t.x, t.y, '#8d8579', 110));
     Snd.main('pop');
   },
   // sekilas sosok berjubah kelabu di permukaan Cermin Kelabu (jam gambar, berjalan selama dialog)

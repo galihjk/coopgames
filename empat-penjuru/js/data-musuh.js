@@ -15,6 +15,7 @@
 //   tiapDummy : TIAP tetap jalan di arena boneka Tester (fase bos yang ingin diamati)
 //   bayangan  : salinan kelabu sebuah peran (digambar dengan gambarPahlawan); anakBuyar (bos) = buyar saat bos kalah
 //   retak     : bos kalah jadi boneka 'retak' (Cermin Kelabu), bukan dimurnikan
+//   rusak     : bos kalah jadi boneka 'rusak' (Goblinator: mesin ambruk berasap), bukan dimurnikan
 //
 // Serangan musuh memiliki ancang-ancang. Serangan area memakai telegraf merah
 // (buatBahaya) yang mengisi penuh sebelum melukai.
@@ -80,6 +81,14 @@ const MUSUH = {
              gerak: 'jalan', dekat: 60, serang: ['hantamBeku', 'tombakEs', 'bongkahEs'], tiap: 'himawan', tiapDummy: true },
   // kristal yang menghidupi Badai Salju Himawan: diam, tidak menyerang; semua pecah → badai reda
   kristalBadai: { nama: 'Kristal Badai', hp: 60, cepat: 0, r: 15, gerak: 'diam', tetap: true, serang: [] },
+  // ---- Level 8: Benteng Goblin ----
+  goblinPerisai: { nama: 'Goblin Perisai', hp: 78, cepat: 44, r: 15, gerak: 'jalan', dekat: 26, serang: ['hantamPerisai'] },
+  goblinBom: { nama: 'Goblin Bom', hp: 34, cepat: 58, r: 12, gerak: 'jaga', jarakJaga: 190, serang: ['lemparBom'] },
+  // meriam: mesin perang yang dipasang di tempat (tak terdorong), menembakkan bola besi sepanjang lajur
+  meriam: { nama: 'Meriam Goblin', hp: 70, cepat: 0, r: 16, gerak: 'diam', tetap: true, serang: ['tembakMeriam'] },
+  // Goblinator dikemudikan Raja Goblin. Kalah = mesin rusak (boneka 'rusak'); Raja keluar & kabur lewat adegan bos[8].
+  goblinator: { nama: 'Goblinator', gelar: 'Mesin perang Raja Goblin', hp: 1800, cepat: 30, r: 40, bos: true, rusak: true,
+                gerak: 'jalan', dekat: 62, serang: ['tinjuMesin', 'roketGoblin', 'gilasMesin'], tiap: 'goblinator', tiapDummy: true },
 };
 const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
@@ -574,6 +583,90 @@ SERANGAN_M.badaiSalju = {
   },
 };
 
+// ---- Level 8: Benteng Goblin ----
+SERANGAN_M.hantamPerisai = { // goblin perisai: menyeruduk dengan perisai, mendorong jauh
+  jarak: 46, siap: 0.75, pulih: 0.6, jeda: 1.3,
+  mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 26, e.y + Math.sin(a.a) * 26, 32, siapM(this), 11, e, { dorong: 230, melee: true }); },
+  lepas(e, a) { e.vx += Math.cos(a.a) * 160; e.vy += Math.sin(a.a) * 160; Snd.main('dentum'); },
+};
+SERANGAN_M.lemparBom = { // goblin bom: bom bersumbu dilempar ke posisi sasaran
+  jarak: 240, siap: 0.45, dampak: 1.1, pulih: 0.5, jeda: 2.3,
+  mulai(e, a) { buatBahaya(a.sasaran.x, a.sasaran.y, 32, this.dampak * KES().siap, 9, e, { bom: true, mandiri: true }); Snd.main('lempar'); },
+};
+SERANGAN_M.tembakMeriam = { // meriam: bola besi menggelinding lurus ke arah sasaran, terhenti di dinding/peti
+  jarak: 460, siap: 1.15, pulih: 0.8, jeda: 2.6,
+  // hanya bila lajur ke sasaran cukup panjang (tidak tertahan peti/tembok di depan laras)
+  boleh(e, t) { const a = Math.atan2(t.y - e.y, t.x - e.x); return panjangOmbak(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, Math.cos(a), Math.sin(a), 34, 460) > 2 * T; },
+  mulai(e, a) {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lebar = 34, ax = e.x + c * e.r, ay = e.y + s * e.r;
+    const l = panjangOmbak(ax, ay, c, s, lebar, 460);
+    a.jalur = l > T ? { ax, ay, bx: ax + c * l, by: ay + s * l, lebar } : null;
+    if (a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 12, e, { garis: a.jalur, dorong: 160 });
+  },
+  lepas(e, a) { if (a.jalur) efek.push({ jenis: 'peluruMeriam', g: a.jalur, t: 0, tMax: 0.55 }); G.goyang = Math.max(G.goyang || 0, 0.12); Snd.main('dentum'); },
+};
+// ---- bos: Goblinator (dikemudikan Raja Goblin) ----
+SERANGAN_M.tinjuMesin = { // kedua lengan besi menghantam tanah
+  nama: 'Tinju Mesin', jarak: 100, siap: 1.05, pulih: 0.75, jeda: 0.9,
+  mulai(e) { buatBahaya(e.x, e.y, 102, siapM(this), 16, e, { dorong: 240, melee: true }); },
+  lepas(e) {
+    G.goyang = 0.35; Snd.main('dentum'); efek.push({ jenis: 'putar', ikut: e, r: 102, t: 0, tMax: 0.4 });
+    for (let i = 0; i < 16; i++) { const s = i / 16 * TAU; partikel.push({ x: e.x + Math.cos(s) * 50, y: e.y + Math.sin(s) * 40, vx: Math.cos(s) * 110, vy: Math.sin(s) * 90, t: 0, tMax: 0.6, warna: i % 2 ? '#8d8579' : '#c9b38a', uk: 4, jenis: 'bulat' }); }
+  },
+};
+SERANGAN_M.roketGoblin = { // roket dari punggung mesin jatuh di posisi pemain (1 → 2 → 3 sasaran)
+  nama: 'Roket Goblin', jarak: 480, siap: 0.5, dampak: 1.4, pulih: 0.6, jeda: 1.3,
+  mulai(e) {
+    const n = e.hp < e.hpMax * 0.33 ? 3 : e.hp < e.hpMax * 0.66 ? 2 : 1;
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 42, this.dampak * KES().siap, 13, e, { bom: true, roket: true, mandiri: true });
+    Snd.main('lempar');
+  },
+};
+SERANGAN_M.gilasMesin = { // mesin melaju lurus menggilas jalur di depannya; berhenti di dinding
+  nama: 'Gilas', jarak: 420, siap: 1.25, pulih: 0.9, jeda: 1.6,
+  boleh: (e, t, d) => d >= e.r + 40,
+  mulai(e, a) {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lebar = e.r * 1.7, ax = e.x + c * e.r, ay = e.y + s * e.r;
+    const l = panjangOmbak(ax, ay, c, s, lebar, 400);
+    a.jalur = l > T ? { ax, ay, bx: ax + c * l, by: ay + s * l, lebar } : null;
+    a.tuju = a.jalur ? { x: a.jalur.bx - c * e.r, y: a.jalur.by - s * e.r } : null;
+    if (a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 18, e, { garis: a.jalur, dorong: 200 });
+    Snd.main('tanda');
+  },
+  // 35% terakhir ancang-ancang: melaju ke ujung jalur, tiba tepat saat jalur penuh
+  tiap(e, a, dt, siap) {
+    if (!a.tuju || a.t < siap * 0.65 || dt <= 0) return;
+    const sisa = Math.max(dt, siap - a.t), f = Math.min(1, dt / sisa);
+    gerakkan(e, (a.tuju.x - e.x) * f, (a.tuju.y - e.y) * f);
+    if (Math.random() < 0.5) partikel.push({ x: e.x + rnd(-20, 20), y: e.y + e.r * 0.7, vx: rnd(-30, 30), vy: rnd(-40, -10), t: 0, tMax: 0.5, warna: 'rgba(120,110,100,0.6)', uk: rnd(5, 9) });
+  },
+  lepas(e) { G.goyang = 0.3; Snd.main('dentum'); },
+};
+// Perisai Uap (dipicu TIAP.goblinator): mesin berhenti, diselimuti uap panas (kebal, cincin uap di sekelilingnya).
+// Tarik dua tuas di tepi arena (benteng.js) → pemberat jatuh, mesin macet & lebih rentan beberapa detik. Batas waktu = pulih.
+SERANGAN_M.perisaiUap = {
+  nama: 'Perisai Uap', jarak: 0, siap: 0.5, pulih: 16, jeda: 0.6, jedaUap: 2.6,
+  mulai(e, a) {
+    e.kebal = true; a.uapT = 1.4;
+    mulaiPerisaiUap(e);
+    if (!L.tester?.arenaDummy) pasangBanner('Perisai uap! Tarik kedua tuas di tepi arena', 2.8);
+    Snd.main('raung');
+  },
+  tiap(e, a, dt, siap) {
+    const akhir = siap + this.pulih;
+    if (e.kebal && a.t > siap && a.t < akhir - 0.5) {
+      a.uapT -= dt;
+      if (a.uapT <= 0) { a.uapT = this.jedaUap; buatBahaya(e.x, e.y, 128, 1.2 * KES().siap, 10, e, { uap: true, mandiri: true, dorong: 200 }); }
+      if (a.t > siap + 0.8 && tuasBosDitarik()) { // mesin macet: tidak kebal, diam & lebih rentan selama MACET.lama
+        e.kebal = false; e.macet = true; a.t = Math.max(a.t, akhir - MACET.lama);
+        mesinMacet(e);
+      }
+    }
+    if (a.t >= akhir - 0.4 && (e.kebal || e.macet)) { e.kebal = false; e.macet = false; selesaiPerisaiUap(e); Snd.main('raung'); }
+  },
+};
+
 // Cara bergerak mendekati sasaran. (ux, uy) = arah ke sasaran, d = jaraknya.
 const GERAK = {
   diam() {},
@@ -680,6 +773,14 @@ const TIAP = {
       tambahTeks(q.x, q.y - q.r - 6, '+' + n, '#b9b4cc');
     }
     if (ada) efek.push({ jenis: 'aura', ikut: e, r: 220, t: 0, tMax: 0.6 });
+  },
+  // Goblinator menyalakan Perisai Uap saat nyawanya turun ke 66% dan 33%
+  goblinator(e) {
+    e.uapN = e.uapN || 0;
+    const batas = [0.66, 0.33];
+    if (e.uapN >= batas.length || e.hp >= e.hpMax * batas[e.uapN] || e.aksi) return;
+    e.uapN++;
+    mulaiAksiMusuh(e, 'perisaiUap', e.target);
   },
   rajaGoblin(e) { panggilBantuan(e, [0.66, 0.33], [['goblin', 2], ['tawon', 1]], 'Raja Goblin memanggil pasukan!'); },
   // Golem memanggil lendir saat nyawanya turun ke 66% dan 33%.

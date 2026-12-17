@@ -22,6 +22,7 @@ function gambarDunia() {
   gambarPasang(wkt); // air pasang di pasir basah (rintangan.js)
   gambarGerbang(wkt);
   gambarGua(wkt); // pelat, pintu kristal, kilau kristal, celah catatan (gua.js)
+  gambarBenteng(wkt); // duri jebakan, peta di meja sel, tuas arena (benteng.js)
   gambarGurun(wkt); // pasir isap berputar (gurun.js)
   gambarRawa(wkt); // gelembung lumpur (rawa.js)
   gambarGelap(wkt); // rawa gelap: hanya menutupi tanah, telegraf & tokoh tetap terang (rawa.js)
@@ -39,7 +40,7 @@ function gambarDunia() {
   const timTampil = G.mode === 'transisi' ? [] : tim; // saat transisi tokoh digambar terbang (ui.js)
   for (const p of timTampil) semua.push(p);
   for (const e of musuh) if (e.hidup) semua.push(e);
-  for (const o of [L.bosTidur, L.bosMurni, L.lendi]) if (o) semua.push(o); // boneka bos & Lendi (sinema.js)
+  for (const o of [L.bosTidur, L.bosMurni, L.bosRuntuh, L.lendi]) if (o) semua.push(o); // boneka bos, reruntuhan Goblinator & Lendi (sinema.js)
   const tugu = L.tugu ? { tugu: true, x: L.tugu.x, y: L.tugu.y + 4, r: 0 } : null;
   for (const o of semua) {
     ctx.fillStyle = 'rgba(30,60,20,0.25)';
@@ -189,7 +190,7 @@ function gambarBahaya(z) {
     ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
     ctx.strokeRect(0, -w / 2, l, w); ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(255,255,255,0.75)'; // panah arah ombak
-    for (let x = 40; x < l; x += 70) { ctx.beginPath(); ctx.moveTo(x + 10, 0); ctx.lineTo(x - 6, -9); ctx.lineTo(x - 6, 9); ctx.closePath(); ctx.fill(); }
+    if (!z.jebakan) for (let x = 40; x < l; x += 70) { ctx.beginPath(); ctx.moveTo(x + 10, 0); ctx.lineTo(x - 6, -9); ctx.lineTo(x - 6, 9); ctx.closePath(); ctx.fill(); }
     if (z.longsor) { // bola-bola salju bergetar di pangkal lajur (tepi utara)
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#9ab8d2'; ctx.lineWidth = 1;
       for (const dy of [-12, 0, 12]) { ctx.beginPath(); ctx.arc(8 + Math.sin(z.t * 40 + dy) * 1.5, dy, 7 + f * 3, 0, TAU); ctx.fill(); ctx.stroke(); }
@@ -230,6 +231,16 @@ function gambarBahaya(z) {
     ctx.fillStyle = 'rgba(200,190,230,0.9)'; ctx.strokeStyle = '#5a5272'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(7, 2); ctx.lineTo(-2, 9); ctx.lineTo(-7, -1); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
+  }
+  if (z.bom) { // bom / roket goblin jatuh di lingkaran
+    const h = (1 - f) * 220;
+    ctx.save(); ctx.translate(z.x, z.y - h);
+    if (z.roket) { ctx.fillStyle = '#b8323f'; ctx.beginPath(); ctx.moveTo(0, 14); ctx.lineTo(-6, 2); ctx.lineTo(-6, -12); ctx.lineTo(6, -12); ctx.lineTo(6, 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffd24a'; ctx.fillRect(-6, -6, 12, 3); gambarLidahApi(0, -16, 5, false); }
+    else { ctx.rotate(z.t * 6); ctx.fillStyle = '#2f3138'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.fill(); if (Math.sin(z.t * 40) > 0) gambarBintang(5, -8, 3, '#ffcf3a'); }
+    ctx.restore();
+  }
+  if (z.uap) { // cincin uap panas di sekeliling Goblinator
+    for (let i = 0; i < 8; i++) { const s = i * TAU / 8 + z.t, rr = z.r * (0.45 + 0.4 * f); ctx.fillStyle = 'rgba(245,245,250,' + (0.25 + f * 0.35) + ')'; ctx.beginPath(); ctx.arc(z.x + Math.cos(s) * rr, z.y + Math.sin(s) * rr * 0.7, 6 + f * 6, 0, TAU); ctx.fill(); }
   }
   if (z.es) { // bongkah es jatuh dari tebing (Himawan)
     const h = (1 - f) * 220;
@@ -736,7 +747,7 @@ function gambarMusuh(e, wkt) {
     ctx.restore(); ctx.globalAlpha = 1;
     return;
   }
-  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya', 'badaiSalju'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
+  const siap = e.aksi && !e.aksi.lepas && !['cangkang', 'bayangkan', 'badaiSenja', 'padamkanCahaya', 'badaiSalju', 'perisaiUap'].includes(e.aksi.nama) ? e.aksi.t / e.aksi.lepasT : 0;
   ctx.save(); ctx.translate(e.x, e.y - (e.lompatTinggi || 0));
   GAMBAR_MUSUH[e.jenis](e, wkt, siap);
   ctx.restore();
@@ -816,6 +827,93 @@ function gambarBayangan(e, wkt, siap) {
   ctx.beginPath(); ctx.ellipse(0, 1, 15, 19, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
 }
 const GAMBAR_MUSUH = {
+  // ---- Level 8 ----
+  goblinPerisai(e, wkt, siap) {
+    const ka = Math.cos(e.hadap) >= 0 ? 1 : -1;
+    GAMBAR_MUSUH.goblin({ ...e, hadap: e.hadap + Math.PI * 0.9 }, wkt, 0); // pentungan di belakang
+    ctx.fillStyle = '#8d8579'; ctx.beginPath(); ctx.ellipse(0, -12, 9.5, 5, 0, Math.PI, 0); ctx.fill(); // helm besi
+    ctx.fillRect(-9.5, -13, 19, 2);
+    // perisai kayu berpaku besi di depan
+    const dx = ka * (10 + siap * 6);
+    ctx.fillStyle = '#9a6a3a'; ctx.strokeStyle = '#5a3a20'; ctx.lineWidth = 2;
+    kotakBulatDunia(dx - 6, -12, 12, 24, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c9ccd3'; for (const y of [-7, 0, 7]) { ctx.beginPath(); ctx.arc(dx, y, 1.6, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#ffd24a'; ctx.fillRect(dx - 6, -2, 12, 2);
+  },
+  goblinBom(e, wkt, siap) {
+    const ka = Math.cos(e.hadap) >= 0 ? 1 : -1;
+    GAMBAR_MUSUH.goblin({ ...e, hadap: e.hadap + Math.PI }, wkt, 0);
+    ctx.fillStyle = '#b8323f'; ctx.beginPath(); ctx.moveTo(-9, -12); ctx.lineTo(9, -12); ctx.lineTo(0, -20); ctx.closePath(); ctx.fill(); // topi merah
+    const bx = ka * 13, by = -4 - siap * 12;
+    ctx.fillStyle = '#2f3138'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, TAU); ctx.fill(); // bom
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(bx - 2, by - 2, 2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#a08050'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx + 2, by - 5); ctx.quadraticCurveTo(bx + 5, by - 9, bx + 3, by - 11); ctx.stroke();
+    if (Math.sin(wkt * 30) > -0.3) gambarBintang(bx + 3, by - 12, 2.5 + siap * 2, '#ffcf3a'); // sumbu menyala
+  },
+  meriam(e, wkt, siap) {
+    const a = e.hadap, mundur = siap > 0.85 ? (siap - 0.85) * 30 : 0;
+    ctx.fillStyle = 'rgba(30,20,10,0.25)'; ctx.beginPath(); ctx.ellipse(0, 12, 18, 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7a4f2a'; ctx.fillRect(-14, 2, 28, 8); // kereta kayu
+    ctx.fillStyle = '#5a3a20'; for (const x of [-9, 9]) { ctx.beginPath(); ctx.arc(x, 10, 6, 0, TAU); ctx.fill(); } // roda
+    ctx.fillStyle = '#9a6a3a'; for (const x of [-9, 9]) { ctx.beginPath(); ctx.arc(x, 10, 2.5, 0, TAU); ctx.fill(); }
+    ctx.save(); ctx.translate(0, 0); ctx.rotate(a);
+    ctx.fillStyle = '#3c3f46'; kotakBulatDunia(-8 - mundur, -6, 26, 12, 5); ctx.fill(); // laras besi
+    ctx.fillStyle = '#4a4e57'; ctx.fillRect(15 - mundur, -7, 4, 14);
+    ctx.fillStyle = '#16171a'; ctx.beginPath(); ctx.arc(19 - mundur, 0, 3.5, 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#b8323f'; ctx.fillRect(-3, -14, 2, 10); ctx.beginPath(); ctx.moveTo(-1, -14); ctx.lineTo(8, -11); ctx.lineTo(-1, -8); ctx.fill(); // bendera kecil
+    if (siap > 0.4) { ctx.fillStyle = 'rgba(255,200,80,' + siap + ')'; ctx.beginPath(); ctx.arc(-8, -2, 2 + siap * 2, 0, TAU); ctx.fill(); } // sumbu
+  },
+  // Goblinator: mesin perang besar berkaki rantai, dua lengan besi, cerobong; Raja Goblin duduk di kokpit atas.
+  // tidur = lampu mati, Raja tertidur; kebal (Perisai Uap) = uap panas menyelimuti; macet = percikan, Raja pusing;
+  // rusak (boneka setelah kalah) = miring, berasap; pamer (aksi mesinPamer) = lengan terangkat, Raja hampir jatuh.
+  goblinator(e, wkt, siap) {
+    const tidur = e.boneka === 'tidur' && !e.bangun, rusak = e.boneka === 'rusak', ka = Math.cos(e.hadap) >= 0 ? 1 : -1;
+    const pamer = e.pamer ? clamp(performance.now() / 1000 - e.pamer, 0, 9) : 9, angkat = pamer < 1.6 ? Math.sin(pamer / 1.6 * Math.PI) : 0;
+    const getar = (!tidur && !rusak) ? Math.sin(wkt * 30) * 0.8 : 0;
+    if (rusak) ctx.rotate(0.12);
+    // rantai roda
+    ctx.fillStyle = '#3c3f46'; kotakBulatDunia(-36, 14, 72, 18, 8); ctx.fill();
+    ctx.fillStyle = '#5a5e66'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(-28 + i * 11.2, 23, 4, 0, TAU); ctx.fill(); }
+    // lengan (tinju besi): terangkat saat ancang-ancang / pamer
+    const naik = Math.max(siap, angkat) * 22;
+    for (const s of [-1, 1]) {
+      const lx = s * 40, ly = -4 - naik * (s === ka || angkat ? 1 : 0.4);
+      ctx.strokeStyle = '#6e6557'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(s * 26, -6); ctx.lineTo(lx, ly); ctx.stroke();
+      ctx.fillStyle = '#8d8579'; ctx.beginPath(); ctx.arc(lx, ly + 4, 11, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#4a4e57'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    // badan kotak bertambal
+    ctx.fillStyle = rusak ? '#6e665c' : '#8a7f6c'; kotakBulatDunia(-30, -26 + getar, 60, 44, 8); ctx.fill();
+    ctx.strokeStyle = '#4a4238'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#a08f72'; ctx.fillRect(-18, -12 + getar, 14, 10); // tambalan
+    ctx.fillStyle = '#c9ccd3'; for (const [x, y] of [[-26, -22], [26, -22], [-26, 14], [26, 14], [-16, -10], [-6, -4]]) { ctx.beginPath(); ctx.arc(x, y + getar, 1.6, 0, TAU); ctx.fill(); } // paku keling
+    // lambang mahkota di dada
+    ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.moveTo(4, 4 + getar); ctx.lineTo(4, -4 + getar); ctx.lineTo(8, 0 + getar); ctx.lineTo(12, -6 + getar); ctx.lineTo(16, 0 + getar); ctx.lineTo(20, -4 + getar); ctx.lineTo(20, 4 + getar); ctx.closePath(); ctx.fill();
+    // mata lampu
+    const nyala = tidur || rusak ? '#4a4238' : e.macet ? (Math.sin(wkt * 20) > 0 ? '#ffd24a' : '#4a4238') : '#ff5a3a';
+    ctx.fillStyle = '#2a2622'; kotakBulatDunia(-22, -22 + getar, 44, 9, 4); ctx.fill();
+    ctx.fillStyle = nyala; for (const x of [-12, 12]) { ctx.beginPath(); ctx.arc(x + ka * 3, -17.5 + getar, 3.2, 0, TAU); ctx.fill(); }
+    // cerobong
+    ctx.fillStyle = '#4a4e57'; ctx.fillRect(-26, -40 + getar, 8, 16);
+    if (!tidur && (Math.sin(wkt * 7) > 0.2 || rusak)) partikelAsap(e, -22, -42, rusak);
+    // kokpit + Raja Goblin
+    if (!e.rajaKeluar) {
+      ctx.save(); ctx.translate(8 + (angkat ? Math.sin(wkt * 18) * 4 * angkat : 0), -36 + getar - angkat * 4); ctx.rotate(angkat ? Math.sin(wkt * 14) * 0.35 * angkat : 0); ctx.scale(0.6, 0.6);
+      GAMBAR_MUSUH.rajaGoblin({ ...e, jenis: 'rajaGoblin', aksi: null, hadap: tidur ? Math.PI / 2 : e.hadap, boneka: null }, wkt, 0);
+      ctx.restore();
+      if (tidur) { ctx.fillStyle = '#7fb84a'; for (const x of [5, 12]) { ctx.beginPath(); ctx.arc(x, -40.5, 3, 0, TAU); ctx.fill(); } ctx.strokeStyle = '#2a2a10'; ctx.lineWidth = 1.2; for (const x of [5, 12]) { ctx.beginPath(); ctx.arc(x, -41.5, 2, 0.3, Math.PI - 0.3); ctx.stroke(); } }
+      if (e.macet || rusak) for (let i = 0; i < 3; i++) { const a = wkt * 4 + i * 2.1; gambarBintang(9 + Math.cos(a) * 12, -56 + Math.sin(a) * 4, 3.5, '#ffd24a'); }
+    }
+    ctx.fillStyle = '#6e6557'; kotakBulatDunia(-6, -30 + getar, 30, 8, 3); ctx.fill(); // bibir kokpit
+    // Perisai Uap: gumpalan uap panas berputar
+    if (e.kebal) for (let i = 0; i < 10; i++) {
+      const a = wkt * 1.6 + i * TAU / 10, rr = 46 + Math.sin(wkt * 3 + i) * 5;
+      ctx.fillStyle = 'rgba(240,240,245,' + (0.45 + 0.2 * Math.sin(wkt * 5 + i)) + ')';
+      ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr * 0.6 - 4, 11 + (i % 3) * 3, 0, TAU); ctx.fill();
+    }
+    if (e.macet && Math.random() < 0.4) partikel.push(percikan(e.x + rnd(-30, 30), e.y - rnd(0, 40), '#ffd24a', 90));
+  },
   // ---- Level 7 ----
   serigala(e, wkt, siap) {
     const ka = Math.cos(e.hadap) >= 0 ? 1 : -1, l = Math.sin(e.animT * 14) * 2.5;
@@ -1707,6 +1805,26 @@ function gambarTombakEs(f, k) {
   }
   ctx.globalAlpha = 1; ctx.restore();
 }
+// asap cerobong Goblinator (partikel di dunia, jarang supaya ringan)
+function partikelAsap(e, dx, dy, tebal) {
+  if (G.mode === 'cerita' ? Math.random() > 0.15 : Math.random() > (tebal ? 0.3 : 0.12)) return;
+  partikel.push({ x: e.x + dx, y: e.y + dy - (e.lompatTinggi || 0), vx: rnd(-10, 10), vy: rnd(-40, -20), t: 0, tMax: rnd(0.9, 1.5), uk: rnd(6, 11), warna: tebal ? 'rgba(70,66,62,0.55)' : 'rgba(150,145,140,0.45)' });
+}
+// Bola besi meriam menggelinding dari pangkal ke ujung lajur.
+function gambarPeluruMeriam(f, k) {
+  const g = f.g, x = lerp(g.ax, g.bx, k), y = lerp(g.ay, g.by, k);
+  ctx.fillStyle = 'rgba(90,80,70,' + (0.35 * (1 - k)) + ')';
+  ctx.beginPath(); ctx.arc(lerp(g.ax, g.bx, k * 0.7), lerp(g.ay, g.by, k * 0.7), 8, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#2f3138'; ctx.beginPath(); ctx.arc(x, y, 10, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(x - 3, y - 3, 3, 0, TAU); ctx.fill();
+}
+// Pemberat besi jatuh dari atas ke Goblinator (tuas arena ditarik).
+function gambarPemberat(f, k) {
+  const h = (1 - Math.min(1, k / 0.65)) * 260, x = f.x, y = f.y - 40 - h;
+  ctx.strokeStyle = '#5a5e66'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 300); ctx.lineTo(x, y - 14); ctx.stroke();
+  ctx.fillStyle = '#3c3f46'; ctx.beginPath(); ctx.moveTo(x - 18, y + 12); ctx.lineTo(x - 12, y - 14); ctx.lineTo(x + 12, y - 14); ctx.lineTo(x + 18, y + 12); ctx.closePath(); ctx.fill();
+  ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#c9ccd3'; ctx.fillText('100', x, y + 1);
+}
 // Longsoran: bola salju besar menggelinding dari pangkal ke ujung lajur, meninggalkan debu salju.
 function gambarLongsor(f, k) {
   const g = f.g, x = lerp(g.ax, g.bx, k), y = lerp(g.ay, g.by, k);
@@ -1919,4 +2037,6 @@ function gambarEfekLain(f, k) {
   else if (f.jenis === 'sinarCermin') gambarSinarCermin(f, k);
   else if (f.jenis === 'tombakEs') gambarTombakEs(f, k);
   else if (f.jenis === 'longsor') gambarLongsor(f, k);
+  else if (f.jenis === 'peluruMeriam') gambarPeluruMeriam(f, k);
+  else if (f.jenis === 'pemberat') gambarPemberat(f, k);
 }
