@@ -82,6 +82,7 @@ const Snd = (() => {
       nada(659, 0.8, 'triangle', 0.06, 1, 0.3); nada(988, 0.8, 'triangle', 0.04, 1, 0.3);
     },
     kena()    { nada(320, 0.06, 'square', 0.05, 0.6); },
+    gerbangTutup() { nada(620, 0.45, 'sine', 0.07, 0.25); desis(0.3, 0.09, 650); nada(1200, 0.2, 'sine', 0.025, 0.5, 0.05); },
     pop()     { nada(520, 0.08, 'triangle', 0.12, 1.6); nada(780, 0.1, 'triangle', 0.1, 1.4, 0.06); },
     sakit()   { nada(200, 0.18, 'sawtooth', 0.1, 0.5); },
     tumbang() { nada(400, 0.5, 'triangle', 0.12, 0.4); },

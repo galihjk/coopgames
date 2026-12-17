@@ -29,17 +29,19 @@ function buatPemain(slot, peranId, bot, upgrade) {
 
 // Serangan otomatis: musuh terdekat yang ada DI DEPAN pemain (dalam kerucut
 // arah hadap) dan dalam jangkauan. Musuh yang menempel badan selalu dihitung.
-function cariTarget(p) {
+// semuaArah: abaikan kerucut depan (Jubah Daun Pemanah, fitur 'bidikOtomatis': dipakai hanya bila kerucut depan kosong).
+function cariTarget(p, semuaArah) {
   const s = p.sr;
   let terbaik = null, bd = 1e9;
   for (const e of musuh) {
     if (!e.hidup || e.muncul > 0) continue;
     const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
     if (d > s.jarak + e.r) continue;
-    if (d > e.r + p.r + 6 && Math.abs(sudutBeda(p.hadap, Math.atan2(dy, dx))) > s.kerucut) continue;
+    if (!semuaArah && d > e.r + p.r + 6 && Math.abs(sudutBeda(p.hadap, Math.atan2(dy, dx))) > s.kerucut) continue;
     if (!pandangBebas(p, e) || !batasTempurBebas(p, e)) continue;
     if (d < bd) { bd = d; terbaik = e; }
   }
+  if (!terbaik && !semuaArah && p.fitur && p.fitur.has('bidikOtomatis')) return cariTarget(p, true);
   return terbaik;
 }
 

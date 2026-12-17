@@ -70,9 +70,12 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   (satu tangan, satu warna kulit untuk semua tokoh), `gambarSimbolTanda` (9 slot luar + inti), `keadaanSlotTanda`
   (`redup`/`aktif`/`baru`), `sudutSlotTanda`, latar cerita `tangan` (`gambarLatarTangan`) dan tangan di kuadran saat POSE
   (`gambarTanganPose`).
+- `hikayat.js` (sebelum cerita.js): ilustrasi tinta baris narator prolog (`ilustrasi`: `penjaga` siluet empat Penjaga
+  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`.
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
-  (`latarBaris`, `c.tLatar` direset saat berganti), potret kanvas `TOKOH` + ekspresi `wajahEks`.
+  (`latarBaris`, `c.tLatar` direset saat berganti, `c.tBaris` tiap baris), potret kanvas `TOKOH` + ekspresi `wajahEks`.
+  Gerbang istana per baris (`gerbang: 'buka'|'menutup'`, `bukaGerbang`), bawaan TERTUTUP.
 - `sinema.js` (setelah cerita.js): penata adegan tanpa dialog. `urutan([f(next)…])` menjalankan langkah bergiliran,
   `sinema(def)` = mode `sinema` selama `def.lama` (`mulai`/`tiap`/`selesai`/`dunia`). Langkah Tugu `KABUT_NAIK`,
   `TANDA_BANGKIT`, `POSE`, `NYALA`, `BANGUN`. Boneka bos (`L.bosTidur`/`L.bosMurni`, `siapkanBosTidur`,
@@ -268,6 +271,15 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   = keputusan pemilik 17-12-2026. Lapisan layar sinema: `def.layar(k, wkt)` lewat `gambarSinemaLayar` (main.js render).
   Layar pilih peran: simbol Tanda samar (garis, alfa ±0,2, DIAM tanpa pendar) di belakang tokoh tiap panel, slot build
   berjalan berwarna (`gambarTandaLatar`); tidak tampil di tahap kartu upgrade supaya kartu tetap bersih.
+- **Prolog bergambar** (ide pemilik 17-12-2026): tiga baris narator memakai ilustrasi tinta di perkamen; baris
+  berilustrasi menurunkan teks narator ke bawah layar. Penjaga Agung hanya siluet (rupa Penjaga level berikutnya tidak
+  dibuka); patung pahlawan tanpa wajah/nama (CERITA.md §3, tidak membuka siapa yang tinggal), menyambung impian patung
+  Lendi. **Gerbang istana menutup** di baris kedua Kirana ("Maaf memanggil kalian mendadak…": pusaran mengecil, padam,
+  bunyi `gerbangTutup`), jadi janji "membuka jalan pulang" terasa; di semua adegan istana lain Gerbang tertutup
+  (dibutuhkan persinggahan Lv5/7/9 dan ritual Lv10 nanti).
+- **Jubah Daun (Pemanah DEF Lv1)** = kecepatan +24 tanpa bonus tahan + `bidikOtomatis` (`cariTarget(p, semuaArah)`):
+  diam tanpa musuh di kerucut depan → bidik musuh terdekat ke segala arah. Kerucut depan tetap diutamakan supaya pemain
+  masih memilih sasaran lewat arah hadap. Keputusan pemilik 17-12-2026.
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.

@@ -1552,6 +1552,51 @@ test('Tahap 6 · Tanda Penjuru: prolog close-up tangan, slot redup → slot pili
   `);
 });
 
+test('Pemanah Jubah Daun: tanpa bonus tahan, lebih cepat, bidik otomatis hanya bila kerucut depan kosong', () => {
+  buatGame()(`
+    const ju = UPGRADE.pemanah.defensif[0];
+    assert.equal(ju.stat.tahan, undefined); assert.equal(ju.stat.cepat, 24); assert.equal(ju.fitur, 'bidikOtomatis');
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 0; G.peran = ['pemanah']; mulaiLevel(); G.mode = 'main';
+    const p = tim[0]; musuh.length = 0;
+    // cari titik dengan ruang terbuka ke kiri & kanan
+    let ok = false;
+    for (let y = 2 * T; y < L.h * T && !ok; y += T) for (let x = 6 * T; x < L.w * T - 6 * T && !ok; x += T)
+      if (!tabrak(x, y, p.r) && pandangBebas({ x, y }, { x: x - 90, y }) && pandangBebas({ x, y }, { x: x + 150, y }) && !tabrak(x - 90, y, 14) && !tabrak(x + 150, y, 14)) { p.x = x; p.y = y; ok = true; }
+    assert.ok(ok);
+    p.hadap = 0; // menghadap kanan
+    const belakang = buatMusuh('goblin', p.x - 90, p.y, 1); belakang.muncul = 0; musuh.push(belakang);
+    pasangKuat(p, { ofensif: 0, defensif: 0, skill: 0, warisan: null });
+    assert.equal(cariTarget(p), null, 'tanpa Jubah Daun: musuh di belakang tidak dibidik');
+    const tahan0 = p.tahan, cepat0 = p.cepat;
+    pasangKuat(p, { ofensif: 0, defensif: 1, skill: 0, warisan: null });
+    assert.equal(p.tahan, tahan0); assert.equal(p.cepat, cepat0 + 24);
+    assert.equal(cariTarget(p), belakang, 'Jubah Daun: musuh di belakang dibidik');
+    const depan = buatMusuh('goblin', p.x + 150, p.y, 1); depan.muncul = 0; musuh.push(depan);
+    assert.equal(cariTarget(p), depan, 'musuh di depan tetap diutamakan walau lebih jauh');
+  `);
+});
+
+test('Prolog: ilustrasi Penjaga/patung/kabut, Gerbang menutup lalu tertutup; dialog penyihir legendaris jelas', () => {
+  buatGame()(`
+    const il = CERITA.prolog.baris.filter(b => b.ilustrasi).map(b => b.ilustrasi);
+    assert.deepEqual(il, ['penjaga', 'patung', 'kabut']);
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 0; G.dariMenu = true; mulaiPilih();
+    const c = G.cerita, gerbang = [];
+    for (let k = 0; k < 20 && G.cerita; k++) {
+      for (const t of [0.2, 1.0, 1.5, 3]) { updateCerita(t - (G.cerita.tBaris || 0)); render(); }
+      if (latarBaris(G.cerita) === 'istana') gerbang.push([G.cerita.baris[G.cerita.i].gerbang || '-', bukaGerbang(G.cerita)]);
+      updateCerita(5); lanjutCerita(); updateCerita(1); lanjutCerita();
+    }
+    assert.deepEqual(gerbang[0], ['buka', 1]);
+    assert.deepEqual(gerbang[1], ['menutup', 0], 'akhir baris menutup: tertutup');
+    assert.ok(gerbang.slice(2).every(([, b]) => b === 0), 'sesudahnya Gerbang tertutup');
+    const tirta = CERITA.bos[3].baris.map(b => b.teks).join(' '), singgah = CERITA.singgah[3].baris.map(b => b.teks).join(' ');
+    assert.ok(/pahlawan penyihir/.test(tirta)); assert.ok(/pahlawan, si penyihir/.test(singgah));
+  `);
+});
+
 test('Mulai dari menu: Level 1 memutar prolog, level lain memutar adegan peta perjalanan seperti LANJUT', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong'];

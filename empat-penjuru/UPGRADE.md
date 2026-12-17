@@ -39,7 +39,7 @@ Serangan dasar panah jarak jauh; skill Hujan Panah (kipas panah ke depan, Lv3 ju
 | P-A1 | Panah Tajam | Panah menembus satu musuh tambahan, busur baru. |
 | P-A2 | Tembakan Ganda | Dua panah sekaligus. |
 | P-A3 | Panah Kristal | Pola serangan berulang: dua panah, dua panah, lalu satu panah kristal dengan batang biru terang. Benturan pertama kristal menyebarkan pecahan yang melukai dan memperlambat semua musuh dalam area yang terjangkau dari titik benturan. Panah Tajam tetap memberi tembus terhadap musuh. |
-| P-D1 | Jubah Daun | Gerak lebih cepat, sedikit lebih tahan. |
+| P-D1 | Jubah Daun | Gerak jauh lebih cepat (tanpa bonus tahan). Saat diam dan tidak ada musuh di kerucut depan, otomatis membidik musuh terdekat dalam jangkauan ke segala arah (garis pandang tetap wajib). Musuh di depan tetap diutamakan, jadi pemain masih memilih sasaran lewat arah hadap. Keputusan pemilik 17-12-2026. |
 | P-D2 | Langkah Angin | Saat bergerak dan akan terkena damage, batalkan damage pemicu, otomatis dash sesuai arah gerak dan kebal damage selama dash. Tidak menembus dinding, jurang, gerbang terkunci atau batas progres. Indikator siap dan cooldown. Bukan lari cepat setelah menerima damage. |
 | P-D3 | Kamuflase | Diam 2 detik menjadi tersamar, musuh berhenti mengincar sementara sesuai aturan tipe musuh baseline (±4 detik lama); visual jelas. |
 | P-S1 | Hujan Lebat | Panah lebih banyak dan rapat, bulu emas. |

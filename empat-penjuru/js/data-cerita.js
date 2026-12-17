@@ -8,7 +8,9 @@
 //   wajah   : biasa | senang | kaget | marah | malu | sedih | bingung | cemberut   (boleh dikosongkan = biasa)
 //   jikaAda : (opsional) baris hanya muncul bila peran itu ada di tim: 'ksatria' | 'pemanah' | 'penyihir' | 'penyembuh'
 //   aksi    : (opsional) kejadian di dunia saat baris ini mulai: 'lendiMuncul' | 'kabur' (bos penjahat lari)
-//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'dunia'
+//   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'dunia'
+//   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
+//   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
 // Kosakata dialog mengikuti CERITA.md §1.2: tugu, segel, Tanda, Kabut, Gerbang, portal, kristal, alat, Hampa.
 //
@@ -28,11 +30,11 @@
 
 const CERITA = {
   prolog: { latar: 'hikayat', baris: [
-    { siapa: 'kisah', teks: 'Dua ratus tahun lalu, Sang Pemudar merasuki empat Penjaga Agung. Pelindung Arunika berubah menjadi bencana.' },
-    { siapa: 'kisah', teks: 'Legenda menjadi kenyataan. Empat pahlawan dari dunia lain datang lewat Gerbang, membebaskan para Penjaga, dan menyegel Sang Pemudar dengan kekuatan sepuluh tugu.' },
-    { siapa: 'kisah', teks: 'Kini, Kabut Kelabu kembali.' },
-    { siapa: 'ratu', wajah: 'kaget', latar: 'istana', teks: 'Berhasil?! Gerbangnya terbuka! Ah… selamat datang di Arunika! Aku Ratu Kirana.' },
-    { siapa: 'ratu', wajah: 'malu', latar: 'istana', teks: 'Maaf memanggil kalian mendadak. Tadinya mantraku mau kuucapkan dengan lebih… megah.' },
+    { siapa: 'kisah', ilustrasi: 'penjaga', teks: 'Dua ratus tahun lalu, Sang Pemudar merasuki empat Penjaga Agung. Pelindung Arunika berubah menjadi bencana.' },
+    { siapa: 'kisah', ilustrasi: 'patung', teks: 'Legenda menjadi kenyataan. Empat pahlawan dari dunia lain datang lewat Gerbang, membebaskan para Penjaga, dan menyegel Sang Pemudar dengan kekuatan sepuluh tugu.' },
+    { siapa: 'kisah', ilustrasi: 'kabut', teks: 'Kini, Kabut Kelabu kembali.' },
+    { siapa: 'ratu', wajah: 'kaget', latar: 'istana', gerbang: 'buka', teks: 'Berhasil?! Gerbangnya terbuka! Ah… selamat datang di Arunika! Aku Ratu Kirana.' },
+    { siapa: 'ratu', wajah: 'malu', latar: 'istana', gerbang: 'menutup', teks: 'Maaf memanggil kalian mendadak. Tadinya mantraku mau kuucapkan dengan lebih… megah.' },
     { siapa: 'ratu', wajah: 'sedih', latar: 'tangan', teks: 'Empat Penjaga kami kembali mengamuk. Hanya pemilik Tanda Penjuru, tanda bercahaya di tangan kalian itu, yang bisa memurnikan tugu.' },
     { siapa: 'ratu', wajah: 'biasa', latar: 'peta', teks: 'Pulihkan sepuluh tugu dan bebaskan para Penjaga. Setiap tugu akan membangkitkan bagian dari Tanda kalian.' },
     { siapa: 'ratu', wajah: 'senang', latar: 'peta', teks: 'Setelah negeri ini aman, aku akan membuka jalan pulang kalian. Kita mulai dari Lembah Bunga, yang terdekat.' },
@@ -104,7 +106,7 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'kaget', teks: 'Psst! Golem! Angkat tanganmu! Aku masih di bawah sini!', aksi: 'lendiMuncul' },
       { siapa: 'golem', wajah: 'kaget', teks: 'Lendi? Maaf, maaf!' },
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Kamu hampir membuatku jadi selai!' },
-      { siapa: 'golem', wajah: 'malu', teks: 'Dan penyihir itu membakar alisku.', jikaAda: 'penyihir' },
+      { siapa: 'golem', wajah: 'malu', teks: 'Dan penyihir kalian membakar alisku.', jikaAda: 'penyihir' },
       { siapa: 'lendi', wajah: 'bingung', teks: '…Kamu tidak punya alis.', jikaAda: 'penyihir' },
       { siapa: 'ratu', wajah: 'bingung', teks: 'Lendir yang bisa berbicara?' },
       { siapa: 'golem', wajah: 'senang', teks: 'Sejak sering bermain dekat tugu, dia tidak pernah berhenti bicara.' },
@@ -131,7 +133,7 @@ const CERITA = {
       { siapa: 'tirta', wajah: 'senang', teks: 'Pahlawan Gerbang… aku ingat. Dahulu ada empat. Mereka membebaskan kami… seperti kalian sekarang.' },
       { siapa: 'tirta', wajah: 'biasa', teks: 'Lalu kami berempat mengepung Sang Pemudar dari empat penjuru… sementara mereka bertarung di tengah. Begitulah… ia dikurung.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Aku tahu! Lalu mereka semua pulang dan punya patung!' },
-      { siapa: 'tirta', wajah: 'biasa', teks: 'Tiga pulang. Penyihir mereka… memilih tinggal. Dia sangat menyukai negeri ini.' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Tiga dari mereka pulang. Yang satu lagi, pahlawan penyihir… memilih tinggal. Dia sangat menyukai negeri ini.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Berarti aku juga bisa tinggal setelah punya patung!' },
       { siapa: 'tirta', wajah: 'malu', teks: 'Terima kasih… sudah… memijat… punggungku… yang pegal…', jikaAda: 'penyembuh' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Tirta, kamu tidak ikut? Berapa lama kamu berjalan sampai ke Barat?' },
@@ -147,7 +149,7 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', latar: 'peta', teks: 'Selatan pulih! Ayo pulang ke istana dulu. Aku mau cerita semuanya ke Ratu!' },
       { siapa: 'ratu', wajah: 'senang', teks: 'Kalian kembali! Selatan sudah berwarna lagi. Bagaimana perjalanannya?' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Tirta jalannya beginiii… pelaaan… sekaliii… Tapi dia baik!' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta bilang dulu ada Penyihir yang tinggal di sini. Dan tugu di hutan itu ternyata sengaja dirusak!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta bilang dulu salah satu pahlawan, si penyihir, memilih tinggal di sini. Dan tugu di hutan itu ternyata sengaja dirusak!' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Aku akan memeriksa arsip lama. Kalian sudah menyelamatkan Selatan. Sekarang kita menuju Barat.' },
     ] },
   },

@@ -1,5 +1,18 @@
 # Progres Empat Penjuru
 
+## Prolog bergambar, Gerbang menutup, Jubah Daun baru, dialog penyihir legendaris · 17 Desember 2026 (WIB)
+
+- Ide pemilik. Prolog: siluet empat Penjaga Agung di empat penjuru yang diselimuti kabut, patung batu empat pahlawan di
+  depan lengkung Gerbang, lalu patung itu tertutup kabut (`js/hikayat.js`). Teks narator baris berilustrasi turun ke bawah.
+- Gerbang istana terbuka saat "Berhasil?! Gerbangnya terbuka!", menutup (pusaran mengecil, padam, bunyi) saat Kirana
+  minta maaf soal mantranya; sesudah itu Gerbang di istana selalu tertutup.
+- Pemanah Jubah Daun: +24 kecepatan (dulu +14), bonus tahan 8% dihapus, bidik otomatis musuh terdekat ke segala arah bila
+  kerucut depan kosong. UPGRADE.md P-D1 diperbarui.
+- Dialog diperjelas tanpa memperpanjang adegan (laporan pemilik: "penyihir tinggal" bisa dikira penyihir sembarang):
+  Tirta "Tiga dari mereka pulang. Yang satu lagi, pahlawan penyihir… memilih tinggal.", Lendi di persinggahan "salah satu
+  pahlawan, si penyihir, memilih tinggal di sini", Golem "penyihir kalian membakar alisku". NASKAH ikut diselaraskan.
+- Uji: 2 tes baru (bidik otomatis + prolog/Gerbang/dialog). **Belum diuji di HP.**
+
 ## Tahap 6: Tanda Penjuru di punggung tangan · 17 Desember 2026 (WIB)
 
 - File baru `js/tanda.js`: tangan kanan dilihat dari punggungnya (kanvas, satu warna kulit), simbol 9 slot luar

@@ -1,0 +1,185 @@
+'use strict';
+// =====================================================================
+// hikayat.js — ilustrasi tinta di perkamen untuk baris narator prolog (baris `ilustrasi`, latar 'hikayat').
+//   'penjaga' : siluet empat Penjaga Agung di empat penjuru (Utara beruang, Timur rajawali, Selatan penyu,
+//               Barat sfinks), perlahan diselimuti kabut kelabu (dirasuki). Siluet saja: rupa Penjaga level
+//               berikutnya tidak dibuka.
+//   'patung'  : patung batu empat pahlawan perang pertama di depan lengkung Gerbang. Tanpa wajah dan nama
+//               (CERITA.md §3: jangan ceritakan siapa yang pulang/tinggal). Menyambung impian patung Lendi.
+//   'kabut'   : patung yang sama, kabut kelabu merayap menutupinya ("Kini, Kabut Kelabu kembali").
+// Waktu animasi = c.tBaris (mulai 0 tiap baris). Area = areaPanggung() (di atas kotak dialog).
+// =====================================================================
+
+const TINTA = '#4a3218';
+const BATU_PATUNG = { isi: '#cdbf9f', bayang: '#a99979', tepi: '#5a4a30' };
+
+// Area ilustrasi: di atas teks narator (yang turun ke bawah wilayah), dan di bawah salinan terbalik bila ada.
+function areaIlustrasi() {
+  const balik = adaBalik(), hr = balik ? H / 2 : H, fs = hr > 300 ? 21 : 17, th = 3 * fs * 1.45 + 30;
+  const y0 = balik ? th : 8, y1 = H - th;
+  return { y0, y1, h: y1 - y0, cx: W / 2 };
+}
+function gambarIlustrasiHikayat(jenis, c) {
+  const a = areaIlustrasi(), t = c.tBaris || 0, wkt = performance.now() / 1000;
+  const muncul = clamp(t / 0.6, 0, 1);
+  ctx.save(); ctx.globalAlpha = muncul;
+  if (jenis === 'penjaga') ilustrasiPenjaga(a, t, wkt);
+  else if (jenis === 'patung') ilustrasiPatung(a, t, wkt, 0);
+  else if (jenis === 'kabut') ilustrasiPatung(a, t, wkt, clamp((t - 0.3) / 2.6, 0, 1));
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+
+// ---------- empat Penjaga Agung ----------
+function ilustrasiPenjaga(a, t, wkt) {
+  const cy = a.y0 + a.h * 0.5, d = Math.min(a.h * 0.36, W * 0.3), u = Math.min(a.h * 0.15, 46);
+  const kabut = clamp((t - 0.8) / 2.4, 0, 1);
+  // mawar penjuru kecil di tengah + garis ke empat arah
+  ctx.strokeStyle = 'rgba(74,50,24,0.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.moveTo(a.cx, cy - d + u); ctx.lineTo(a.cx, cy + d - u); ctx.moveTo(a.cx - d * 1.9 + u * 1.3, cy); ctx.lineTo(a.cx + d * 1.9 - u * 1.3, cy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(74,50,24,0.7)';
+  for (let k = 0; k < 4; k++) {
+    const s = k * Math.PI / 2;
+    ctx.beginPath(); ctx.moveTo(a.cx + Math.cos(s) * u * 0.8, cy + Math.sin(s) * u * 0.8);
+    ctx.lineTo(a.cx + Math.cos(s + 0.6) * u * 0.18, cy + Math.sin(s + 0.6) * u * 0.18);
+    ctx.lineTo(a.cx + Math.cos(s - 0.6) * u * 0.18, cy + Math.sin(s - 0.6) * u * 0.18); ctx.closePath(); ctx.fill();
+  }
+  const posisi = [
+    [a.cx, cy - d, siluetBeruang], [a.cx + d * 1.9, cy, siluetRajawali],
+    [a.cx, cy + d, siluetPenyu], [a.cx - d * 1.9, cy, siluetSfinks],
+  ];
+  posisi.forEach(([x, y, fn], k) => {
+    ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
+    ctx.fillStyle = TINTA; fn();
+    ctx.restore();
+    if (kabut > 0) kabutDi(x, y, u * 1.5, kabut, wkt + k * 1.7);
+  });
+}
+// satuan: lebar badan ±1
+function siluetBeruang() {
+  ctx.beginPath(); ctx.ellipse(-0.1, 0.15, 0.95, 0.55, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(0.8, -0.3, 0.42, 0, TAU); ctx.fill();
+  for (const [x, y] of [[0.58, -0.68], [1.0, -0.62]]) { ctx.beginPath(); ctx.arc(x, y, 0.15, 0, TAU); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(1.18, -0.2, 0.2, 0.14, 0, 0, TAU); ctx.fill(); // moncong
+  for (const x of [-0.75, -0.35, 0.25, 0.6]) ctx.fillRect(x - 0.13, 0.45, 0.26, 0.4);
+}
+function siluetRajawali() {
+  ctx.beginPath(); ctx.ellipse(0, 0.05, 0.28, 0.55, 0, 0, TAU); ctx.fill();
+  for (const sx of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(sx * 0.15, -0.15);
+    ctx.quadraticCurveTo(sx * 0.7, -0.95, sx * 1.35, -0.75);
+    ctx.lineTo(sx * 1.05, -0.45); ctx.lineTo(sx * 1.25, -0.3); ctx.lineTo(sx * 0.95, -0.12); ctx.lineTo(sx * 1.1, 0.05);
+    ctx.quadraticCurveTo(sx * 0.6, 0.1, sx * 0.15, 0.2); ctx.closePath(); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(0, -0.58, 0.2, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0.12, -0.6); ctx.lineTo(0.36, -0.52); ctx.lineTo(0.12, -0.46); ctx.fill(); // paruh
+  ctx.beginPath(); ctx.moveTo(-0.22, 0.5); ctx.lineTo(0, 0.95); ctx.lineTo(0.22, 0.5); ctx.fill(); // ekor
+}
+function siluetPenyu() {
+  ctx.beginPath(); ctx.ellipse(0, 0.1, 0.95, 0.68, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); // tempurung
+  ctx.fillRect(-0.95, 0.1, 1.9, 0.14);
+  ctx.beginPath(); ctx.arc(1.12, -0.02, 0.24, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0.6, 0.32, 0.32, 0.12, 0.5, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-0.65, 0.32, 0.28, 0.11, -0.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = 'rgba(240,225,190,0.45)'; ctx.lineWidth = 0.06; // pola karang di tempurung
+  ctx.beginPath(); ctx.moveTo(-0.5, 0.08); ctx.lineTo(-0.3, -0.4); ctx.lineTo(0.3, -0.4); ctx.lineTo(0.5, 0.08); ctx.moveTo(-0.3, -0.4); ctx.lineTo(0, -0.55); ctx.lineTo(0.3, -0.4); ctx.stroke();
+}
+function siluetSfinks() {
+  ctx.beginPath(); ctx.moveTo(-1.0, 0.45); ctx.quadraticCurveTo(-1.05, -0.15, -0.5, -0.12); ctx.lineTo(0.35, -0.12); ctx.lineTo(0.55, 0.45); ctx.closePath(); ctx.fill(); // badan berbaring
+  ctx.fillRect(0.3, 0.3, 0.85, 0.16); // kaki depan
+  ctx.beginPath(); ctx.moveTo(0.22, -0.05); ctx.lineTo(0.3, -0.75); ctx.lineTo(0.82, -0.75); ctx.lineTo(0.9, -0.05); ctx.closePath(); ctx.fill(); // hiasan kepala
+  ctx.beginPath(); ctx.arc(0.56, -0.45, 0.26, 0, TAU); ctx.fill();
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 0.1; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-1.0, 0.35); ctx.quadraticCurveTo(-1.4, 0.2, -1.25, -0.2); ctx.stroke(); // ekor
+}
+// gumpalan kabut kelabu yang berpusar + dua mata kelabu menyala (dirasuki)
+function kabutDi(x, y, r, f, fase) {
+  for (let i = 0; i < 7; i++) {
+    const s = fase * 0.8 + i * TAU / 7, rr = r * (0.55 + 0.25 * Math.sin(fase * 1.3 + i));
+    ctx.fillStyle = 'rgba(128,128,138,' + 0.32 * f + ')';
+    ctx.beginPath(); ctx.arc(x + Math.cos(s) * rr, y + Math.sin(s) * rr * 0.6, r * (0.28 + 0.12 * f), 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(225,228,235,' + f + ')';
+  for (const dx of [-0.12, 0.12]) { ctx.beginPath(); ctx.arc(x + dx * r, y - r * 0.12, Math.max(1.5, r * 0.05), 0, TAU); ctx.fill(); }
+}
+
+// ---------- patung empat pahlawan ----------
+function ilustrasiPatung(a, t, wkt, kabut) {
+  const dasar = a.y1 - a.h * 0.04, tinggi = a.h * 0.86, cx = a.cx;
+  const hp = tinggi * 0.18, ht = tinggi - hp, lebar = Math.min(W * 0.62, ht * 2.3);
+  // lengkung Gerbang di belakang (garis tinta) + berkas cahaya bila belum berkabut
+  const gw = lebar * 0.42, gt = dasar - hp - ht * 1.02;
+  ctx.strokeStyle = 'rgba(74,50,24,0.55)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - gw, dasar - hp); ctx.lineTo(cx - gw, gt + gw); ctx.arc(cx, gt + gw, gw, Math.PI, 0); ctx.lineTo(cx + gw, dasar - hp); ctx.stroke();
+  ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, gt + gw, gw - 7, Math.PI, 0); ctx.stroke();
+  const terang = (1 - kabut) * clamp(t / 1.2, 0, 1);
+  if (terang > 0) {
+    ctx.save(); ctx.globalAlpha *= terang * 0.5;
+    const g = ctx.createRadialGradient(cx, gt + gw, 4, cx, gt + gw, gw * 1.3);
+    g.addColorStop(0, 'rgba(255,240,180,0.9)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, gt + gw, gw * 1.3, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,150,0.8)'; ctx.lineWidth = 2;
+    for (let k = 0; k < 9; k++) { const s = Math.PI + (k + 0.5) * Math.PI / 9; ctx.beginPath(); ctx.moveTo(cx + Math.cos(s) * gw * 1.08, gt + gw + Math.sin(s) * gw * 1.08); ctx.lineTo(cx + Math.cos(s) * gw * 1.35, gt + gw + Math.sin(s) * gw * 1.35); ctx.stroke(); }
+    ctx.restore();
+  }
+  // alas bertingkat
+  ctx.lineWidth = 2; ctx.strokeStyle = BATU_PATUNG.tepi;
+  for (const [w, y0, h] of [[lebar, dasar - hp * 0.4, hp * 0.4], [lebar * 0.86, dasar - hp, hp * 0.6]]) {
+    ctx.fillStyle = BATU_PATUNG.isi; ctx.fillRect(cx - w / 2, y0, w, h); ctx.strokeRect(cx - w / 2, y0, w, h);
+    ctx.fillStyle = BATU_PATUNG.bayang; ctx.fillRect(cx - w / 2, y0 + h * 0.7, w, h * 0.3);
+  }
+  // empat pahlawan: formasi saling memunggungi, dua di depan agak besar
+  const s = ht / 100, kaki = dasar - hp;
+  const tokoh = [[-0.36, 0.86, 'penyihir', -1], [0.36, 0.86, 'penyembuh', 1], [-0.14, 1, 'ksatria', -1], [0.14, 1, 'pemanah', 1]];
+  for (const [fx, sk, peran, arah] of tokoh) {
+    ctx.save(); ctx.translate(cx + fx * lebar, kaki - (1 - sk) * 10 * s); ctx.scale(s * sk * arah, s * sk);
+    patungPahlawan(peran);
+    ctx.restore();
+  }
+  if (kabut > 0) { // kabut merayap dari bawah & samping, patung memudar kelabu
+    ctx.save(); ctx.translate(cx, dasar); ctx.scale(lebar * 0.8, (dasar - gt) * (0.5 + 0.6 * kabut)); // selimut kabut lembut (elips)
+    const gk = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gk.addColorStop(0, 'rgba(120,120,130,' + 0.8 * kabut + ')'); gk.addColorStop(0.65, 'rgba(130,130,140,' + 0.45 * kabut + ')'); gk.addColorStop(1, 'rgba(140,140,150,0)');
+    ctx.fillStyle = gk; ctx.beginPath(); ctx.arc(0, 0, 1, Math.PI, 0); ctx.fill();
+    ctx.restore();
+    for (let i = 0; i < 16; i++) {
+      const f = (i / 16), x = cx + (f - 0.5) * lebar * 1.4 + Math.sin(wkt * 0.7 + i) * 14;
+      const naik = kabut * (0.35 + 0.45 * ((i * 7) % 5) / 4) * (dasar - gt);
+      ctx.fillStyle = 'rgba(140,140,150,' + (0.45 * kabut) + ')';
+      ctx.beginPath(); ctx.arc(x, dasar - naik * 0.5, 18 + naik * 0.35, 0, TAU); ctx.fill();
+    }
+  }
+}
+// Satu pahlawan batu (satuan: tinggi 100, asal = kaki tengah, menghadap kanan). Tanpa wajah.
+function patungPahlawan(peran) {
+  const B = BATU_PATUNG;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const isi = () => { ctx.fillStyle = B.isi; ctx.fill(); ctx.strokeStyle = B.tepi; ctx.lineWidth = 2.4; ctx.stroke(); };
+  // aksesori belakang
+  if (peran === 'penyihir' || peran === 'penyembuh') { // tongkat
+    ctx.strokeStyle = B.tepi; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(22, -88); ctx.stroke();
+    ctx.strokeStyle = B.isi; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(22, -2); ctx.lineTo(22, -86); ctx.stroke();
+    ctx.beginPath(); if (peran === 'penyihir') ctx.arc(22, -94, 9, 0, TAU); else ctx.ellipse(22, -94, 6, 11, 0.5, 0, TAU); isi();
+  }
+  if (peran === 'pemanah') { // busur
+    ctx.strokeStyle = B.tepi; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(14, -46, 30, -1.2, 1.2); ctx.stroke();
+    ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(14 + Math.cos(-1.2) * 30, -46 + Math.sin(-1.2) * 30); ctx.lineTo(14 + Math.cos(1.2) * 30, -46 + Math.sin(1.2) * 30); ctx.stroke();
+  }
+  // badan: jubah/badan trapesium + kaki
+  ctx.beginPath(); ctx.moveTo(-16, -50); ctx.lineTo(16, -50); ctx.lineTo(22, -4); ctx.lineTo(-22, -4); ctx.closePath(); isi();
+  ctx.fillStyle = B.bayang; ctx.fillRect(-20, -14, 40, 8);
+  // kepala tanpa wajah
+  ctx.beginPath(); ctx.arc(0, -64, 16, 0, TAU); isi();
+  if (peran === 'ksatria') { // helm + jambul + pedang terangkat
+    ctx.beginPath(); ctx.arc(0, -66, 17, Math.PI, 0); ctx.closePath(); isi();
+    ctx.beginPath(); ctx.ellipse(0, -86, 5, 9, 0, 0, TAU); isi();
+    ctx.beginPath(); ctx.moveTo(16, -44); ctx.lineTo(26, -44); ctx.lineTo(30, -104); ctx.lineTo(24, -112); ctx.lineTo(20, -104); ctx.closePath(); isi();
+    ctx.beginPath(); ctx.rect(13, -46, 18, 5); isi();
+  } else if (peran === 'penyihir') { // topi runcing
+    ctx.beginPath(); ctx.moveTo(-22, -68); ctx.lineTo(22, -68); ctx.lineTo(4, -108); ctx.closePath(); isi();
+  } else if (peran === 'pemanah') { // tudung runcing ke belakang
+    ctx.beginPath(); ctx.moveTo(-17, -60); ctx.quadraticCurveTo(-10, -86, 10, -80); ctx.lineTo(-28, -70); ctx.closePath(); isi();
+  } else { // penyembuh: tudung bundar
+    ctx.beginPath(); ctx.arc(0, -66, 19, Math.PI * 1.05, Math.PI * 1.95); ctx.lineTo(18, -54); ctx.lineTo(-18, -54); ctx.closePath(); isi();
+  }
+}

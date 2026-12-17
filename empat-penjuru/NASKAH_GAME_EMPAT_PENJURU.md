@@ -207,7 +207,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **Lendi:** Aku tahu! Lalu mereka semua pulang dan punya patung!
 
-**Tirta:** Tiga pulang. Penyihir mereka memilih tinggal. Dia sangat menyukai negeri ini.
+**Tirta:** Tiga dari mereka pulang. Yang satu lagi, pahlawan penyihir, memilih tinggal. Dia sangat menyukai negeri ini.
 
 **Lendi:** Berarti aku juga bisa tinggal setelah punya patung!
 
@@ -227,7 +227,7 @@ Teks miring menjelaskan apa yang dilihat/didengar pemain; teks setelah nama toko
 
 **SINEMATIK · Ruang arsip istana** · Kirana hadir secara fisik. Lendi bercerita sambil menirukan langkah lambat Tirta.
 
-**Lendi:** Tirta bilang dulu ada Penyihir yang tinggal di sini. Dan tugu di hutan itu ternyata sengaja dirusak!
+**Lendi:** Tirta bilang dulu salah satu pahlawan, si penyihir, memilih tinggal di sini. Dan tugu di hutan itu ternyata sengaja dirusak!
 
 **Kirana:** Aku akan memeriksa arsip lama. Kalian sudah menyelamatkan Selatan. Sekarang kita menuju Barat.
 

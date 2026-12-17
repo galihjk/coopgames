@@ -10,7 +10,9 @@
 // Potret digambar di kanvas (TOKOH[siapa].gambar), ekspresi lewat wajahEks().
 // Latar: 'dunia' (bawaan, dunia game di belakang), 'hikayat' (perkamen), 'peta' (peta Arunika, peta.js),
 //   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana), 'tangan' (close-up Tanda Penjuru, tanda.js). Baris boleh punya `latar` sendiri
-//   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti.
+//   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti, `c.tBaris` tiap baris.
+//   Baris hikayat boleh punya `ilustrasi` ('penjaga' | 'patung' | 'kabut', gambar tinta di perkamen); baris istana boleh
+//   punya `gerbang` ('buka' | 'menutup'); tanpa itu Gerbang tampil TERTUTUP (lengkung batu).
 // Kotak dialog satu menghadap normal; salinan terbalik bila ada pemain sentuh di kuadran atas.
 // =====================================================================
 
@@ -38,7 +40,7 @@ function mulaiCerita(adegan, lalu) {
   const latar = adegan.latar || 'dunia';
   let musik = adegan.musik || 'tenang';
   if (musik[0] === '@') musik = (L && L.def.musik && L.def.musik[musik.slice(1)]) || musik.slice(1); // '@bos' = lagu bos level ini
-  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, tLatar: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
+  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, tLatar: 0, tBaris: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
     keIstana: !!adegan.keIstana,
     proyeksi: latar === 'dunia' && baris.some(b => b.siapa === 'ratu' && !b.latar) ? tempatProyeksi() : null };
   G.mode = 'cerita';
@@ -73,8 +75,10 @@ function posPembicara(c) {
 function updateCerita(dt) {
   const c = G.cerita;
   if (!c) return;
-  c.t += dt; c.tLatar += dt;
+  const tb0 = c.tBaris || 0;
+  c.t += dt; c.tLatar += dt; c.tBaris = tb0 + dt;
   const b = c.baris[c.i], len = b.teks.length;
+  if (b.gerbang === 'menutup' && tb0 < GERBANG_TUTUP.padam && c.tBaris >= GERBANG_TUTUP.padam) Snd.main('gerbangTutup');
   // dunia: efek tetap bergerak, kamera menuju pembicara, badannya melonjak kecil selama berbicara
   if (latarBaris(c) === 'dunia') {
     updateEfek(dt);
@@ -99,7 +103,7 @@ function lanjutCerita() {
   if (c.jedaT < JEDA_LANJUT) return;
   if (c.badan && !(c.badan.boneka === 'tidur' && c.badan.jenis === 'rajaGoblin')) c.badan.lompatTinggi = 0;
   const latarLama = latarBaris(c);
-  c.i++; c.n = 0; c.jedaT = 0;
+  c.i++; c.n = 0; c.jedaT = 0; c.tBaris = 0;
   if (c.i < c.baris.length && latarBaris(c) !== latarLama) c.tLatar = 0;
   if (c.i >= c.baris.length) selesaiCerita();
   else jalankanAksi(c.baris[c.i]);
@@ -184,7 +188,8 @@ function gambarKotakDialog(c, lw, lh, hr, bl) {
     const fs = hr > 300 ? 21 : 17;
     ctx.font = 'italic ' + fs + 'px Georgia, serif';
     const { hasil, jumlah } = barisTampil(b.teks, Math.floor(c.n), Math.min(640, lw - 80));
-    const lh2 = fs * 1.45, yA = y0 + hr / 2 - (jumlah - 1) * lh2 / 2;
+    // baris berilustrasi (hikayat.js): teks turun ke bawah wilayah, ilustrasi di atasnya
+    const lh2 = fs * 1.45, yA = b.ilustrasi ? y0 + hr - 24 - (jumlah - 0.5) * lh2 : y0 + hr / 2 - (jumlah - 1) * lh2 / 2;
     ctx.fillStyle = latarBaris(c) === 'hikayat' ? '#4a3626' : '#fff8e0';
     hasil.forEach((t, i) => ctx.fillText(t, lw / 2, yA + i * lh2));
     if (siap) gambarSegitigaLanjut(lw / 2, yA + jumlah * lh2 + 4, c.t, ctx.fillStyle);
@@ -233,9 +238,12 @@ function gambarSegitigaLanjut(x, y, t, warna) {
 
 // latar perkamen + mawar penjuru (prolog)
 function gambarLatarHikayat(tanpaMawar) {
+  const c = G.cerita, il = !tanpaMawar && c && c.baris[c.i] && c.baris[c.i].ilustrasi;
+  if (il) tanpaMawar = true; // mawar besar diganti ilustrasi
   const gr = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, Math.max(W, H) * 0.7);
   gr.addColorStop(0, '#fbefd2'); gr.addColorStop(1, '#d9bf8a');
   ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  if (il) { gambarIlustrasiHikayat(il, c); return; }
   if (tanpaMawar) return; // peta perjalanan menggambar mawar anginnya sendiri
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.globalAlpha = 0.13;
   const r = Math.min(W, H) * 0.42;
@@ -305,23 +313,56 @@ function gambarLatarIstana(c) {
     ctx.fillStyle = '#6cbf4a'; ctx.beginPath(); ctx.ellipse(x, lantai, 20 * s, 11 * s, 0, Math.PI, 0); ctx.fill();
     ctx.fillStyle = ['#ff8fb1', '#ffd84a', '#ffffff'][Math.floor(x) % 3]; ctx.beginPath(); ctx.arc(x + 6 * s, lantai - 7 * s, 3 * s, 0, TAU); ctx.fill();
   }
-  // Gerbang Empat Penjuru: lengkung batu + pusaran cahaya ungu
-  const gx = a.cx, gy = lantai, gw = 70 * s, gh = 130 * s;
+  // Gerbang Empat Penjuru: lengkung batu; terbuka = pusaran cahaya ungu, tertutup = dinding batu gelap
+  const gx = a.cx, gy = lantai, gw = 70 * s, gh = 130 * s, buka = bukaGerbang(c), pcy = gy - gh * 0.45;
   ctx.save();
   ctx.beginPath(); ctx.moveTo(gx - gw, gy); ctx.lineTo(gx - gw, gy - gh + gw); ctx.arc(gx, gy - gh + gw, gw, Math.PI, 0); ctx.lineTo(gx + gw, gy); ctx.closePath();
-  const sinar = ctx.createRadialGradient(gx, gy - gh * 0.45, 4, gx, gy - gh * 0.45, gh * 0.8);
-  sinar.addColorStop(0, '#fff6ff'); sinar.addColorStop(0.35, '#c9a6ff'); sinar.addColorStop(1, '#6a3ec2');
-  ctx.fillStyle = sinar; ctx.fill(); ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3 * s;
-  for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(gx, gy - gh * 0.45, (18 + k * 20) * s, wkt * (1.2 + k * 0.4) + k, wkt * (1.2 + k * 0.4) + k + 2.2); ctx.stroke(); }
+  const batu = ctx.createLinearGradient(0, gy - gh, 0, gy);
+  batu.addColorStop(0, '#6e6452'); batu.addColorStop(1, '#8f846c');
+  ctx.fillStyle = batu; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = 'rgba(40,32,20,0.25)'; ctx.lineWidth = 1.5;
+  for (let y = gy - 16 * s, r = 0; y > gy - gh; y -= 16 * s, r++) { // susunan bata
+    ctx.beginPath(); ctx.moveTo(gx - gw, y); ctx.lineTo(gx + gw, y); ctx.stroke();
+    for (let x = gx - gw + (r % 2 ? 14 : 0) * s; x < gx + gw; x += 28 * s) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 16 * s); ctx.stroke(); }
+  }
+  if (buka > 0) {
+    const R = gh * 0.95 * Math.sqrt(buka); // menutup: pusaran mengecil ke tengah
+    const sinar = ctx.createRadialGradient(gx, pcy, 2, gx, pcy, Math.max(3, R));
+    sinar.addColorStop(0, '#fff6ff'); sinar.addColorStop(0.35, '#c9a6ff'); sinar.addColorStop(0.85, '#6a3ec2'); sinar.addColorStop(1, 'rgba(106,62,194,0)');
+    ctx.fillStyle = sinar; ctx.beginPath(); ctx.arc(gx, pcy, Math.max(3, R), 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3 * s;
+    for (let k = 0; k < 3; k++) {
+      const rr = (18 + k * 20) * s * Math.sqrt(buka), v = 1.2 + k * 0.4 + (1 - buka) * 6;
+      ctx.beginPath(); ctx.arc(gx, pcy, rr, wkt * v + k, wkt * v + k + 2.2); ctx.stroke();
+    }
+  }
   ctx.restore();
+  const kilau = bukaGerbang(c, true); // sisa cahaya sesaat setelah padam
+  if (kilau > 0) {
+    ctx.globalAlpha = kilau; ctx.fillStyle = '#f4e8ff';
+    ctx.beginPath(); ctx.arc(gx, pcy, (6 + (1 - kilau) * 26) * s, 0, TAU); ctx.fill();
+    for (let k = 0; k < 8; k++) { const sd = k * TAU / 8; gambarBintang(gx + Math.cos(sd) * (1 - kilau) * 60 * s, pcy + Math.sin(sd) * (1 - kilau) * 60 * s, 3 * s, '#e9d8ff'); }
+    ctx.globalAlpha = 1;
+  }
   ctx.strokeStyle = '#9a8a6a'; ctx.lineWidth = 12 * s;
   ctx.beginPath(); ctx.moveTo(gx - gw - 6 * s, gy); ctx.lineTo(gx - gw - 6 * s, gy - gh + gw); ctx.arc(gx, gy - gh + gw, gw + 6 * s, Math.PI, 0); ctx.lineTo(gx + gw + 6 * s, gy); ctx.stroke();
-  // empat lambang penjuru di lengkung (warna Penjaga)
+  // empat lambang penjuru di lengkung (warna Penjaga), redup saat Gerbang tertutup
   ['#3fa0d8', '#f08a3a', '#9fd8ff', '#ffd84a'].forEach((w, k) => {
     const ang = Math.PI + (k + 0.5) * Math.PI / 4;
+    ctx.globalAlpha = 0.35 + 0.65 * buka;
     ctx.fillStyle = w; ctx.beginPath(); ctx.arc(gx + Math.cos(ang) * (gw + 6 * s), gy - gh + gw + Math.sin(ang) * (gw + 6 * s), 5 * s, 0, TAU); ctx.fill();
   });
+  ctx.globalAlpha = 1;
+}
+// Keadaan Gerbang di latar istana: 1 = terbuka, 0 = tertutup. 'menutup' = pusaran mengecil lalu padam (+ bunyi).
+// sisa = true → kekuatan kilau sesaat setelah padam (0..1).
+const GERBANG_TUTUP = { mulai: 0.7, padam: 1.9, kilau: 0.6 };
+function bukaGerbang(c, sisa) {
+  const g = (c.baris[c.i] || {}).gerbang, t = c.tBaris || 0, G0 = GERBANG_TUTUP;
+  if (sisa) return g === 'menutup' && t >= G0.padam ? clamp(1 - (t - G0.padam) / G0.kilau, 0, 1) : 0;
+  if (g === 'buka') return 1;
+  if (g === 'menutup') return clamp(1 - (t - G0.mulai) / (G0.padam - G0.mulai), 0, 1);
+  return 0;
 }
 // Ruang arsip istana: dinding kayu, rak buku, meja dengan gulungan dan lilin, jendela bercahaya.
 function gambarLatarArsip(c) {

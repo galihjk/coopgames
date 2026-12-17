@@ -70,7 +70,7 @@ const UPGRADE = {
       { nama: 'Panah Kristal', ket: 'Dua panah, dua panah, lalu satu kristal yang pecah dan memperlambat area', fitur: 'kristal' },
     ],
     defensif: [
-      { nama: 'Jubah Daun', ket: 'Langkah lebih cepat, sedikit lebih tahan', stat: { cepat: 14, tahan: 0.08 } },
+      { nama: 'Jubah Daun', ket: 'Langkah jauh lebih cepat. Diam tanpa musuh di depan: membidik musuh terdekat ke segala arah', stat: { cepat: 24 }, fitur: 'bidikOtomatis' },
       { nama: 'Langkah Angin', ket: 'Saat bergerak dan siap, menghindari satu pukulan dengan melesat ke arah gerak', fitur: 'langkahAngin' },
       { nama: 'Kamuflase', ket: 'Diam 2 dtk = tersamar, musuh berhenti mengincar (±4 dtk)', fitur: 'kamuflase' },
     ],
