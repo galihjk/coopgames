@@ -973,3 +973,149 @@ TIAP.pemudar = function (e, dt) {
   if (!e.pudar && e.hp < e.hpMax * 0.66) { mulaiAksiMusuh(e, 'pudarkanArena', e.target); return; }
   if (e.pudar && !e.jantung && e.hp < e.hpMax * 0.33) mulaiJantung(e);
 };
+
+// ---- Level 11: Dimensi Perbatasan (perbatasan.js) ----
+// Arka: tiga fase (NASKAH): Penyihir legendaris → 66% Penguasa Kabut (gelombang Kabut, ilusi, bayangan pahlawan) →
+// 33% Sang Pelampau (retakan, hujan meteor, tarikan gravitasi sementara). Kalah = berlutut (boneka), lalu adegan akhir.
+// arkaBelenggu: Arka terbelenggu formasi empat penjuru (fase "Tahan perhatian Arka"): tanpa bar HP, tidak bisa kalah.
+Object.assign(MUSUH, {
+  arka: { nama: 'Arka', gelar: 'Penyihir yang Mengkhianati Arunika', hp: 3200, cepat: 48, r: 22, bos: true, berlutut: true,
+          gerak: 'jalan', dekat: 150,
+          serang: ['bolaArka', 'nagaArka', 'kedipArka', 'gelombangKabut', 'retakanArka', 'hujanMeteorArka'], tiap: 'arka', tiapDummy: true },
+  ilusiArka: { nama: 'Ilusi Arka', hp: 90, cepat: 52, r: 18, gerak: 'jalan', dekat: 170, serang: ['bolaIlusi'], ilusi: true },
+  arkaBelenggu: { nama: 'Arka', hp: 1, cepat: 0, r: 24, bos: true, abadi: true, tanpaBar: true, tetap: true, gerak: 'diam',
+                  serang: ['bolaBelenggu', 'sinarBelenggu', 'meteorBelenggu'], tiap: 'arkaBelenggu' },
+});
+const faseArka = e => e.pelampau ? 3 : e.pudar ? 2 : 1;
+SERANGAN_M.bolaArka = { // meteor penyihir di posisi pahlawan (fase 1: 1, fase 2: 2, fase 3: 3 sasaran)
+  nama: 'Meteor Arka', jarak: 560, siap: 0.5, dampak: 1.3, pulih: 0.5, jeda: 1.2,
+  mulai(e) {
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, faseArka(e));
+    for (const p of hidup) buatBahaya(p.x, p.y, 50, this.dampak * KES().siap, 14, e, { meteorArka: true, mandiri: true });
+    Snd.main('tanda');
+  },
+};
+SERANGAN_M.nagaArka = { // naga api menerjang lurus ke arah sasaran (fase 2+: naga Kabut kelabu)
+  nama: 'Naga Api', jarak: 460, siap: 1.1, pulih: 0.6, jeda: 1.6,
+  boleh(e, t) { const a = Math.atan2(t.y - e.y, t.x - e.x); return panjangOmbak(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, Math.cos(a), Math.sin(a), 46, 460) > 3 * T; },
+  mulai(e, a) {
+    const c = Math.cos(a.a), s = Math.sin(a.a), lebar = 46, ax = e.x + c * e.r, ay = e.y + s * e.r;
+    const l = panjangOmbak(ax, ay, c, s, lebar, 460);
+    a.jalur = l > T ? { ax, ay, bx: ax + c * l, by: ay + s * l, lebar } : null;
+    if (a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 16, e, { garis: a.jalur, dorong: 180 });
+  },
+  lepas(e, a) { if (a.jalur) efek.push({ jenis: 'nagaArka', g: a.jalur, kelabu: faseArka(e) >= 2, t: 0, tMax: 0.6 }); Snd.main('sembur'); },
+};
+SERANGAN_M.kedipArka = { // berpindah tempat: lingkaran meledak di titik tiba
+  nama: 'Langkah Bayang', jarak: 640, siap: 0.9, pulih: 0.5, jeda: 1.4,
+  mulai(e, a) {
+    a.ke = tujuanKedipArka(e);
+    buatBahaya(a.ke.x, a.ke.y, 84, siapM(this), 12, e, { dorong: 220 });
+    for (let i = 0; i < 10; i++) partikel.push(percikan(e.x, e.y - 10, '#9a80d8', 90));
+  },
+  lepas(e, a) {
+    for (let i = 0; i < 14; i++) partikel.push(percikan(e.x, e.y - 10, '#6a5a90', 120));
+    e.x = a.ke.x; e.y = a.ke.y;
+    efek.push({ jenis: 'aura', ikut: e, r: 84, t: 0, tMax: 0.4 }); G.goyang = Math.max(G.goyang || 0, 0.2); Snd.main('dentum');
+  },
+};
+SERANGAN_M.retakanArka = { // fase 3: retakan ruang melintang di bawah pahlawan
+  nama: 'Retakan Ruang', jarak: 640, siap: 1.3, pulih: 0.7, jeda: 1.6,
+  boleh: e => !!e.pelampau,
+  mulai(e, a) {
+    a.jalur = [];
+    for (const p of tim.filter(q => !q.tumbang).slice(0, 3)) {
+      const s = rnd(0, TAU), c = Math.cos(s), sn = Math.sin(s), l = 250;
+      a.jalur.push({ ax: p.x - c * l, ay: p.y - sn * l, bx: p.x + c * l, by: p.y + sn * l, lebar: 40 });
+    }
+    for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 15, e, { garis: g, retakan: true });
+    Snd.main('tanda');
+  },
+  lepas(e, a) { for (const g of a.jalur) efek.push({ jenis: 'retakanArka', g, t: 0, tMax: 0.7 }); G.goyang = 0.35; Snd.main('raung'); },
+};
+SERANGAN_M.hujanMeteorArka = { // fase 3: hujan meteor di sekitar tim, jatuh bergiliran
+  nama: 'Hujan Meteor', jarak: 640, siap: 0.6, pulih: 0.8, jeda: 2.2,
+  boleh: e => !!e.pelampau,
+  mulai(e) {
+    const hidup = tim.filter(p => !p.tumbang);
+    for (let i = 0; i < 6 && hidup.length; i++) {
+      const p = hidup[i % hidup.length], s = rnd(0, TAU), d = i < hidup.length ? 0 : rnd(40, 140);
+      const q = { x: p.x + Math.cos(s) * d, y: p.y + Math.sin(s) * d };
+      buatBahaya(q.x, q.y, 42, (1.2 + i * 0.16) * KES().siap, 12, e, { meteorArka: true, mandiri: true });
+    }
+    Snd.main('tanda');
+  },
+};
+// pengalih fase: kebal sesaat, lalu fase berikutnya
+SERANGAN_M.kabutArka = {
+  nama: 'Penguasa Kabut', jarak: 0, siap: 1.2, pulih: 0.6, jeda: 0.6,
+  mulai(e) { e.kebal = true; if (!L.tester?.arenaDummy) kataArka('Bahkan kekuatan para Penjaga tak akan cukup untuk menghentikanku!'); Snd.main('raung'); },
+  lepas(e) {
+    e.kebal = false; e.pudar = true; L.arenaKabut = true;
+    panggilIlusiArka(e);
+    efek.push({ jenis: 'aura', ikut: e, r: 360, t: 0, tMax: 0.9 }); G.goyang = 0.45; G.kilat = 0.15; Snd.main('dentum');
+  },
+};
+SERANGAN_M.pelampauArka = {
+  nama: 'Sang Pelampau', jarak: 0, siap: 1.5, pulih: 0.6, jeda: 0.6,
+  mulai(e) { e.kebal = true; if (!L.tester?.arenaDummy) pasangBanner('Arka melampaui batas tubuhnya!', 2.4); Snd.main('raung'); },
+  lepas(e) {
+    e.kebal = false; e.pelampau = true; L.arenaRetak = true;
+    efek.push({ jenis: 'aura', ikut: e, r: 420, t: 0, tMax: 1 }); G.goyang = 0.6; G.kilat = 0.25; Snd.main('dentum');
+  },
+};
+SERANGAN_M.bolaIlusi = { // ilusi: satu bola sihir kecil
+  jarak: 420, siap: 0.9, dampak: 1.2, pulih: 0.5, jeda: 2.2,
+  mulai(e, a) { if (a.sasaran) buatBahaya(a.sasaran.x, a.sasaran.y, 34, this.dampak * KES().siap, 7, e, { meteorArka: true, kecil: true, mandiri: true }); },
+};
+// Arka terbelenggu: makin retak belenggunya (L.tahan.k), makin banyak sasaran & makin cepat
+const kTahan = () => (L && L.tahan ? L.tahan.k : 0);
+SERANGAN_M.bolaBelenggu = {
+  nama: 'Lingkaran Hampa', jarak: 700, siap: 0.5, dampak: 1.4, pulih: 0.4, jeda: 1.5,
+  mulai(e) {
+    const n = 1 + Math.floor(kTahan() * 3);
+    const hidup = tim.filter(p => !p.tumbang).sort(() => Math.random() - 0.5).slice(0, n);
+    for (const p of hidup) buatBahaya(p.x, p.y, 48, this.dampak * KES().siap, 10, e, { meteorArka: true, hampa: true, mandiri: true });
+    Snd.main('tanda');
+  },
+};
+SERANGAN_M.sinarBelenggu = {
+  nama: 'Sinar Hampa', jarak: 700, siap: 1.2, pulih: 0.5, jeda: 1.6,
+  mulai(e, a) {
+    a.jalur = [];
+    const hidup = tim.filter(p => !p.tumbang), n = kTahan() > 0.5 ? 2 : 1;
+    for (const p of hidup.slice(0, n)) {
+      const s = Math.atan2(p.y - e.y, p.x - e.x), c = Math.cos(s), sn = Math.sin(s), ax = e.x + c * e.r, ay = e.y + sn * e.r;
+      const l = panjangOmbak(ax, ay, c, sn, 34, 520);
+      if (l > T) a.jalur.push({ ax, ay, bx: ax + c * l, by: ay + sn * l, lebar: 34 });
+    }
+    for (const g of a.jalur) buatBahaya(e.x, e.y, 0, siapM(this), 12, e, { garis: g });
+  },
+  lepas(e, a) { for (const g of a.jalur) efek.push({ jenis: 'sinarKabut', g, t: 0, tMax: 0.45 }); Snd.main('sembur'); },
+};
+SERANGAN_M.meteorBelenggu = {
+  nama: 'Hujan Hampa', jarak: 700, siap: 0.6, pulih: 0.6, jeda: 2.4,
+  boleh: () => kTahan() > 0.3,
+  mulai(e) { SERANGAN_M.hujanMeteorArka.mulai.call(SERANGAN_M.hujanMeteorArka, e); },
+};
+// Fase 1: perisai sesaat. 66%: Penguasa Kabut (ilusi + bayangan pahlawan). 33%: Sang Pelampau (tarikan gravitasi berkala).
+TIAP.arka = function (e, dt) {
+  e.perisaiT = Math.max(0, (e.perisaiT || 0) - dt);
+  e.perisaiJeda = (e.perisaiJeda ?? 6) - dt;
+  if (e.perisaiJeda <= 0 && !e.pelampau) { e.perisaiJeda = ARKA.jedaPerisai; e.perisaiT = ARKA.perisai; Snd.main('tink'); }
+  if (!e.kataAwal && e.hp < e.hpMax * 0.92 && !L.tester?.arenaDummy) { e.kataAwal = true; kataArka('Kekuatan yang kalian banggakan itu… sudah kukuasai sejak dua ratus tahun lalu!'); }
+  if (!e.pudar && e.hp < e.hpMax * 0.66) { mulaiAksiMusuh(e, 'kabutArka', e.target); return; }
+  if (e.pudar && !e.pelampau && e.hp < e.hpMax * 0.33) { mulaiAksiMusuh(e, 'pelampauArka', e.target); return; }
+  if (e.pudar) {
+    e.panggilT = (e.panggilT ?? 4) - dt;
+    if (e.panggilT <= 0) { e.panggilT = ARKA.jedaPanggil; if (!panggilIlusiArka(e)) panggilBayanganPahlawan(e); }
+  }
+  if (e.pelampau) {
+    e.pusaranT = (e.pusaranT ?? 2) - dt;
+    if (e.pusaranT <= 0) { e.pusaranT = ARKA.jedaPusaran; pusaranArka(e); }
+    if (!e.kataAkhir && e.hp < e.hpMax * 0.12 && !L.tester?.arenaDummy) { e.kataAkhir = true; kataArka('Tidak… aku tidak mungkin kalah oleh kalian!'); }
+  }
+};
+TIAP.arkaBelenggu = function (e, dt) {
+  e.cd -= dt * kTahan() * 0.7; // makin retak belenggu, makin ganas
+};

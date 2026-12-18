@@ -30,6 +30,12 @@ const ISTANA_PETA = { x: 520, y: 318 };
 const JALAN_PETA = [['i', 0], [0, 1], [1, 2], ['i', 3], [3, 4], ['i', 5], [5, 6], ['i', 7], [7, 8], ['i', 9]];
 const JUMLAH_TUGU = 10; // penyebut indikator tugu selalu 10 (Lv11 tanpa tugu)
 
+// Lv11 (indeks 10) bukan lokasi di daratan: retakan bercahaya di bawah Benteng Kelabu + inset nama tempat, baru tampil
+// setelah Lv10 tamat (PETA_ARUNIKA: Lv11 tidak boleh bocor sebelum pengungkapan). Diketuk lewat kotak inset (PETA_INSET).
+const RETAKAN_PETA = { x: 352, y: 232 }; // kiri atas marker Benteng Kelabu, menjauhi labelnya
+let PETA_INSET = null;
+const lokasiAda = i => !!LOKASI_PETA[i] || (i === 10 && !!LEVEL[10] && levelTerbuka(10));
+const perbatasanTampil = k => !!LEVEL[10] && (k.terbuka(10) || k.selesai(10) || k.pilih === 10);
 const simpulPeta = n => n === 'i' ? ISTANA_PETA : LOKASI_PETA[n];
 const namaLokasi = i => (LEVEL[i] && LEVEL[i].nama) || LOKASI_PETA[i].nama;
 
@@ -309,6 +315,8 @@ function gambarPeta(area, k) {
   const ist = kePetaLayar(t, ISTANA_PETA);
   teksPeta('Istana', ist.x, ist.y + 15, '11px', '#5a4630');
   LOKASI_PETA.forEach((l, i) => gambarMarkerPeta(kePetaLayar(t, l), i, k, wkt));
+  PETA_INSET = null;
+  if (perbatasanTampil(k)) gambarInsetPerbatasan(t, area, k, wkt);
   if (k.rute && k.rute.length > 1) gambarRombonganPeta(t, k.rute, k.ruteT || 0, wkt);
   gambarKompasPeta(t, area);
   gambarIndikatorTugu(area, k.nyala);
@@ -448,9 +456,35 @@ function gambarIndikatorTugu(area, nyala) {
   if (nyala > 0) { ctx.fillStyle = '#f2b632'; kotakBulat(x, y + 15, Math.max(8, w * nyala / JUMLAH_TUGU), 8, 4); ctx.fill(); }
 }
 
+// Retakan di bawah Benteng Kelabu + kotak inset "Dimensi Perbatasan" di pojok kanan bawah peta (satuan layar).
+function gambarInsetPerbatasan(t, area, k, wkt) {
+  const r = kePetaLayar(t, RETAKAN_PETA), dipilih = k.pilih === 10, selesai = k.selesai(10);
+  ctx.save(); ctx.translate(r.x, r.y);
+  const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, 22); gr.addColorStop(0, 'rgba(190,140,255,0.8)'); gr.addColorStop(1, 'rgba(190,140,255,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, 22 + Math.sin(wkt * 3) * 2, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#1a1030'; ctx.strokeStyle = '#d0b0ff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-3, -12); ctx.lineTo(3, -5); ctx.lineTo(-1, 0); ctx.lineTo(4, 6); ctx.lineTo(0, 13); ctx.lineTo(-3, 6); ctx.lineTo(-6, 0); ctx.lineTo(-2, -5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  const w = 168, h = 46, x = area.x + area.w - w - 8, y = area.y + area.h - h - 8;
+  PETA_INSET = { x, y, w, h };
+  ctx.strokeStyle = 'rgba(190,140,255,0.7)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(r.x, r.y + 8); ctx.lineTo(x + w / 2, y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(32,24,60,0.92)'; kotakBulat(x, y, w, h, 10); ctx.fill();
+  ctx.strokeStyle = dipilih ? '#e0a92a' : '#b08aff'; ctx.lineWidth = dipilih ? 3.5 : 2; kotakBulat(x, y, w, h, 10); ctx.stroke();
+  const ix = x + 24, iy = y + h / 2; // pusaran portal + nomor
+  for (let i = 0; i < 3; i++) { ctx.strokeStyle = ['#c9a8ff', '#8fd0ff', '#ffffff'][i]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ix, iy, 13 - i * 4, wkt * (2 + i) + i, wkt * (2 + i) + i + 4.2); ctx.stroke(); }
+  ctx.fillStyle = selesai ? '#f2b632' : '#ffffff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('11', ix, iy + 1);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#f4ecff'; ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.fillText(namaLokasi(10), x + 44, y + 17);
+  ctx.fillStyle = selesai ? '#ffd86a' : '#c9b8f0'; ctx.font = '11px system-ui, sans-serif';
+  ctx.fillText(selesai ? '✔ Tamat' : 'Di balik portal', x + 44, y + 33);
+}
 // Lokasi di bawah titik layar (x, y), atau -1.
 function ketukPeta(x, y) {
   if (!PETA_TATA) return -1;
+  const q = PETA_INSET;
+  if (q && x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) return 10;
   let best = -1, bd = 26;
   LOKASI_PETA.forEach((l, i) => {
     const p = kePetaLayar(PETA_TATA, l), d = Math.hypot(p.x - x, p.y - y);
@@ -517,7 +551,7 @@ function pasangPetaMenu() {
   window.addEventListener('keydown', e => {
     if (G.mode !== 'menu' || document.getElementById('menu').hidden) return;
     if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
-    const buka = LOKASI_PETA.map((_, i) => i).filter(levelTerbuka);
+    const buka = [...LOKASI_PETA.map((_, i) => i), ...(LEVEL[10] ? [10] : [])].filter(levelTerbuka);
     const j = buka.indexOf(G.levelIdx), n = buka.length;
     if (!n) return;
     e.preventDefault();
@@ -535,10 +569,11 @@ function keadaanPetaPerjalanan() {
   if (bp && bp.peta) return keadaanPetaAliran(bp.peta, G.cerita.tBaris || 0); // baris Lv10 dengan mode aliran
   const c = G.cerita, t0 = c ? clamp(((c.tLatar ?? c.t) - 0.4) / 2.6, 0, 1) : 1, ruteT = t0 * t0 * (3 - 2 * t0);
   if (c && c.keIstana) { // pulang ke istana sesudah level penutup penjuru
-    const i0 = G.levelIdx;
+    const i0 = Math.min(G.levelIdx, 9); // Lv11 tidak punya lokasi di daratan
     return { selesai: i => i <= i0, terbuka: () => false, pilih: -1, nyala: i0 + 1, rute: rutePeta(i0, 'i'), ruteT };
   }
   const ke = G.levelIdx, dari = ke - 1;
+  if (!LOKASI_PETA[ke]) return { selesai: i => i < ke, terbuka: i => i === ke, pilih: ke, nyala: Math.min(ke, JUMLAH_TUGU), rute: null, ruteT }; // Lv11: retakan + inset
   return { selesai: i => i < ke, terbuka: i => i === ke, pilih: ke, nyala: ke,
     rute: dari >= 0 && !SINGGAH_ISTANA.includes(dari) ? rutePeta(dari, ke) : rutePeta('i', ke), ruteT };
 }

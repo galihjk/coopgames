@@ -23,9 +23,11 @@
 //   a  pusaran Kabut (bisa dilalui; menarik, intinya melukai; berhenti setelah kabut benteng buyar)
 //   e  tangga ke ruang bawah (padat sampai Arka pergi)   d  lantai ruang penelitian   O  portal (padat)
 //   X di level jebakanGerbang = segel Sang Pemudar (kelabu.js)
+//   Dimensi Perbatasan (gaya.perbatasan, perbatasan.js): ~ ruang hampa, E jembatan energi (padat saat padam),
+//   P portal pendek (aktif setelah zonanya beres), Q titik tiba portal, A alat Arka (padat), O portal pulang (padat)
 //   Zona bos (bos: true) tidak aktif lewat kotak zona, tapi saat tim berkumpul di lingkaran tugu (tugu.js).
 //
-// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8–9 ke kanan/timur, Lv10 ke barat). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
+// Peta landscape: perjalanan ke kanan (Lv4–5 ke kiri/barat, Lv6–7 ke atas/utara, Lv8–9 ke kanan/timur, Lv10 ke barat, Lv11 ke timur). angin: { zona: k } = embusan angin di zona ke-k (indeks 0, rintangan.js).
 // badai: { zona: [k, ...] } = badai pasir berkala selama salah satu zona itu aktif (gurun.js).
 // gelap: true = rawa gelap, diterangi pahlawan, kunang-kunang & zona yang sudah pulih (rawa.js).
 // akar: { zona: [k, ...] } = akar hidup mencuat di bawah pahlawan selama zona itu aktif (rawa.js).
@@ -605,6 +607,65 @@ const LEVEL = [
         [['mataKabut', 2], ['hantuKabut', 2]],
       ] },
       { x: 1, y: 1, w: 19, h: 14, judul: 'Sang Pemudar!', bos: true, gelombang: [[['pemudar', 1]]] },
+    ],
+  },
+  {
+    nama: 'Dimensi Perbatasan',
+    progres: PROGRES_TUGU[11],
+    musik: { jelajah: 'perbatasan', bos: 'bosArka' },
+    // pecahan lanskap Arunika melayang di dimensi terbuka; '~' = ruang hampa berbintang (padat, tembakan lewat; perbatasan.js)
+    gaya: {
+      rumput: ['#9fdc86', '#97d47e'], helai: ['#b6eba0', '#7fc46a'], jalan: ['#d8c7a0', '#cbb990'],
+      pohon: [['#e0803a', '#f2a54e'], ['#4caf6a', '#6cc784']], pohonLangka: [['#f2a7c8', '#f7c6dc'], 0.2], hutan: '#1c1a3a',
+      air: '#2a2752', basah: ['#d8c79a', '#cfbd8e'], perbatasan: true,
+    },
+    // Tanpa tugu (CERITA Lv11). Perjalanan ke TIMUR menjauhi portal pulang (O, di belakang titik mulai):
+    // 1 Pecahan alam (bunga, hutan gugur, pasir pasang & karang; angin) → 2 Arus yang bertabrakan (pasir isap, lumpur, kristal,
+    // es; E = jembatan energi yang menyala-padam bergiliran; P = portal pendek ke pulau berikutnya setelah zona beres) →
+    // 3 Reruntuhan di langit (Q = titik tiba portal; lajur jebakan duri; a = tarikan energi) → 4 arena Arka (A = alat Arka,
+    // batu u = tempat Lendi bersembunyi/mengendap). Zona bos aktif lewat adegan pertemuan (perbatasan.js), bukan tugu.
+    angin: { zona: 0 },
+    jebakan: { zona: [2] },
+    // empat Penjaga di empat penjuru arena saat fase "Tahan perhatian Arka" (petak): Utara/Timur/Selatan/Barat
+    titikPenjuru: [[89, 5, 'himawan'], [94, 11, 'fajar'], [89, 17, 'tirta'], [83, 11, 'senja']],
+    peta: [
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~', // 0
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~~..................~~~~~~~~.......~~~~~~~~......~~~~~~~~...............~~~~~~~~~~~~~~~~~~~~~~~~~~',
+      '~~~...........##.......~~~~~~.........~~~~~~.iiii...~~~~~~....jj.....jj....~~~~~~~~.............~~~~',
+      '~~......##..........#...~~~~.qqqq..lll.~~~~..iiiic...~~~~.....jj..u..jj.a...~~~~~~...............~~~',
+      '~.......#...,...,....#...~~~.qqqq..lll.EEEE..iiii..c.~~~....u.jj.....jj......~~~~............,....~~', // 5
+      '~.....,...........,......~~~.qqqq..lll.EEEE..........~~~......jj.u.u.jj..u...~~~....,..............~',
+      '~......,..,......#.......~~~.qqqq......~~~~...c......~~~...,..jj.....jj......~~~........,..........~',
+      '~.....................#..~~~...........~~~~.iiiiii...~~~.....,jj.....jj......~~~...................~',
+      '~.OO..........,..........1::.....c..c..~~~~.iiiiii...~~~......jj..u..jj....u.~~~...,...............~',
+      '~.OO.SS..................1:::::::::::::~~~~.iiiiiiPP.~~~.QQ...jj.....jj......3::................AA.~', // 10
+      '~....SS.........,........1:::::::::::::~~~~.iiiiiiPP.~~~.QQ...jj..a..jj.,....3::.........X......AA.~',
+      '~..........,........,....1::...........~~~~.iiiiii...~~~......jj,....jj......~~~...................~',
+      '~......,.....,........,..~~~..lll.qqqq.~~~~.iiiiii...~~~......jj..u..jj......~~~...................~',
+      '~........,..r..r.........~~~..lll.qqqq.EEEE....c.....~~~...u..jj.....jj......~~~.....,.............~',
+      '~...#...ppppppppppp......~~~..lll.qqqq.EEEE.c........~~~......jj.u.u.jj..u...~~~............,......~', // 15
+      '~....#.rpppppppppppr.....~~~..lll.qqqq.~~~~..iiii..c.~~~....u.jj.....jj......~~~..u................~',
+      '~~......ppppppppppp#....~~~~..lll......~~~~..iiii....~~~~.....jj..u..jj.....~~~~~.............u...~~',
+      '~~~.......p#.p..p......~~~~~~......c..~~~~~~.iiii...~~~~~~....jj.....jj....~~~~~~~....u...u......~~~',
+      '~~~~..................~~~~~~~~.......~~~~~~~~......~~~~~~~~...............~~~~~~~~~.............~~~~',
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~', // 20
+      '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+    ],
+    zona: [
+      { x: 1, y: 2, w: 24, h: 18, judul: 'Pecahan alam!', gelombang: [
+        [['goblin', 2], ['jamur', 1], ['camar', 1]],
+        [['kepiting', 1], ['lendir', 2], ['goblin', 1]],
+      ] },
+      { x: 28, y: 2, w: 25, h: 18, judul: 'Arus yang bertabrakan!', portalPendek: true, gelombang: [
+        [['kumbang', 2], ['kalajengking', 1], ['capung', 1]],
+        [['katak', 2], ['landak', 1], ['ularPasir', 1]],
+      ] },
+      { x: 56, y: 2, w: 21, h: 18, judul: 'Reruntuhan di langit!', lihatAlat: true, gelombang: [
+        [['hantuKabut', 2], ['goblinPerisai', 1], ['mataKabut', 1]],
+        [['bayanganKsatria', 1], ['bayanganPenyihir', 1], ['elangBadai', 1], ['goblinBom', 1]],
+      ] },
+      { x: 80, y: 3, w: 19, h: 17, judul: 'Arka!', bos: true, gelombang: [[['arka', 1]]] },
     ],
   },
 ];

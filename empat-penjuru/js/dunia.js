@@ -50,6 +50,7 @@ function muatLevel(idx, d = LEVEL[idx]) {
   siapkanAwan(); // arus angin, tiang penangkal, petir (awan.js)
   siapkanKelabu(); // pusaran Kabut, segel, tangga & portal (kelabu.js; setelah siapkanGua karena memakai L.meja)
   siapkanBosTidur();
+  siapkanPerbatasan(); // jembatan energi, portal pendek, alat Arka (perbatasan.js; setelah siapkanBosTidur: boneka Arka)
   L.lendi = idx >= 1 ? buatLendi(L.mulai.x - 30, L.mulai.y + 24) : null; // Lendi ikut setelah Level 1
   L.batuNyala = 0; L.kabutK = 1;
 }
@@ -70,6 +71,8 @@ function penghalangProgres(c) {
 function padat(tx, ty) {
   const c = petak(tx, ty);
   if (c === '#' || c === '~' || c === 'T' || c === 'r' || c === 'c' || c === 'm' || c === 'u' || c === 'w' || c === 'z' || c === 'n' || c === 'y' || c === 'O') return true; // n jeruji, z lantai sel (benteng.js), y tiang penangkal (awan.js), O portal (kelabu.js)
+  if (c === 'A') return true; // alat Arka (perbatasan.js)
+  if (c === 'E') return jembatanPadam(); // jembatan energi: padat saat padam (perbatasan.js)
   if (c === 'e') return !L.tanggaBuka; // tangga ke ruang penelitian: tertutup sampai Arka pergi (kelabu.js)
   if (c === 'p') return pasangTutup(); // pasir pasang: tergenang saat air pasang (rintangan.js)
   return penghalangProgres(c);
@@ -265,7 +268,7 @@ function titikMuncul(z, jauhMin) {
   let cadangan = null;
   for (let i = 0; i < 80; i++) {
     const tx = z.x + Math.floor(Math.random() * z.w), ty = z.y + Math.floor(Math.random() * z.h);
-    if (petak(tx, ty) === '~' || petak(tx, ty) === 'p' || padat(tx, ty)) continue;
+    if (petak(tx, ty) === '~' || petak(tx, ty) === 'p' || petak(tx, ty) === 'E' || padat(tx, ty)) continue;
     const p = { x: (tx + 0.5) * T, y: (ty + 0.5) * T };
     if (tabrak(p.x, p.y, 14)) continue;
     cadangan = cadangan || p;
@@ -303,7 +306,11 @@ function gambarDasarPeta() {
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x], px = x * T, py = y * T;
     const jembatan = c => c === '=' || c === '<' || c === '>';
-    if (gy.awan && ch === '~') { // lautan awan (awan.js)
+    if (gy.perbatasan && (ch === '~' || ch === 'E')) { // ruang hampa di bawah pulau melayang (perbatasan.js)
+      gambarHampaPetak(g, x, y, r);
+    } else if (gy.perbatasan && (ch === 'A' || ch === 'P')) {
+      gambarRuinPetak(g, x, y);
+    } else if (gy.awan && ch === '~') { // lautan awan (awan.js)
       gambarLangitPetak(g, x, y, r);
     } else if (gy.awan && (jembatan(ch) || ((ch === 'K' || (ch >= '1' && ch <= '9')) && (jembatan(petak(x + 1, y)) || jembatan(petak(x - 1, y)))))) { // jembatan tali (awan.js)
       gambarJembatanAwan(g, x, y, ch === '>' ? 1 : ch === '<' ? -1 : 0);

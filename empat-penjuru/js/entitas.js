@@ -922,12 +922,19 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy, kena = {}) {
   if (!e.hidup || (kena.pangkal && !seranganBebas(kena.pangkal, e, kena.horizontal))) return;
   for (const s of kena.status || []) beriStatus(e, s.jenis, s.durasi, s.laju, dari);
   if (dmg <= 0) return;
+  if (e.d.abadi) { // Arka terbelenggu (Lv11): tiap serangan menahan perhatiannya, tanpa mengurangi nyawa
+    e.diserangT = 0; e.kilat = 0.08;
+    if (Math.random() < 0.3) partikel.push(percikan(e.x + rnd(-10, 10), e.y - e.r, '#e0c8ff', 80));
+    L.catatTempur?.('damage', dari, e, 0, kena.keterangan);
+    return;
+  }
   if (e.kebal) { // mis. Tirta di dalam cangkang
     e.tinkT = (e.tinkT || 0) - 1;
     if (e.tinkT <= 0) { e.tinkT = 6; tambahTeks(e.x + rnd(-10, 10), e.y - e.r - 8, 'Tink!', '#c9d4dc'); Snd.main('tink'); }
     L?.catatTempur?.('blok', dari, e, null, 'Kebal damage');
     return;
   }
+  if (e.perisaiT > 0) dmg = Math.max(1, Math.round(dmg * ARKA.kurang)); // perisai sesaat Arka (Lv11)
   if (e.macet) dmg = Math.round(dmg * MACET.pengali); // Goblinator macet setelah kedua tuas ditarik (benteng.js)
   const dummy = L.tester?.arenaDummy;
   const kenaHP = dummy ? dmg : Math.min(dmg, e.hp);

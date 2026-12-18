@@ -281,7 +281,7 @@ const periDekat = p => tim.find(q => q !== p && !q.tumbang && q.fitur.has('peri'
 // Sayap Peri: melayang di atas air & pasir pasang (bukan lautan awan Lv9, tembok, gerbang).
 function sayapPeri(tx, ty) {
   const c = petak(tx, ty);
-  if ((c === '~' && !L.def.gaya?.awan) || c === 'p') return false;
+  if ((c === '~' && !L.def.gaya?.awan && !L.def.gaya?.perbatasan) || c === 'p') return false; // lautan awan & ruang hampa tidak
   return padat(tx, ty);
 }
 

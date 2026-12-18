@@ -35,7 +35,7 @@ const TOKOH = {
   himawan: { nama: 'Himawan', warna: '#4f86a8', blip: 120, sisi: 'kanan', gambar: potretHimawan, jenis: 'himawan' },
   fajar: { nama: 'Fajar', warna: '#b5823a', blip: 520, sisi: 'kanan', gambar: potretFajar, jenis: 'fajar' },
   pemudar: { nama: 'Sang Pemudar', warna: '#5a5272', blip: 110, sisi: 'kanan', gambar: potretPemudar, jenis: 'pemudar' },
-  arka: { nama: 'Arka', warna: '#4a3d66', blip: 300, sisi: 'kanan', gambar: potretArka }, // badan di dunia: L.arka (kelabu.js)
+  arka: { nama: 'Arka', warna: '#4a3d66', blip: 300, sisi: 'kanan', gambar: potretArka, jenis: 'arka', jenisLain: ['arkaBelenggu'] }, // badan di dunia: L.arka (Lv10, kelabu.js) / bos & boneka (Lv11)
 };
 
 const adaManusia = () => [0, 1, 2, 3].some(s => slotManusia(s));
@@ -72,9 +72,11 @@ const latarBaris = c => (c.baris[c.i] && c.baris[c.i].latar) || c.latar;
 function entitasPembicara(siapa) {
   if (!L) return null;
   if (siapa === 'lendi') return L.lendi || null;
-  if (siapa === 'arka') { const a = posArka(performance.now() / 1000); return a ? { x: a.x, y: a.y, r: 22 } : null; }
+  if (siapa === 'arka') { const a = posArka(performance.now() / 1000); if (a) return { x: a.x, y: a.y, r: 22 }; }
   const t = TOKOH[siapa];
   if (!t || !t.jenis) return null;
+  const pj = (L.penjagaFinal || []).find(o => o.jenis === t.jenis); // Lv11: keempat Penjaga di arena (perbatasan.js)
+  if (pj) return pj;
   for (const j of [t.jenis, ...(t.jenisLain || [])]) {
     const e = musuh.find(e => e.hidup && e.jenis === j) || [L.bosMurni, L.bosTidur].find(o => o && o.jenis === j);
     if (e) return e;
@@ -85,6 +87,7 @@ function posPembicara(c) {
   const b = c.baris[c.i];
   if (latarBaris(c) !== 'dunia') return null;
   if (b.siapa === 'ratu') return c.proyeksi ? { x: c.proyeksi.x, y: c.proyeksi.y - 30 } : null;
+  if (b.fokus) return titikFokusCerita(b.fokus); // kamera ke titik tertentu (mis. alat Arka, perbatasan.js)
   if (b.tanpaBadan) return null; // suara dari kejauhan: kamera tetap
   const e = entitasPembicara(b.siapa);
   return e ? { x: e.x, y: e.y - (e.r || 10) } : null;
@@ -161,6 +164,7 @@ function gambarCerita() {
   else if (latar === 'petaGoblin') gambarLatarPetaGoblin(c); // peta tugu yang dicoret dari Benteng Goblin (hikayat.js)
   else if (latar === 'petaBanding') gambarLatarPetaBanding(c); // peta goblin + sketsa Arka berdampingan, bos[9] (hikayat.js)
   else if (latar === 'montase') gambarLatarMontase(c); // pertahanan empat Penjaga + cameo Golem, jebakan[10] (kelabu.js)
+  else if (latar === 'pulih') gambarLatarPulih(c); // ending: Arunika kembali berwarna (perbatasan.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
     const pos = posPembicara(c);
@@ -213,8 +217,9 @@ function gambarKotakDialog(c, lw, lh, hr, bl) {
     ctx.font = 'italic ' + fs + 'px Georgia, serif';
     const { hasil, jumlah } = barisTampil(b.teks, Math.floor(c.n), Math.min(640, lw - 80));
     // baris berilustrasi (hikayat.js): teks turun ke bawah wilayah, ilustrasi di atasnya
-    const lh2 = fs * 1.45, yA = b.ilustrasi ? y0 + hr - 24 - (jumlah - 0.5) * lh2 : y0 + hr / 2 - (jumlah - 1) * lh2 / 2;
-    ctx.fillStyle = latarBaris(c) === 'hikayat' ? '#4a3626' : '#fff8e0';
+    const bawah = b.ilustrasi || latarBaris(c) === 'pulih'; // montase ending (perbatasan.js) juga menempati bagian atas
+    const lh2 = fs * 1.45, yA = bawah ? y0 + hr - 24 - (jumlah - 0.5) * lh2 : y0 + hr / 2 - (jumlah - 1) * lh2 / 2;
+    ctx.fillStyle = latarBaris(c) === 'hikayat' || latarBaris(c) === 'pulih' ? '#4a3626' : '#fff8e0';
     hasil.forEach((t, i) => ctx.fillText(t, lw / 2, yA + i * lh2));
     if (siap) gambarSegitigaLanjut(lw / 2, yA + jumlah * lh2 + 4, c.t, ctx.fillStyle);
     return;

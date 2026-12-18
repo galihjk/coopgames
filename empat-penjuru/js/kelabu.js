@@ -28,11 +28,12 @@ function siapkanKelabu() {
   L.pusaran = []; L.tangga = []; L.portal = null; L.tanggaBuka = false; L.tipsPusaran = false;
   L.segel = null; L.jantung = null; L.arenaPudar = false; L.kabutBuyar = 0; L.musikPaksa = undefined;
   L.arka = null; L.lingkaranSihir = null; L.ruang = null; L.tuguRedup = false; L.alirSegel = 0;
+  // pusaran juga dipakai Dimensi Perbatasan (Lv11, tarikan energi), jadi dipindai di semua level
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.peta[y][x] === 'a') L.pusaran.push({ x: (x + 0.5) * T, y: (y + 0.5) * T, lukaT: 0 });
   if (!L.kelabu) return;
   let px = 0, py = 0, pn = 0;
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const c = L.peta[y][x];
-    if (c === 'a') L.pusaran.push({ x: (x + 0.5) * T, y: (y + 0.5) * T, lukaT: 0 });
     if (c === 'e') L.tangga.push({ x, y });
     if (c === 'O') { px += x; py += y; pn++; }
   }
@@ -42,9 +43,9 @@ function siapkanKelabu() {
 }
 
 function updateKelabu(dt) {
+  updatePusaran(dt); // Lv10 & Lv11
   if (!L.kelabu) return;
   if (L.kabutBuyar > 0) L.kabutBuyar = Math.min(1, L.kabutBuyar + dt * 0.8);
-  updatePusaran(dt);
   updateJantung(dt);
   updateRuang();
 }
@@ -59,7 +60,7 @@ function updatePusaran(dt) {
       if (d > PUSARAN.r || d < 3) continue;
       const k = PUSARAN.tarik * (0.4 + 0.6 * (1 - d / PUSARAN.r)) * dt;
       gerakkan(o, dx / d * k, dy / d * k);
-      if (!L.tipsPusaran && o.slot != null && !o.bot) { L.tipsPusaran = true; pasangBanner('Pusaran Kabut! Jangan terseret ke intinya', 2.4); }
+      if (!L.tipsPusaran && o.slot != null && !o.bot) { L.tipsPusaran = true; pasangBanner(L.perbatasan ? 'Tarikan energi! Jangan terseret ke intinya' : 'Pusaran Kabut! Jangan terseret ke intinya', 2.4); }
     }
     q.lukaT -= dt;
     if (q.lukaT > 0) continue;
@@ -307,19 +308,21 @@ function gambarPortalPetak(g, x, y) { // dasar gelap; pusaran portal digambar di
 
 // ---------- gambar overlay (dipanggil gambarDunia) ----------
 function gambarKelabu(wkt) {
-  if (!L || !L.kelabu) return;
-  // pusaran Kabut (memudar saat kabut buyar)
+  if (!L) return;
+  // pusaran Kabut (memudar saat kabut buyar); di Lv11 tarikan energi ungu (pusaran Arka mengecil saat habis)
   const pa = 1 - (L.kabutBuyar || 0);
   if (pa > 0.02) for (const q of L.pusaran) {
+    const k = q.sisa != null ? clamp(q.sisa / 0.6, 0, 1) * clamp((ARKA.lamaPusaran - q.sisa) / 0.5, 0, 1) : 1, w = L.perbatasan ? '150,110,230,' : '130,122,155,';
     for (let i = 0; i < 3; i++) {
-      const rr = PUSARAN.r * (0.3 + i * 0.3);
-      ctx.strokeStyle = 'rgba(130,122,155,' + (0.35 * pa * (1 - i * 0.25)) + ')'; ctx.lineWidth = 5 - i;
+      const rr = PUSARAN.r * (0.3 + i * 0.3) * k;
+      ctx.strokeStyle = 'rgba(' + w + (0.35 * pa * (1 - i * 0.25)) + ')'; ctx.lineWidth = 5 - i;
       ctx.beginPath(); ctx.arc(q.x, q.y, rr, wkt * (1.6 - i * 0.4) + i, wkt * (1.6 - i * 0.4) + i + 3.6); ctx.stroke();
     }
     const gr = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, PUSARAN.inti * 1.3);
     gr.addColorStop(0, 'rgba(60,52,80,' + 0.65 * pa + ')'); gr.addColorStop(1, 'rgba(60,52,80,0)');
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(q.x, q.y, PUSARAN.inti * 1.3, 0, TAU); ctx.fill();
   }
+  if (!L.kelabu) return;
   gambarSegel(wkt);
   gambarTitikPenjuru(wkt);
   gambarTanggaPortal(wkt);

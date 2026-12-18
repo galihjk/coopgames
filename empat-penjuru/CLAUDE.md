@@ -3,7 +3,7 @@
 Petualangan fantasi cerah tampilan atas, co-op 1–4 pemain di **satu layar mendatar yang dibagi 4 kuadran**
 (satu per pemain). Tiap pemain memilih kontroler: layar sentuh, mouse, HP sebagai stik (`../pad/`),
 Keyboard 1/2/3, bot, atau kosong. Kontrol: **seret = jalan, diam = serang otomatis musuh di depan, ketuk 2× = skill**.
-4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 10 level (dari 11 yang direncanakan), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
+4 peran (Ksatria, Pemanah, Penyihir, Penyembuh). 11 level (Lv11 = level terakhir + ending, disembunyikan sampai Lv10 tamat), 3 tingkat kesulitan, upgrade di tugu sebelum bos.
 Kode dibuat dari nol (bukan salinan Bara Kembar); yang diambil hanya polanya. Aturan proyek ada di `../CLAUDE.md`.
 Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md) untuk efek dan jatah build, serta
 [PROGRESS.md](PROGRESS.md) untuk status implementasi, parameter sementara dan pekerjaan berikutnya.
@@ -112,8 +112,17 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   Setelah `bos[n]`: `bukaRuangBawah` (tangga `e` terbuka, meja `catatan[n]`), `updateRuang` (dekat portal `O` → `portal[n]` →
   `selesaiLevel`), `tujuanRuang` (dipakai `tujuanTim`). `AKSI_KELABU` (digabung ke `AKSI_CERITA`), Arka di dunia (`L.arka`,
   `posArka`), gambar petak/overlay `gambarKelabu`, latar `montase`, `GAMBAR_MUSUH` Pemudar & bayangan Penjaga.
+- `perbatasan.js` (setelah sinema.js): mekanik, alur & cerita **Dimensi Perbatasan** (Lv11, level terakhir). `~` dengan `gaya.perbatasan` =
+  ruang hampa (`gambarHampaPetak`). `E` jembatan energi (`faseJembatan`, `jembatanPadam` dibaca `padat`; padam → `geserE` ke darat).
+  `P`/`Q` portal pendek (zona `portalPendek`, `lompatPortalPendek`, bot lewat `tujuanPerbatasan`). `A` alat Arka (`L.alat`, kubah pecah
+  saat Arka kalah), `O` portal pulang. Gelembung kata di dunia `kata(siapa, teks)`. Arka: data di data-musuh.js (`arka`, `ilusiArka`,
+  `arkaBelenggu`, `TIAP.arka`), pembantu di sini (`tujuanKedipArka`, `panggilIlusiArka`, `pusaranArka` → pusaran sementara di
+  `L.pusaran` kelabu.js). Alur: `updatePerbatasan` (adegan masuk/alat), `tahanZonaBos` (adegan bertemu sebelum zona bos aktif),
+  `akhirArka` → `bos[11]` → **fase Tahan** (`mulaiTahan`, `alurTahan` menggantikan cek kalah/zona di `updateAlur`, `selesaiTahan` →
+  urutan adegan `CERITA.perbatasan.*` → `selesaiLevel`). `AKSI_PERBATASAN` digabung ke `AKSI_CERITA`; `titikFokusCerita` (baris `fokus`);
+  latar `pulih` (`gambarLatarPulih`). Rupa `GAMBAR_MUSUH.arka`/`arkaBelenggu`/`ilusiArka` (`rupaArka`).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
-  (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi, Lv11 tidak pernah digambar), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
+  (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi; Lv11 bukan lokasi daratan: retakan `RETAKAN_PETA` + kotak inset `PETA_INSET`, hanya bila `perbatasanTampil`), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
   `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
   lapisan keadaan `gambarPeta(area, k)` dengan `k = { selesai, terbuka, pilih, nyala, rute, ruteT }`. Menu:
   `keadaanPetaMenu` (progres tersimpan, kumulatif semua kesulitan), `areaPetaMenu`, `pasangPetaMenu` (ketuk marker,
@@ -484,8 +493,21 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   (4 bot tamat L1/L2 lewat tugu, arena tertutup, bot ikut pemimpin manusia, tumbang → kumpul ulang); rintangan: `sim22`; cerita: `sim24`; sinema/poles: `sim25` (urutan mode tugu L1/L2, proyeksi, fokus, musik bangun, boneka, Lendi, kumpul ulang); upgrade Lv3: `sim26` (kerusakan dengan vs tanpa fitur, Zirah, Kamuflase, Kedip, Bunga); Lendi & transformasi: `sim28` (Lendi terhalang sampai ke tim, masuk lingkaran tugu, wujud lama→baru); Level 3: `sim27` (siklus pasang,
   hanyut, tabrakan `p`/`r`, fase Tirta, bot tamat di semua kesulitan & ukuran tim); Level 4: 5 tes "Level 4 · …" di harness
   permanen + `--matriks` menambah "Matriks Lv4" (12 kombinasi, benih 3300 + 10·jumlah + kesulitan); Level 5: 5 tes
-  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); Level 6: 6 tes "Level 6 · …" + "Matriks Lv6" (benih 3500 + 10·jumlah + kesulitan); Level 7: 5 tes "Level 7 · …" + "Matriks Lv7" (benih 3600 + 10·jumlah + kesulitan); Level 8: 5 tes "Level 8 · …" + "Matriks Lv8" (benih 3700 + 10·jumlah + kesulitan); Level 9: 5 tes "Level 9 · …" + "Matriks Lv9" (benih 3800 + 10·jumlah + kesulitan); Level 10: 5 tes "Level 10 · …" + "Matriks Lv10" (benih 3900 + 10·jumlah + kesulitan); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
+  "Level 5 · …" + "Matriks Lv5" (benih 3400 + 10·jumlah + kesulitan); Level 6: 6 tes "Level 6 · …" + "Matriks Lv6" (benih 3500 + 10·jumlah + kesulitan); Level 7: 5 tes "Level 7 · …" + "Matriks Lv7" (benih 3600 + 10·jumlah + kesulitan); Level 8: 5 tes "Level 8 · …" + "Matriks Lv8" (benih 3700 + 10·jumlah + kesulitan); Level 9: 5 tes "Level 9 · …" + "Matriks Lv9" (benih 3800 + 10·jumlah + kesulitan); Level 10: 5 tes "Level 10 · …" + "Matriks Lv10" (benih 3900 + 10·jumlah + kesulitan); Level 11: 7 tes "Level 11 · …" + "Matriks Lv11" (benih 4000 + 10·jumlah + kesulitan; fase Tahan diuji dengan `lukaiMusuh` langsung tiap frame); musik: `sim23` (AudioContext tiruan mencatat oscillator; `setInterval` ditangkap lalu dipanggil
   manual sambil memajukan `currentTime`).
+
+- **Dimensi Perbatasan (Lv11, Tahap 8)** — keputusan sementara Claude, perlu ditinjau pemilik:
+  - Ke **timur**, 100×22, tanpa tugu (`adaJatahTugu`: jatah awal = akhir = 10, tanpa upgrade di level). Zona bos dimulai lewat adegan
+    pertemuan, bukan kotak zona saja.
+  - Ruang hampa tetap padat (tema cerah: tidak jatuh/mati); jembatan padam juga hanya menggeser ke darat. Portal pendek memindahkan
+    **seluruh** rombongan supaya tidak ada yang tertinggal di pulau lain (kamera satu layar).
+  - Arka memakai ulang pola fase kebal/panggilan (Lv4 bayangan, Lv10 Gelombang Kabut & pusaran) + perisai sesaat, supaya bos terakhir
+    merangkum perjalanan. Ilusi tidak bertanda Tanda di tangan (rupa `tanpaTanda`).
+  - **Fase Tahan** tanpa bar HP dan tanpa game over (`e.d.abadi` di `lukaiMusuh` hanya mereset `diserangT`): kemenangan cerita datang dari
+    Lendi, bukan damage. Kemajuan hanya saat Arka terus diserang, jadi pemain tetap "bertarung".
+  - Ratu tidak tampil di dalam dimensi (CERITA §9); kamera ke alat lewat baris `fokus`. Ucapan pendek selama bermain = gelembung kata,
+    bukan adegan, supaya level panjang tidak sering berhenti.
+  - Menu: inset Lv11 baru tampil setelah Lv10 tamat (atau sedang dipilih), anti-spoiler. Galeri masih menulis 10 level.
 
 ## Menambah konten
 - **Peran:** entri di `PERAN` + aksesori di `GAMBAR_PERAN`. Serangan/pasif/skill jenis baru → `SERANG`/`PASIF`/
@@ -539,6 +561,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 18-12-2026 Level 11 Dimensi Perbatasan (jembatan energi, portal pendek, Arka 3 fase, fase Tahan, ending sampai TAMAT, inset menu,
+  2 lagu): lulus harness + matriks Lv11 + screenshot Edge; **belum diuji di HP**.
 - 18-12-2026 keduabelas Warisan Legenda aktif (sebelas baru di warisan.js, rupa masing-masing): lulus harness (uji per peran +
   smoke 12 Warisan × musuh aktif) + screenshot rupa & efek; **belum diuji di HP**, angka masih sementara.
 - 18-12-2026 pilihan upgrade dua langkah (tugu & tahap kartu, HP ◀ ▶ PILIH) + siluet Sang Pemudar di prolog: lulus harness +

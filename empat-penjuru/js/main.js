@@ -123,6 +123,8 @@ function didalamZona(p, z) {
 function tujuanTim() {
   const ruang = tujuanRuang(); // Lv10 setelah bos: meja lalu portal di ruang penelitian (kelabu.js)
   if (ruang) return ruang;
+  const pb = tujuanPerbatasan(); // Lv11: portal pendek ke pulau berikutnya (perbatasan.js)
+  if (pb) return pb;
   if (zonaTuguMenunggu() >= 0) return { x: L.tugu.x, y: L.tugu.y };
   const pelat = L.zonaAktif < 0 ? pelatTerjangkau() : null; // pintu kristal tertutup: injak pelatnya dulu (gua.js)
   if (pelat) return { x: pelat.x, y: pelat.y, pelat: true };
@@ -176,10 +178,12 @@ function updateAlur(dt) {
       const singgah = (!L.tester || L.tester.putarCerita) && CERITA.singgah && CERITA.singgah[G.levelIdx + 1]; // tester: hanya bila "Putar cerita"
       // Lv10: adegan Arka, lalu tim menuruni tangga ke ruang penelitian (kelabu.js); level selesai di portal
       const ruang = L.def.jebakanGerbang && L.portal && !L.tester;
+      if (L.perbatasan && (!L.tester || L.tester.putarCerita)) { akhirArka(); return; } // Lv11: Arka kehilangan akal → fase Tahan (perbatasan.js)
       mulaiCerita(CERITA.bos[G.levelIdx + 1], ruang ? bukaRuangBawah : singgah ? () => mulaiCerita(singgah, selesaiLevel) : selesaiLevel);
     }
     return;
   }
+  if (L.tahan) { alurTahan(dt); return; } // Lv11 "Tahan perhatian Arka": tanpa game over, tanpa zona (perbatasan.js)
   // Tim tumbang semua → bangkit lagi di pos terakhir (zona diulang).
   if (G.kalahT > 0) {
     G.kalahT -= dt;
@@ -195,6 +199,7 @@ function updateAlur(dt) {
     if (G.mulaiT > 0) return;
     const k = L.zona.findIndex(z => z.status !== 'beres');
     if (k >= 0 && L.zona[k].bos && L.tugu) return; // zona bos dimulai lewat Tugu Segel (tugu.js)
+    if (k >= 0 && L.zona[k].bos && tahanZonaBos(k)) return; // Lv11: adegan pertemuan dengan Arka dulu (perbatasan.js)
     if (k >= 0 && tim.some(p => !p.tumbang && didalamZona(p, L.zona[k]))) aktifkanZona(k);
     return;
   }
@@ -273,6 +278,7 @@ function selesaiLevel() {
   html += '</table>';
   // Lv10 bukan akhir cerita (Arka pergi ke balik portal): jangan tampilkan "semua level tamat"
   document.getElementById('akhirJudul').textContent = L.def.jebakanGerbang ? 'Sang Pemudar kalah! Perjalanan belum selesai…' :
+    L.perbatasan ? 'EMPAT PENJURU — TAMAT! 🎉' : // Lv11: akhir cerita
     L.def.nama + ' aman!' + (G.levelIdx + 1 >= LEVEL.length ? ' Semua level tamat! 🎉' : '');
   html = '<p>Level ' + (G.levelIdx + 1) + ' · ' + KES().nama + '</p>' + html;
   isi.innerHTML = html;
@@ -371,6 +377,7 @@ function update(dt) {
   updateBenteng(dt); // jebakan duri, tuas Perisai Uap (benteng.js)
   updateAwan(dt); // arus angin, petir, Mata Badai (awan.js)
   updateKelabu(dt); // pusaran Kabut, Jantung Kabut, ruang penelitian (kelabu.js)
+  updatePerbatasan(dt); // jembatan energi, portal pendek, adegan Lv11 (perbatasan.js)
   updateLendi(dt);
   aturKamera(false, dt);
 }
@@ -492,7 +499,7 @@ function levelTerbuka(i) {
 // Menu: peta (peta.js) memilih lokasi; panel menampilkan lokasi terpilih, status tamat per kesulitan, dan MULAI.
 function segarkanMenu() {
   if (!levelTerbuka(G.levelIdx)) G.levelIdx = 0;
-  if (G.petaPilih == null || !LOKASI_PETA[G.petaPilih]) G.petaPilih = G.levelIdx;
+  if (G.petaPilih == null || !lokasiAda(G.petaPilih)) G.petaPilih = G.levelIdx;
   const i = G.petaPilih, buka = levelTerbuka(i), tamat = tamatDiMana(i).map(k => KESULITAN[k].nama);
   document.getElementById('namaLokasi').textContent = 'Level ' + (i + 1) + ' · ' + namaLokasi(i);
   const status = document.getElementById('statusLokasi');

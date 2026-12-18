@@ -350,7 +350,7 @@ function gambarBonekaBawah(o) {
 }
 function gambarBonekaAtas(o, wkt) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (o.boneka === 'tidur' && !o.bangun && o.jenis !== 'pemudar') { // Sang Pemudar tidak tidur: melayang menunggu (Lv10)
+  if (o.boneka === 'tidur' && !o.bangun && o.jenis !== 'pemudar' && o.jenis !== 'arka') { // Sang Pemudar tidak tidur: melayang menunggu (Lv10)
     if (o.jenis === 'rajaGoblin') { // mata terpejam
       const y = o.y - o.lompatTinggi - 15.2;
       for (const x of [o.x + 10.4, o.x - 4.8]) {
@@ -386,7 +386,7 @@ function gambarBonekaAtas(o, wkt) {
 }
 // dipanggil kalahkanMusuh untuk bos: Penjaga/dirasuki dimurnikan, penjahat pusing (kabur lewat adegan), cermin retak
 function bosDikalahkan(e) {
-  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : e.d.rusak ? 'rusak' : e.d.lemah ? 'lemah' : 'murni');
+  L.bosMurni = bonekaBos(e.jenis, e.x, e.y, e.d.kabur ? 'pusing' : e.d.retak ? 'retak' : e.d.rusak ? 'rusak' : e.d.lemah ? 'lemah' : e.d.berlutut ? 'berlutut' : 'murni');
   if (e.d.retak) { G.kilat = 0.3; Snd.main('tink'); }
   G.lambatT = 1.0;
   G.fokus = { x: e.x, y: e.y - 10, z: cam.z * 1.3, lambat: true };
@@ -495,7 +495,7 @@ function buatLendi(x, y) { return { lendi: true, x, y, r: 10, d: {}, hadap: 0, g
 const posisiLendiValid = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < L.w * T && y < L.h * T;
 function updateLendi(dt) {
   const q = L.lendi;
-  if (!q) return;
+  if (!q || q.dikendali) return; // Lv11: Lendi mengendap ke alat Arka (perbatasan.js)
   const hidup = timBerdiri().filter(p => posisiLendiValid(p.x, p.y));
   let cx = 0, cy = 0;
   for (const p of hidup) { cx += p.x; cy += p.y; }

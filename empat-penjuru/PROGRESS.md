@@ -1,5 +1,48 @@
 # Progres Empat Penjuru
 
+## Tahap 8 (bagian 8): Level 11 Dimensi Perbatasan — level terakhir & ending · 18 Desember 2026 (WIB)
+
+Perintah pemilik: "lanjut level 11, commit, push. nanti saya cek." Semua dibuat mengikuti NASKAH/CERITA bagian Level 11; bagian
+yang tidak dirinci adalah **tafsiran Claude**, dan semua baris dialog baru adalah **usulan** (pemilik boleh mengubah).
+
+- **Peta** 100×22 ke **timur** (dari portal di bawah Benteng Kelabu): pulau pecahan alam (bunga/hutan/pantai, portal pulang `O` di
+  belakang titik mulai) → jembatan energi → pulau arus (es, pasir isap, kristal, lumpur) → **portal pendek** `P` → reruntuhan
+  melayang (lajur duri, pilar, tarikan energi `a`) → arena Arka (alat `A` berkubah di tepi timur, empat titik Penjaga).
+  Ruang hampa = petak `~` dengan `gaya.perbatasan` (langit berbintang, padat).
+- **Jembatan energi** `E`: menyala → berkedip → padam bergiliran; padam = padat, yang masih di atasnya didorong ke darat **tanpa luka**
+  (sama dengan air pasang Lv3). **Portal pendek**: setelah zona 2 beres, satu pahlawan mendekat → seluruh rombongan + Lendi pindah.
+- **Gelembung kata** (`kata()`): ucapan pendek Lendi/Arka/Penjaga tanpa menghentikan permainan (dipakai di jalan, saat bertarung,
+  dan fase Tahan). Usulan Claude agar level panjang ini tetap bercerita tanpa banyak jeda.
+- **Arka** (3 fase, angka sementara: HP 3200, perisai sesaat −70% damage tiap ±13 dtk):
+  - Fase 1: Bola Arka (meteor), Naga Arka (lajur), Kedip (pindah menjauh dari tim).
+  - 66% **Kabut**: arena berkabut, ilusi Arka (maks 2, satu-satunya yang asli bertanda di tangan), lalu bayangan pahlawan bila ilusi
+    penuh; + Gelombang Kabut. Memakai ulang pola fase Lv4/Lv10.
+  - 33% **Melampaui batas**: arena retak, Retakan Hampa (lajur melewati pahlawan), Hujan Meteor, tarikan energi sementara di dekat
+    pahlawan.
+  - Kalah → berlutut, **kubah alat pecah** (pukulan terakhir pemain membuka alat).
+- **"Seolah Arka menang"** (`bos[11]`): Arka membuka Hampa, arena memudar, tim terhempas; **empat Penjaga datang** (Tirta dulu),
+  membelenggu Arka; pahlawan bangkit; Lendi menyelinap.
+- **Fase Tahan** (tafsiran Claude untuk "tahan perhatian Arka"): Arka terbelenggu **tanpa bar HP**, menembak terus (makin kuat
+  seiring waktu). Lendi maju dari batu ke batu **hanya selama Arka diserang**; berhenti ±2,4 dtk tanpa serangan = Arka menoleh,
+  Lendi membeku. **Tanpa game over**: semua tumbang → bangkit sendiri 3 dtk. Lama total ±26 dtk serangan (`TAHAN.lama`).
+- **Ending** (urutan): "lupa" (Lendi di atas alat: "Hei." / "Apa kamu melupakan sesuatu?") → "akhir" (klik, Arka terseret ke
+  retakan, warna kembali) → sinema "Kembali ke Arunika…" → "pulang" (Kirana di peta aliran pulih) → "tamat" (montase lima Penjaga
+  tersenyum, halaman istana dengan Gerbang terbuka, Lendi, ilustrasi monumen empat pahlawan + patung kecil Lendi dan tasnya) →
+  layar ringkasan **"EMPAT PENJURU — TAMAT! 🎉"**.
+- **Kosakata**: "Dimensi Perbatasan" hanya judul tempat (menu & banner), tidak diucapkan. Ratu tidak tampil/berbicara di dalam
+  dimensi; baris Ratu baru di `pulang` dan `tamat` (sudah di Arunika).
+- **Menu**: Lv11 tidak punya lokasi di daratan. Setelah Lv10 tamat muncul retakan ungu di samping Benteng Kelabu + kotak inset
+  "Dimensi Perbatasan" di pojok kanan bawah peta (bisa diketuk / ←→). Sebelum itu tidak ada tanda apa pun (anti-spoiler).
+- **Musik**: 2 lagu baru `perbatasan` (jelajah) dan `bosArka` (bos + fase Tahan).
+- **Galeri dan CLAUDE.md root tidak diubah** (masih "10 level"), mengikuti aturan anti-spoiler Lv11. Pemilik yang memutuskan kapan diubah.
+- **Parameter sementara**: `JEMBATAN_ENERGI`, `PORTAL_PENDEK`, `ARKA`, `TAHAN` (perbatasan.js), HP & jurus Arka (data-musuh.js).
+  Bot solo Normal: Arka ±35 dtk (Pemudar ±34 dtk).
+- **Belum dibuat / perlu keputusan pemilik**: dialog peta `peta[11]` dan baris narator ending adalah usulan Claude (NASKAH tanpa
+  dialog di sana); Penjaga di fase Tahan hanya boneka (tidak menyerang); belum ada bunyi khusus "klik" alat.
+- **Uji**: 7 tes "Level 11 · …" (peta terjangkau + jembatan, portal pendek + adegan, tiga fase Arka + kubah, fase Tahan sampai TAMAT,
+  kosakata naskah, inset menu, bot solo & 4 bot) + "Matriks Lv11" di `--matriks` (benih 4000 + 10·jumlah + kesulitan, 12/12 tamat).
+  Screenshot Edge 900×420 (pulau awal, pertarungan, Hampa, fase Tahan, montase, monumen, menu inset). **Belum diuji di HP.**
+
 ## Keduabelas Warisan Legenda aktif · 18 Desember 2026 (WIB)
 
 Perintah pemilik: "mending sekalian saja dibuat dulu semua, commit, push, supaya saya bisa tes di mana saja". Sebelas Warisan

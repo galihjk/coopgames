@@ -1,0 +1,808 @@
+'use strict';
+// =====================================================================
+// perbatasan.js — Dimensi Perbatasan (Level 11, level terakhir). Dimuat setelah sinema.js.
+//   ~  ruang hampa   : di gaya.perbatasan, petak air digambar sebagai langit berbintang di bawah pulau melayang. Padat,
+//                      tembakan & musuh terbang lewat (sayap Peri juga tidak bisa melintas).
+//   E  jembatan energi: menyala → berkedip → padam bergiliran (JEMBATAN_ENERGI). Padam = padat; yang masih berdiri di
+//                      atasnya terdorong ke daratan terdekat (tanpa luka).
+//   P / Q            : portal pendek (zona `portalPendek`) aktif setelah zonanya beres; pahlawan mana pun mendekat → seluruh
+//                      rombongan (dan Lendi) berpindah ke titik tiba Q di pulau berikutnya.
+//   A                : alat Arka di tepi arena, dilindungi kubah sampai Arka kalah; retakan Hampa di ruang hampa di
+//                      belakangnya. O = portal pulang di belakang titik mulai (ditopang tugu-tugu di Arunika).
+//   alur             : adegan masuk → zona 1–3 (zona `lihatAlat` beres → adegan alat) → masuk arena: adegan pertemuan
+//                      (tahanZonaBos) → Arka 3 fase (data-musuh.js) → bos[11] "Seolah Arka menang" (Penjaga datang) →
+//                      fase TAHAN (mulaiTahan/alurTahan: Arka terbelenggu tanpa bar HP, Lendi maju selama Arka diserang,
+//                      tanpa game over) → adegan "lupa", "akhir", sinema kembali, "pulang", ending (CERITA.tamat) →
+//                      selesaiLevel (TAMAT).
+// Semua adegan memakai CERITA.perbatasan.* (data-cerita.js); di Arena Tester hanya bila "Putar cerita" dicentang.
+// =====================================================================
+
+const JEMBATAN_ENERGI = { nyala: 4.4, kedip: 1.2, padam: 2.2, geser: 0.4 }; // dtk; geser = lama terdorong ke darat
+const PORTAL_PENDEK = { r: 1.5 * T };
+const ARKA = { perisai: 2.2, kurang: 0.3, jedaPerisai: 13, jedaPanggil: 12, jedaPusaran: 9, lamaPusaran: 6, batasIlusi: 2 };
+const TAHAN = { lama: 26, toleh: 2.4, bangkit: 3 }; // dtk serangan yang dibutuhkan Lendi, dtk tanpa serangan sebelum Arka menoleh
+const RETAKAN_HAMPA = { dx: 2.4 * T }; // retakan Hampa di ruang hampa, di belakang alat
+
+const adeganPerbatasan = nama => (!L.tester || L.tester.putarCerita) && CERITA.perbatasan ? CERITA.perbatasan[nama] : null;
+
+function siapkanPerbatasan() {
+  L.perbatasan = !!(L.def.gaya && L.def.gaya.perbatasan);
+  L.petakE = []; L.portalPendek = null; L.titikTiba = null; L.alat = null; L.portalPulang = null; L.batuLendi = [];
+  L.jembatanT = 0; L.jembatanFase = 'nyala'; L.tipsJembatan = false; L.sudahMasuk = false; L.sudahBertemu = false;
+  L.lihatAlat = false; L.lompatPortal = false; L.arenaKabut = false; L.arenaRetak = false; L.tahan = null;
+  L.penjagaFinal = null; L.belenggu = false; L.kata = []; L.hampa = null; L.pudarHampa = null; L.kataAman = false;
+  if (!L.perbatasan) return;
+  const rata = ch => { let sx = 0, sy = 0, n = 0; for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.peta[y][x] === ch) { sx += x; sy += y; n++; } return n ? { x: (sx / n + 0.5) * T, y: (sy / n + 0.5) * T } : null; };
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.peta[y][x] === 'E') L.petakE.push({ x, y });
+  L.portalPendek = rata('P'); L.titikTiba = rata('Q'); L.portalPulang = rata('O');
+  const a = rata('A');
+  if (a) L.alat = { x: a.x, y: a.y, kubah: true, pecah: 0, kristal: 0 };
+  // batu persembunyian Lendi: pilar di arena (zona bos), urut dari barat ke timur menuju alat
+  const zb = L.zona.find(z => z.bos);
+  if (zb) for (let y = zb.y; y < zb.y + zb.h; y++) for (let x = zb.x; x < zb.x + zb.w; x++) if (L.peta[y][x] === 'u') L.batuLendi.push({ x: (x + 0.5) * T, y: (y + 0.5) * T });
+  L.batuLendi.sort((p, q) => p.x - q.x);
+  if (L.bosXY) L.bosTidur = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'tidur'); // Arka melayang menunggu di tengah arena
+}
+
+// ---------- jembatan energi ----------
+const SIKLUS_JEMBATAN = () => JEMBATAN_ENERGI.nyala + JEMBATAN_ENERGI.kedip + JEMBATAN_ENERGI.padam;
+function faseJembatan() {
+  const t = (L.jembatanT || 0) % SIKLUS_JEMBATAN();
+  return t < JEMBATAN_ENERGI.nyala ? 'nyala' : t < JEMBATAN_ENERGI.nyala + JEMBATAN_ENERGI.kedip ? 'kedip' : 'padam';
+}
+const jembatanPadam = () => !!L && L.perbatasan && faseJembatan() === 'padam';
+const halangiGeserE = (x, y) => petak(x, y) !== 'E' && padat(x, y);
+const diJembatanE = o => {
+  const x0 = Math.floor((o.x - o.r) / T), x1 = Math.floor((o.x + o.r) / T), y0 = Math.floor((o.y - o.r) / T), y1 = Math.floor((o.y + o.r) / T);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (petak(x, y) === 'E') return true;
+  return false;
+};
+function updateJembatan(dt) {
+  if (!L.petakE.length) return;
+  L.jembatanT += dt;
+  const f = faseJembatan();
+  if (f !== L.jembatanFase) {
+    if (f === 'padam') for (const o of [...tim, ...musuh]) { // yang masih berdiri di jembatan terdorong ke darat
+      if (o.hidup === false || (o.d && o.d.terbang) || !diJembatanE(o) || !tabrak(o.x, o.y, o.r)) continue;
+      const q = daratDekat(o);
+      if (q) { o.geserE = { x0: o.x, y0: o.y, x1: q.x, y1: q.y, t: 0 }; for (let i = 0; i < 8; i++) partikel.push(percikan(o.x, o.y, '#9ff0ff', 100)); }
+    }
+    if (f === 'kedip') Snd.main('tink');
+    L.jembatanFase = f;
+  }
+  for (const o of [...tim, ...musuh]) {
+    const h = o.geserE;
+    if (!h) continue;
+    h.t += dt;
+    const k = Math.min(1, h.t / JEMBATAN_ENERGI.geser), e = 1 - (1 - k) * (1 - k);
+    gerakPaksa(o, lerp(h.x0, h.x1, e) - o.x, lerp(h.y0, h.y1, e) - o.y, halangiGeserE);
+    if (k >= 1) o.geserE = null;
+  }
+  if (!L.tipsJembatan && tim.some(p => !p.bot && !p.tumbang && L.petakE.some(q => Math.hypot((q.x + 0.5) * T - p.x, (q.y + 0.5) * T - p.y) < 4 * T))) {
+    L.tipsJembatan = true; pasangBanner('Jembatan energi! Menyeberang selagi menyala', 2.6);
+  }
+}
+
+// ---------- ucapan pendek di dunia (gelembung kata, tanpa menghentikan permainan) ----------
+function kata(siapa, teks, lama) {
+  if (!L || L.tester?.arenaDummy) return;
+  L.kata = (L.kata || []).filter(k => k.siapa !== siapa);
+  L.kata.push({ siapa, teks, t: 0, lama: lama || Math.max(2.6, teks.length * 0.065) });
+}
+const kataArka = teks => kata('arka', teks, 3.4);
+function posKata(siapa) {
+  if (siapa === 'lendi') return L.lendi;
+  if (siapa === 'arka') return musuh.find(e => e.hidup && (e.jenis === 'arka' || e.jenis === 'arkaBelenggu')) || L.bosMurni || L.bosTidur;
+  return (L.penjagaFinal || []).find(q => q.jenis === siapa) || null;
+}
+
+// ---------- Arka (dipanggil SERANGAN_M / TIAP.arka, data-musuh.js) ----------
+function tujuanKedipArka(e) {
+  const z = L.zona.find(q => q.bos), hidup = tim.filter(p => !p.tumbang);
+  const cx = hidup.length ? hidup.reduce((s, p) => s + p.x, 0) / hidup.length : e.x, cy = hidup.length ? hidup.reduce((s, p) => s + p.y, 0) / hidup.length : e.y;
+  for (let i = 0; i < 30 && z; i++) {
+    const x = (z.x + 1 + Math.random() * (z.w - 2)) * T, y = (z.y + 1 + Math.random() * (z.h - 2)) * T, d = Math.hypot(x - cx, y - cy);
+    if (d < 140 || d > 320 || tabrak(x, y, e.r + 4) || petak(Math.floor(x / T), Math.floor(y / T)) === 'A') continue;
+    return { x, y };
+  }
+  return { x: e.x, y: e.y };
+}
+function panggilIlusiArka(e) {
+  const ada = musuh.filter(q => q.hidup && q.d.ilusi).length, n = ARKA.batasIlusi - ada;
+  if (n <= 0) return false;
+  for (let i = 0; i < n; i++) {
+    const s = rnd(0, TAU), q = titikBebasDekat(e.x + Math.cos(s) * 120, e.y + Math.sin(s) * 90, MUSUH.ilusiArka.r);
+    musuh.push(buatMusuh('ilusiArka', q.x, q.y, L.pengaliNyawa));
+    for (let k = 0; k < 10; k++) partikel.push(percikan(q.x, q.y, '#8a84a0', 100));
+  }
+  if (!L.tester?.arenaDummy) pasangBanner('Ilusi Arka! Cari yang bertanda di tangannya', 2.4);
+  Snd.main('tanda');
+  return true;
+}
+function panggilBayanganPahlawan(e) {
+  const batas = tim.length >= 3 ? 2 : 1;
+  if (musuh.filter(q => q.hidup && q.d.bayangan).length >= batas) return false;
+  const hidup = tim.filter(p => !p.tumbang);
+  if (!hidup.length) return false;
+  const jenis = JENIS_BAYANGAN[acak(hidup).peranId], s = rnd(0, TAU);
+  const q = titikBebasDekat(e.x + Math.cos(s) * (e.r + 50), e.y + Math.sin(s) * (e.r + 40), MUSUH[jenis].r);
+  musuh.push(buatMusuh(jenis, q.x, q.y, L.pengaliNyawa));
+  for (let i = 0; i < 10; i++) partikel.push(percikan(q.x, q.y, '#8a84a0', 110));
+  Snd.main('tanda');
+  return true;
+}
+// fase 3: tarikan gravitasi sementara di dekat seorang pahlawan (memakai mesin pusaran kelabu.js)
+function pusaranArka(e) {
+  const hidup = tim.filter(p => !p.tumbang);
+  if (!hidup.length) return;
+  const p = acak(hidup), s = rnd(0, TAU), q = titikBebasDekat(p.x + Math.cos(s) * 80, p.y + Math.sin(s) * 80, 10);
+  L.pusaran.push({ x: q.x, y: q.y, lukaT: 0.6, sisa: ARKA.lamaPusaran, arka: true });
+  for (let i = 0; i < 12; i++) partikel.push(percikan(q.x, q.y, '#a060ff', 120));
+  Snd.main('sembur');
+}
+
+// ---------- alur level (dipanggil main.js) ----------
+function updatePerbatasan(dt) {
+  if (!L.perbatasan) return;
+  updateJembatan(dt);
+  for (const k of L.kata) k.t += dt;
+  L.kata = L.kata.filter(k => k.t < k.lama);
+  // pusaran sementara Arka habis
+  if (L.pusaran.some(q => q.sisa != null)) {
+    for (const q of L.pusaran) if (q.sisa != null) q.sisa -= dt;
+    L.pusaran = L.pusaran.filter(q => q.sisa == null || q.sisa > 0);
+  }
+  const zb = L.zona.find(z => z.bos);
+  // boneka Arka hilang saat Arka sungguhan muncul; kembali bila tim tumbang & arena diulang
+  if (L.bosTidur && L.bosTidur.jenis === 'arka' && musuh.some(e => e.jenis === 'arka')) L.bosTidur = null;
+  if (zb && zb.status === 'tunggu' && !L.bosTidur && !L.bosMurni && !L.tahan && L.bosXY) {
+    L.bosTidur = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'tidur');
+    L.arenaKabut = L.arenaRetak = false; L.pusaran = L.pusaran.filter(q => !q.arka);
+  }
+  // kubah alat pecah tepat saat Arka kalah (pukulan terakhir pemain)
+  if (L.alat && L.alat.kubah && L.bosMurni && L.bosMurni.jenis === 'arka') pecahKubahAlat();
+  if (G.mode !== 'main' || G.menangT > 0) return;
+  if (!L.sudahMasuk) { L.sudahMasuk = true; mulaiCerita(adeganPerbatasan('masuk')); return; }
+  const z = L.zona;
+  if (!L.kataAman && z[0] && z[0].status === 'beres' && L.zonaAktif < 0) { L.kataAman = true; kata('lendi', 'Bunga, hutan, pantai… seperti seluruh perjalanan kita ditumpahkan ke sini!'); }
+  // portal pendek: zonanya beres → pahlawan mana pun mendekat → seluruh rombongan berpindah
+  const zp = z.find(q => q.portalPendek);
+  if (zp && zp.status === 'beres' && !L.lompatPortal && L.portalPendek && L.titikTiba &&
+      tim.some(p => !p.tumbang && jarak(p, L.portalPendek) < PORTAL_PENDEK.r)) lompatPortalPendek();
+  // zona sebelum arena beres → adegan alat dari kejauhan
+  const za = z.find(q => q.lihatAlat);
+  if (za && za.status === 'beres' && !L.lihatAlat && L.zonaAktif < 0) { L.lihatAlat = true; mulaiCerita(adeganPerbatasan('alat')); }
+}
+function lompatPortalPendek() {
+  L.lompatPortal = true;
+  sinema({
+    lama: 1.3,
+    mulai() { G.fokus = { x: L.portalPendek.x, y: L.portalPendek.y, z: cam.z * 1.1 }; Snd.main('tandaNaik'); },
+    tiap(k) {
+      if (k >= 0.5 && !this.pindah) {
+        this.pindah = true; G.kilat = 0.3;
+        const n = tim.length;
+        tim.forEach((p, i) => {
+          const s = i / Math.max(1, n) * TAU, q = titikBebasDekat(L.titikTiba.x + Math.cos(s) * 26, L.titikTiba.y + Math.sin(s) * 22, p.r);
+          p.x = q.x; p.y = q.y; p.vx = p.vy = 0; p.geserE = null; p.luncur = null;
+        });
+        if (L.lendi) { const q = titikBebasDekat(L.titikTiba.x - 30, L.titikTiba.y + 26, L.lendi.r); L.lendi.x = q.x; L.lendi.y = q.y; L.lendi.loncat = null; }
+        G.fokus = { x: L.titikTiba.x, y: L.titikTiba.y, z: cam.z };
+        aturKamera(true);
+      }
+    },
+    selesai() { G.fokus = null; kata('lendi', 'Aku lebih suka jembatan biasa! Bahkan jembatan Golem yang miring itu!'); },
+  })(() => {});
+}
+// Bot: menuju portal pendek bila zonanya sudah beres dan rombongan belum melompat.
+function tujuanPerbatasan() {
+  if (!L || !L.perbatasan) return null;
+  const zp = L.zona.find(q => q.portalPendek);
+  if (zp && zp.status === 'beres' && !L.lompatPortal && L.portalPendek) return { x: L.portalPendek.x, y: L.portalPendek.y, pelat: true }; // berdiri tepat di portal
+  if (L.tahan && L.bosXY) return { x: L.bosXY.x - 3 * T, y: L.bosXY.y };
+  return null;
+}
+// Zona bos: sebelum aktif pertama kali, adegan pertemuan dengan Arka. true = updateAlur tidak perlu memeriksa zona ini.
+function tahanZonaBos(k) {
+  if (!L.perbatasan || L.sudahBertemu) return false;
+  if (!tim.some(p => !p.tumbang && didalamZona(p, L.zona[k]))) return true;
+  L.sudahBertemu = true;
+  mulaiCerita(adeganPerbatasan('bertemu'), () => { aktifkanZona(k); L.gelT = 0.3; });
+  return true;
+}
+// Setelah Arka kalah (main.js, G.menangT habis).
+function akhirArka() {
+  mulaiCerita(CERITA.bos[11] && (!L.tester || L.tester.putarCerita) ? CERITA.bos[11] : null, mulaiTahan);
+}
+function pecahKubahAlat() {
+  const a = L.alat;
+  a.kubah = false; a.pecah = performance.now() / 1000;
+  for (let i = 0; i < 26; i++) partikel.push({ x: a.x + rnd(-40, 40), y: a.y - rnd(0, 50), vx: rnd(-170, 170), vy: rnd(-200, -20), g: 280, t: 0, tMax: rnd(0.6, 1.1), uk: rnd(3, 6), warna: acak(['#c9a8ff', '#ffffff', '#8fd0ff']), jenis: 'kotak', putar: rnd(0, 6) });
+  Snd.main('tink');
+}
+
+// ---------- fase TAHAN: "Tahan perhatian Arka" (tanpa bar HP, tanpa game over) ----------
+function mulaiTahan() {
+  if (!L.penjagaFinal) AKSI_PERBATASAN.penjagaDatang();
+  AKSI_PERBATASAN.belenggu(); AKSI_PERBATASAN.pahlawanBangkit(); AKSI_PERBATASAN.lendiSelinap();
+  musuh = []; bahaya = []; peluru = peluru.filter(b => b.pihak !== 'musuh');
+  L.bosMurni = null; L.bosTidur = null;
+  const e = buatMusuh('arkaBelenggu', L.bosXY.x, L.bosXY.y, 1);
+  e.muncul = 0; e.cd = 2.2; e.diserangT = 0;
+  musuh.push(e);
+  L.tahan = { k: 0, toleh: false, tolehN: 0, bangkitT: 0, selesai: false, kataK: 0 };
+  L.musikPaksa = 'bosArka';
+  kata('fajar', 'Terus serang! Buat dia sibuk!', 3);
+  if (L.tester) L.tester.tahan = true;
+}
+function titikLendiTahan() {
+  const b = L.batuLendi, pusat = L.bosXY, jalur = [];
+  for (const q of b) { // sisi batu yang membelakangi Arka
+    const dx = q.x - pusat.x, dy = q.y - pusat.y, d = Math.hypot(dx, dy) || 1;
+    jalur.push(titikBebasDekat(q.x + dx / d * 0.95 * T, q.y + dy / d * 0.95 * T, 10));
+  }
+  if (L.alat) jalur.push(titikBebasDekat(L.alat.x - 0.2 * T, L.alat.y + 1.6 * T, 10));
+  return jalur;
+}
+// posisi Lendi pada kemajuan k: diam di balik batu, lalu melompat ke batu berikutnya
+function posLendiTahan(k) {
+  const j = L.tahan.jalur || (L.tahan.jalur = titikLendiTahan());
+  if (j.length < 2) return j[0] || L.mulai;
+  const u = clamp(k, 0, 1) * (j.length - 1), i = Math.min(j.length - 2, Math.floor(u)), f = u - i;
+  if (f < 0.6) return { x: j[i].x, y: j[i].y, diam: true };
+  const g = (f - 0.6) / 0.4;
+  return { x: lerp(j[i].x, j[i + 1].x, g), y: lerp(j[i].y, j[i + 1].y, g), lompat: Math.sin(g * Math.PI) };
+}
+// dipanggil updateAlur (main.js) selama L.tahan; mengganti cek kalah & zona
+function alurTahan(dt) {
+  const t = L.tahan;
+  if (t.selesai) return;
+  const e = musuh.find(q => q.jenis === 'arkaBelenggu');
+  if (!e) return;
+  // semua tumbang: Penjaga tetap menahan, Lendi bersembunyi, tim bangkit sendiri
+  if (tim.length && tim.every(p => p.tumbang && !(p.bungaT > 0))) {
+    t.bangkitT += dt;
+    if (t.bangkitT >= TAHAN.bangkit) { t.bangkitT = 0; for (const p of tim) bangkitkanPemain(p, 0.6, 2); pasangBanner('Bangkit lagi!', 1.6); }
+  } else t.bangkitT = 0;
+  e.diserangT = (e.diserangT || 0) + dt;
+  const sibuk = e.diserangT < TAHAN.toleh;
+  if (sibuk) {
+    t.k = Math.min(1, t.k + dt / TAHAN.lama);
+    t.toleh = false;
+  } else if (!t.toleh) {
+    t.toleh = true; t.tolehN++;
+    kata(t.tolehN % 2 ? 'tirta' : 'lendi', t.tolehN % 2 ? 'Jangan beri dia waktu bernapas!' : '…Jangan lihat ke sini, jangan lihat ke sini…', 2.6);
+  }
+  const ucap = [[0.12, 'arka', 'Belenggu ini tidak akan bertahan lama!'], [0.35, 'lendi', 'Aku cuma batu… batu yang berjalan pelan…'], [0.6, 'senja', 'Cahaya kami mulai redup!']];
+  while (t.kataK < ucap.length && t.k >= ucap[t.kataK][0]) { const [, s, x] = ucap[t.kataK++]; kata(s, x); }
+  const q = L.lendi;
+  if (q) {
+    const pos = posLendiTahan(t.k);
+    q.x = pos.x; q.y = pos.y; q.lompatTinggi = (pos.lompat || 0) * 14; q.gerak = pos.lompat ? q.gerak + dt : 0;
+    q.wajah = t.toleh ? 'kaget' : 'biasa'; q.mengendap = t.toleh ? 'beku' : 'jalan';
+    q.hadap = 0;
+  }
+  if (t.k >= 1) selesaiTahan();
+}
+function selesaiTahan() {
+  const t = L.tahan;
+  t.selesai = true; t.k = 1;
+  musuh = []; bahaya = []; peluru = peluru.filter(b => b.pihak !== 'musuh');
+  L.pusaran = L.pusaran.filter(q => !q.arka);
+  L.bosMurni = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'belenggu');
+  for (const p of tim) bangkitkanPemain(p, 0.5, 2);
+  urutan([
+    next => mulaiCerita(adeganPerbatasan('lupa'), next),
+    next => mulaiCerita(adeganPerbatasan('akhir'), next),
+    sinema(KEMBALI_ARUNIKA()),
+    next => { L.musikPaksa = undefined; mulaiCerita(adeganPerbatasan('pulang'), next); },
+    next => mulaiCerita(adeganPerbatasan('tamat'), next),
+  ], () => { L.tamat = true; if (L.lendi) L.lendi.dikendali = false; selesaiLevel(); });
+}
+// Rombongan & keempat Penjaga melintasi jalur energi menuju portal pulang; layar memutih.
+const KEMBALI_ARUNIKA = () => ({
+  lama: 3.2,
+  mulai() {
+    AKSI_PERBATASAN.jalanPulang();
+    if (L.portalPulang) G.fokus = { x: (L.portalPulang.x + L.bosXY.x) / 2, y: L.bosXY.y, z: Math.max(0.35, cam.z * 0.55) };
+    Snd.main('tandaNaik');
+  },
+  tiap(k) { if (k > 0.75) G.kilat = Math.max(G.kilat || 0, (k - 0.75) * 2.4); },
+  layar(k) {
+    const f = clamp((k - 0.15) / 0.5, 0, 1);
+    ctx.globalAlpha = f * clamp((1 - k) * 6, 0, 1);
+    ctx.font = 'bold ' + Math.round(clamp(H * 0.05, 14, 24)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    teksTepi('Kembali ke Arunika…', W / 2, H * 0.18, '#fff8e0', 'rgba(30,20,50,0.85)', 4);
+    ctx.globalAlpha = 1;
+  },
+});
+
+// ---------- aksi naskah (digabung ke AKSI_CERITA) ----------
+const nowW = () => performance.now() / 1000;
+const AKSI_PERBATASAN = {
+  lendiLambai() { const q = L && L.lendi; if (q) { q.wajah = 'bingung'; q.lambai = nowW(); } },
+  lendiMinggir() {
+    const q = L && L.lendi, b = L && L.batuLendi[0];
+    if (q && b) lendiLoncat(b.x - 0.9 * T, b.y + 0.6 * T);
+  },
+  sunyi() { if (L) L.musikPaksa = null; },
+  // Arka berdiri lagi, membuka pembatas alat; Hampa membesar, arena memudar kelabu
+  arkaHampa() {
+    if (!L) return;
+    const b = L.bosMurni || (L.bosMurni = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'hampa'));
+    b.boneka = 'hampa'; b.ubah = nowW();
+    L.hampa = { a: 0.2, b: 1, t0: nowW(), lama: 2.4 };
+    L.pudarHampa = { a: 0, b: 0.85, t0: nowW(), lama: 3 };
+    G.goyang = Math.max(G.goyang || 0, 0.5); G.kilat = 0.2; Snd.main('raung');
+  },
+  // gelombang hitam: semua pahlawan terhempas ke tepi arena (sinematik)
+  hempas() {
+    if (!L) return;
+    const c = L.bosXY;
+    for (const p of tim) {
+      const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, q = titikBebasDekat(c.x + dx / d * 6 * T, c.y + dy / d * 5 * T, p.r);
+      p.x = q.x; p.y = q.y; p.vx = p.vy = 0;
+      if (!p.tumbang) { p.tumbang = true; p.hp = 0; p.bangkit = 0; p.terhempas = true; }
+    }
+    efek.push({ jenis: 'aura', x: c.x, y: c.y, r: 7 * T, t: 0, tMax: 0.8 });
+    for (let i = 0; i < 30; i++) partikel.push(percikan(c.x, c.y, '#3a2a5a', 260));
+    G.goyang = Math.max(G.goyang || 0, 0.8); G.kilat = 0.35; Snd.main('dentum');
+  },
+  // keempat Penjaga menerobos masuk dan mengambil posisi di empat penjuru arena
+  penjagaDatang() {
+    if (!L) return;
+    const t0 = nowW();
+    L.penjagaFinal = (L.def.titikPenjuru || []).map(([x, y, j], i) => {
+      const o = bonekaBos(j, (x + 0.5) * T, (y + 0.5) * T, 'murni');
+      o.penjagaFinal = true; o.datang = t0 + i * 0.25; o.skala = 0.55;
+      o.hadap = Math.atan2(L.bosXY.y - o.y, L.bosXY.x - o.x);
+      return o;
+    });
+    L.musikPaksa = 'bosArka';
+    G.kilat = 0.2; Snd.main('ombak');
+  },
+  belenggu() { if (!L) return; L.belenggu = true; const b = L.bosMurni; if (b && b.jenis === 'arka') b.boneka = 'belenggu'; Snd.main('bangkit'); },
+  pahlawanBangkit() { if (!L) return; for (const p of tim) { if (p.terhempas || p.tumbang) bangkitkanPemain(p, 1, 2); p.terhempas = false; } Snd.main('bangkit'); },
+  lendiSelinap() {
+    const q = L && L.lendi;
+    if (!q || !L.tahan && !L.bosXY) return;
+    q.dikendali = true; q.kristal = false;
+    const j = titikLendiTahan();
+    if (j[0]) { q.loncat = { x0: q.x, y0: q.y, k: 0 }; q.x = j[0].x; q.y = j[0].y; }
+  },
+  // "Kalian hanya menunda": Arka melepas satu tangan, Penjaga terdorong mundur
+  arkaLepasTangan() {
+    if (!L) return;
+    for (const o of L.penjagaFinal || []) { const dx = o.x - L.bosXY.x, dy = o.y - L.bosXY.y, d = Math.hypot(dx, dy) || 1; o.x += dx / d * 20; o.y += dy / d * 20; }
+    const b = L.bosMurni; if (b) { b.lepasTangan = true; b.hadap = Math.PI; }
+    G.goyang = Math.max(G.goyang || 0, 0.3); Snd.main('raung');
+  },
+  // Lendi sudah berdiri di atas alat, kristal di tangan
+  lendiDiAlat() {
+    const q = L && L.lendi, a = L && L.alat;
+    if (!q || !a) return;
+    q.dikendali = true; q.loncat = { x0: q.x, y0: q.y, k: 0 }; q.x = a.x; q.y = a.y - 6; q.kristal = true; q.wajah = 'senang'; q.mengendap = null;
+    q.lompatTinggi = 0;
+  },
+  arkaMenoleh() { const b = L && L.bosMurni; if (b) b.hadap = 0; Snd.main('tink'); },
+  // Klik: kristal terpasang. Aliran Hampa & penopang padam, Penjaga melepas belenggu dan menjauh.
+  klik() {
+    if (!L) return;
+    if (L.alat) { L.alat.kristal = nowW(); L.alat.kubah = false; }
+    const q = L.lendi; if (q) q.kristal = false;
+    L.belenggu = false; L.musikPaksa = null;
+    for (const o of L.penjagaFinal || []) { const dx = o.x - L.bosXY.x, dy = o.y - L.bosXY.y, d = Math.hypot(dx, dy) || 1; o.x += dx / d * 40; o.y += dy / d * 40; }
+    G.kilat = 0.3; Snd.main('ubah');
+  },
+  // Hampa yang sudah diserap menarik Arka ke retakan
+  arkaTerseret() {
+    const b = L && L.bosMurni;
+    if (!b || !L.alat) return;
+    b.boneka = 'terseret'; b.terseret = { t0: nowW(), dari: { x: b.x, y: b.y }, ke: { x: L.alat.x + RETAKAN_HAMPA.dx, y: L.alat.y } };
+    G.goyang = Math.max(G.goyang || 0, 0.6); Snd.main('sembur');
+  },
+  // Arka lenyap, pusaran mengerut, warna kembali; jalur ke portal pulang menyala
+  warnaKembali() {
+    if (!L) return;
+    L.bosMurni = null;
+    L.hampa = { a: 1, b: 0.15, t0: nowW(), lama: 2 };
+    L.pudarHampa = { a: 0.85, b: 0, t0: nowW(), lama: 2.4 };
+    L.musikPaksa = 'tenang';
+    const q = L.lendi; if (q) { q.wajah = 'senang'; q.mengendap = null; }
+    for (const p of tim) { const r = titikBebasDekat(L.alat.x - 1.6 * T - Math.random() * 30, L.alat.y + rnd(-30, 30), p.r); p.x = r.x; p.y = r.y; }
+    G.kilat = 0.2; Snd.main('menang');
+  },
+  jalanPulang() { if (L) { L.jalanPulang = nowW(); if (L.lendi) L.lendi.dikendali = true; } },
+};
+Object.assign(AKSI_CERITA, AKSI_PERBATASAN);
+// titik fokus kamera untuk baris naskah dengan `fokus` (cerita.js posPembicara)
+function titikFokusCerita(nama) {
+  if (!L) return null;
+  if (nama === 'alat' && L.alat) return { x: L.alat.x - T, y: L.alat.y };
+  if (nama === 'arena' && L.bosXY) return { x: L.bosXY.x, y: L.bosXY.y };
+  if (nama === 'portal' && L.portalPulang) return { x: L.portalPulang.x, y: L.portalPulang.y };
+  return null;
+}
+const nilaiAnim = o => o ? lerp(o.a, o.b, clamp((nowW() - o.t0) / o.lama, 0, 1)) : 0;
+
+// =====================================================================
+// GAMBAR
+// =====================================================================
+// petak dasar (dunia.js gambarDasarPeta): ruang hampa berbintang; di bawah tepi pulau tampak sisi batu yang menggantung
+function gambarHampaPetak(g, x, y, r) {
+  const px = x * T, py = y * T;
+  g.fillStyle = (x + y) % 2 ? '#211e44' : '#1f1c40'; g.fillRect(px, py, T, T);
+  for (let i = 0; i < 2; i++) if (r() < 0.45) { g.fillStyle = r() < 0.3 ? '#ffe8a8' : '#cfc8ff'; g.fillRect(px + r() * T, py + r() * T, 1.6, 1.6); }
+  if (r() < 0.04) { g.fillStyle = 'rgba(160,120,230,0.18)'; g.beginPath(); g.arc(px + 16, py + 16, 10 + r() * 10, 0, TAU); g.fill(); } // kabut nebula
+  const atas = petak(x, y - 1), darat = c => c !== '~' && c !== 'E' && c !== '#' || c === '#' && y > 0 && L.peta[y - 1][x] === '#';
+  if (y > 0 && atas !== '~' && atas !== 'E') { // sisi bawah pulau: lapisan tanah & batu meruncing
+    g.fillStyle = '#7a5a3a'; g.beginPath(); g.moveTo(px, py); g.lineTo(px + T, py); g.lineTo(px + T * (0.7 + r() * 0.2), py + T * 0.55); g.lineTo(px + T * (0.25 + r() * 0.2), py + T * 0.75); g.closePath(); g.fill();
+    g.fillStyle = '#5a4030'; g.fillRect(px, py, T, 5);
+    g.fillStyle = 'rgba(120,200,255,0.25)'; if (r() < 0.25) g.fillRect(px + 8 + r() * 14, py + 4, 2, 18 + r() * 10); // tetesan air terjun ke ruang kosong
+  }
+  void darat;
+}
+function gambarRuinPetak(g, x, y) { // dasar alat/portal pendek: lantai batu berukir
+  const px = x * T, py = y * T;
+  g.fillStyle = '#b9b2c8'; g.fillRect(px, py, T, T);
+  g.strokeStyle = '#8d86a0'; g.lineWidth = 1.5; g.strokeRect(px + 1.5, py + 1.5, T - 3, T - 3);
+}
+
+// lapisan di atas tanah, di bawah tokoh (gambarDunia: setelah gambarPudar)
+function gambarPudarHampa() {
+  if (!L || !L.perbatasan || !L.pudarHampa) return;
+  const f = nilaiAnim(L.pudarHampa), z = L.zona.find(q => q.bos);
+  if (f <= 0.01 || !z) return;
+  ctx.save(); ctx.globalAlpha = f;
+  ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080';
+  ctx.fillRect(z.x * T - T, z.y * T - T, (z.w + 3) * T, (z.h + 2) * T);
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = f * 0.25; ctx.fillStyle = '#3a3448';
+  ctx.fillRect(z.x * T - T, z.y * T - T, (z.w + 3) * T, (z.h + 2) * T);
+  ctx.restore();
+}
+
+// lapisan atas (gambarDunia: setelah gambarKelabu)
+function gambarPerbatasan(wkt) {
+  if (!L || !L.perbatasan) return;
+  gambarJembatanEnergi(wkt);
+  gambarPortalPendek(wkt);
+  gambarPortalPulang(wkt);
+  gambarRetakanHampa(wkt);
+  gambarAlatArka(wkt);
+  const zb = L.zona.find(z => z.bos);
+  if (zb && (L.arenaKabut || L.arenaRetak) && L.zonaAktif >= 0 && L.zona[L.zonaAktif].bos) { // arena berubah per fase Arka
+    if (L.arenaKabut) {
+      ctx.fillStyle = 'rgba(90,86,104,0.2)'; ctx.fillRect(zb.x * T, zb.y * T, zb.w * T, zb.h * T);
+      for (let i = 0; i < 8; i++) { const a = wkt * 0.3 + i * 0.8, x = (zb.x + zb.w / 2) * T + Math.cos(a) * zb.w * T * 0.46, y = (zb.y + zb.h / 2) * T + Math.sin(a) * zb.h * T * 0.44; ctx.fillStyle = 'rgba(150,144,170,0.2)'; ctx.beginPath(); ctx.ellipse(x, y, 60, 20, a, 0, TAU); ctx.fill(); }
+    }
+    if (L.arenaRetak) { // retakan ungu berdenyut di lantai arena
+      ctx.strokeStyle = 'rgba(160,96,255,' + (0.35 + 0.2 * Math.sin(wkt * 4)) + ')'; ctx.lineWidth = 3;
+      for (let i = 0; i < 6; i++) {
+        let x = (zb.x + 2 + (i * 37 % (zb.w - 4))) * T, y = (zb.y + 2 + (i * 53 % (zb.h - 4))) * T;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let k = 0; k < 4; k++) { x += Math.cos(i * 2.1 + k) * 26; y += Math.sin(i * 1.7 + k * 1.3) * 18; ctx.lineTo(x, y); }
+        ctx.stroke();
+      }
+    }
+  }
+  gambarPenjagaFinal(wkt);
+  gambarKata(wkt);
+}
+function gambarJembatanEnergi(wkt) {
+  if (!L.petakE.length) return;
+  const f = faseJembatan(), kedip = f === 'kedip' ? (Math.sin(wkt * 26) > 0 ? 0.85 : 0.25) : 1;
+  for (const q of L.petakE) {
+    const px = q.x * T, py = q.y * T;
+    if (f === 'padam') { // bekas jembatan: garis putus-putus samar
+      ctx.strokeStyle = 'rgba(130,220,255,0.28)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+      ctx.strokeRect(px + 2, py + 4, T - 4, T - 8); ctx.setLineDash([]);
+      continue;
+    }
+    ctx.globalAlpha = kedip;
+    ctx.fillStyle = 'rgba(120,220,255,0.55)'; ctx.fillRect(px, py + 3, T, T - 6);
+    ctx.fillStyle = 'rgba(220,250,255,0.9)'; ctx.fillRect(px, py + 3, T, 3); ctx.fillRect(px, py + T - 6, T, 3);
+    const u = (wkt * 1.6 + q.x * 0.25) % 1;
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(px + u * T, py + 8, 4, T - 16);
+    ctx.globalAlpha = 1;
+  }
+}
+function gambarPusarPortal(x, y, rx, ry, w1, w2, wkt, alfa) {
+  ctx.save(); ctx.globalAlpha = alfa;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.clip();
+  const gr = ctx.createRadialGradient(x, y, 2, x, y, Math.max(rx, ry)); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, w1); gr.addColorStop(1, w2);
+  ctx.fillStyle = gr; ctx.fillRect(x - rx, y - ry, rx * 2, ry * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(x, y, rx * (0.3 + i * 0.25), ry * (0.3 + i * 0.25), wkt * (1.5 + i), 0.3, 3.6); ctx.stroke(); }
+  ctx.restore();
+  ctx.globalAlpha = alfa; ctx.strokeStyle = w1; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+}
+function gambarPortalPendek(wkt) {
+  const p = L.portalPendek;
+  if (p) {
+    const zp = L.zona.find(q => q.portalPendek), aktif = zp && zp.status === 'beres' && !L.lompatPortal;
+    gambarPusarPortal(p.x, p.y, T * 0.85, T * 1.05, aktif ? '#7fe3ff' : '#6a7a90', aktif ? '#2a5a9a' : '#2a2a40', wkt, aktif ? 1 : 0.45);
+    if (aktif) { const b = Math.sin(wkt * 6) * 6; gambarBintang(p.x, p.y - T * 1.6 + b, 6, '#fff3a0'); }
+  }
+  const q = L.titikTiba;
+  if (q) { // lingkaran rune titik tiba
+    ctx.strokeStyle = 'rgba(127,227,255,' + (L.lompatPortal ? 0.5 : 0.25) + ')'; ctx.lineWidth = 2;
+    ctx.save(); ctx.translate(q.x, q.y); ctx.scale(1, 0.55); ctx.rotate(wkt * 0.4);
+    ctx.beginPath(); ctx.arc(0, 0, T * 1.1, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * T * 0.8, Math.sin(a) * T * 0.8); ctx.lineTo(Math.cos(a + 2.1) * T * 0.8, Math.sin(a + 2.1) * T * 0.8); ctx.stroke(); }
+    ctx.restore();
+  }
+}
+// portal pulang: di dalamnya bukit hijau & langit Arunika (beda dari retakan Hampa yang gelap)
+function gambarPortalPulang(wkt) {
+  const p = L.portalPulang;
+  if (!p) return;
+  const rx = T * 0.95, ry = T * 1.5;
+  ctx.save(); ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, TAU); ctx.clip();
+  const gr = ctx.createLinearGradient(0, p.y - ry, 0, p.y + ry); gr.addColorStop(0, '#8fd0f5'); gr.addColorStop(0.6, '#cfeefd'); gr.addColorStop(0.61, '#7ccf5a'); gr.addColorStop(1, '#4f9e3a');
+  ctx.fillStyle = gr; ctx.fillRect(p.x - rx, p.y - ry, rx * 2, ry * 2);
+  ctx.fillStyle = '#ffe28c'; ctx.beginPath(); ctx.arc(p.x + 8, p.y - ry * 0.45, 5, 0, TAU); ctx.fill();
+  ctx.restore();
+  const nyala = L.jalanPulang ? 1 : 0.6 + 0.2 * Math.sin(wkt * 3);
+  ctx.strokeStyle = 'rgba(255,230,150,' + nyala + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, TAU); ctx.stroke();
+  if (L.jalanPulang && L.bosXY) { // jalur energi menuju portal pulang menyala
+    const f = clamp(wkt - L.jalanPulang, 0, 1.2) / 1.2;
+    ctx.strokeStyle = 'rgba(255,226,140,0.75)'; ctx.lineWidth = 6; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -wkt * 60;
+    ctx.beginPath(); ctx.moveTo(L.bosXY.x, L.bosXY.y + 10); ctx.lineTo(lerp(L.bosXY.x, p.x, f), lerp(L.bosXY.y + 10, p.y + 20, f)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+// retakan Hampa di ruang kosong di belakang alat
+function gambarRetakanHampa(wkt) {
+  if (!L.alat) return;
+  const x = L.alat.x + RETAKAN_HAMPA.dx, y = L.alat.y, buka = L.hampa ? nilaiAnim(L.hampa) : 0.2, h = T * (3 + 6 * buka), w = T * (0.5 + 1.4 * buka);
+  const denyut = 1 + Math.sin(wkt * 3) * 0.06;
+  ctx.save(); ctx.translate(x, y); ctx.scale(denyut, denyut);
+  const gr = ctx.createRadialGradient(0, 0, 2, 0, 0, h * 0.7); gr.addColorStop(0, 'rgba(160,96,255,0.45)'); gr.addColorStop(1, 'rgba(160,96,255,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, w * 2.2, h * 0.75, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#07040f'; ctx.strokeStyle = '#b07aff'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(0, -h / 2);
+  for (let i = 1; i <= 6; i++) ctx.lineTo((i % 2 ? w : w * 0.35) * (1 - Math.abs(i - 3) / 4), -h / 2 + h * i / 6.5);
+  ctx.lineTo(0, h / 2);
+  for (let i = 6; i >= 1; i--) ctx.lineTo(-(i % 2 ? w * 0.4 : w) * (1 - Math.abs(i - 3) / 4), -h / 2 + h * i / 6.5);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  // aliran Hampa: retakan → alat → Arka (selama Arka bertarung / terbelenggu, sebelum kristal terpasang)
+  const a = musuh.find(e => e.hidup && (e.jenis === 'arka' || e.jenis === 'arkaBelenggu')) || (L.bosMurni && L.bosMurni.jenis === 'arka' && L.bosMurni.boneka !== 'terseret' ? L.bosMurni : null) || (L.bosTidur && L.bosTidur.jenis === 'arka' ? L.bosTidur : null);
+  if (L.alat.kristal) return;
+  const titik = [[x, y], [L.alat.x, L.alat.y - 20]];
+  if (a) titik.push([a.x, a.y - 30]);
+  ctx.lineCap = 'round';
+  for (let i = 0; i + 1 < titik.length; i++) {
+    const [ax, ay] = titik[i], [bx, by] = titik[i + 1];
+    ctx.strokeStyle = 'rgba(60,30,110,0.55)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,140,255,0.8)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    for (let k = 0; k < 4; k++) { const u = (wkt * 0.8 + k / 4) % 1; gambarBintang(lerp(ax, bx, u), lerp(ay, by, u), 3, '#e0c8ff'); }
+  }
+}
+// alat Arka: alas batu, bingkai berukir, inti ungu, lekukan kristal; kubah pelindung sampai Arka kalah
+function gambarAlatArka(wkt) {
+  const a = L.alat;
+  if (!a) return;
+  ctx.save(); ctx.translate(a.x, a.y + 10);
+  ctx.fillStyle = 'rgba(20,16,30,0.35)'; ctx.beginPath(); ctx.ellipse(0, 18, 40, 11, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#5c5868'; ctx.beginPath(); ctx.ellipse(0, 10, 36, 14, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#76718a'; ctx.beginPath(); ctx.ellipse(0, 6, 30, 11, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#3a3644'; ctx.lineWidth = 5; // bingkai lengkung
+  ctx.beginPath(); ctx.moveTo(-22, 6); ctx.lineTo(-22, -34); ctx.arc(0, -34, 22, Math.PI, 0); ctx.lineTo(22, 6); ctx.stroke();
+  ctx.strokeStyle = '#9a8ac0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -34, 17, Math.PI, 0); ctx.stroke();
+  const terpasang = a.kristal ? clamp((wkt - a.kristal) / 0.8, 0, 1) : 0;
+  const inti = terpasang ? 'rgba(255,214,90,' + (0.6 + 0.3 * Math.sin(wkt * 5)) + ')' : 'rgba(160,96,255,' + (0.5 + 0.3 * Math.sin(wkt * 4)) + ')';
+  ctx.fillStyle = inti; ctx.beginPath(); ctx.arc(0, -34, 12, 0, TAU); ctx.fill();
+  // lekukan kristal (heksagon) di muka alas
+  ctx.save(); ctx.translate(0, -8);
+  ctx.beginPath(); for (let i = 0; i < 6; i++) { const s = i / 6 * TAU + Math.PI / 6; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(s) * 7, Math.sin(s) * 7); } ctx.closePath();
+  ctx.fillStyle = terpasang ? '#bfe6ff' : '#2a2638'; ctx.fill(); ctx.strokeStyle = terpasang ? '#ffe28c' : '#9a8ac0'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.restore();
+  if (terpasang) { // cahaya keemasan merambat ke seluruh alat
+    ctx.strokeStyle = 'rgba(255,226,140,' + terpasang + ')'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(-22 * terpasang, -8 - 30 * terpasang); ctx.moveTo(0, -8); ctx.lineTo(22 * terpasang, -8 - 30 * terpasang); ctx.stroke();
+  }
+  if (a.kubah) { // kubah pelindung berpola
+    const g = ctx.createRadialGradient(0, -16, 6, 0, -16, 52); g.addColorStop(0, 'rgba(200,170,255,0.05)'); g.addColorStop(1, 'rgba(170,130,255,0.35)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -10, 50, Math.PI, 0); ctx.lineTo(50, 14); ctx.ellipse(0, 14, 50, 14, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(220,200,255,' + (0.5 + 0.3 * Math.sin(wkt * 3)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -10, 50, Math.PI, 0); ctx.stroke();
+    for (let i = 0; i < 5; i++) { const s = Math.PI + (i + 0.5) / 5 * Math.PI; ctx.beginPath(); ctx.moveTo(Math.cos(s) * 50, -10 + Math.sin(s) * 50); ctx.lineTo(Math.cos(s) * 20, -10 + Math.sin(s) * 26); ctx.stroke(); }
+  } else if (a.pecah && wkt - a.pecah < 0.8) { // pecah: kilau memudar
+    ctx.strokeStyle = 'rgba(255,255,255,' + (1 - (wkt - a.pecah) / 0.8) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -10, 50 + (wkt - a.pecah) * 40, Math.PI, 0); ctx.stroke();
+  }
+  ctx.restore();
+}
+// empat Penjaga di empat penjuru arena + belenggu warna ke Arka
+function gambarPenjagaFinal(wkt) {
+  const ps = L.penjagaFinal;
+  if (!ps) return;
+  const sasaran = musuh.find(e => e.jenis === 'arkaBelenggu') || (L.bosMurni && L.bosMurni.jenis === 'arka' ? L.bosMurni : null);
+  const retak = L.tahan ? L.tahan.k : 0;
+  if (L.belenggu && sasaran) {
+    ctx.lineCap = 'round';
+    for (const o of ps) {
+      const w = WARNA_PENJAGA[o.jenis], f = clamp((wkt - o.datang) / 0.5, 0, 1);
+      if (f <= 0) continue;
+      ctx.globalAlpha = f * (0.55 + 0.25 * Math.sin(wkt * 6 + o.x));
+      ctx.strokeStyle = w; ctx.lineWidth = 7 - retak * 3; ctx.beginPath(); ctx.moveTo(o.x, o.y - 18); ctx.lineTo(sasaran.x, sasaran.y - 26); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // cincin belenggu empat warna, makin retak
+    const r = 34;
+    ['tirta', 'senja', 'himawan', 'fajar'].forEach((j, i) => {
+      ctx.strokeStyle = WARNA_PENJAGA[j]; ctx.lineWidth = 5;
+      const a0 = i * Math.PI / 2 + wkt * 0.6, celah = 0.15 + retak * 0.6;
+      ctx.beginPath(); ctx.ellipse(sasaran.x, sasaran.y - 24, r, r * 0.55, 0, a0 + celah, a0 + Math.PI / 2 - celah); ctx.stroke();
+    });
+  }
+  for (const o of ps) {
+    const f = clamp((wkt - o.datang) / 0.5, 0, 1);
+    if (f <= 0) continue;
+    if (f < 1) for (let i = 0; i < 2; i++) partikel.push(percikan(o.x, o.y - 10, WARNA_PENJAGA[o.jenis], 60));
+    ctx.save(); ctx.translate(o.x, o.y - (1 - f) * 40); ctx.globalAlpha = f;
+    ctx.fillStyle = 'rgba(30,60,20,0.25)'; ctx.beginPath(); ctx.ellipse(0, 6, 20, 7, 0, 0, TAU); ctx.fill();
+    ctx.scale(o.skala, o.skala);
+    GAMBAR_MUSUH[o.jenis](o, wkt, 0);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+// gelembung kata kecil di atas pembicara (ukuran layar tetap)
+function gambarKata(wkt) {
+  if (!L.kata.length) return;
+  const z = cam.z || 1, fs = 12 / z;
+  ctx.font = 'bold ' + fs + 'px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  for (const k of L.kata) {
+    const o = posKata(k.siapa);
+    if (!o) continue;
+    const tk = TOKOH[k.siapa] || TOKOH.kisah, alfa = clamp(k.t / 0.2, 0, 1) * clamp((k.lama - k.t) / 0.3, 0, 1);
+    const maks = 190 / z, baris = [], kata2 = k.teks.split(' ');
+    let b = '';
+    for (const w of kata2) { const c = b ? b + ' ' + w : w; if (ctx.measureText(c).width > maks && b) { baris.push(b); b = w; } else b = c; }
+    if (b) baris.push(b);
+    const lh = fs * 1.25, pad = 6 / z, lw = Math.max(...baris.map(s => ctx.measureText(s).width), ctx.measureText(tk.nama || '').width);
+    const w = lw + pad * 2, h = lh * (baris.length + (tk.nama ? 1 : 0)) + pad * 2;
+    const tinggi = (o.r || 12) * (o.skala ? 2.2 : 1) + 34;
+    const x = o.x - w / 2, y = o.y - tinggi - h - (o.lompatTinggi || 0);
+    ctx.globalAlpha = alfa;
+    ctx.fillStyle = 'rgba(255,252,240,0.94)'; ctx.strokeStyle = tk.warna || '#555'; ctx.lineWidth = 2 / z;
+    kotakBulatDunia(x, y, w, h, 6 / z); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(o.x - 5 / z, y + h); ctx.lineTo(o.x, y + h + 7 / z); ctx.lineTo(o.x + 5 / z, y + h); ctx.closePath(); ctx.fill();
+    let yy = y + pad;
+    if (tk.nama) { ctx.fillStyle = tk.warna; ctx.fillText(tk.nama, x + pad, yy); yy += lh; }
+    ctx.fillStyle = '#3a3226'; for (const s of baris) { ctx.fillText(s, x + pad, yy); yy += lh; }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Arka (GAMBAR_MUSUH) ----------
+// rupa: penyihir berjubah (sama dengan Lv10) diperbesar. Fase 2: kabut berpusar; fase 3: tubuh retak, pecahan batu mengorbit.
+function rupaArka(e, wkt, siap, o) {
+  const fase = o.fase, s = o.skala || 1.5, keadaan = e.boneka;
+  const berlutut = keadaan === 'berlutut', naik = berlutut ? 0 : (o.naik ?? 8) + Math.sin(wkt * 2 + (e.animT || 0)) * 3;
+  ctx.save();
+  ctx.fillStyle = 'rgba(20,16,28,0.3)'; ctx.beginPath(); ctx.ellipse(0, 12, 16, 6, 0, 0, TAU); ctx.fill();
+  ctx.translate(0, -naik); ctx.scale(s, s);
+  if (fase >= 2) for (let i = 0; i < 4; i++) { // kabut berpusar
+    const a = wkt * 1.3 + i * 1.6;
+    ctx.fillStyle = 'rgba(110,100,140,0.38)'; ctx.beginPath(); ctx.ellipse(Math.cos(a) * 14, -14 + Math.sin(a) * 8, 13, 7, a, 0, TAU); ctx.fill();
+  }
+  if (fase >= 3) { // aura Hampa & pecahan batu mengorbit
+    const g = ctx.createRadialGradient(0, -16, 4, 0, -16, 40); g.addColorStop(0, 'rgba(160,96,255,0.4)'); g.addColorStop(1, 'rgba(160,96,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -16, 40, 0, TAU); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const a = wkt * 1.1 + i * TAU / 4;
+      ctx.save(); ctx.translate(Math.cos(a) * 30, -16 + Math.sin(a) * 12); ctx.rotate(a);
+      ctx.fillStyle = '#7a6a5a'; ctx.beginPath(); ctx.moveTo(-5, -3); ctx.lineTo(4, -5); ctx.lineTo(6, 3); ctx.lineTo(-3, 5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  const tinggiJubah = berlutut ? 0.62 : 1, jubah = fase >= 3 ? '#2a2238' : '#3b3150';
+  ctx.save(); ctx.scale(1, tinggiJubah); if (berlutut) ctx.translate(0, 8);
+  ctx.fillStyle = jubah;
+  ctx.beginPath(); ctx.moveTo(0, -30); ctx.quadraticCurveTo(-11, -27, -10, -14); ctx.lineTo(-15, 14); ctx.lineTo(15, 14); ctx.lineTo(10, -14); ctx.quadraticCurveTo(11, -27, 0, -30); ctx.fill();
+  ctx.strokeStyle = '#9a8ac0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-14, 12); ctx.lineTo(14, 12); ctx.stroke();
+  if (fase >= 3) { // retakan bercahaya di jubah
+    ctx.strokeStyle = 'rgba(200,150,255,' + (0.6 + 0.3 * Math.sin(wkt * 7)) + ')'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(-6, -12); ctx.lineTo(-2, -2); ctx.lineTo(-7, 6); ctx.moveTo(5, -8); ctx.lineTo(2, 2); ctx.lineTo(8, 10); ctx.stroke();
+  }
+  ctx.restore();
+  const wy = berlutut ? 8 : 0;
+  ctx.fillStyle = '#d8c8b0'; ctx.beginPath(); ctx.arc(0, -18 + wy, 5.5, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#e8e4ec'; ctx.beginPath(); ctx.moveTo(-4, -15 + wy); ctx.lineTo(0, -6 + wy); ctx.lineTo(4, -15 + wy); ctx.closePath(); ctx.fill(); // janggut
+  const mata = fase >= 2 || keadaan === 'hampa' ? '#c9a8ff' : '#2a2a2a', hd = Math.cos(e.hadap || 0) >= 0 ? 1 : -1;
+  ctx.fillStyle = mata; ctx.fillRect(-3 + hd * 0.8, -20 + wy, 2, 1.6); ctx.fillRect(1 + hd * 0.8, -20 + wy, 2, 1.6);
+  ctx.fillStyle = jubah; ctx.beginPath(); ctx.arc(0, -21 + wy, 7.5, Math.PI, 0); ctx.fill(); // tudung
+  // tongkat (retak saat berlutut), terangkat saat merapal
+  const angkat = siap * 8;
+  ctx.save(); if (berlutut) { ctx.translate(12, 12); ctx.rotate(0.5); ctx.translate(-12, -12); }
+  ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(12, 12 - angkat); ctx.lineTo(14, -32 - angkat); ctx.stroke();
+  ctx.strokeStyle = '#d8c070'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(14, -36 - angkat, 5, Math.PI * 0.35, Math.PI * 1.65); ctx.stroke();
+  gambarBintang(16, -36 - angkat, 2.4, siap > 0 ? '#ffffff' : '#ffe28c');
+  if (berlutut) { ctx.strokeStyle = '#1a1020'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(12, -10); ctx.lineTo(15, -14); ctx.lineTo(12, -18); ctx.stroke(); }
+  ctx.restore();
+  if (siap > 0) { ctx.strokeStyle = 'rgba(220,190,255,' + siap + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(14, -36 - angkat, 6 + siap * 6, 0, TAU); ctx.stroke(); }
+  if (!o.tanpaTanda) { // Tanda kelabu-ungu di punggung tangan: pembeda sosok asli dari ilusi
+    const tr = 4 + Math.sin(wkt * 6);
+    ctx.fillStyle = '#a060ff'; ctx.globalAlpha *= 0.5; ctx.beginPath(); ctx.arc(-11, -6 + wy, tr + 3, 0, TAU); ctx.fill(); ctx.globalAlpha /= 0.5;
+    bintangPenjuru(-11, -6 + wy, tr, wkt * 0.6, '#a060ff', 1);
+  }
+  if (e.perisaiT > 0) { ctx.strokeStyle = 'rgba(200,180,255,' + (0.5 + 0.3 * Math.sin(wkt * 9)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, -12, 24, 30, 0, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(200,180,255,0.12)'; ctx.fill(); }
+  ctx.restore();
+}
+Object.assign(GAMBAR_MUSUH, {
+  arka(e, wkt, siap) {
+    const k = e.boneka;
+    if (k === 'terseret' && e.terseret) { // ditarik Hampa ke retakan: mengecil, memudar
+      const f = clamp((wkt - e.terseret.t0) / 2.8, 0, 1);
+      if (f >= 1) return;
+      ctx.translate(lerp(0, e.terseret.ke.x - e.terseret.dari.x, f * f), lerp(0, e.terseret.ke.y - e.terseret.dari.y, f * f) - f * 30);
+      ctx.rotate(f * 6); ctx.globalAlpha *= 1 - f * 0.7; ctx.scale(1 - f * 0.7, 1 - f * 0.7);
+      rupaArka(e, wkt, 0, { fase: 3, naik: 20 });
+      return;
+    }
+    if (k === 'hampa' || k === 'belenggu') { rupaArka(e, wkt, 0, { fase: 3, naik: k === 'hampa' ? 26 : 16, skala: 1.65 }); return; }
+    if (k === 'berlutut') { rupaArka(e, wkt, 0, { fase: 1 }); return; }
+    rupaArka(e, wkt, siap, { fase: e.pelampau ? 3 : e.pudar ? 2 : 1, skala: e.pelampau ? 1.65 : 1.5 });
+  },
+  arkaBelenggu(e, wkt, siap) { rupaArka(e, wkt, siap, { fase: 3, naik: 16, skala: 1.65 }); },
+  ilusiArka(e, wkt, siap) {
+    ctx.globalAlpha *= 0.55 + 0.15 * Math.sin(wkt * 5 + e.animT);
+    rupaArka(e, wkt, siap, { fase: 2, skala: 1.25, tanpaTanda: true });
+  },
+});
+// efek: naga api / naga Kabut menerjang di sepanjang lajur, retakan ruang
+function gambarNagaArka(f, k) {
+  const g = f.g, a = Math.atan2(g.by - g.ay, g.bx - g.ax), l = Math.hypot(g.bx - g.ax, g.by - g.ay), u = Math.min(1, k * 1.4);
+  ctx.save(); ctx.translate(g.ax, g.ay); ctx.rotate(a);
+  const w1 = f.kelabu ? 'rgba(120,110,150,' : 'rgba(255,140,60,', w2 = f.kelabu ? '#c9c0e0' : '#ffe08a';
+  ctx.fillStyle = w1 + 0.5 * (1 - k) + ')'; ctx.fillRect(0, -g.lebar * 0.35, l * u, g.lebar * 0.7); // jejak api
+  const hx = l * u; // kepala naga
+  ctx.fillStyle = f.kelabu ? '#7a7090' : '#e0502a';
+  ctx.beginPath(); ctx.moveTo(hx + 22, 0); ctx.lineTo(hx + 4, -14); ctx.lineTo(hx - 14, -10); ctx.lineTo(hx - 14, 10); ctx.lineTo(hx + 4, 14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = w2; ctx.beginPath(); ctx.arc(hx + 6, -6, 2.5, 0, TAU); ctx.fill();
+  ctx.strokeStyle = f.kelabu ? '#5a5070' : '#a02a1a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(hx - 4, -12); ctx.lineTo(hx - 14, -22); ctx.moveTo(hx - 4, 12); ctx.lineTo(hx - 14, 22); ctx.stroke(); // tanduk
+  for (let i = 1; i < 6; i++) { const x = hx - i * 22; if (x < 0) break; ctx.fillStyle = f.kelabu ? 'rgba(122,112,144,0.8)' : 'rgba(224,80,42,0.85)'; ctx.beginPath(); ctx.arc(x, Math.sin(i * 1.3 + k * 10) * 7, 11 - i * 1.3, 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+function gambarRetakanArka(f, k) {
+  const g = f.g;
+  ctx.strokeStyle = 'rgba(20,8,40,' + (0.9 * (1 - k)) + ')'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(g.ax, g.ay);
+  for (let i = 1; i <= 8; i++) { const u = i / 8; ctx.lineTo(lerp(g.ax, g.bx, u) + (i % 2 ? 8 : -8), lerp(g.ay, g.by, u) + (i % 2 ? -6 : 6)); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,140,255,' + (1 - k) + ')'; ctx.lineWidth = 2; ctx.stroke();
+}
+// meteor Arka jatuh (dipanggil gambarBahaya untuk telegraf bertanda meteorArka)
+function gambarMeteorArka(z) {
+  const f = clamp(z.t / z.tMax, 0, 1), tinggi = (1 - f) * (z.kecil ? 120 : 220), r = z.kecil ? 6 : z.hampa ? 9 : 10;
+  const x = z.x + (1 - f) * 60, y = z.y - tinggi;
+  ctx.strokeStyle = z.hampa ? 'rgba(160,96,255,0.5)' : 'rgba(255,140,60,0.5)'; ctx.lineWidth = r; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + 30, y - 40); ctx.lineTo(x, y); ctx.stroke();
+  ctx.fillStyle = z.hampa ? '#2a1848' : '#e0502a'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+  ctx.fillStyle = z.hampa ? '#c9a8ff' : '#ffe08a'; ctx.beginPath(); ctx.arc(x - 2, y - 2, r * 0.45, 0, TAU); ctx.fill();
+}
+
+// ---------- latar cerita: Arunika kembali berwarna (ending) ----------
+// Lima panel bergiliran: Golem menyiram bunga, laut Tirta tenang, Senja & matahari terbenam, Himawan di puncak, Fajar di atas awan.
+function gambarLatarPulih(c) {
+  const t = c.tBaris || 0, a = areaPanggung();
+  ctx.fillStyle = '#fff6dc'; ctx.fillRect(0, 0, W, H);
+  const panel = [['golem', '#bfe8ff', '#7ccf5a'], ['tirta', '#9fdcff', '#3a8ac0'], ['senja', '#ffb070', '#e8c070'], ['himawan', '#dff2ff', '#ffffff'], ['fajar', '#ffe8a8', '#cfeefd']];
+  const n = panel.length, gap = 6, pw = Math.min((W - 20 - gap * (n - 1)) / n, a.h * 0.8), ph = Math.min(a.h * 0.72, pw * 1.4), x0 = W / 2 - (pw * n + gap * (n - 1)) / 2, y0 = a.y0 + 8; // teks narator di bawah panel
+  panel.forEach(([nama, w1, w2], i) => {
+    const f = clamp((t - i * 0.4) / 0.35, 0, 1);
+    if (f <= 0) return;
+    const px = x0 + i * (pw + gap), py = y0 + (1 - f) * 12;
+    ctx.save(); ctx.globalAlpha = f; ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+    const gr = ctx.createLinearGradient(0, py, 0, py + ph); gr.addColorStop(0, w1); gr.addColorStop(1, w2);
+    ctx.fillStyle = gr; ctx.fillRect(px, py, pw, ph);
+    if (nama === 'senja') { ctx.fillStyle = '#ff8a3a'; ctx.beginPath(); ctx.arc(px + pw * 0.7, py + ph * 0.55, pw * 0.16, 0, TAU); ctx.fill(); }
+    if (nama === 'golem') for (let k = 0; k < 6; k++) { ctx.fillStyle = ['#ff8fb8', '#fff27a', '#ffffff'][k % 3]; ctx.beginPath(); ctx.arc(px + pw * (0.15 + k * 0.14), py + ph * 0.9, 3, 0, TAU); ctx.fill(); }
+    const s = ph / 150;
+    ctx.save(); ctx.translate(px + pw / 2, py + ph * 0.95); ctx.scale(s, s); TOKOH[nama].gambar('senang', t); ctx.restore();
+    ctx.restore();
+    ctx.globalAlpha = f; ctx.strokeStyle = '#e0a92a'; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph); ctx.globalAlpha = 1;
+  });
+}

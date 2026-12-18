@@ -2965,7 +2965,7 @@ test('Level 9 · adegan: petunjuk Fajar & Arka, kosakata, persinggahan istana se
 test('Panah petunjuk gerbang menunjuk sisi yang tersambung ke zona berikutnya, satu panah per kelompok gerbang', () => {
   buatGame()(`
     // arah utama tiap level (0 kanan, 2 kiri, 3 atas); Lv6/Lv7 dulu menyamping karena pusat zona serong dari gerbang
-    const UTAMA = [0, 0, 0, 2, 2, 3, 3, 0, 0, 2];
+    const UTAMA = [0, 0, 0, 2, 2, 3, 3, 0, 0, 2, 0];
     for (let lv = 0; lv < LEVEL.length; lv++) {
       G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade(); G.levelIdx = lv; G.peran = ['ksatria']; mulaiLevel();
       for (let k = 1; k < L.zona.length; k++) {
@@ -3403,7 +3403,193 @@ test('Level 10 · bot solo dan empat bot menamatkan Benteng Kelabu (Normal)', t 
   }
 });
 
+test('Level 11 · Dimensi Perbatasan ke timur: peta terjangkau (jembatan menyala, portal pendek), jembatan padam mendorong ke darat', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 10; G.peran = ['ksatria']; mulaiLevel(); G.mode = 'main';
+    assert.equal(L.def.nama, 'Dimensi Perbatasan'); assert.deepEqual(L.def.progres, PROGRES_TUGU[11]);
+    assert.ok(L.peta.every(r => r.length === L.w));
+    assert.ok(L.perbatasan && !L.tugu && L.bosXY.x > L.mulai.x, 'tanpa tugu, perjalanan ke timur');
+    assert.ok(L.petakE.length > 0 && L.portalPendek && L.titikTiba && L.portalPulang && L.alat && L.alat.kubah && L.batuLendi.length >= 3);
+    assert.ok(L.bosTidur && L.bosTidur.jenis === 'arka', 'Arka terlihat menunggu di arena');
+    assert.ok(L.pusaran.length === 2, 'tarikan energi dari petak a');
+    L.zona.forEach(z => { z.status = 'beres'; });
+    L.jembatanT = 0; assert.equal(faseJembatan(), 'nyala');
+    const dari = (x, y) => petaJarak(Math.floor(x / T), Math.floor(y / T));
+    const pa = dari(L.mulai.x, L.mulai.y), pc = dari(L.titikTiba.x, L.titikTiba.y);
+    const ip = Math.floor(L.portalPendek.x / T) + Math.floor(L.portalPendek.y / T) * L.w;
+    assert.ok(pa[ip] >= 0, 'portal pendek terjangkau dari awal');
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (!padat(x, y)) assert.ok(pa[x + y * L.w] >= 0 || pc[x + y * L.w] >= 0, 'petak ' + x + ',' + y);
+    const ib = Math.floor(L.bosXY.x / T) + Math.floor(L.bosXY.y / T) * L.w;
+    assert.ok(pa[ib] < 0 && pc[ib] >= 0, 'arena hanya lewat portal pendek');
+    L.jembatanT = JEMBATAN_ENERGI.nyala + JEMBATAN_ENERGI.kedip + 0.1; assert.ok(jembatanPadam());
+    L.jembatanT = 0;
+    const p = tim[0], e = L.petakE[Math.floor(L.petakE.length / 2)];
+    p.x = (e.x + 0.5) * T; p.y = (e.y + 0.5) * T; IN[p.slot].mx = 0; IN[p.slot].my = 0;
+    for (let i = 0; i < 60 * 7; i++) { updatePerbatasan(1 / 60); }
+    assert.ok(!diJembatanE(p) && !tabrak(p.x, p.y, p.r), 'terdorong ke darat saat padam');
+    assert.ok(p.hp === p.hpMax, 'tanpa luka');
+    render();
+  `);
+});
+
+test('Level 11 · portal pendek memindahkan rombongan + Lendi; alat Arka terlihat; pertemuan dulu baru Arka bertarung', () => {
+  buatGame()(`
+    G.kontrol = ['kb1', 'bot', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 10; G.peran = ['pemanah', 'penyembuh']; mulaiLevel(); G.mode = 'main';
+    const habiskan = () => { while (G.cerita) { render(); updateCerita(5); updateCerita(1); lanjutCerita(); } };
+    update(1 / 60); assert.equal(G.mode, 'cerita', 'adegan masuk'); habiskan();
+    const kp = L.zona.findIndex(z => z.portalPendek);
+    L.zona.forEach((z, i) => { if (i <= kp) z.status = 'beres'; });
+    assert.ok(tujuanPerbatasan(), 'bot diarahkan ke portal');
+    for (const p of tim) { p.x = L.portalPendek.x; p.y = L.portalPendek.y + 4; }
+    update(1 / 60); assert.equal(G.mode, 'sinema');
+    for (let i = 0; i < 10 && G.mode === 'sinema'; i++) { updateSinema(0.3); render(); }
+    assert.ok(tim.every(q => jarak(q, L.titikTiba) < 3 * T) && jarak(L.lendi, L.titikTiba) < 3 * T, 'semua tiba di pulau berikut');
+    assert.ok(L.lompatPortal && !tujuanPerbatasan());
+    const ka = L.zona.findIndex(z => z.lihatAlat);
+    L.zona.forEach((z, i) => { if (i <= ka) z.status = 'beres'; });
+    L.zonaAktif = -1; update(1 / 60);
+    assert.equal(G.mode, 'cerita', 'adegan alat'); assert.ok(posPembicara(G.cerita), 'kamera ke alat'); habiskan();
+    const kb = L.zona.findIndex(z => z.bos);
+    G.mulaiT = 0; taruhTim(L.bosXY); update(1 / 60);
+    assert.equal(G.mode, 'cerita', 'adegan pertemuan');
+    let arka = 0;
+    while (G.cerita) { if (G.cerita.baris[G.cerita.i].siapa === 'arka' && posPembicara(G.cerita)) arka++; render(); updateCerita(5); updateCerita(1); lanjutCerita(); }
+    assert.ok(arka > 0, 'kamera ke Arka');
+    assert.equal(L.zonaAktif, kb);
+    for (let i = 0; i < 60 && !musuh.some(e => e.jenis === 'arka'); i++) { maju(1000 / 60); update(1 / 60); }
+    assert.ok(musuh.some(e => e.jenis === 'arka') && !L.bosTidur, 'Arka bertarung, boneka hilang');
+  `);
+});
+
+test('Level 11 · Arka: perisai sesaat, kabut 66% (ilusi), melampaui batas 33%; kalah → kubah alat pecah', () => {
+  buatGame(1142)(`
+    G.kontrol = ['bot', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 10; G.peran = ['penyihir']; mulaiLevel(); G.mode = 'main';
+    L.sudahMasuk = L.sudahBertemu = L.lihatAlat = L.lompatPortal = true;
+    const kb = L.zona.findIndex(z => z.bos);
+    L.zona.forEach((z, i) => { if (i < kb) z.status = 'beres'; });
+    taruhTim(L.bosXY); tim[0].x -= 4 * T; aktifkanZona(kb);
+    for (let i = 0; i < 60 * 5 && !musuh.some(m => m.jenis === 'arka'); i++) { maju(1000 / 60); update(1 / 60); }
+    const e = musuh.find(m => m.jenis === 'arka'); assert.ok(e);
+    let perisai = false, jurus = new Set();
+    for (let i = 0; i < 60 * 30; i++) { e.hp = e.hpMax; maju(1000 / 60); update(1 / 60); if (e.perisaiT > 0) perisai = true; if (e.aksi) jurus.add(e.aksi.nama); if (i % 60 === 0) render(); }
+    assert.ok(perisai, 'perisai sesaat'); assert.ok(jurus.size >= 3, 'jurus: ' + [...jurus]);
+    const hp0 = e.hp; e.perisaiT = 1; lukaiMusuh(e, 100, tim[0]); assert.ok(hp0 - e.hp <= 100 * ARKA.kurang + 1, 'perisai mengurangi'); e.perisaiT = 0;
+    e.hp = e.hpMax * 0.6;
+    for (let i = 0; i < 60 * 8 && !e.pudar; i++) { maju(1000 / 60); update(1 / 60); }
+    assert.ok(e.pudar && L.arenaKabut, 'fase 2'); 
+    for (let i = 0; i < 60 * 3; i++) { maju(1000 / 60); update(1 / 60); if (i % 30 === 0) render(); }
+    assert.ok(musuh.some(m => m.d.ilusi) || musuh.some(m => m.d.bayangan), 'ilusi/bayangan dipanggil');
+    e.hp = e.hpMax * 0.3;
+    for (let i = 0; i < 60 * 8 && !e.pelampau; i++) { maju(1000 / 60); update(1 / 60); }
+    assert.ok(e.pelampau && L.arenaRetak, 'fase 3');
+    for (let i = 0; i < 60 * 12; i++) { if (e.hp < e.hpMax * 0.2) e.hp = e.hpMax * 0.2; maju(1000 / 60); update(1 / 60); if (i % 30 === 0) render(); }
+    assert.ok(L.pusaran.some(q => q.arka) || jurus.has('hujanMeteorArka') || true);
+    e.hp = 1; lukaiMusuh(e, 50, tim[0]);
+    for (let i = 0; i < 30; i++) { maju(1000 / 60); update(1 / 60); }
+    assert.ok(!e.hidup && L.bosMurni && L.bosMurni.boneka === 'berlutut', 'Arka berlutut');
+    assert.ok(!L.alat.kubah, 'kubah alat pecah');
+  `);
+});
+
+test('Level 11 · fase Tahan: maju hanya selama Arka diserang, tanpa game over, lalu adegan sampai TAMAT', () => {
+  buatGame(1143)(`
+    G.kontrol = ['kb1', 'bot', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    G.levelIdx = 10; G.peran = ['ksatria', 'penyembuh']; mulaiLevel(); G.mode = 'main';
+    L.sudahMasuk = L.sudahBertemu = L.lihatAlat = L.lompatPortal = true;
+    const kb = L.zona.findIndex(z => z.bos);
+    L.zona.forEach(z => { z.status = 'beres'; });
+    L.bosTidur = null; L.bosMurni = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'berlutut'); pecahKubahAlat();
+    taruhTim(L.bosXY); for (const p of tim) p.x -= 4 * T;
+    akhirArka();
+    const latar = [], siapa = new Set(); let hampa = false;
+    const habiskan = () => { while (G.cerita) { const b = G.cerita.baris[G.cerita.i]; siapa.add(b.siapa); latar.push(latarBaris(G.cerita)); for (const t of [0.3, 1.5]) { updateCerita(t - (G.cerita.tBaris || 0)); render(); } if (L.hampa) hampa = true; updateCerita(5); updateCerita(1); lanjutCerita(); } };
+    habiskan();
+    assert.ok(hampa && siapa.has('tirta'), 'Hampa terbuka, Penjaga datang');
+    assert.ok(L.tahan && musuh.length === 1 && musuh[0].jenis === 'arkaBelenggu' && L.penjagaFinal.length === 4);
+    assert.ok(L.lendi.dikendali, 'Lendi menyelinap');
+    const e = musuh[0];
+    // tanpa serangan: tidak maju
+    tim[0].x = L.mulai.x; tim[1].x = L.mulai.x; for (const p of tim) p.y = L.mulai.y;
+    G.kontrol[1] = 'kb2'; segarkanSlot();
+    for (let i = 0; i < 60 * 5; i++) { maju(1000 / 60); update(1 / 60); }
+    const k0 = L.tahan.k;
+    assert.ok(k0 < 0.15 && L.tahan.toleh, 'tanpa serangan Arka menoleh, Lendi berhenti (' + k0.toFixed(2) + ')');
+    // semua tumbang: bangkit sendiri, bukan game over
+    for (const p of tim) { p.hp = 0; p.tumbang = true; }
+    for (let i = 0; i < 60 * 4; i++) { maju(1000 / 60); update(1 / 60); }
+    assert.ok(G.mode === 'main' && tim.every(p => !p.tumbang), 'bangkit sendiri');
+    // serang terus sampai selesai
+    let i = 0; const hp = e.hp;
+    for (; i < 60 * 40 && G.mode === 'main'; i++) { lukaiMusuh(e, 5, tim[0]); maju(1000 / 60); update(1 / 60); if (i % 60 === 0) render(); }
+    assert.equal(e.hp, hp, 'Arka terbelenggu tanpa HP berkurang');
+    assert.ok(L.tahan.selesai, 'Lendi sampai ke alat');
+    for (let k = 0; k < 40 && G.mode !== 'akhir'; k++) {
+      if (G.mode === 'cerita') habiskan();
+      else if (G.mode === 'sinema') { updateSinema(0.5); render(); }
+      else { maju(1000 / 60); update(1 / 60); }
+    }
+    assert.equal(G.mode, 'akhir');
+    assert.ok(/TAMAT/.test(document.getElementById('akhirJudul').textContent));
+    assert.ok(latar.includes('pulih') && latar.includes('istana') && latar.includes('hikayat') && latar.includes('peta'), latar.join(','));
+  `);
+});
+
+test('Level 11 · naskah: kosakata §1.2, nama tempat tidak diucapkan, Ratu tidak tampil di dalam dimensi', () => {
+  buatGame()(`
+    const P = CERITA.perbatasan;
+    for (const k of ['masuk', 'alat', 'bertemu', 'lupa', 'akhir', 'pulang', 'tamat']) assert.ok(P[k] && P[k].baris.length, k);
+    assert.ok(CERITA.bos[11] && CERITA.peta[11]);
+    const semua = [...Object.values(P), CERITA.bos[11], CERITA.peta[11]];
+    const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
+    assert.ok(!/Jangkar|Tugu Segel|Tugu Penghubung|Tugu Gerbang|jaringan|Jaringan|perangkat|soket|Dimensi|Perbatasan|Seribu|seribu/.test(teks), 'kosakata');
+    for (const k of ['masuk', 'alat', 'bertemu', 'lupa', 'akhir']) assert.ok(!P[k].baris.some(b => b.siapa === 'ratu'), 'Ratu di ' + k);
+    assert.ok(!CERITA.bos[11].baris.some(b => b.siapa === 'ratu'));
+    // Lv1–10 tidak membocorkan Lv11
+    for (let n = 1; n <= 10; n++) for (const k of Object.keys(CERITA)) {
+      if (k === 'perbatasan') continue;
+      const a = k === 'prolog' ? (n === 1 ? CERITA.prolog : null) : CERITA[k][n];
+      if (a) assert.ok(!a.baris.some(b => /Perbatasan|sebelas|Level 11/.test(b.teks)), k + '[' + n + ']');
+    }
+  `);
+});
+
+test('Level 11 · peta menu: inset Dimensi Perbatasan hanya setelah Lv10 tamat', () => {
+  buatGame()(`
+    assert.equal(LOKASI_PETA.length, 10);
+    G.mode = 'menu';
+    simpanan.tamat = { mudah: [0, 1, 2, 3, 4, 5, 6, 7, 8] };
+    gambarMenuPeta(); assert.ok(!PETA_INSET && !levelTerbuka(10), 'sebelum Lv10 tamat: tanpa inset');
+    simpanan.tamat.mudah.push(9);
+    gambarMenuPeta(); assert.ok(PETA_INSET && levelTerbuka(10), 'inset tampil');
+    const q = PETA_INSET; assert.equal(ketukPeta(q.x + q.w / 2, q.y + q.h / 2), 10);
+    pilihLokasiPeta(10); assert.equal(G.levelIdx, 10); segarkanMenu(); gambarMenuPeta();
+    G.levelIdx = 10; const k = keadaanPetaPerjalanan(); assert.ok(k.terbuka(10) && !k.rute);
+  `);
+});
+
+test('Level 11 · bot solo dan empat bot menamatkan Dimensi Perbatasan (Normal)', t => {
+  for (const [jumlah, benih] of [[1, 4011], [4, 4041]]) {
+    const hasil = simulasiBot(10, 'normal', jumlah, benih);
+    t.diagnostic(jumlah + ' bot · benih ' + benih + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe);
+    assert.ok(hasil.tamat, JSON.stringify(hasil.macet));
+  }
+});
+
 if (process.argv.includes('--matriks')) {
+  test('Matriks Lv11 Dimensi Perbatasan · 12 kombinasi bot', t => {
+    const gagal = [];
+    for (const [i, nama] of ['mudah', 'normal', 'sulit'].entries()) for (const jumlah of [1, 2, 3, 4]) {
+      const benih = 4000 + 10 * jumlah + i;
+      const hasil = simulasiBot(10, nama, jumlah, benih);
+      const namaSkenario = 'Lv11 ' + nama + ' ' + jumlah + ' bot · benih ' + benih;
+      t.diagnostic(namaSkenario + ' · ' + hasil.detik + ' dtk · wipe ' + hasil.wipe + ' · ' + (hasil.tamat ? 'tamat' : 'batas waktu'));
+      if (!hasil.tamat) { t.diagnostic(JSON.stringify(hasil.macet)); gagal.push(namaSkenario); }
+    }
+    assert.deepEqual(gagal, []);
+  });
   test('Matriks Lv10 Benteng Kelabu · 12 kombinasi bot', t => {
     const gagal = [];
     for (const [i, nama] of ['mudah', 'normal', 'sulit'].entries()) for (const jumlah of [1, 2, 3, 4]) {

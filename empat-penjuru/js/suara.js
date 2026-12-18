@@ -344,6 +344,22 @@ const Snd = (() => {
         'Bb5 - - - A5 - G5 - F5 - - - D5 - F5 -', 'E5 - - - G5 - - - C5 - - - E5 - - -',
         'F5 - G5 - A5 - - - D6 - - - C6 - A5 -', 'Bb5 - - - A5 - G5 - D5 - - - G5 - - -',
         'F5 - D5 - F5 - Bb5 - A5 - - - G5 - F5 -', 'E5 - - - C#5 - - - A4 - - - - - - -'] },
+    // Dimensi Perbatasan (Lv11): petualangan terakhir, melayang & bersemangat, E minor ke G mayor, marimba
+    perbatasan: { bpm: 116, bas: 'jalan', drum: 'ringan', pad: 'padLembut', arp: true, lead: 'marimba',
+      akor: [[40, 43, 47], [36, 40, 43], [43, 47, 50], [38, 42, 45], [40, 43, 47], [36, 40, 43], [33, 36, 40], [35, 39, 42]],
+      melodi: [
+        'E5 - G5 - B5 - - - A5 - G5 - F#5 - E5 -', 'E5 - - - C5 - E5 - G5 - - - - - - -',
+        'D5 - G5 - B5 - D6 - C6 - B5 - A5 - - -', 'F#5 - - - A5 - - - D5 - - - . . . .',
+        'B5 - - - E6 - - - D6 - B5 - G5 - - -', 'C6 - - - B5 - G5 - E5 - - - G5 - A5 -',
+        'A5 - - - C6 - B5 - A5 - G5 - E5 - - -', 'D#5 - - - F#5 - - - B5 - - - - - - -'] },
+    // Bos Arka: pertarungan terakhir, megah & mendesak, C minor, terompet
+    bosArka: { bpm: 148, bas: 'dorong', drum: 'berat', pad: 'pad', arp: true, lead: 'terompet',
+      akor: [[36, 39, 43], [44, 48, 51], [41, 44, 48], [43, 47, 50], [36, 39, 43], [39, 43, 46], [44, 48, 51], [43, 47, 50]],
+      melodi: [
+        'C5 - - - G5 - - - Eb5 - F5 - G5 - - -', 'Ab5 - - - G5 - - - Eb5 - - - C5 - - -',
+        'F5 - - - Ab5 - C6 - Bb5 - Ab5 - G5 - F5 -', 'G5 - - - B4 - - - D5 - - - G5 - - -',
+        'C6 - - - Bb5 - G5 - Eb5 - - - G5 - C6 -', 'Bb5 - - - G5 - Eb5 - Bb4 - - - Eb5 - - -',
+        'Ab5 - G5 - F5 - Eb5 - F5 - - - Ab5 - C6 -', 'B5 - - - D6 - - - G5 - - - - - - -'] },
     // Tenang: layar pilih, ringkasan, setelah bos kalah (diawali fanfare)
     tenang: { bpm: 80, bas: 'dengung', drum: null, pad: 'padLembut', arp: true, lead: 'lonceng',
       akor: [[41, 45, 48], [38, 41, 45], [46, 50, 53], [36, 40, 43]],

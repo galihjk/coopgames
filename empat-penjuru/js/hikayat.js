@@ -28,6 +28,7 @@ function gambarIlustrasiHikayat(jenis, c) {
   if (jenis === 'penjaga') ilustrasiPenjaga(a, t, wkt);
   else if (jenis === 'patung') ilustrasiPatung(a, t, wkt, 0);
   else if (jenis === 'kabut') ilustrasiPatung(a, t, wkt, clamp((t - 0.3) / 2.6, 0, 1));
+  else if (jenis === 'monumen') ilustrasiPatung(a, t, wkt, 0, true); // ending Lv11: monumen + patung kecil Lendi
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
@@ -164,7 +165,7 @@ function kabutDi(x, y, r, f, fase) {
 }
 
 // ---------- patung empat pahlawan ----------
-function ilustrasiPatung(a, t, wkt, kabut) {
+function ilustrasiPatung(a, t, wkt, kabut, lendi) {
   const dasar = a.y1 - a.h * 0.04, tinggi = a.h * 0.86, cx = a.cx;
   const hp = tinggi * 0.18, ht = tinggi - hp, lebar = Math.min(W * 0.62, ht * 2.3);
   // lengkung Gerbang di belakang (garis tinta) + berkas cahaya bila belum berkabut
@@ -195,6 +196,14 @@ function ilustrasiPatung(a, t, wkt, kabut) {
     ctx.save(); ctx.translate(cx + fx * lebar, kaki - (1 - sk) * 10 * s); ctx.scale(s * sk * arah, s * sk);
     patungPahlawan(peran);
     ctx.restore();
+  }
+  if (lendi) { // patung kecil Lendi dan tasnya di antara para pahlawan (NASKAH ending)
+    const lx = cx, ly = kaki + 2, u = s * 0.9;
+    ctx.fillStyle = BATU_PATUNG.isi; ctx.strokeStyle = BATU_PATUNG.tepi; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(lx - 11 * u, ly); ctx.quadraticCurveTo(lx - 12 * u, ly - 14 * u, lx, ly - 17 * u); ctx.quadraticCurveTo(lx + 12 * u, ly - 14 * u, lx + 11 * u, ly); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = BATU_PATUNG.bayang; ctx.fillRect(lx + 6 * u, ly - 9 * u, 7 * u, 8 * u); ctx.strokeRect(lx + 6 * u, ly - 9 * u, 7 * u, 8 * u); // tas
+    ctx.fillStyle = BATU_PATUNG.tepi; ctx.beginPath(); ctx.arc(lx - 3.5 * u, ly - 9 * u, 1.2 * u, 0, TAU); ctx.arc(lx + 3 * u, ly - 9 * u, 1.2 * u, 0, TAU); ctx.fill();
+    ctx.strokeStyle = BATU_PATUNG.tepi; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(lx - 0.3 * u, ly - 7 * u, 2.4 * u, 0.2, Math.PI - 0.2); ctx.stroke();
   }
   if (kabut > 0) { // kabut merayap dari bawah & samping, patung memudar kelabu
     ctx.save(); ctx.translate(cx, dasar); ctx.scale(lebar * 0.8, (dasar - gt) * (0.5 + 0.6 * kabut)); // selimut kabut lembut (elips)

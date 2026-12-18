@@ -16,6 +16,7 @@ function gambarDunia() {
   ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * (W / 2 - cam.x * z + gx), DPR * (H / 2 - cam.y * z + gy));
   ctx.drawImage(L.kanvas, 0, 0);
   gambarPudar(); // zona yang belum beres tampil kelabu (tugu.js)
+  gambarPudarHampa(); // Lv11: arena memudar saat Arka membuka Hampa (perbatasan.js)
   const wkt = performance.now() / 1000;
 
   gambarKilauAir(wkt);
@@ -66,6 +67,7 @@ function gambarDunia() {
   gambarSalju(wkt); // sketsa di meja & salju turun / Badai Salju (salju.js)
   gambarAwan(wkt); // arus angin, tiang penangkal, Mata Badai, awan melintas (awan.js)
   gambarKelabu(wkt); // pusaran Kabut, segel, titik penjuru, tangga & portal, Arka (kelabu.js)
+  gambarPerbatasan(wkt); // jembatan energi, portal, alat & retakan Hampa, Penjaga, gelembung kata (perbatasan.js)
   gambarSinemaDunia(wkt); // efek rangkaian tugu
   if (G.mode === 'cerita' && G.cerita) gambarProyeksiRatu(G.cerita, wkt);
   for (const q of partikel) {
@@ -121,7 +123,7 @@ function gambarIkonPerisai(x, y, s) {
 
 // ---------- latar ----------
 function gambarKilauAir(wkt) {
-  if (L.awan) return; // lautan awan tidak berkilau air (awan.js)
+  if (L.awan || L.perbatasan) return; // lautan awan / ruang hampa tidak berkilau air
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     if (L.peta[y][x] !== '~') continue;
@@ -240,6 +242,7 @@ function gambarBahaya(z) {
     ctx.restore();
     return;
   }
+  if (z.meteorArka) gambarMeteorArka(z); // meteor Arka jatuh ke telegrafnya (perbatasan.js)
   ctx.fillStyle = 'rgba(255,70,60,0.16)';
   ctx.beginPath(); ctx.arc(z.x, z.y, z.r, 0, TAU); ctx.fill();
   ctx.fillStyle = 'rgba(255,70,60,' + (0.2 + f * 0.25) + ')';
@@ -1638,6 +1641,7 @@ const GAMBAR_MUSUH = {
 };
 
 function gambarNyawaMusuh(e) {
+  if (e.d.tanpaBar) return; // Arka terbelenggu (Lv11): tanpa bar HP
   if (e.d.bos) {
     const w = 120, x = e.x - w / 2, y = e.y - e.r - 26;
     ctx.fillStyle = 'rgba(40,40,40,0.6)'; ctx.fillRect(x - 2, y - 2, w + 4, 10);
@@ -2209,4 +2213,6 @@ function gambarEfekLain(f, k) {
   else if (f.jenis === 'hembus') gambarHembus(f, k);
   else if (f.jenis === 'sinarKabut') gambarSinarKabut(f, k); // kelabu.js
   else if (f.jenis === 'sinarPenjuru') gambarSinarPenjuru(f, k);
+  else if (f.jenis === 'nagaArka') gambarNagaArka(f, k); // perbatasan.js
+  else if (f.jenis === 'retakanArka') gambarRetakanArka(f, k);
 }

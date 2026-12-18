@@ -107,6 +107,12 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', teks: 'Di benteng ini ada tugu terakhir. Pulihkan tugu itu, lalu kita hentikan Sang Pemudar untuk selamanya.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Sembilan tugu, empat Penjaga… aku mulai percaya kita benar-benar bisa menang.' },
     ] },
+    // Lv11: hanya setelah Lv10 tamat (peta menyorot retakan di bawah Benteng Kelabu + inset nama tempat). Usulan Claude:
+    // NASKAH tidak memberi dialog peta untuk Lv11.
+    11: { latar: 'peta', baris: [
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Portal di bawah benteng itu… Arka pasti sudah jauh di seberang sana.' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Kristal? Ada. Tas? Ada. Keberanian? …Sedikit. Ayo!' },
+    ] },
   },
 
   // Di tengah level: meja penelitian tua (Lv4). Lendi menyusup ke celah sempit mengambil catatan.
@@ -358,6 +364,20 @@ const CERITA = {
       { siapa: 'arka', wajah: 'biasa', teks: 'Kekuatan Sang Pemudar hanyalah langkah pertama. Di balik portal itu ada Hampa: kekuatan tanpa batas. Dengan itu, aku tidak akan pernah menua lagi.' },
       { siapa: 'ratu', wajah: 'marah', aksi: 'arkaPergi', teks: 'Dia membawa kekuatan Sang Pemudar. Jika dibiarkan, bencana akan dimulai lagi. Kejar dia!' },
     ] },
+    // Lv11: NASKAH "Seolah Arka menang" + "Sepertinya dunia akan kiamat". Sesudahnya fase Tahan (perbatasan.js mulaiTahan).
+    11: { baris: [
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Kita… menang?' },
+      { siapa: 'arka', wajah: 'marah', aksi: 'sunyi', teks: 'Tidak. Dua ratus tahun… aku tidak akan kehilangan semuanya sekarang.' },
+      { siapa: 'arka', wajah: 'marah', aksi: 'arkaHampa', teks: 'Keabadian? …Itu terlalu kecil. Sekarang aku mengerti Hampa. Tanpa warna. Tanpa akhir.' },
+      { siapa: 'arka', wajah: 'marah', aksi: 'hempas', teks: 'Akan kuhapus semua warna. Dari tempat ini… sampai seluruh negeri!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Se… sepertinya dunia akan kiamat…' },
+      { siapa: 'tirta', wajah: 'marah', aksi: 'penjagaDatang', teks: 'Belum selesai!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta?! Kok kamu bisa sampai sini?!' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Kau pikir aku berjalan ke sini?' },
+      { siapa: 'arka', wajah: 'kaget', aksi: 'belenggu', teks: 'Formasi ini… dulu aku berdiri di sana.' },
+      { siapa: 'himawan', wajah: 'marah', aksi: 'pahlawanBangkit', teks: 'Kami bisa menahannya, tapi tidak bisa menghentikannya!' },
+      { siapa: 'lendi', wajah: 'bingung', aksi: 'lendiSelinap', teks: '(berbisik) Kalahkan Arka, lalu pasang kristalnya… Arka sudah kalah tadi. Berarti… tinggal pasang.' },
+    ] },
   },
 
   // Persinggahan istana setelah satu penjuru pulih (PETA_ARUNIKA.md §3). Kirana hadir fisik.
@@ -421,6 +441,56 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'senang', teks: 'Kalian sudah sampai sejauh ini. Aku percaya kalian bisa menyelesaikannya.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Lendi, jaga kristal itu baik-baik.' },
       { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSimpan', teks: 'Siap! Pembawa barang terbaik Arunika tidak akan mengecewakanmu!' },
+    ] },
+  },
+
+  // Lv11 Dimensi Perbatasan (perbatasan.js). Ratu tidak tampil di dalam dimensi ini (CERITA §9): baris Ratu baru di `pulang`.
+  //   masuk   : awal level (NASKAH "Memasuki dunia lain")      alat  : zona ketiga beres, alat terlihat dari kejauhan
+  //   bertemu : masuk arena, sebelum Arka bertarung             lupa  : fase Tahan selesai ("Apa kamu melupakan sesuatu?")
+  //   akhir   : Arka terseret Hampa                            pulang: kembali di Arunika (penjelasan dua baris pemilik)
+  //   tamat   : ending (Arunika berwarna, Gerbang istana, monumen), lalu layar TAMAT
+  // Ucapan pendek selama bermain (gelembung kata, bukan adegan) ada di perbatasan.js: Lendi setelah zona 1 & portal pendek,
+  // Arka saat bertarung, Penjaga/Lendi selama fase Tahan.
+  perbatasan: {
+    masuk: { baris: [
+      { siapa: 'lendi', wajah: 'bingung', aksi: 'lendiLambai', teks: 'Ratu? …Baiklah. Sekarang benar-benar hanya kita.' },
+    ] },
+    alat: { baris: [
+      { siapa: 'lendi', wajah: 'kaget', fokus: 'alat', teks: 'Itu alat yang ditunjukkan Ratu. Kita kalahkan Arka, baru pasang kristalnya. Aku masih ingat!' },
+    ] },
+    bertemu: { musik: 'tugu', baris: [
+      { siapa: 'arka', wajah: 'biasa', teks: 'Kalian masih mengejarku? Dulu aku juga datang ke Arunika dengan Tanda seperti milik kalian.' },
+      { siapa: 'arka', wajah: 'biasa', teks: 'Di dunia asal, aku bukan siapa-siapa. Di sini aku menjadi legenda. Tetapi bahkan seorang legenda akan mati jika ia tidak melampaui batasnya.' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Selama hampir dua ratus tahun aku mencari cara agar kekuatan ini tidak pernah berakhir. Sang Pemudar hanyalah satu langkah.' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Pahlawan dari dunia lain… dan seekor lendir pembawa barang. Minggir, makhluk kecil. Kau tidak penting.' },
+      { siapa: 'lendi', wajah: 'cemberut', aksi: 'lendiMinggir', teks: 'Tas ini penting, tahu!' },
+      { siapa: 'arka', wajah: 'biasa', teks: 'Mari kulihat apakah kalian benar-benar pantas mewarisi kekuatanku.' },
+    ] },
+    lupa: { musik: '@bos', baris: [
+      { siapa: 'arka', wajah: 'marah', aksi: 'arkaLepasTangan', teks: 'Kalian hanya menunda. Sebentar lagi belenggu ini putus, dan seluruh Arunika akan kelabu selamanya.' },
+      { siapa: 'lendi', wajah: 'biasa', aksi: 'lendiDiAlat', teks: 'Hei.' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'arkaMenoleh', teks: 'Apa kamu melupakan sesuatu?' },
+      { siapa: 'arka', wajah: 'kaget', teks: 'Kau… pembawa barang—' },
+    ] },
+    akhir: { baris: [
+      { siapa: 'arka', wajah: 'kaget', aksi: 'klik', teks: 'Tidak… aku yang mengendalikanmu!' },
+      { siapa: 'arka', wajah: 'marah', aksi: 'arkaTerseret', teks: 'AKU TIDAK MUNGKIN KALAH!' },
+      // usulan Claude: NASKAH tidak memberi dialog di sini (rombongan berlari ke Lendi; Lendi gemetar lalu tertawa kecil)
+      { siapa: 'lendi', wajah: 'senang', aksi: 'warnaKembali', teks: 'He… hehe… hehehe!' },
+    ] },
+    // Kepulangan: proyeksi Kirana di ruang bawah Benteng Kelabu; ditampilkan di atas peta aliran tugu yang pulih
+    pulang: { latar: 'peta', baris: [
+      { siapa: 'ratu', wajah: 'senang', peta: 'pulih', teks: 'Kalian kembali! Aku merasakan portalnya bergetar hebat, jadi kupanggil para Penjaga.' },
+      { siapa: 'lendi', wajah: 'senang', peta: 'pulih', teks: 'Kamu tidak akan percaya apa yang sudah aku lakukan! Aku sendiri saja tidak!' },
+      { siapa: 'ratu', wajah: 'senang', peta: 'pulih', teks: 'Arunika selamat. Terima kasih, semuanya.' },
+    ] },
+    // Ending. Baris narator (kisah) = usulan Claude untuk montase & gambar terakhir yang di NASKAH tanpa dialog.
+    tamat: { latar: 'istana', musik: 'lembah', baris: [
+      { siapa: 'kisah', latar: 'pulih', teks: 'Seluruh penjuru Arunika kembali berwarna.' },
+      { siapa: 'ratu', wajah: 'senang', gerbang: 'buka', teks: 'Kalian datang ketika Arunika kehilangan harapan. Kini seluruh penjuru kembali aman.' },
+      { siapa: 'ratu', wajah: 'senang', gerbang: 'buka', teks: 'Seperti janjiku… Gerbang telah siap membawa kalian pulang. Terima kasih, para pahlawan.' },
+      { siapa: 'lendi', wajah: 'senang', gerbang: 'buka', teks: 'Kalau kalian datang lagi, cari aku! Aku tahu semua jalan di Arunika sekarang!' },
+      { siapa: 'kisah', latar: 'hikayat', ilustrasi: 'monumen', teks: 'Empat Penjuru — Tamat.' },
     ] },
   },
 };
