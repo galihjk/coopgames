@@ -3517,6 +3517,9 @@ test('Level 11 · fase Tahan: maju hanya selama Arka diserang, tanpa game over, 
     for (let i = 0; i < 60 * 5; i++) { maju(1000 / 60); update(1 / 60); }
     const k0 = L.tahan.k;
     assert.ok(k0 < 0.15 && L.tahan.toleh, 'tanpa serangan Arka menoleh, Lendi berhenti (' + k0.toFixed(2) + ')');
+    assert.ok(L.tahan.serbuN >= 2, 'Penjaga ikut menyerang Arka (' + L.tahan.serbuN + ')');
+    const cd0 = e.cd; L.penjagaFinal[0].serbuT = 0; for (let i = 0; i < 40; i++) updateSerbuPenjaga(1 / 60, e);
+    assert.ok(e.cd > cd0, 'serangan Penjaga menunda jurus Arka'); assert.ok(L.tahan.k === k0, 'kemajuan Lendi tetap dari pahlawan');
     // semua tumbang: bangkit sendiri, bukan game over
     for (const p of tim) { p.hp = 0; p.tumbang = true; }
     for (let i = 0; i < 60 * 4; i++) { maju(1000 / 60); update(1 / 60); }

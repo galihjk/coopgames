@@ -37,8 +37,12 @@ yang tidak dirinci adalah **tafsiran Claude**, dan semua baris dialog baru adala
 - **Galeri dan CLAUDE.md root tidak diubah** (masih "10 level"), mengikuti aturan anti-spoiler Lv11. Pemilik yang memutuskan kapan diubah.
 - **Parameter sementara**: `JEMBATAN_ENERGI`, `PORTAL_PENDEK`, `ARKA`, `TAHAN` (perbatasan.js), HP & jurus Arka (data-musuh.js).
   Bot solo Normal: Arka ±35 dtk (Pemudar ±34 dtk).
-- **Belum dibuat / perlu keputusan pemilik**: dialog peta `peta[11]` dan baris narator ending adalah usulan Claude (NASKAH tanpa
-  dialog di sana); Penjaga di fase Tahan hanya boneka (tidak menyerang); belum ada bunyi khusus "klik" alat.
+- **Perlu keputusan pemilik**: dialog peta `peta[11]` dan baris narator ending adalah usulan Claude (NASKAH tanpa dialog di sana).
+- **Tambahan (permintaan pemilik "ya, buatkan")**:
+  - **Penjaga ikut menyerang** selama fase Tahan, bergiliran dengan elemen masing-masing: bola air (Tirta), bola matahari (Senja),
+    serpih es (Himawan), petir (Fajar). Tiap serangan **menunda jurus Arka berikutnya** (`SERBU_PENJAGA.tunda`), tapi tidak memajukan
+    Lendi: kemajuan tetap hanya dari serangan pahlawan. Jeda makin panjang saat belenggu retak (Penjaga melemah). Angka sementara.
+  - **Bunyi `klikAlat`** saat kristal terpasang: klak mekanis, denting kristal naik, dengung rendah yang padam.
 - **Uji**: 7 tes "Level 11 · …" (peta terjangkau + jembatan, portal pendek + adegan, tiga fase Arka + kubah, fase Tahan sampai TAMAT,
   kosakata naskah, inset menu, bot solo & 4 bot) + "Matriks Lv11" di `--matriks` (benih 4000 + 10·jumlah + kesulitan, 12/12 tamat).
   Screenshot Edge 900×420 (pulau awal, pertarungan, Hampa, fase Tahan, montase, monumen, menu inset). **Belum diuji di HP.**

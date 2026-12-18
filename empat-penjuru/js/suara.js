@@ -103,6 +103,12 @@ const Snd = (() => {
     kedip()   { nada(1300, 0.12, 'sine', 0.08, 2); nada(700, 0.1, 'sine', 0.06, 0.5, 0.06); },
     kristal() { [1760, 2350, 2960].forEach((f, i) => nada(f, 0.12, 'sine', 0.05, 1, i * 0.03)); },
     tink()    { nada(1900, 0.09, 'triangle', 0.08, 0.9); },
+    // kristal terpasang di alat Arka (Lv11): klak mekanis, kristal berdenting naik, dengung rendah yang padam
+    klikAlat() {
+      nada(180, 0.05, 'square', 0.14, 0.5); desis(0.04, 0.12, 2600); nada(2400, 0.05, 'square', 0.05, 0.7, 0.05);
+      for (const [f, t] of [[1047, 0.18], [1319, 0.26], [1568, 0.34], [2093, 0.42]]) nada(f, 0.6, 'sine', 0.05, 1, t);
+      nada(98, 1.4, 'sawtooth', 0.05, 0.5, 0.2); nada(147, 1.2, 'sine', 0.07, 0.6, 0.2);
+    },
     tangkis() { nada(1450, 0.13, 'triangle', 0.1, 0.78); nada(2350, 0.18, 'sine', 0.07, 0.9, 0.025); },
     ombak()   { desis(1.1, 0.22, 380); desis(0.9, 0.12, 900, 0.2); },
     pasang()  { desis(1.6, 0.1, 320); nada(196, 0.5, 'sine', 0.05, 0.8, 0.1); },

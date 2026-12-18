@@ -504,7 +504,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   - Arka memakai ulang pola fase kebal/panggilan (Lv4 bayangan, Lv10 Gelombang Kabut & pusaran) + perisai sesaat, supaya bos terakhir
     merangkum perjalanan. Ilusi tidak bertanda Tanda di tangan (rupa `tanpaTanda`).
   - **Fase Tahan** tanpa bar HP dan tanpa game over (`e.d.abadi` di `lukaiMusuh` hanya mereset `diserangT`): kemenangan cerita datang dari
-    Lendi, bukan damage. Kemajuan hanya saat Arka terus diserang, jadi pemain tetap "bertarung".
+    Lendi, bukan damage. Kemajuan hanya saat Arka terus diserang, jadi pemain tetap "bertarung". Penjaga ikut menyerang (`updateSerbuPenjaga`)
+    hanya untuk menunda jurus Arka, tidak memajukan Lendi, supaya peran pemain tidak diambil alih.
   - Ratu tidak tampil di dalam dimensi (CERITA §9); kamera ke alat lewat baris `fokus`. Ucapan pendek selama bermain = gelembung kata,
     bukan adegan, supaya level panjang tidak sering berhenti.
   - Menu: inset Lv11 baru tampil setelah Lv10 tamat (atau sedang dipilih), anti-spoiler. Galeri masih menulis 10 level.
