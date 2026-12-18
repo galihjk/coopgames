@@ -73,8 +73,8 @@ function pilihKartu(s, j) {
   const ps = G.pilih[s];
   if (ps.tahap !== 'kartu' || !ambilUpgrade(peranPilih(s), G.upgrade[s], j, jatahUpgrade())) return;
   Snd.main('pilih');
-  const [berikut] = opsiPraLevel(s);
-  ps.kursor = berikut || null;
+  const ada = opsiPraLevel(s), [berikut] = ada;
+  ps.kursor = ada.includes(j) ? j : berikut || null; // sorotan tetap di jalur yang sama bila masih bisa naik
   if (!berikut) { ps.tahap = 'peran'; ps.siap = true; }
 }
 const bisaReset = s => jatahUpgrade() > 0 && totalLv(G.upgrade[s]) > 0 && !G.pilih[s].siap && G.pilih[s].tahap === 'peran';
@@ -103,9 +103,9 @@ function ketukPilih(sx, sy, e) {
   } else if (ps.tahap === 'kartu') {
     if (dalamKotak(P.kembali, x, y)) ps.tahap = 'peran';
     else {
-      const j = kartuDisentuh(P.tengah, opsiPraLevel(s), x, y);
-      if (!j) return;
-      pilihKartu(s, j);
+      const r = ketukPilihan(P.tengah, opsiPraLevel(s), ps.kursor, x, y);
+      if (!r) return;
+      if (r.pilih) pilihKartu(s, r.pilih); else ps.kursor = r.sorot;
     }
   } else if (dalamKotak(P.siap, x, y)) tekanSiap(s);
   else if (ps.siap) return;
@@ -192,50 +192,108 @@ function tombolPanel(b, teks, isi, warnaTeks, uk) {
   ctx.font = 'bold ' + (uk || 18) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(teks, b.x + b.w / 2, b.y + b.h / 2 + 1);
 }
+// Petunjuk singkat cara memilih upgrade untuk kontroler slot s (tombolHP = label tombol pilih di HP).
+function petunjukPilihan(s, tombolHP) {
+  const k = G.kontrol[s], tb = KONTROLER[k].tombol;
+  if (tb) return namaTombol(tb.kiri[0]) + '/' + namaTombol(tb.kanan[0]) + ' sorot · ' + namaTombol(tb.skill[0]) + ' pilih';
+  if (k === 'hp') return '◀ ▶ di HP · ' + tombolHP + ' pilih';
+  return 'Ketuk ikon → baca → PILIH';
+}
+// Teks kecil rata kanan di baris judul panel; dilewati bila bertabrakan dengan judul.
+function petunjukJudul(teks, kanan, y, kiriJudul) {
+  ctx.font = '10px system-ui, sans-serif';
+  if (kanan - ctx.measureText(teks).width < kiriJudul + 8) return;
+  ctx.fillStyle = '#7a6c55'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText(teks, kanan, y);
+}
 // Tokoh di panel (dipakai juga oleh transisi masuk).
 function posTokoh(s) {
   const c = tataPanel(s).tengah, uk = clamp(c.h / 46, 1, 2.2);
   return { x: c.x + 18 * uk + 2, y: c.y + c.h * 0.62, uk };
 }
-// Tiga kartu reguler memakai posisi lama. Saat Warisan tersedia, tampilkan opsi yang sah.
+// ---------- pilihan upgrade dua langkah: sorot ikon → baca detail → PILIH ----------
+// Dipakai layar tugu (mode upgrade) dan tahap kartu di layar pilih peran (permintaan pemilik 18-12-2026:
+// kartu tiga sejajar terlalu sempit untuk membaca keterangan, dan sekali ketuk langsung terpilih).
+// Kiri: satu ikon per pilihan (tiga jalur selalu tampil; saat Warisan tersedia, hanya opsi yang sah).
+// Kanan: detail ikon tersorot (nama, keterangan penuh, tokoh dengan wujud sesudahnya) + tombol PILIH.
+// Ketuk ikon yang sudah tersorot = jalan pintas PILIH.
 const kunciKartu = opsi => opsi.some(j => URUT_WARISAN.includes(j)) ? opsi : URUT_JALUR;
-function kartuDi(a, i, n) {
-  const top = a.y + 18, cw = a.w / n;
-  return { x: a.x + i * cw + 3, y: top, w: cw - 6, h: a.y + a.h - top };
+function tataPilihan(a, opsi) {
+  const kunci = kunciKartu(opsi), n = kunci.length;
+  const top = a.y + 18, h = a.y + a.h - top, gap = 4;
+  const iw = clamp(a.w * 0.2, 58, 86), ih = (h - gap * (n - 1)) / n;
+  const ikon = kunci.map((j, i) => ({ j, b: { x: a.x + 2, y: top + i * (ih + gap), w: iw, h: ih } }));
+  const detail = { x: a.x + iw + 8, y: top, w: a.w - iw - 10, h };
+  const bh = clamp(h * 0.26, 26, 36), bw = clamp(detail.w * 0.28, 78, 116);
+  const pilih = { x: detail.x + detail.w - bw - 6, y: detail.y + detail.h - bh - 6, w: bw, h: bh };
+  return { ikon, detail, pilih };
 }
-function kartuDisentuh(a, opsi, x, y) {
-  const kunci = kunciKartu(opsi);
-  return kunci.find((j, i) => opsi.includes(j) && dalamKotak(kartuDi(a, i, kunci.length), x, y));
+// Hasil ketuk: { sorot: j } | { pilih: j } | null.
+function ketukPilihan(a, opsi, kursor, x, y) {
+  const T = tataPilihan(a, opsi);
+  const k = T.ikon.find(o => opsi.includes(o.j) && dalamKotak(o.b, x, y));
+  if (k) return k.j === kursor ? { pilih: k.j } : { sorot: k.j };
+  if (kursor && opsi.includes(kursor) && dalamKotak(T.pilih, x, y)) return { pilih: kursor };
+  return null;
 }
-// Satu kartu upgrade: ikon jalur + level, nama, keterangan.
-function gambarKartu(b, j, u, lv, dipilih, sorot) {
-  const J = gayaUpgrade(j);
-  ctx.globalAlpha = u ? 1 : 0.35;
-  ctx.fillStyle = dipilih ? J.warna : '#f1e3c4';
-  kotakBulat(b.x, b.y, b.w, b.h, 10); ctx.fill();
-  if (dipilih || sorot) { ctx.strokeStyle = sorot ? '#3a3226' : '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+const isiPilihan = (peran, lv, opsi, j) => opsi.includes(j) ? WARISAN[peran][j] || upgradeBerikut(peran, lv, j) : null;
+function lvSesudah(lv, j) {
+  const b = { ...lv };
+  if (JALUR[j]) b[j] = (b[j] || 0) + 1; else b.warisan = j;
+  return b;
+}
+// Petunjuk cara memilih (petunjukPilihan) digambar pemanggil di luar panel detail, supaya keterangan dapat ruang penuh.
+function gambarPilihan(a, peran, lv, opsi, kursor, dipilih) {
+  const T = tataPilihan(a, opsi), wkt = performance.now() / 1000;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const kecil = b.h < 90;
-  ctx.font = (kecil ? 14 : 18) + 'px system-ui, sans-serif'; ctx.fillStyle = '#000';
-  ctx.fillText(J.ikon, b.x + b.w / 2 - 12, b.y + (kecil ? 11 : 16));
-  ctx.fillStyle = dipilih ? '#fff' : J.warna; ctx.font = 'bold 11px system-ui, sans-serif';
-  const tingkat = JALUR[j] ? (u ? 'Lv' + lv : 'MAX') : PASANGAN_WARISAN[j].map(k => JALUR[k].ikon).join('');
-  ctx.fillText(tingkat, b.x + b.w / 2 + 10, b.y + (kecil ? 11 : 16));
-  ctx.fillStyle = dipilih ? '#fff' : '#3a3226';
-  ctx.font = 'bold ' + clamp(b.w * 0.11, 10, 14) + 'px system-ui, sans-serif';
-  tulisBaris(u ? u.nama : 'Penuh', b.x + b.w / 2, b.y + (kecil ? 27 : 36), b.w - 8, 13, 2);
-  if (u && b.h > 62) {
-    ctx.fillStyle = dipilih ? '#fff' : '#6b5f4c'; ctx.font = clamp(b.w * 0.085, 9, 12) + 'px system-ui, sans-serif';
-    tulisBaris(u.ket, b.x + b.w / 2, b.y + (kecil ? 52 : 66), b.w - 10, 12, Math.max(1, Math.floor((b.h - (kecil ? 52 : 66)) / 12)));
+  for (const { j, b } of T.ikon) {
+    const u = isiPilihan(peran, lv, opsi, j), J = gayaUpgrade(j), sorot = u && kursor === j;
+    ctx.globalAlpha = u ? 1 : 0.35;
+    ctx.fillStyle = sorot ? J.warna : '#f1e3c4';
+    kotakBulat(b.x, b.y, b.w, b.h, 9); ctx.fill();
+    if (sorot) { ctx.strokeStyle = '#3a3226'; ctx.lineWidth = 2.5; ctx.stroke(); }
+    const dua = b.h >= 34, cy = b.y + b.h / 2 - (dua ? 7 : 0);
+    ctx.font = clamp(b.h * 0.4, 12, 18) + 'px system-ui, sans-serif'; ctx.fillStyle = '#000';
+    ctx.fillText(J.ikon, b.x + b.w * 0.3, cy);
+    ctx.fillStyle = sorot ? '#fff' : J.warna; ctx.font = 'bold 12px system-ui, sans-serif';
+    const tingkat = JALUR[j] ? (u ? 'Lv' + ((lv[j] || 0) + 1) : 'MAX') : PASANGAN_WARISAN[j].map(k => JALUR[k].ikon).join('');
+    ctx.fillText(tingkat, b.x + b.w * 0.66, cy);
+    if (dua) {
+      ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = sorot ? '#fff' : '#6b5f4c';
+      ctx.fillText(JALUR[j] ? JALUR[j].nama : 'Warisan', b.x + b.w / 2, cy + 15);
+    }
+    if (dipilih === j) { // centang: pilihan yang sudah dikunci
+      ctx.fillStyle = '#3fbf5f'; ctx.beginPath(); ctx.arc(b.x + b.w - 7, b.y + 7, 7, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px system-ui, sans-serif'; ctx.fillText('✓', b.x + b.w - 7, b.y + 7.5);
+    }
   }
   ctx.globalAlpha = 1;
-}
-function gambarKartuUpgrade(a, peran, lv, opsi, dipilih, sorot) {
-  const kunci = kunciKartu(opsi);
-  kunci.forEach((j, i) => {
-    const u = opsi.includes(j) ? WARISAN[peran][j] || upgradeBerikut(peran, lv, j) : null;
-    gambarKartu(kartuDi(a, i, kunci.length), j, u, (lv[j] || 0) + 1, dipilih === j, sorot === j && !!u);
-  });
+  // detail
+  const D = T.detail, u = isiPilihan(peran, lv, opsi, kursor), J = gayaUpgrade(kursor);
+  ctx.fillStyle = '#fbf3df'; kotakBulat(D.x, D.y, D.w, D.h, 10); ctx.fill();
+  ctx.strokeStyle = u ? J.warna : '#d8c8a6'; ctx.lineWidth = 2.5; ctx.stroke();
+  if (!u) {
+    ctx.fillStyle = '#7a6c55'; ctx.font = '13px system-ui, sans-serif';
+    ctx.fillText('Pilih satu ikon di kiri', D.x + D.w / 2, D.y + D.h / 2);
+    return;
+  }
+  // tokoh dengan wujud sesudah upgrade (kanan atas, di atas tombol PILIH)
+  const fw = clamp(D.h * 0.62, 46, 92), fh = T.pilih.y - D.y - 4, uk = clamp(Math.min(fh / 52, fw / 40), 0.8, 1.9);
+  const fx = D.x + D.w - fw / 2 - 6, fy = D.y + fh * 0.62;
+  gambarPahlawan(peran, fx, fy, uk, Math.PI / 2 + Math.sin(wkt * 2) * 0.25, 0, 0, { lv: lvSesudah(lv, kursor), diam: true });
+  // teks
+  const tx = D.x + 10, tw = D.w - fw - 20;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = J.warna; ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.fillText(J.ikon + ' ' + (JALUR[kursor] ? JALUR[kursor].nama + ' Lv' + ((lv[kursor] || 0) + 1) : 'Warisan Legenda'), tx, D.y + 15);
+  ctx.fillStyle = '#3a3226'; ctx.font = 'bold ' + clamp(D.w * 0.05, 13, 17) + 'px system-ui, sans-serif';
+  tulisBaris(u.nama, tx, D.y + 33, tw, 17, 1);
+  // keterangan boleh turun sampai sebaris tombol PILIH (lebarnya dibatasi tokoh di atas & tombol di bawah)
+  const uk2 = clamp(D.h * 0.1, 11, 14), mulai = D.y + 33 + uk2 + 6;
+  ctx.fillStyle = '#4e4434'; ctx.font = uk2 + 'px system-ui, sans-serif';
+  tulisBaris(u.ket, tx, mulai, Math.min(tw, T.pilih.x - tx - 6), uk2 + 3, Math.max(1, Math.floor((D.y + D.h - 4 - mulai) / (uk2 + 3)) + 1));
+  const sudah = dipilih === kursor;
+  tombolPanel(T.pilih, sudah ? '✓ Dipilih' : '✓ PILIH', sudah ? '#3fbf5f' : J.warna, '#fff', Math.min(16, T.pilih.w * 0.16));
 }
 // Pohon upgrade kecil: kolom = jalur, baris = level (Lv1 di bawah).
 function gambarPohon(a, peran, lv) {
@@ -284,12 +342,11 @@ function gambarPilih(tanpaTokoh) {
         // memilih upgrade sampai jatah habis
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = w; ctx.font = 'bold 13px system-ui, sans-serif';
         ctx.fillText('P' + (s + 1) + ' · ' + d.nama + ' · Upgrade (' + (totalLv(lv) + 1) + '/' + jatahUpgrade() + ')', c.x + 2, c.y + 6);
-        gambarKartuUpgrade(c, id, lv, opsiPraLevel(s), null, K.tombol || G.kontrol[s] === 'hp' ? ps.kursor : null);
+        gambarPilihan(c, id, lv, opsiPraLevel(s), ps.kursor, null);
         tombolPanel(P.kembali, '◀ Peran', '#f1e3c4', '#6b5536', 15);
-        ctx.fillStyle = '#7a6c55'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
         const tb = K.tombol;
-        tulisBaris(tb ? namaTombol(tb.kiri[0]) + '/' + namaTombol(tb.kanan[0]) + ' pilih · ' + namaTombol(tb.skill[0]) + ' = ambil · ' + namaTombol(tb.bawah[0]) + ' = kembali'
-          : G.kontrol[s] === 'hp' ? '◀ ▶ pilih · SIAP = ambil' : 'Ketuk satu kartu',
+        ctx.fillStyle = '#7a6c55'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        tulisBaris(petunjukPilihan(s, 'SIAP') + (tb ? ' · ' + namaTombol(tb.bawah[0]) + ' kembali' : ''),
           (P.kembali.x + P.kembali.w + P.x + P.w) / 2, P.by + P.kiri.h / 2 - 6, P.w - P.kembali.w - 30, 13, 2);
         return;
       }
@@ -425,8 +482,9 @@ function ketukUpgrade(sx, sy, e) {
   const s = kuadranDi(sx, sy);
   if (!slotManusia(s) || !bolehKetuk(s, e)) return;
   const [x, y] = keLokal(s, sx, sy), P = tataPanel(s);
-  const j = kartuDisentuh(areaUpgrade(P), G.up.opsi[s], x, y);
-  if (j) pilihUpgrade(s, j);
+  const r = ketukPilihan(areaUpgrade(P), G.up.opsi[s], G.up.kursor[s], x, y);
+  if (r?.pilih) pilihUpgrade(s, r.pilih);
+  else if (r) { G.up.kursor[s] = r.sorot; Snd.main('ambil'); }
 }
 // Keyboard: kiri/kanan memindah sorotan, skill = pilih.
 function tombolUpgrade(s, aksi) {
@@ -443,14 +501,16 @@ function gambarUpgrade() {
   for (let s = 0; s < 4; s++) {
     if (!slotManusia(s)) continue;
     diKursi(s, () => {
-      const P = tataPanel(s), w = WARNA_SLOT[s], K = KONTROLER[G.kontrol[s]];
-      const peran = peranSlotIni(s), lv = G.upgrade[s], keyb = !!K.tombol || G.kontrol[s] === 'hp';
+      const P = tataPanel(s), w = WARNA_SLOT[s];
+      const peran = peranSlotIni(s), lv = G.upgrade[s];
       kartuPanel(P, w);
-      gambarKartuUpgrade(areaUpgrade(P), peran, lv, u.opsi[s], u.pilih[s], keyb ? u.kursor[s] : null);
+      gambarPilihan(areaUpgrade(P), peran, lv, u.opsi[s], u.kursor[s], u.pilih[s]);
       const judul = !u.opsi[s].length ? 'Jatah penuh' : u.pilih[s] ? (upgradeLengkap() ? 'Siap!' : 'Menunggu teman…') : u.judul;
+      const teks = 'P' + (s + 1) + ' · ' + PERAN[peran].nama + ' · ' + judul;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillStyle = w; ctx.font = 'bold 13px system-ui, sans-serif';
-      ctx.fillText('P' + (s + 1) + ' · ' + PERAN[peran].nama + ' · ' + judul, P.x + 10, P.y + 16);
+      ctx.fillText(teks, P.x + 10, P.y + 16);
+      if (u.opsi[s].length) petunjukJudul(petunjukPilihan(s, 'PILIH'), P.x + P.w - 12, P.y + 16, P.x + 10 + ctx.measureText(teks).width);
     });
   }
 }

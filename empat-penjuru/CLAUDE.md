@@ -52,8 +52,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   sudah diputuskan simulasi. Gambar telegraf meteor tetap terlihat selama giliran menunggu, tubuh meteor baru muncul saat jatuh.
 - `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `tekanSiap`, `pilihKartu`,
   `mintaReset`, `lengkapiJatah`, `gambarPohon`, `gambarPilih`), transisi masuk (`catatAsalTransisi`, `gambarTransisi`),
-  layar upgrade sebelum bos (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`; kartu `gambarKartu`
-  dipakai bersama), `htmlDaftarUpgrade` (layar jeda),
+  layar upgrade sebelum bos (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`). Pilihan upgrade dua langkah
+  dipakai bersama layar tugu & tahap kartu: `tataPilihan` (ikon kiri, detail kanan, tombol PILIH), `ketukPilihan`, `gambarPilihan`
+  (tokoh wujud sesudah = `lvSesudah`), `petunjukPilihan`. `htmlDaftarUpgrade` (layar jeda),
   `gambarHUD` + `gambarTermometer` (HUD di pojok kuadran), `pasangBanner`.
 - `tugu.js`: Tugu Segel & arena bos (`updateTugu`, `mulaiTugu`, `ulangTugu`, `bosKalahTugu`, `L.tuguFase`), kartu nama
   bos (`G.kartuBos`), warna pudar per zona (`siapkanPudar`/`updateWarna`/`gambarPudar`), gambar tugu/kabut/bos kabur.
@@ -121,7 +122,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   (`redup`/`aktif`/`baru`), `sudutSlotTanda`, latar cerita `tangan` (`gambarLatarTangan`) dan tangan di kuadran saat POSE
   (`gambarTanganPose`).
 - `hikayat.js` (sebelum cerita.js): ilustrasi tinta baris narator prolog (`ilustrasi`: `penjaga` siluet empat Penjaga
-  Agung + kabut, `patung` patung empat pahlawan di depan Gerbang, `kabut` patung tertutup kabut); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6), `retakan` (Lv7), `petaGoblin` (Lv8), `petaBanding` (bos[9]: peta goblin + sketsa Arka
+  Agung + kabut + siluet Sang Pemudar sebagai dalang (`siluetPemudar`, bentuk = bos Lv10), `patung` patung empat pahlawan di depan Gerbang,
+  `kabut` patung tertutup kabut lalu mata Sang Pemudar (`mataDiKabut`)); `areaIlustrasi`. Latar adegan `catatan` (Lv4/5), `kristal` & `aliran` (Lv6), `retakan` (Lv7), `petaGoblin` (Lv8), `petaBanding` (bos[9]: peta goblin + sketsa Arka
   berdampingan). **Latar yang menggambar tugu-tugu memakai `sketsaArunika`** (posisi dari `LOKASI_PETA`/`DARAT`/`PULAU_AWAN` peta.js,
   jalur energi `JALUR_TUGU`), jadi letak tugu selalu sama dengan peta menu: 2 pusat (Lv1, Lv10), 2 per penjuru.
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
@@ -437,6 +439,13 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   - Kalah → boneka `lemah` (Kabut mengerut). Adegan `bos[10]`: Arka muncul (`L.arka`, pembicara `arka`), menyerap Sang Pemudar
     (`serap`/`lenyap`, tidak ada sisa), lalu berjalan ke tangga. Level selesai di portal, bukan saat bos kalah; judul ringkasan
     bukan "tamat". Membuka Lv11 dan inset "Dimensi Perbatasan" di peta = milestone Lv11.
+- **Pilihan upgrade dua langkah** (permintaan pemilik 18-12-2026): ketuk ikon = sorot dan baca detail (nama, keterangan penuh,
+  tokoh dengan wujud sesudahnya), PILIH atau ketuk ikon yang sama lagi = pilih. Dulu tiga kartu sejajar di satu kuadran: keterangan
+  terpotong dan sekali ketuk langsung terpilih. Keyboard tetap kiri/kanan + skill; HP sebagai stik kini ◀ ▶ PILIH (dulu tiga tombol
+  jalur, tanpa Warisan). Petunjuk kontroler di luar panel detail supaya keterangan muat di layar HP kecil.
+- **Siluet Sang Pemudar di prolog** (ide pemilik 18-12-2026): baris pertama = dalang di belakang empat Penjaga, baris "Kini, Kabut
+  Kelabu kembali" = sepasang matanya di kabut. Bentuknya sengaja sama dengan bos Lv10 supaya dikenali. Sosok di cermin Lv4 tetap
+  berjubah (berbeda dari Sang Pemudar) sebagai petunjuk halus ke Arka.
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
@@ -520,6 +529,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 18-12-2026 pilihan upgrade dua langkah (tugu & tahap kartu, HP ◀ ▶ PILIH) + siluet Sang Pemudar di prolog: lulus harness +
+  screenshot Edge 900×420 & 740×360; **belum diuji di HP** (sentuh asli & HP sebagai stik belum dicoba).
 - 18-12-2026 Warisan K-AD Pendekar Mentari + pilihan Warisan di panel Arena Tester: lulus harness + screenshot tester;
   **belum diuji di HP** (pemilik akan mencoba lewat tester).
 - 18-12-2026 Level 10 Benteng Kelabu (pusaran Kabut, tugu tanpa bos penjaga + jebakan Gerbang, Sang Pemudar 3 fase + Jantung

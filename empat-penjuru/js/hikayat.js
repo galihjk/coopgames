@@ -3,10 +3,12 @@
 // hikayat.js — ilustrasi tinta di perkamen untuk baris narator prolog (baris `ilustrasi`, latar 'hikayat').
 //   'penjaga' : siluet empat Penjaga Agung di empat penjuru (Utara beruang, Timur rajawali, Selatan penyu,
 //               Barat sfinks), perlahan diselimuti kabut kelabu (dirasuki). Siluet saja: rupa Penjaga level
-//               berikutnya tidak dibuka.
+//               berikutnya tidak dibuka. Siluet Sang Pemudar menjulang di belakang mereka, untaian kabut dari
+//               tangannya ke tiap Penjaga (ide pemilik 18-12-2026; bentuk = bos Lv10 agar dikenali nanti).
 //   'patung'  : patung batu empat pahlawan perang pertama di depan lengkung Gerbang. Tanpa wajah dan nama
 //               (CERITA.md §3: jangan ceritakan siapa yang pulang/tinggal). Menyambung impian patung Lendi.
-//   'kabut'   : patung yang sama, kabut kelabu merayap menutupinya ("Kini, Kabut Kelabu kembali").
+//   'kabut'   : patung yang sama, kabut kelabu merayap menutupinya ("Kini, Kabut Kelabu kembali"), lalu sepasang
+//               mata ungu Sang Pemudar samar di dalam kabut.
 // Waktu animasi = c.tBaris (mulai 0 tiap baris). Area = areaPanggung() (di atas kotak dialog).
 // =====================================================================
 
@@ -32,8 +34,9 @@ function gambarIlustrasiHikayat(jenis, c) {
 // ---------- empat Penjaga Agung ----------
 function ilustrasiPenjaga(a, t, wkt) {
   const cy = a.y0 + a.h * 0.5, d = Math.min(a.h * 0.36, W * 0.3), u = Math.min(a.h * 0.15, 46);
-  const kabut = clamp((t - 0.8) / 2.4, 0, 1);
-  // mawar penjuru kecil di tengah + garis ke empat arah
+  const kabut = clamp((t - 0.8) / 2.4, 0, 1), hadir = clamp((t - 0.5) / 1.6, 0, 1);
+  // mawar penjuru kecil di tengah + garis ke empat arah (memudar saat Sang Pemudar muncul di tengah)
+  ctx.save(); ctx.globalAlpha *= 1 - 0.85 * hadir;
   ctx.strokeStyle = 'rgba(74,50,24,0.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
   ctx.beginPath(); ctx.moveTo(a.cx, cy - d + u); ctx.lineTo(a.cx, cy + d - u); ctx.moveTo(a.cx - d * 1.9 + u * 1.3, cy); ctx.lineTo(a.cx + d * 1.9 - u * 1.3, cy); ctx.stroke();
   ctx.setLineDash([]);
@@ -44,10 +47,35 @@ function ilustrasiPenjaga(a, t, wkt) {
     ctx.lineTo(a.cx + Math.cos(s + 0.6) * u * 0.18, cy + Math.sin(s + 0.6) * u * 0.18);
     ctx.lineTo(a.cx + Math.cos(s - 0.6) * u * 0.18, cy + Math.sin(s - 0.6) * u * 0.18); ctx.closePath(); ctx.fill();
   }
+  ctx.restore();
   const posisi = [
     [a.cx, cy - d, siluetBeruang], [a.cx + d * 1.9, cy, siluetRajawali],
     [a.cx, cy + d, siluetPenyu], [a.cx - d * 1.9, cy, siluetSfinks],
   ];
+  // Sang Pemudar menjulang di belakang, muncul bersama kabut; untaian kabut dari tangannya ke tiap Penjaga (dalang)
+  if (hadir > 0) {
+    const tinggi = d * 1.1, dasar = cy + d * 0.5;
+    const tangan = sx => [a.cx + sx * tinggi * 0.78, dasar - tinggi * 0.66];
+    ctx.save(); ctx.globalAlpha *= 0.62 * hadir;
+    ctx.translate(a.cx, dasar); ctx.scale(tinggi, tinggi);
+    siluetPemudar(wkt);
+    ctx.restore();
+    // untaian: tangan kiri → Sfinks (barat) & Penyu (selatan), tangan kanan → Rajawali (timur) & Beruang (utara)
+    const tali = [[-1, 3], [-1, 2], [1, 1], [1, 0]];
+    tali.forEach(([sx, k], i) => {
+      const [hx, hy] = tangan(sx), [px, py] = posisi[k];
+      const panjang = clamp(kabut * 1.3 - i * 0.08, 0, 1);
+      if (panjang <= 0) return;
+      const mx = (hx + px) / 2 + sx * u * 0.6, my = Math.min(hy, py) - u * 0.5 + Math.sin(wkt * 1.6 + i) * u * 0.15;
+      ctx.strokeStyle = 'rgba(110,108,124,' + 0.6 * hadir + ')'; ctx.lineWidth = 2; ctx.setLineDash([2, 4]);
+      ctx.beginPath(); ctx.moveTo(hx, hy);
+      for (let n = 1; n <= 14 * panjang; n++) { // kurva kuadrat, digambar sebagian sesuai `panjang`
+        const q = n / 14, x = (1 - q) * (1 - q) * hx + 2 * (1 - q) * q * mx + q * q * px, y = (1 - q) * (1 - q) * hy + 2 * (1 - q) * q * my + q * q * py;
+        ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    });
+  }
   posisi.forEach(([x, y, fn], k) => {
     ctx.save(); ctx.translate(x, y); ctx.scale(u, u);
     ctx.fillStyle = TINTA; fn();
@@ -91,6 +119,38 @@ function siluetSfinks() {
   ctx.beginPath(); ctx.arc(0.56, -0.45, 0.26, 0, TAU); ctx.fill();
   ctx.strokeStyle = TINTA; ctx.lineWidth = 0.1; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(-1.0, 0.35); ctx.quadraticCurveTo(-1.4, 0.2, -1.25, -0.2); ctx.stroke(); // ekor
+}
+// Siluet Sang Pemudar (satuan: tinggi 1, asal = dasar tengah). Bentuknya mengikuti GAMBAR_MUSUH.pemudar (kelabu.js):
+// badan kabut berlapis, dua lengan bercakar terentang, mahkota duri; tanpa topeng pucat, hanya dua mata ungu.
+// Supaya pemain mengenalinya saat ia bebas di Level 10.
+function siluetPemudar(wkt) {
+  for (let i = 0; i < 5; i++) {
+    const c = 52 + i * 8;
+    ctx.fillStyle = 'rgb(' + c + ',' + (c - 4) + ',' + (c + 18) + ')';
+    ctx.beginPath(); ctx.ellipse(Math.sin(wkt * 1.2 + i) * 0.03, -0.07 - i * 0.13, 0.4 - i * 0.045, 0.19, 0, 0, TAU); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgb(58,54,74)'; ctx.lineCap = 'round';
+  for (const sx of [-1, 1]) { // lengan terentang ke atas-samping, cakar ke bawah (memegang untaian)
+    const ux = sx * 0.78, uy = -0.66;
+    ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(sx * 0.22, -0.48); ctx.quadraticCurveTo(sx * 0.5, -0.9, ux, uy); ctx.stroke();
+    ctx.lineWidth = 0.03;
+    for (const dd of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(ux + sx * Math.cos(dd) * 0.09, uy + 0.06 + Math.sin(dd) * 0.07); ctx.stroke(); }
+  }
+  ctx.fillStyle = 'rgb(46,42,60)';
+  ctx.beginPath(); ctx.ellipse(0, -0.72, 0.15, 0.17, 0, 0, TAU); ctx.fill(); // kepala
+  ctx.beginPath(); ctx.moveTo(-0.17, -0.82); // mahkota duri
+  for (let i = 0; i <= 6; i++) ctx.lineTo(-0.17 + i * 0.057, -0.82 - (i % 2 ? 0.07 : 0.18) - Math.sin(wkt * 3 + i) * 0.015);
+  ctx.lineTo(0.17, -0.82); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b48cff';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * 0.06, -0.74, 0.04, 0.022, sx * -0.3, 0, TAU); ctx.fill(); }
+}
+// Sepasang mata ungu samar di dalam kabut (baris "Kini, Kabut Kelabu kembali."): ia mulai bangkit lagi.
+function mataDiKabut(x, y, r, f, wkt) {
+  const kedip = Math.sin(wkt * 0.9) > 0.97 ? 0.2 : 1;
+  ctx.fillStyle = 'rgba(70,66,88,' + 0.35 * f + ')';
+  ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.9, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(180,140,255,' + 0.85 * f + ')';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(x + sx * r * 0.45, y, r * 0.26, r * 0.14 * kedip, sx * -0.3, 0, TAU); ctx.fill(); }
 }
 // gumpalan kabut kelabu yang berpusar + dua mata kelabu menyala (dirasuki)
 function kabutDi(x, y, r, f, fase) {
@@ -148,6 +208,8 @@ function ilustrasiPatung(a, t, wkt, kabut) {
       ctx.fillStyle = 'rgba(140,140,150,' + (0.45 * kabut) + ')';
       ctx.beginPath(); ctx.arc(x, dasar - naik * 0.5, 18 + naik * 0.35, 0, TAU); ctx.fill();
     }
+    const mata = kabut * clamp((t - 1.8) / 1.4, 0, 1); // muncul belakangan, setelah kabut menebal
+    if (mata > 0) mataDiKabut(cx, gt + gw * 0.75, Math.max(10, gw * 0.16), mata, wkt);
   }
 }
 // Satu pahlawan batu (satuan: tinggi 100, asal = kaki tengah, menghadap kanan). Tanpa wajah.

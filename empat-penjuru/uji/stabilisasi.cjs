@@ -1703,10 +1703,19 @@ const fixtureJatah = `
     // dialog tugu[10] (naskah Lv10 asli) ikut dilewati; fixture hanya memakai jatah Lv10, bukan petanya
     for (let i = 0; i < 12 && (G.mode === 'sinema' || G.mode === 'cerita'); i++) G.mode === 'cerita' ? (updateCerita(1), lewatiCerita()) : updateSinema(4);
   };
+  // Dua langkah: ketuk ikon (sorot, belum terpilih) lalu tombol PILIH di panel detail.
+  // Ikon yang belum tersorot: ketuk pertama hanya menyorot (belum memilih).
   const ketukKartuUji = (s, area, j, opsi, ketuk) => {
-    const kunci = kunciKartu(opsi), b = kartuDi(area, kunci.indexOf(j), kunci.length);
-    const [x, y] = keLayar(s, b.x + b.w / 2, b.y + b.h / 2);
-    ketuk(x, y, { pointerType: 'touch' });
+    const T = tataPilihan(area, opsi), b = T.ikon.find(o => o.j === j).b, p = T.pilih;
+    const kursor = () => G.up ? G.up.kursor[s] : G.pilih[s].kursor;
+    const jejak = () => JSON.stringify([G.upgrade[s], G.up?.pilih[s] ?? null]);
+    if (kursor() !== j) {
+      const sebelum = jejak();
+      ketuk(...keLayar(s, b.x + b.w / 2, b.y + b.h / 2), { pointerType: 'touch' });
+      if (kursor() !== j) throw new Error('ikon ' + j + ' tidak tersorot');
+      if (jejak() !== sebelum) throw new Error('ketuk ikon pertama tidak boleh langsung memilih');
+    }
+    ketuk(...keLayar(s, p.x + p.w / 2, p.y + p.h / 2), { pointerType: 'touch' });
   };
 `;
 
@@ -1777,6 +1786,60 @@ test('Tahap 5A · jatah Lv10 dan ritual kesepuluh lewat keyboard serta sentuh, r
     mulaiLevel(true);
     assert.deepEqual(totalSlot(), [9, 9, 9, 9]); assert.equal(pemainSlot(2).lv.warisan, null);
     assert.notEqual(G.upgrade[2], G.snapUpgrade[2]);
+  `);
+});
+
+test('Pilihan upgrade dua langkah: ketuk ikon = sorot & baca detail, PILIH/ketuk ulang = pilih; keyboard & HP sama', () => {
+  buatGame()(`
+    ${fixtureJatah}
+    G.levelIdx = 0; G.kontrol = ['sentuh', 'hp', 'kb1', 'kosong']; segarkanSlot(); resetUpgrade(); G.peran = [];
+    mulaiLevel();
+    let selesaiUp = false;
+    bukaUpgrade(3, 'Uji', () => { selesaiUp = true; });
+    assert.equal(G.mode, 'upgrade');
+    assert.deepEqual(G.up.kursor.slice(0, 3), ['ofensif', 'ofensif', 'ofensif']); // detail langsung terisi
+    render();
+    // sentuh: ketuk ikon Defensif hanya menyorot, ketuk lagi = pilih
+    const TP = tataPilihan(areaUpgrade(tataPanel(0)), G.up.opsi[0]);
+    const tgh = b => keLayar(0, b.x + b.w / 2, b.y + b.h / 2);
+    const ikDef = TP.ikon.find(o => o.j === 'defensif').b;
+    ketukUpgrade(...tgh(ikDef), { pointerType: 'touch' });
+    assert.equal(G.up.kursor[0], 'defensif'); assert.equal(G.up.pilih[0], null);
+    ketukUpgrade(...tgh(ikDef), { pointerType: 'touch' });
+    assert.equal(G.up.pilih[0], 'defensif');
+    // berubah pikiran: sorot Skill, tombol PILIH mengganti pilihan
+    ketukUpgrade(...tgh(TP.ikon.find(o => o.j === 'skill').b), { pointerType: 'touch' });
+    assert.equal(G.up.pilih[0], 'defensif');
+    ketukUpgrade(...tgh(TP.pilih), { pointerType: 'touch' });
+    assert.equal(G.up.pilih[0], 'skill');
+    // HP: ◀ ▶ menyorot, PILIH memilih (susunan baru, tanpa tombol per jalur)
+    assert.deepEqual(SUSUNAN_HP.upgrade.tombol.map(t => t.id), ['kiri', 'kanan', 'pilih']);
+    HP_SLOT.set('hp-uji', 1);
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'kanan');
+    assert.equal(G.up.kursor[1], 'defensif'); assert.equal(G.up.pilih[1], null);
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'pilih');
+    assert.equal(G.up.pilih[1], 'defensif');
+    // keyboard: geser tidak memilih, skill memilih
+    tombolUpgrade(2, 'kiri');
+    assert.equal(G.up.kursor[2], 'skill'); assert.equal(G.up.pilih[2], null);
+    render();
+    tombolUpgrade(2, 'skill');
+    updateUpgrade(0.71);
+    assert.equal(selesaiUp, true);
+    assert.deepEqual(G.upgrade.slice(0, 3).map(lv => URUT_JALUR.find(j => lv[j] === 1)), ['skill', 'defensif', 'skill']);
+    // detail memakai wujud sesudah upgrade
+    assert.deepEqual(lvSesudah({ ofensif: 3, defensif: 3, skill: 0, warisan: null }, 'AD').warisan, 'AD');
+    assert.equal(lvSesudah({ ofensif: 1, defensif: 0, skill: 0, warisan: null }, 'ofensif').ofensif, 2);
+    // tahap kartu di layar pilih: ketuk ikon pertama tidak langsung mengambil
+    G.levelIdx = 9; resetUpgrade(); mulaiPilih(); tekanSiap(0);
+    assert.equal(G.pilih[0].tahap, 'kartu');
+    const PP = tataPanel(0), TP2 = tataPilihan(PP.tengah, opsiPraLevel(0));
+    ketukPilih(...tgh(TP2.ikon.find(o => o.j === 'skill').b), { pointerType: 'touch' });
+    assert.equal(G.pilih[0].kursor, 'skill'); assert.equal(totalLv(G.upgrade[0]), 0);
+    gambarPilih();
+    ketukPilih(...tgh(TP2.pilih), { pointerType: 'touch' });
+    assert.equal(G.upgrade[0].skill, 1);
+    assert.equal(G.pilih[0].kursor, 'skill'); // tetap di jalur yang sama
   `);
 });
 

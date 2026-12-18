@@ -1,5 +1,24 @@
 # Progres Empat Penjuru
 
+## Pilihan upgrade dua langkah + siluet Sang Pemudar di prolog · 18 Desember 2026 (WIB)
+
+Usulan Claude yang disetujui pemilik ("setuju semua").
+
+- **Pilihan upgrade** (layar tugu dan tahap kartu di layar pilih peran):
+  - Kiri: ikon per pilihan (⚔/🛡/✨ dengan level berikutnya, ◆ Warisan bila tersedia).
+  - Kanan: detail ikon tersorot (nama besar, keterangan penuh, tokoh dengan wujud sesudah upgrade) + tombol **PILIH**.
+  - Ketuk ikon = sorot saja; PILIH atau ketuk ikon yang sama lagi = pilih. Ikon yang sudah dipilih diberi centang, tombol jadi
+    "✓ Dipilih". Jeda 0,7 dtk untuk berubah pikiran tetap.
+  - Keyboard tidak berubah (kiri/kanan sorot, skill pilih). **HP sebagai stik**: susunan `empat-upgrade` kini ◀ ▶ PILIH
+    (dulu tiga tombol jalur, sehingga Warisan tidak bisa dipilih dari HP).
+  - Di tahap kartu, sorotan tetap di jalur yang baru diambil bila jalur itu masih bisa naik.
+- **Prolog:** baris pertama menampilkan siluet Sang Pemudar sebagai dalang di belakang empat Penjaga (untaian kabut dari kedua
+  tangannya); baris "Kini, Kabut Kelabu kembali." diakhiri sepasang mata ungu samar di kabut. Teks naskah tidak berubah.
+  Sosok di cermin Lv4 dibiarkan berjubah (berbeda dari Sang Pemudar) sebagai petunjuk halus ke Arka; pemilik boleh mengubah.
+- **Uji:** tes baru "Pilihan upgrade dua langkah…" (sentuh: ketuk pertama tidak memilih, ketuk ulang/PILIH memilih, berubah
+  pikiran; HP ◀ ▶ PILIH; keyboard; tahap kartu). Helper `ketukKartuUji` memakai dua langkah. Screenshot Edge 900×420 dan 740×360
+  (tugu dengan sentuh/keyboard/sentuh terbalik/HP, tahap kartu, tiga ilustrasi prolog). **Belum diuji di HP.**
+
 ## Warisan K-AD Pendekar Mentari · 18 Desember 2026 (WIB)
 
 Permintaan pemilik: "1 spesial kesatria dulu, nanti aku coba lewat tester". Pilihan Claude: **Pendekar Mentari** (Ofensif + Defensif),
@@ -17,7 +36,7 @@ karena berdiri di atas Pedang Petir yang sudah ada dan efeknya pasif (tanpa tomb
 - Keterangan kartu diubah menjadi "Petir ketiga melepas gelombang cahaya yang menembus musuh dan melindungi teman".
 - **Uji:** tes baru "Warisan K-AD Pendekar Mentari…" (fitur terpasang hanya dengan Warisan, gelombang menembus dua musuh, restu
   ke Ksatria & teman yang dilewati, damage berkurang tetapi tidak nol, restu habis, rupa tergambar). Harness 117/117. Screenshot
-  panel tester dicek. **Belum diuji di HP.** Sebelas Warisan lain masih belum aktif.
+  panel tester dicek. **Belum diuji di HP.** Sebelas Warisan lain masih belum aktif. Di-commit sebagai `f180325`.
 
 ## Tahap 8 (bagian 7): Level 10 Benteng Kelabu · 18 Desember 2026 (WIB)
 

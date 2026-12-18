@@ -185,8 +185,8 @@ function aksiHP(p, id, arah, info) {
   } else if (G.mode === 'cerita') {
     if (id === 'lanjut') lanjutCerita(); else if (id === 'lewati') lewatiCerita();
   } else if (G.mode === 'upgrade') {
-    const i = ['u0', 'u1', 'u2'].indexOf(id);
-    if (i >= 0) pilihUpgrade(s, URUT_JALUR[i]);
+    const aksi = { kiri: 'kiri', kanan: 'kanan', pilih: 'skill' }[id];
+    if (aksi) tombolUpgrade(s, aksi);
   }
 }
 
@@ -211,9 +211,10 @@ const SUSUNAN_HP = {
     { id: 'lewati', label: 'LEWATI ⏩', warna: '#c9b8a0', area: [0.72, 0, 1, 1] },
   ] },
   upgrade: { nama: 'empat-upgrade', orientasi: 'mendatar', zona: [], tombol: [
-    { id: 'u0', label: 'OFENSIF', warna: '#ff7a5c', area: [0, 0, 1 / 3, 1] },
-    { id: 'u1', label: 'DEFENSIF', warna: '#4fc3ff', area: [1 / 3, 0, 2 / 3, 1] },
-    { id: 'u2', label: 'SKILL', warna: '#ffc34d', area: [2 / 3, 0, 1, 1] },
+    // dua langkah seperti di layar: sorot (baca keterangannya di layar) lalu PILIH; juga mencakup Warisan
+    { id: 'kiri', label: '◀', warna: '#9aa3c7', area: [0, 0, 0.3, 1] },
+    { id: 'kanan', label: '▶', warna: '#9aa3c7', area: [0.3, 0, 0.6, 1] },
+    { id: 'pilih', label: 'PILIH ✓', warna: '#7ee07a', area: [0.6, 0, 1, 1] },
   ] },
 };
 // Tiap frame: kirim susunan baru ke HP bila mode berubah.
