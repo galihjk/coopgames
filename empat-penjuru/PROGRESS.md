@@ -1,9 +1,28 @@
 # Progres Empat Penjuru
 
+## Warisan K-AD Pendekar Mentari · 18 Desember 2026 (WIB)
+
+Permintaan pemilik: "1 spesial kesatria dulu, nanti aku coba lewat tester". Pilihan Claude: **Pendekar Mentari** (Ofensif + Defensif),
+karena berdiri di atas Pedang Petir yang sudah ada dan efeknya pasif (tanpa tombol baru), sesuai UPGRADE.md §2.
+
+- **A:** tiap tebasan petir ketiga (Pedang Petir) juga melepas **gelombang cahaya** ke arah hadap: sabit putih-emas yang menembus
+  semua musuh di jalurnya (damage ×1,1 serangan dasar, jarak ±330 px, laju 340 px/dtk). Tembok tetap menghentikannya.
+- **D:** Ksatria dan **teman yang dilewati gelombang** mendapat **Restu Mentari** 4 dtk: damage diterima −30% (bukan kebal),
+  cincin emas berkilau di badan dan ikon perisai pada angka damage. Diperbarui tiap petir ketiga. Tanpa denyut heal (UPGRADE.md).
+- **Rupa:** zirah dan helm putih-emas, jubah putih bertepi emas, jambul emas bersinar. Pedang petir tetap.
+- **Arena Tester:** select **Warisan** di bawah tingkat jalur (Tanpa / tiga Warisan peran itu; yang belum dibuat diberi tanda
+  "belum aktif"). Memilih Warisan otomatis menaikkan kedua jalur pasangannya ke Lv3. Ringkasan skenario menulis "◆ Pendekar Mentari",
+  log tempur mencatat "Gelombang Mentari".
+- **Parameter sementara** (`ATURAN_REGULER.mentari`): dmg 1,1, jarak 330, laju 340, lebar 22, pengurangan 30%, lama 4 dtk.
+- Keterangan kartu diubah menjadi "Petir ketiga melepas gelombang cahaya yang menembus musuh dan melindungi teman".
+- **Uji:** tes baru "Warisan K-AD Pendekar Mentari…" (fitur terpasang hanya dengan Warisan, gelombang menembus dua musuh, restu
+  ke Ksatria & teman yang dilewati, damage berkurang tetapi tidak nol, restu habis, rupa tergambar). Harness 117/117. Screenshot
+  panel tester dicek. **Belum diuji di HP.** Sebelas Warisan lain masih belum aktif.
+
 ## Tahap 8 (bagian 7): Level 10 Benteng Kelabu · 18 Desember 2026 (WIB)
 
 Branch `empat-penjuru/stabilisasi-fondasi`, baseline `638df29` · dikerjakan Claude Code atas perintah pemilik ("commit, push,
-lanjut lv berikutnya"). Belum di-commit.
+lanjut lv berikutnya"). Di-commit sebagai `c4fb22b` dan di-push ke branch dev.
 
 - **Level 10 Benteng Kelabu** (`LEVEL[9]`, `PROGRES_TUGU[10]`), 78×24, perjalanan ke **barat** (tugu pusat kedua):
   1. Gerbang benteng.

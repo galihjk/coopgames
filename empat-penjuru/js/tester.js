@@ -310,11 +310,15 @@ function pasangArenaTester() {
   opsiTester($('Filter'), [['', 'Semua efek'], ...Object.entries(LABEL_EFEK_TESTER)], '');
 
   let upgrade = [], lawan = [], kawan = [];
-  function isiUpgrade(awal = [2, 0, 0]) {
-    upgrade = daftarSelectTester($('Upgrade'), URUT_JALUR.map((j, i) => ({
+  function isiUpgrade(awal = [2, 0, 0, '']) {
+    const pr = $('Peran').value;
+    upgrade = daftarSelectTester($('Upgrade'), [...URUT_JALUR.map((j, i) => ({
       label: JALUR[j].nama, awal: awal[i],
-      opsi: [[0, 'Lv0'], ...UPGRADE[$('Peran').value][j].map((u, n) => [n + 1, 'Lv' + (n + 1) + ' · ' + u.nama])],
-    })));
+      opsi: [[0, 'Lv0'], ...UPGRADE[pr][j].map((u, n) => [n + 1, 'Lv' + (n + 1) + ' · ' + u.nama])],
+    })), { // Warisan Legenda: kedua jalur pasangannya otomatis Lv3 saat mulai (syarat Warisan)
+      label: 'Warisan', awal: awal[3] ?? '',
+      opsi: [['', 'Tanpa'], ...URUT_WARISAN.map(j => [j, WARISAN[pr][j].nama + ' (' + PASANGAN_WARISAN[j].map(x => JALUR[x].nama).join('+') + ')' + (WARISAN[pr][j].fitur ? '' : ' · belum aktif')])],
+    }]);
   }
   function isiLawan() {
     lawan = daftarSelectTester($('JenisLawan'), Array.from({ length: Number($('JumlahLawan').value) },
@@ -340,13 +344,18 @@ function pasangArenaTester() {
     mulaiArenaTester({
       level: $('Level').value === '' ? null : Number($('Level').value),
       peran: $('Peran').value, kesulitan: $('Kesulitan').value, medan: $('Medan').value,
-      upgrade: Object.fromEntries(URUT_JALUR.map((j, i) => [j, Number(upgrade[i].value)])),
+      upgrade: (() => {
+        const lv = { ...Object.fromEntries(URUT_JALUR.map((j, i) => [j, Number(upgrade[i].value)])), warisan: upgrade[3].value || null };
+        if (lv.warisan) for (const j of PASANGAN_WARISAN[lv.warisan]) lv[j] = 3;
+        return lv;
+      })(),
       lawan: lawan.map(s => s.value), kawan: kawan.map(s => s.value),
       lawanAktif: $('PerilakuLawan').value === 'aktif', kawanAktif: $('PerilakuKawan').value === 'aktif',
       waktuBangkit: Number($('WaktuBangkit').value),
     });
     const p = pemainSlot(0);
     const build = URUT_JALUR.filter(j => p.lv[j]).map(j => JALUR[j].nama + ' Lv' + p.lv[j]);
+    if (punyaWarisan(p.lv)) build.push(GAYA_WARISAN.ikon + ' ' + WARISAN[p.peranId][p.lv.warisan].nama);
     const skenario = L.tester.arenaDummy ? musuh.length + ' lawan dummy' : L.def.nama;
     $('Skenario').textContent = [p.d.nama, ...build, skenario, (tim.length - 1) + ' kawan'].join(' · ');
     L.tester.laju = Number($('Laju').value);

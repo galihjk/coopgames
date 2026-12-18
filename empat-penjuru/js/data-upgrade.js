@@ -27,6 +27,8 @@ const URUT_JALUR = Object.keys(JALUR);
 const ATURAN_REGULER = {
   susulanTebas: { tunda: 0.12, dmg: 0.55 },
   petirPedang: { jenis: 'stun', durasi: 1.05 },
+  // Pendekar Mentari (K-AD, parameter sementara): gelombang cahaya dari petir ketiga; Restu Mentari = damage diterima berkurang
+  mentari: { dmg: 1.1, laju: 340, jarak: 330, r: 22, kurang: 0.3, lama: 4 },
   tangkis: { jeda: 5, stun: 1.25, dmg: 0.25 },
   zirahEmas: { ambang: 0.35, jeda: 30, lama: 5 },
   puyuh: { jenis: 'slow', durasi: 0.65, laju: 0.45 },
@@ -125,7 +127,7 @@ const URUT_WARISAN = Object.keys(PASANGAN_WARISAN);
 const GAYA_WARISAN = { ikon: '◆', warna: '#966316' };
 const WARISAN = {
   ksatria: {
-    AD: { id: 'K-AD', nama: 'Pendekar Mentari', ket: 'Gelombang petir menembus musuh dan melindungi teman' },
+    AD: { id: 'K-AD', nama: 'Pendekar Mentari', ket: 'Petir ketiga melepas gelombang cahaya yang menembus musuh dan melindungi teman', fitur: 'mentari' },
     AS: { id: 'K-AS', nama: 'Pendekar Badai', ket: 'Berputar sambil bergerak dengan pusaran petir' },
     DS: { id: 'K-DS', nama: 'Penjaga Benteng', ket: 'Counter hembusan angin dan kubah pembelok proyektil' },
   },

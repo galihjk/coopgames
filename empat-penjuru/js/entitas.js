@@ -114,7 +114,7 @@ function tickStatus(o, dt) {
 
 function updatePemain(p, dt) {
   p.kebal -= dt; p.kilat -= dt; p.ayun -= dt; p.cd -= dt; p.skillCd -= dt; p.tolakT -= dt;
-  p.anginCd -= dt; p.perisaiT -= dt; p.zirahCd -= dt; p.cahayaT -= dt; p.samarCd -= dt; p.kedipCd -= dt;
+  p.anginCd -= dt; p.perisaiT -= dt; p.zirahCd -= dt; p.cahayaT -= dt; p.samarCd -= dt; p.kedipCd -= dt; p.mentariT -= dt;
   p.counterCd = Math.max(0, p.counterCd - dt);
   p.tangkisT -= dt;
   p.pasifT -= dt;
@@ -250,6 +250,7 @@ const SERANG = {
           tebasArah(p, p.hadap, { ...s, busur: TAU, dmg: s.dmg * 0.9, dorong: 0, keterangan: 'Pedang Petir' },
             musuh, [ATURAN_REGULER.petirPedang], kuat);
           Snd.main('petir');
+          if (p.fitur.has('mentari')) lepasGelombangMentari(p, s, kuat);
         } else {
           tebasArah(p, Math.atan2(t.y - p.y, t.x - p.x), { ...s, dmg: s.dmg * dmg, dorong: 0, balik: true, keterangan: 'Ayunan balik' }, [t], null, kuat);
           Snd.main('tebas');
@@ -287,6 +288,24 @@ const SERANG = {
     Snd.main('sinar');
   },
 };
+// Pendekar Mentari (Warisan K-AD): petir ketiga juga melepas gelombang cahaya ke depan yang menembus semua musuh.
+// Ksatria dan teman yang dilewati gelombang mendapat Restu Mentari (damage diterima berkurang, bukan kebal).
+function lepasGelombangMentari(p, s, kuat) {
+  const m = ATURAN_REGULER.mentari, c = Math.cos(p.hadap), sn = Math.sin(p.hadap);
+  peluru.push({
+    pihak: 'tim', dari: p, pangkal: { x: p.x, y: p.y }, x: p.x + c * (p.r + 6), y: p.y + sn * (p.r + 6),
+    vx: c * m.laju, vy: sn * m.laju, dmg: s.dmg * m.dmg * kuat, umur: m.jarak / m.laju,
+    tembus: 99, jenis: 'mentari', r: m.r, mentari: true, restu: [p], keterangan: 'Gelombang Mentari',
+  });
+  beriRestuMentari(p);
+  Snd.main('sinar');
+}
+function beriRestuMentari(q) {
+  if (q.tumbang) return;
+  const baru = !(q.mentariT > 0);
+  q.mentariT = ATURAN_REGULER.mentari.lama;
+  if (baru) { tambahTeks(q.x, q.y - 34, 'Restu Mentari', '#fff1a8'); for (let i = 0; i < 6; i++) partikel.push(percikan(q.x, q.y - 6, '#fff1a8', 80)); }
+}
 function tebasArah(p, a, s, sasaran = musuh, status = null, kuat = p.kuat.dmg) {
   for (const e of sasaran) {
     if (!e.hidup || e.muncul > 0) continue;
@@ -653,6 +672,11 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     dmg *= 0.75; tertahan = true;
     efek.push({ jenis: 'segelBerkah', ikut: p, teduh: true, t: 0, tMax: 0.4 });
   }
+  // Restu Mentari (Pendekar Mentari): damage diterima berkurang selama restu berlaku
+  if (p.mentariT > 0) {
+    dmg *= 1 - ATURAN_REGULER.mentari.kurang; tertahan = true;
+    efek.push({ jenis: 'segelBerkah', ikut: p, mentari: true, t: 0, tMax: 0.4 });
+  }
   dmg = Math.max(1, Math.round(dmg));
   const hpSebelum = p.hp;
   p.hp -= dmg; p.kebal = 0.35;
@@ -997,7 +1021,7 @@ function updatePeluru(dt) {
           if (b.kena && b.kena.includes(e)) continue;
           if (b.terakhir === e) continue;
           if (b.ledak) { b.mati = true; ledakkan(b); break; }
-          lukaiMusuh(e, b.dmg, b.dari, b.vx * 0.12, b.vy * 0.12, { status: b.status });
+          lukaiMusuh(e, b.dmg, b.dari, b.vx * 0.12, b.vy * 0.12, { status: b.status, keterangan: b.keterangan });
           if (b.kristal && !b.kristalPecah) { b.kristalPecah = true; pecahKristal(b, e); }
           if (b.pantul > 0) {
             if (pantulkan(b, e)) break;
@@ -1016,6 +1040,11 @@ function updatePeluru(dt) {
           b.mati = true;
           break;
         }
+      }
+      // Gelombang Mentari melewati teman: Restu Mentari (sekali per teman per gelombang)
+      if (b.mentari) for (const q of tim) {
+        if (q.tumbang || b.restu.includes(q) || Math.hypot(q.x - b.x, q.y - b.y) > q.r + b.r) continue;
+        b.restu.push(q); beriRestuMentari(q);
       }
       // Sinar Kasih yang memantul ke teman: memulihkan, lalu memantul lagi bila masih bisa
       const q = b.kePemain;

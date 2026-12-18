@@ -15,7 +15,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `data-aturan.js`: `KESULITAN` + `KES()` + `siapM(sd)`.
 - `data-upgrade.js`: `JALUR` (ofensif/defensif/skill), `UPGRADE[peran][jalur][level]` (nama, ket, tambahan angka,
   `fitur`), `WARISAN[peran][pasangan]`, validasi `opsiUpgrade`/`ambilUpgrade`, dan `pasangKuat(p, lv)`.
-  `G.upgrade` dan snapshot memuat build per slot di memori. Prototipe `lv.warisan` menyimpan pasangan jalur.
+  `G.upgrade` dan snapshot memuat build per slot di memori. `lv.warisan` menyimpan pasangan jalur (AD/AS/DS).
 - `data-cerita.js`: **naskah** adegan dialog `CERITA` (prolog, peta[n], catatan[n], tugu[n], bangun[n], bos[n], singgah[n]); pemilik boleh mengubahnya.
   Kosakata dialog mengikuti `CERITA.md` §1.2 (diuji: istilah lama seperti "Tugu Segel" tidak boleh muncul).
   Baris boleh punya `aksi` (nama fungsi di `AKSI_CERITA`, dijalankan saat baris tampil, juga bila dilewati);
@@ -480,7 +480,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   `SKILL` + aturan bot di `BOT_SKILL`. Bot otomatis menyerang (jarak ideal diambil dari `serang.jarak`).
 - **Upgrade:** entri baru di `UPGRADE[peran][jalur]` (Lv3 = elemen ke-3). Angka cukup lewat `serang/skill/pasif/stat`;
   perilaku baru = `fitur: 'nama'` + kodenya di entitas.js; wujud di GAMBAR_PERAN (`lvR`). Kartu, pohon, dan jatah
-  otomatis mengikuti panjang array. Upgrade spesial (§5.1) belum ada.
+  otomatis mengikuti panjang array.
+- **Warisan Legenda (upgrade spesial):** efeknya = `fitur` di entri `WARISAN[peran][pasangan]` (data-upgrade.js); `pasangKuat`
+  memasangnya lewat `daftarUpgrade` bila syarat terpenuhi. Angka di `ATURAN_REGULER`. Rupa membaca `RUPA.lv.warisan`
+  (mis. `mentariR`, `WARNA_BADAN_WARISAN`). Entri tanpa `fitur` = belum aktif (panel tester menandai "belum aktif"). Sudah aktif:
+  **K-AD Pendekar Mentari** (`fitur: 'mentari'`): petir ketiga Pedang Petir memanggil `lepasGelombangMentari` (proyektil tim
+  `jenis: 'mentari'`, tembus); Ksatria & teman yang dilewati mendapat `p.mentariT` (Restu Mentari, dibaca `lukaiPemain`).
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
@@ -515,6 +520,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 18-12-2026 Warisan K-AD Pendekar Mentari + pilihan Warisan di panel Arena Tester: lulus harness + screenshot tester;
+  **belum diuji di HP** (pemilik akan mencoba lewat tester).
 - 18-12-2026 Level 10 Benteng Kelabu (pusaran Kabut, tugu tanpa bos penjaga + jebakan Gerbang, Sang Pemudar 3 fase + Jantung
   Kabut, Arka & ruang penelitian sampai portal, 2 lagu): lulus harness + matriks Lv10 + screenshot Edge; **belum diuji di HP**.
 - 18-12-2026 Level 9 Pulau Awan (lautan awan, arus angin, petir & tiang penangkal, 3 musuh, Fajar + Mata Badai, adegan petunjuk

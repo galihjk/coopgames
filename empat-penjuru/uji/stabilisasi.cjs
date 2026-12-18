@@ -2951,6 +2951,39 @@ test('Level 9 · bot solo dan empat bot menamatkan Pulau Awan (Normal)', t => {
   }
 });
 
+test('Warisan K-AD Pendekar Mentari: petir ketiga melepas gelombang cahaya yang menembus, teman yang dilewati mendapat Restu Mentari', () => {
+  buatGame()(`
+    const lv = { ofensif: 3, defensif: 3, skill: 0, warisan: 'AD' };
+    assert.equal(totalLv(salinBuild(lv)), 7);
+    mulaiArenaTester({ peran: 'ksatria', upgrade: lv, lawan: ['goblin', 'goblin'], kawan: ['penyihir'],
+      lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2 });
+    const [p, k] = tim, [e1, e2] = musuh;
+    assert.ok(p.fitur.has('mentari') && p.fitur.has('petir'), 'fitur Warisan terpasang');
+    // tanpa Warisan: tidak ada gelombang
+    const biasa = buatPemain(0, 'ksatria', false, { ofensif: 3, defensif: 3, skill: 0 });
+    assert.ok(!biasa.fitur.has('mentari'));
+    p.x = 200; p.y = 240; p.hadap = 0; k.x = 290; k.y = 246; k.hadap = Math.PI;
+    e1.x = 236; e1.y = 240; e2.x = 400; e2.y = 236;
+    for (const q of [p, k, e1, e2]) { q.vx = q.vy = 0; }
+    const kena = [];
+    const asli = lukaiMusuh;
+    lukaiMusuh = (e, dmg, dari, ...r) => { if (r[2]?.keterangan === 'Gelombang Mentari') kena.push(e); return asli(e, dmg, dari, ...r); };
+    p.hitung = 3; SERANG.tebas(p, e1, p.sr);
+    for (let i = 0; i < 60; i++) { maju(1000 / 60); updateJadwal(1 / 60); updatePeluru(1 / 60); render(); }
+    lukaiMusuh = asli;
+    assert.ok(kena.includes(e1) && kena.includes(e2), 'gelombang menembus kedua musuh');
+    assert.ok(p.mentariT > 0 && k.mentariT > 0, 'Ksatria dan teman yang dilewati mendapat restu');
+    // pengurangan damage, bukan kebal
+    k.kebal = 0; k.hp = k.hpMax; const h0 = k.hp; lukaiPemain(k, 20, k.x + 30, k.y, 0, 1); const terRestu = h0 - k.hp;
+    k.mentariT = 0; k.kebal = 0; k.hp = k.hpMax; lukaiPemain(k, 20, k.x + 30, k.y, 0, 1); const tanpa = k.hpMax - k.hp;
+    assert.ok(terRestu > 0 && terRestu < tanpa, 'restu mengurangi damage (' + terRestu + ' < ' + tanpa + ')');
+    musuh.length = 0; p.mentariT = 1; for (let i = 0; i < 90; i++) update(1 / 60); // tanpa musuh: tak ada petir baru
+    assert.ok(!(p.mentariT > 0), 'restu habis');
+    // rupa putih-emas tergambar tanpa error, juga di layar pilih
+    render(); gambarPahlawan('ksatria', 100, 100, 2, 0, 0, false, { lv, diam: true });
+  `);
+});
+
 test('Level 10 · Benteng Kelabu ke barat: peta terjangkau, tangga ke ruang bawah tertutup sampai Arka pergi, pusaran menarik', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
