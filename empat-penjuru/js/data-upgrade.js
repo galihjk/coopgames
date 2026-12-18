@@ -29,6 +29,18 @@ const ATURAN_REGULER = {
   petirPedang: { jenis: 'stun', durasi: 1.05 },
   // Pendekar Mentari (K-AD, parameter sementara): gelombang cahaya dari petir ketiga; Restu Mentari = damage diterima berkurang
   mentari: { dmg: 1.1, laju: 340, jarak: 330, r: 22, kurang: 0.3, lama: 4 },
+  // Sebelas Warisan lain (warisan.js), parameter sementara 18-12-2026 (lihat PROGRESS.md)
+  badai: { sambar: 2, jarakSambar: 230, dmgSambar: 0.7, lama: 2, tik: 0.25, dmg: 0.3, tarik: 70, stun: 0.8 },
+  benteng: { hembus: 95, dorong: 240, slow: { jenis: 'slow', durasi: 1.5, laju: 0.5 }, kubah: 100, lamaKubah: 4.5, kurang: 0.25 },
+  rimba: { lebarElang: 28, dmgElang: 0.5, slow: { jenis: 'slow', durasi: 2, laju: 0.5 }, jeda: 2.2, batas: 2, lamaJebak: 10, radius: 20, dmgJebak: 0.6, stun: 1.1 },
+  bintang: { serpih: 6, dmgSerpih: 0.35, jarakSerpih: 130, slow: { jenis: 'slow', durasi: 1.6, laju: 0.5 }, dmgRaksasa: 2.4, jejak: 3, dmgJejak: 0.25, lebarJejak: 22 },
+  hutan: { rPasif: 60, rSkill: 95, lama: 7, root: 1.6, slowBos: { jenis: 'slow', durasi: 2, laju: 0.5 }, dmg: 0.4 },
+  naga: { orbit: 34, laju: 2.6, dmg: 0.35, jeda: 0.7, ledak: 55, dmgLedak: 1.8, kembali: 4 },
+  bintangJatuh: { jeda: 3, jarak: 260, r: 26, dmg: 0.55, hujan: 8 },
+  waktu: { r: 75, lama: 5, laju: 0.4, lamaSkill: 4, lajuSkill: 0.55 },
+  pendeta: { pulihLewat: 10, denyut: 95, dmgDenyut: 0.8, pulihDenyut: 8, dmgAura: 0.6 },
+  druid: { lompat: 5, jarak: 180, dmg: 0.6, pulih: 7, lama: 5, jedaBadai: 0.6, rBadai: 140, dmgBadai: 0.8, stun: 0.35 },
+  peri: { jarak: 110, laju: 0.5, perisai: 22, perisaiT: 4, hpBangkit: 0.4, taman: 0.35 },
   tangkis: { jeda: 5, stun: 1.25, dmg: 0.25 },
   zirahEmas: { ambang: 0.35, jeda: 30, lama: 5 },
   puyuh: { jenis: 'slow', durasi: 0.65, laju: 0.45 },
@@ -128,23 +140,23 @@ const GAYA_WARISAN = { ikon: '◆', warna: '#966316' };
 const WARISAN = {
   ksatria: {
     AD: { id: 'K-AD', nama: 'Pendekar Mentari', ket: 'Petir ketiga melepas gelombang cahaya yang menembus musuh dan melindungi teman', fitur: 'mentari' },
-    AS: { id: 'K-AS', nama: 'Pendekar Badai', ket: 'Berputar sambil bergerak dengan pusaran petir' },
-    DS: { id: 'K-DS', nama: 'Penjaga Benteng', ket: 'Counter hembusan angin dan kubah pembelok proyektil' },
+    AS: { id: 'K-AS', nama: 'Pendekar Badai', ket: 'Petir ketiga menyambar musuh lain. Putaran jadi pusaran petir yang ikut bergerak', fitur: 'badai' },
+    DS: { id: 'K-DS', nama: 'Penjaga Benteng', ket: 'Tangkisan melepas hembusan angin. Putaran diganti kubah yang membelokkan proyektil', fitur: 'benteng' },
   },
   pemanah: {
-    AD: { id: 'P-AD', nama: 'Pemburu Rimba', ket: 'Elang menyambar saat kristal pecah, gerak menebar jebakan' },
-    AS: { id: 'P-AS', nama: 'Pemanah Bintang', ket: 'Serpihan tembus dan panah raksasa berjejak bintang' },
-    DS: { id: 'P-DS', nama: 'Penjaga Hutan', ket: 'Kamuflase dan Hujan Panah menumbuhkan akar' },
+    AD: { id: 'P-AD', nama: 'Pemburu Rimba', ket: 'Elang menyambar saat kristal pecah, berjalan menebar jebakan', fitur: 'rimba' },
+    AS: { id: 'P-AS', nama: 'Pemanah Bintang', ket: 'Kristal pecah jadi serpihan bintang. Skill menambah panah raksasa berjejak cahaya', fitur: 'bintang' },
+    DS: { id: 'P-DS', nama: 'Penjaga Hutan', ket: 'Kamuflase dan Hujan Panah menumbuhkan akar yang menjerat musuh', fitur: 'hutan' },
   },
   penyihir: {
-    AD: { id: 'M-AD', nama: 'Penyihir Naga', ket: 'Naga api mengorbit, lalu menyambar saat Gelembung atau Kedip terpicu' },
-    AS: { id: 'M-AS', nama: 'Penyihir Bintang Jatuh', ket: 'Meteor kecil berkala dan hujan meteor susulan' },
-    DS: { id: 'M-DS', nama: 'Penyihir Waktu', ket: 'Kedip meninggalkan zona waktu. Skill memperlambat musuh' },
+    AD: { id: 'M-AD', nama: 'Penyihir Naga', ket: 'Naga api mengorbit, lalu menyambar saat Gelembung atau Kedip terpicu', fitur: 'naga' },
+    AS: { id: 'M-AS', nama: 'Penyihir Bintang Jatuh', ket: 'Meteor kecil berkala dan hujan meteor susulan', fitur: 'bintangJatuh' },
+    DS: { id: 'M-DS', nama: 'Penyihir Waktu', ket: 'Kedip meninggalkan zona waktu. Skill memperlambat semua musuh', fitur: 'waktu' },
   },
   penyembuh: {
-    AD: { id: 'H-AD', nama: 'Pendeta Mentari', ket: 'Tombak memulihkan teman, memicu denyut cahaya, dan aura melukai musuh' },
-    AS: { id: 'H-AS', nama: 'Druid Badai', ket: 'Petir berantai dan badai hijau yang mengikuti penyembuh' },
-    DS: { id: 'H-DS', nama: 'Peri Kehidupan', ket: 'Melayang, membantu revive otomatis dan membangkitkan dengan skill' },
+    AD: { id: 'H-AD', nama: 'Pendeta Mentari', ket: 'Tombak memulihkan teman, memicu denyut cahaya, dan aura melukai musuh', fitur: 'pendeta' },
+    AS: { id: 'H-AS', nama: 'Druid Badai', ket: 'Petir berantai dan badai hijau yang mengikuti penyembuh', fitur: 'druid' },
+    DS: { id: 'H-DS', nama: 'Peri Kehidupan', ket: 'Melayang di atas air, membantu revive otomatis dan membangkitkan dengan skill', fitur: 'peri' },
   },
 };
 

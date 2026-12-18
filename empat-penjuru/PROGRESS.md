@@ -1,8 +1,36 @@
 # Progres Empat Penjuru
 
+## Keduabelas Warisan Legenda aktif · 18 Desember 2026 (WIB)
+
+Perintah pemilik: "mending sekalian saja dibuat dulu semua, commit, push, supaya saya bisa tes di mana saja". Sebelas Warisan
+baru (Pendekar Mentari sudah ada) di `js/warisan.js`, mengikuti UPGRADE.md §2–5. Semua bisa dipilih di select **Warisan** Arena
+Tester (tidak ada lagi "belum aktif"). Pemilik akan memberi catatan per Warisan setelah mencoba.
+
+| Warisan | Yang dibuat (tafsiran Claude bila UPGRADE.md tidak merinci) | Rupa |
+|---|---|---|
+| K-AS Pendekar Badai | Petir ketiga menyambar ≤2 musuh lain dalam 230 px yang di luar jangkauan tebasan. Skill: pusaran petir 2 dtk mengikuti Ksatria (boleh berjalan), menarik & melukai tiap 0,25 dtk, sambaran pertama per musuh = stun 0,8 dtk; sesudahnya Angin Puyuh tertinggal di posisi akhir | Zirah biru tua, jambul petir |
+| K-DS Penjaga Benteng | Tangkis melee / pantul proyektil juga melepas hembusan 360° (dorong + slow). Skill: Putaran **diganti** kubah 4,5 dtk yang mengikuti Ksatria: memancing musuh, membelokkan proyektil yang masuk, teman di dalam −25% damage | Zirah & jubah zamrud |
+| P-AD Pemburu Rimba | Kristal pecah → elang menyambar lintasan Pemanah→sasaran (+60 px): semua musuh di lintasan kena damage kecil + slow. Berjalan menanam jebakan stun tiap 2,2 dtk, maks 2 aktif (terpisah dari batas Hujan Perangkap) | Elang di bahu |
+| P-AS Pemanah Bintang | Kristal pecah → 6 serpihan bintang (yang pertama ke musuh terdekat berikutnya), tembus, slow. Skill: + panah bintang raksasa tembus segaris, jejak cahaya 3 dtk melukai & slow | Pakaian biru malam berbintang |
+| P-DS Penjaga Hutan | Kamuflase aktif → area akar r 60 di tempat itu (7 dtk, menetap); skill → area akar r 95 di titik Hujan Langit. Musuh masuk dijerat sekali per area (root 1,6 dtk), bos hanya slow | Jubah daun lebat |
+| M-AD Penyihir Naga | Naga api biru mengorbit, kontak = damage + terbakar, sekali per 0,7 dtk per musuh. Gelembung pecah / Kedip → naga meluncur mengejar musuh pemicu (atau terdekat), meledak, kembali setelah 4 dtk; tanpa sasaran tetap mengorbit | Jubah & topi merah tua, ekor naga |
+| M-AS Penyihir Bintang Jatuh | Tiap 3 dtk meteor kecil ke musuh terdekat (≤260 px), juga saat berjalan, tanpa stun. Skill: Meteor Beruntun + 8 meteor kecil berurutan ke musuh sekitar | Jubah & topi biru malam berbintang |
+| M-DS Penyihir Waktu | Kedip meninggalkan lingkaran waktu r 75 selama 5 dtk di lokasi lama (slow kuat). Skill: Meteor Beruntun + semua musuh aktif slow 4 dtk (gerak & laju aksi; proyektil yang sudah lepas tidak) | Jubah & topi perak, jam pasir |
+| H-AD Pendeta Mentari | Tombak ketiga memulihkan teman yang dilewati + denyut cahaya 360° (r 95: melukai musuh, memulihkan teman). Aura pulih juga melukai musuh di dalamnya | Jubah putih, lingkar matahari |
+| H-AS Druid Badai | Tombak ketiga memicu petir hijau berantai ≤5 lompatan (musuh dilukai, teman terluka dipulihkan). Berkah → badai hijau 5 dtk mengikuti Druid: sambaran tiap 0,6 dtk ke musuh dalam r 140, mini-stun 0,35 dtk | Jubah hijau tua, tanduk ranting |
+| H-DS Peri Kehidupan | Teman tumbang dalam 110 px dari Peri bangkit sendiri ±5 dtk + perisai singkat. Berkah membangkitkan instan (40% HP + perisai). Taman ikut menambah progres bangkit. Sayap: melayang di atas air & pasir pasang, kebal pasir isap/lumpur/es licin/arus pasang (bukan lautan awan Lv9, tembok, gerbang) | Sayap peri |
+
+- Warisan berpasangan Skill (AS, DS) mengganti teks skill dengan nama Warisan ("Pendekar Badai!").
+- **Parameter sementara** semua di `ATURAN_REGULER` (badai, benteng, rimba, bintang, hutan, naga, bintangJatuh, waktu, pendeta,
+  druid, peri). Belum ada balancing dengan pemain sungguhan; bot memakai skill seperti biasa.
+- **Belum dibuat:** bot tidak tahu Peri bisa melayang di air (jalur bot tetap lewat darat); Warisan belum punya bunyi khusus
+  (memakai bunyi yang ada).
+- **Uji:** 6 tes baru "Warisan …" (fitur hanya dengan Warisan; uji efek inti tiap Warisan per peran; smoke 12 Warisan × musuh
+  aktif + kawan + skill berulang + render). Screenshot rupa 12 Warisan dan tiga adegan efek di arena. **Belum diuji di HP.**
+
 ## Pilihan upgrade dua langkah + siluet Sang Pemudar di prolog · 18 Desember 2026 (WIB)
 
-Usulan Claude yang disetujui pemilik ("setuju semua").
+Usulan Claude yang disetujui pemilik ("setuju semua"). Di-commit sebagai `be3666e`.
 
 - **Pilihan upgrade** (layar tugu dan tahap kartu di layar pilih peran):
   - Kiri: ikon per pilihan (⚔/🛡/✨ dengan level berikutnya, ◆ Warisan bila tersedia).

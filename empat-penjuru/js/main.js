@@ -348,6 +348,7 @@ function update(dt) {
   for (const e of musuh) updateMusuh(e, dt);
   musuh = musuh.filter(e => e.hidup);
   pisahkanBadan(dt);
+  updateWarisan(dt); // zona, kubah, naga mengejar (warisan.js)
   updatePeluru(dt);
   updateJadwal(dt); // kejadian tertunda: meteor jatuh, kawah api, putaran kedua, pantulan sinar
   updateBahaya(dt);

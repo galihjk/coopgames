@@ -38,7 +38,7 @@ function perlambatPasir(o) {
 function updateGurun(dt) {
   if (L.pasirIsap && L.pasirIsap.length) {
     for (const p of tim) {
-      if (p.tumbang || !diPasirIsap(p)) continue;
+      if (p.tumbang || !diPasirIsap(p) || p.fitur.has('peri')) continue; // Peri melayang
       perlambatPasir(p);
       if (!L.tipsPasir && !p.bot) { L.tipsPasir = true; pasangBanner('Pasir isap! Langkahmu melambat', 2.2); }
     }

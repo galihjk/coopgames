@@ -440,6 +440,7 @@ function gambarPemain(p, wkt) {
     for (let i = 0; i < 3; i++) { const s = wkt * 2.4 + i * TAU / 3; gambarBintang(p.x + Math.cos(s) * (p.r + 6), p.y - 3 + Math.sin(s) * (p.r + 6), 2.6, '#fff6c8'); }
     ctx.restore();
   }
+  gambarPemainWarisan(p, wkt); // naga, kubah, badai hijau (warisan.js)
   const fitur = p.fitur;
   if (fitur.has('tangkis')) gambarSiapPasif(p.x - 9, p.y + 18, p.counterCd, ATURAN_REGULER.tangkis.jeda, '#dfe9ff');
   if (fitur.has('zirahEmas')) gambarSiapPasif(p.x + 9, p.y + 18, p.zirahCd, ATURAN_REGULER.zirahEmas.jeda, '#ffe27a');
@@ -556,6 +557,13 @@ const WARNA_BADAN_UPGRADE = { ksatria: '#a9b8cc', penyihir: '#3f3a9a' }; // zira
 const WARNA_BADAN_LV3 = { ksatria: '#e2b64a' }; // zirah emas
 const WARNA_BADAN_WARISAN = { ksatria: { AD: '#f7f0dc' } }; // Pendekar Mentari: zirah putih-emas
 const mentariR = () => RUPA.lv.warisan === 'AD' && punyaWarisan(RUPA.lv); // rupa Pendekar Mentari (dibaca GAMBAR_PERAN.ksatria)
+// Palet Warisan lain untuk jubah/helm/jambul Ksatria dan topi Penyihir (hiasan lain di warisan.js).
+const PALET_WARISAN = {
+  ksatria: { AS: { jubah: '#2b3f8f', helm: '#d7e0ff', jambul: '#ffe44a', pelat: '#e8eeff', tepi: '#3c4f9a' },
+             DS: { jubah: '#2f6d58', helm: '#cdeedd', jambul: '#4fbf9a', pelat: '#e6fff4', tepi: '#2f6d58' } },
+  penyihir: { AD: { topi: '#8a1f1f' }, AS: { topi: '#1f2a6c' }, DS: { topi: '#9a96b8' } },
+};
+const paletR = peran => punyaWarisan(RUPA.lv) ? PALET_WARISAN[peran]?.[RUPA.lv.warisan] : null;
 function gambarPahlawan(peranId, x, y, s, hadap, ayun, putih, rupa) {
   const d = PERAN[peranId];
   RUPA = rupa || { lv: {}, diam: true };
@@ -566,6 +574,7 @@ function gambarPahlawan(peranId, x, y, s, hadap, ayun, putih, rupa) {
   const aks = GAMBAR_PERAN[peranId] || {};
   if (belakang && aks.depan) aks.depan(hadap, ayun);        // senjata di belakang badan
   if (aks.belakang) aks.belakang(hadap, kanan);
+  gambarRupaWarisan(peranId, 'belakang', hadap, kanan); // warisan.js
   // badan
   ctx.fillStyle = putih ? '#fff' : (punyaWarisan(RUPA.lv) && WARNA_BADAN_WARISAN[peranId]?.[RUPA.lv.warisan]) || (lvR('defensif') >= 3 && WARNA_BADAN_LV3[peranId]) || (lvR('defensif') >= 1 && WARNA_BADAN_UPGRADE[peranId]) || d.warna;
   ctx.beginPath(); ctx.ellipse(0, 3, 10, 9, 0, 0, TAU); ctx.fill();
@@ -585,6 +594,7 @@ function gambarPahlawan(peranId, x, y, s, hadap, ayun, putih, rupa) {
     ctx.beginPath(); ctx.arc(-5 + ox, -4.5, 1.6, 0, TAU); ctx.arc(5 + ox, -4.5, 1.6, 0, TAU); ctx.fill();
   }
   if (aks.kepala) aks.kepala(hadap, kanan, belakang);
+  gambarRupaWarisan(peranId, 'kepala', hadap, kanan);
   if (!belakang && aks.depan) aks.depan(hadap, ayun);
   ctx.restore();
 }
@@ -600,17 +610,19 @@ function senjata(hadap, ayun, panjang, fn) {
 const GAMBAR_PERAN = {
   ksatria: {
     belakang(h, kanan) { // jubah (Zirah Emas: jubah merah tua lebih panjang)
-      ctx.fillStyle = mentariR() ? '#fffaf0' : lvR('defensif') >= 3 ? '#b8323f' : '#2f4fa8'; // Mentari: jubah putih bertepi emas
+      const pw = paletR('ksatria');
+      ctx.fillStyle = mentariR() ? '#fffaf0' : pw ? pw.jubah : lvR('defensif') >= 3 ? '#b8323f' : '#2f4fa8'; // Mentari: jubah putih bertepi emas
       if (mentariR()) { ctx.strokeStyle = '#e2b64a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(10, -3); ctx.lineTo(14, 16); ctx.lineTo(-14, 16); ctx.closePath(); ctx.fill(); ctx.stroke(); return; }
       if (lvR('defensif') >= 3) { ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(10, -3); ctx.lineTo(13, 15); ctx.lineTo(-13, 15); ctx.closePath(); ctx.fill(); return; }
       ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(9, -2); ctx.lineTo(11, 12); ctx.lineTo(-11, 12); ctx.closePath(); ctx.fill();
     },
     kepala(h, kanan, blk) { // helm perak berjambul
       const def = lvR('defensif');
-      ctx.fillStyle = mentariR() ? '#fffdf5' : def >= 3 ? '#f6ce69' : def >= 1 ? '#eef8ff' : '#d5dde8';
+      const pw = paletR('ksatria');
+      ctx.fillStyle = mentariR() ? '#fffdf5' : pw ? pw.helm : def >= 3 ? '#f6ce69' : def >= 1 ? '#eef8ff' : '#d5dde8';
       ctx.beginPath(); ctx.arc(0, -9, def ? 10 : 9, Math.PI, 0); ctx.lineTo(9, -6); ctx.lineTo(-9, -6); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#8b97a8'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = mentariR() ? '#f2b632' : def >= 3 ? '#ac253d' : '#e8434f'; // Mentari: jambul emas
+      ctx.fillStyle = mentariR() ? '#f2b632' : pw ? pw.jambul : def >= 3 ? '#ac253d' : '#e8434f'; // Mentari: jambul emas
       ctx.beginPath(); ctx.ellipse(0, -18, 3, def >= 3 ? 7 : 5, 0, 0, TAU); ctx.fill();
       if (mentariR()) { ctx.save(); ctx.translate(0, -19); for (let i = 0; i < 6; i++) { ctx.rotate(TAU / 6); ctx.fillStyle = 'rgba(255,226,120,0.8)'; ctx.fillRect(4, -0.8, 4, 1.6); } ctx.restore(); }
       if (def >= 1) {
@@ -621,8 +633,9 @@ const GAMBAR_PERAN = {
     badan() {
       const def = lvR('defensif');
       if (!def) return;
-      ctx.fillStyle = mentariR() ? '#ffffff' : def >= 3 ? '#ffe69a' : '#e3f2ff';
-      ctx.strokeStyle = mentariR() ? '#d9a02e' : def >= 3 ? '#a36c36' : '#647d9e'; ctx.lineWidth = 1.2;
+      const pw = paletR('ksatria');
+      ctx.fillStyle = mentariR() ? '#ffffff' : pw ? pw.pelat : def >= 3 ? '#ffe69a' : '#e3f2ff';
+      ctx.strokeStyle = mentariR() ? '#d9a02e' : pw ? pw.tepi : def >= 3 ? '#a36c36' : '#647d9e'; ctx.lineWidth = 1.2;
       for (const x of [-9, 9]) {
         ctx.beginPath(); ctx.ellipse(x, 1, 5, 4, x * 0.03, 0, TAU); ctx.fill(); ctx.stroke();
       }
@@ -699,8 +712,8 @@ const GAMBAR_PERAN = {
     },
   },
   penyihir: {
-    kepala(h, kanan, blk) { // topi runcing berbintang
-      ctx.fillStyle = '#5a3aa8';
+    kepala(h, kanan, blk) { // topi runcing berbintang (warnanya ikut Warisan)
+      ctx.fillStyle = paletR('penyihir')?.topi || '#5a3aa8';
       ctx.beginPath(); ctx.ellipse(0, -13, 12, 3.5, 0, 0, TAU); ctx.fill();
       ctx.beginPath(); ctx.moveTo(-7, -14); ctx.lineTo(7, -14); ctx.lineTo(-kanan * 4, -30); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#ffe04a';
@@ -1654,6 +1667,7 @@ function gambarLidahApi(x, y, r, biru) {
 }
 
 function gambarPeluru(b) {
+  if (gambarPeluruWarisan(b)) return; // warisan.js
   const a = Math.atan2(b.vy, b.vx);
   if (b.dipantulkan || b.dibelokkan) {
     ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
@@ -1801,6 +1815,7 @@ function gambarBolaMeteor(f) {
 }
 function gambarEfek(f) {
   const k = f.t / f.tMax;
+  if (gambarEfekWarisan(f, k)) return; // warisan.js
   if (f.jenis === 'tebas') {
     gambarJejakTebas(f, k);
   } else if (f.jenis === 'aura' || f.jenis === 'gelombangPulih') {

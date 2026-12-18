@@ -49,7 +49,7 @@ function updateRawa(dt) {
   if (!L.lentera) return;
   if (L.lumpur.length) {
     for (const p of tim) {
-      if (p.tumbang || !diLumpur(p)) continue;
+      if (p.tumbang || !diLumpur(p) || p.fitur.has('peri')) continue; // Peri melayang
       perlambatLumpur(p);
       if (!L.tipsLumpur && !p.bot) { L.tipsLumpur = true; pasangBanner('Lumpur! Langkahmu melambat', 2.2); }
     }

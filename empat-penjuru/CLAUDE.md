@@ -50,6 +50,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
 - `gambar.js`: `gambarDunia` (kamera `cam`), tokoh chibi `gambarPahlawan` + `GAMBAR_PERAN`, `GAMBAR_MUSUH`.
   Rupa senjata dan pakaian memakai tingkat jalur. Efek sesaat memakai metadata serangan atau keadaan yang
   sudah diputuskan simulasi. Gambar telegraf meteor tetap terlihat selama giliran menunggu, tubuh meteor baru muncul saat jatuh.
+- `warisan.js` (setelah gambar.js): sebelas Warisan Legenda selain Pendekar Mentari: logika (dipanggil dari titik kait entitas.js),
+  `updatePemainWarisan`, `updateWarisan`, gambar efek/proyektil (`gambarEfekWarisan`, `gambarPeluruWarisan`, kait di awal
+  `gambarEfek`/`gambarPeluru`), hiasan di sekitar pemain (`gambarPemainWarisan`) dan rupa (`RUPA_WARISAN`, `gambarRupaWarisan`).
 - `ui.js`: layar pilih peran per kuadran (`tataPanel`, `ketukPilih`, `tombolPilih`, `tekanSiap`, `pilihKartu`,
   `mintaReset`, `lengkapiJatah`, `gambarPohon`, `gambarPilih`), transisi masuk (`catatAsalTransisi`, `gambarTransisi`),
   layar upgrade sebelum bos (`bukaUpgrade`, `ketukUpgrade`, `tombolUpgrade`, `gambarUpgrade`). Pilihan upgrade dua langkah
@@ -492,9 +495,16 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   otomatis mengikuti panjang array.
 - **Warisan Legenda (upgrade spesial):** efeknya = `fitur` di entri `WARISAN[peran][pasangan]` (data-upgrade.js); `pasangKuat`
   memasangnya lewat `daftarUpgrade` bila syarat terpenuhi. Angka di `ATURAN_REGULER`. Rupa membaca `RUPA.lv.warisan`
-  (mis. `mentariR`, `WARNA_BADAN_WARISAN`). Entri tanpa `fitur` = belum aktif (panel tester menandai "belum aktif"). Sudah aktif:
-  **K-AD Pendekar Mentari** (`fitur: 'mentari'`): petir ketiga Pedang Petir memanggil `lepasGelombangMentari` (proyektil tim
-  `jenis: 'mentari'`, tembus); Ksatria & teman yang dilewati mendapat `p.mentariT` (Restu Mentari, dibaca `lukaiPemain`).
+  (mis. `mentariR`, `WARNA_BADAN_WARISAN`, `PALET_WARISAN`, `RUPA_WARISAN`). Entri tanpa `fitur` = belum aktif (panel tester menandai
+  "belum aktif"). **Keduabelas sudah aktif** (18-12-2026). Pendekar Mentari ada di entitas.js (`lepasGelombangMentari`, `p.mentariT`);
+  sebelas lainnya di `warisan.js`, dipanggil dari titik kait entitas.js yang memeriksa `p.fitur.has('…')`: petir ketiga (`badai`),
+  Putaran (`badai`, `benteng` → kubah), tangkis/pantul (`benteng` → `hembusBenteng`), `pecahKristal` (`rimba`, `bintang`), Hujan
+  Panah (`bintang`, `hutan`), Kamuflase (`hutan`), Kedip (`waktu`, `naga`), Gelembung pecah (`naga`), Meteor (`bintangJatuh`,
+  `waktu`), Tombak (`pendeta`, `druid`), aura (`pendeta`), Berkah & Taman (`druid`, `peri`), `updateBangkit` (`peri`). Yang berjalan
+  sendiri: `updatePemainWarisan` (per pemain: jebakan jejak, naga, meteor kecil, badai hijau, kubah) dan `updateWarisan` (main.js,
+  sebelum `updatePeluru`: zona waktu, akar, jejak bintang, kubah membelokkan proyektil, naga mengejar). Warisan berpasangan Skill
+  mengganti teks skill dengan namanya (`namaSkill`). Sayap Peri = fungsi halang `sayapPeri` di `gerakkan` (air & pasir pasang bisa
+  dilewati, lautan awan Lv9 tidak) + kebal pasir isap, lumpur, es licin, dan arus pasang.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.
@@ -529,6 +539,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 18-12-2026 keduabelas Warisan Legenda aktif (sebelas baru di warisan.js, rupa masing-masing): lulus harness (uji per peran +
+  smoke 12 Warisan × musuh aktif) + screenshot rupa & efek; **belum diuji di HP**, angka masih sementara.
 - 18-12-2026 pilihan upgrade dua langkah (tugu & tahap kartu, HP ◀ ▶ PILIH) + siluet Sang Pemudar di prolog: lulus harness +
   screenshot Edge 900×420 & 740×360; **belum diuji di HP** (sentuh asli & HP sebagai stik belum dicoba).
 - 18-12-2026 Warisan K-AD Pendekar Mentari + pilihan Warisan di panel Arena Tester: lulus harness + screenshot tester;

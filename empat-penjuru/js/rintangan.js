@@ -209,6 +209,7 @@ function updatePasang(dt) {
 function hanyutkan() {
   for (const o of [...tim, ...musuh]) {
     if (o.d && (o.d.terbang || o.d.renang)) continue;
+    if (o.fitur?.has('peri')) continue; // Peri Kehidupan melayang di atas air
     if (o.hidup === false || !tabrak(o.x, o.y, o.r)) continue;
     const q = daratDekat(o, false, halangiHanyut);
     if (!q) continue;

@@ -3047,6 +3047,227 @@ test('Warisan K-AD Pendekar Mentari: petir ketiga melepas gelombang cahaya yang 
   `);
 });
 
+const fixtureWarisan = `
+  const catat = [], asliLukai = lukaiMusuh;
+  lukaiMusuh = (e, dmg, dari, a, b, kena = {}) => { catat.push([kena.keterangan, e]); return asliLukai(e, dmg, dari, a, b, kena); };
+  const kena = (ket, e) => catat.some(([k, x]) => k === ket && (!e || x === e));
+  const arena = (peran, j, kawan = ['ksatria']) => {
+    mulaiArenaTester({ peran, upgrade: { ofensif: 3, defensif: 3, skill: 3, warisan: j }, lawan: ['goblin', 'goblin', 'goblin'], kawan,
+      lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2 });
+    catat.length = 0;
+    const [p, k] = tim;
+    p.x = 300; p.y = 240; p.hadap = 0; k.x = 300; k.y = 300;
+    musuh.forEach((e, i) => { e.x = 335 + i * 70; e.y = 240; e.vx = e.vy = 0; });
+    for (const q of tim) { q.vx = q.vy = 0; IN[q.slot].mx = IN[q.slot].my = 0; }
+    assert.ok(p.fitur.has(WARISAN[peran][j].fitur), 'fitur ' + WARISAN[peran][j].fitur + ' terpasang');
+    return [p, k, ...musuh];
+  };
+  const jalan = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { maju(dt * 1000); updateWarisan(dt); updateJadwal(dt); updatePeluru(dt); updateEfek(dt); } };
+`;
+
+test('Warisan Legenda: keduabelas Warisan aktif, tanpa Warisan tidak ada fitur spesial', () => {
+  buatGame()(`
+    const fitur = URUT_PERAN.flatMap(pr => URUT_WARISAN.map(j => WARISAN[pr][j].fitur));
+    assert.equal(fitur.length, 12); assert.ok(fitur.every(Boolean)); assert.equal(new Set(fitur).size, 12);
+    for (const pr of URUT_PERAN) {
+      const biasa = buatPemain(0, pr, false, { ofensif: 3, defensif: 3, skill: 3, warisan: null });
+      for (const j of URUT_WARISAN) assert.ok(!biasa.fitur.has(WARISAN[pr][j].fitur));
+      for (const j of URUT_WARISAN) {
+        const q = buatPemain(0, pr, false, { ofensif: 3, defensif: 3, skill: 3, warisan: j });
+        assert.deepEqual(URUT_WARISAN.filter(w => q.fitur.has(WARISAN[pr][w].fitur)), [j]);
+      }
+    }
+  `);
+});
+
+test('Warisan Ksatria: Pendekar Badai (sambaran tambahan, pusaran petir ikut bergerak + stun sekali) dan Penjaga Benteng (hembusan tangkis, kubah pembelok)', () => {
+  buatGame()(`
+    ${fixtureWarisan}
+    let [p, k, e1, e2] = arena('ksatria', 'AS');
+    e2.x = 450;
+    p.hitung = 3; SERANG.tebas(p, e1, p.sr); jalan(20);
+    assert.ok(kena('Sambaran Badai', e2) && !kena('Sambaran Badai', e1), 'petir ketiga menyambar musuh di luar jangkauan tebasan');
+    catat.length = 0; e2.x = 360; e2.status = null;
+    SKILL.putar(p, p.sk, p.kuat.skill);
+    for (let i = 0; i < 70; i++) { p.x += 0.6; jalan(1); } // Ksatria bergerak sambil berputar
+    assert.ok(kena('Pusaran Badai', e1) && kena('Pusaran Badai', e2), 'pusaran mengikuti dan melukai');
+    assert.ok(catat.filter(([kt, x]) => kt === 'Pusaran Badai' && x === e1).length >= 3);
+    assert.ok(!efek.some(f => f.jenis === 'puyuh' && f.x === 300), 'Angin Puyuh tidak di titik awal');
+    jalan(60);
+    assert.ok(efek.some(f => f.jenis === 'puyuh' && f.x > 330), 'Angin Puyuh tertinggal di posisi akhir');
+
+    [p, k, e1, e2] = arena('ksatria', 'DS');
+    const efek0 = efek.length;
+    SKILL.putar(p, p.sk, p.kuat.skill);
+    assert.ok(p.kubahT > 0 && !efek.slice(efek0).some(f => f.jenis === 'putar'), 'Putaran diganti kubah');
+    assert.ok(!catat.length, 'kubah tidak menebas');
+    const b = { pihak: 'musuh', jenis: 'air', x: p.x - 160, y: p.y, vx: 260, vy: 0, dmg: 12, umur: 2, r: 4, dari: e1 };
+    peluru.push(b); const hp0 = p.hp;
+    jalan(60);
+    assert.ok(b.dibelokkan && p.hp === hp0, 'proyektil yang masuk kubah dibelokkan');
+    for (let i = 0; i < 120; i++) updatePemainWarisan(p, 1 / 60);
+    assert.equal(e1.target, p, 'kubah memancing musuh');
+    // teman di dalam kubah menerima damage lebih kecil
+    k.x = p.x + 40; k.kebal = 0; k.hp = k.hpMax; lukaiPemain(k, 20, k.x + 30, k.y, 0, 1); const dalam = k.hpMax - k.hp;
+    p.kubahT = 0; k.kebal = 0; k.hp = k.hpMax; lukaiPemain(k, 20, k.x + 30, k.y, 0, 1);
+    assert.ok(dalam < k.hpMax - k.hp, 'kubah mengurangi damage');
+    // tangkisan melee melepas hembusan: penyerang stun, musuh sekitar terdorong & slow
+    p.hadap = 0; p.bergerak = false; p.counterCd = 0; p.kebal = 0; e1.x = p.x + 30; e2.x = p.x + 80; e1.status = e2.status = null;
+    lukaiPemain(p, 10, e1.x, e1.y, 0, 1, { jenis: 'melee', dari: e1 });
+    assert.ok(e1.status.stun > 0, 'tangkis tetap stun');
+    assert.ok(e2.status.slow.length > 0 && efek.some(f => f.jenis === 'hembusBenteng'), 'hembusan angin memperlambat musuh sekitar');
+    lukaiMusuh = asliLukai;
+    render(); for (const j of URUT_WARISAN) gambarPahlawan('ksatria', 100, 100, 2, 0, 0, false, { lv: { ofensif: 3, defensif: 3, skill: 3, warisan: j }, diam: true });
+  `);
+});
+
+test('Warisan Pemanah: Pemburu Rimba (elang & jebakan jejak), Pemanah Bintang (serpihan & panah raksasa berjejak), Penjaga Hutan (akar menjerat)', () => {
+  buatGame()(`
+    ${fixtureWarisan}
+    let [p, k, e1, e2, e3] = arena('pemanah', 'AD');
+    pecahKristal({ dari: p, dmg: 10 }, e2);
+    assert.ok(kena('Sambaran Elang', e1) && kena('Sambaran Elang', e2), 'elang menyambar sepanjang lintasan');
+    assert.ok(e1.status.slow.length > 0);
+    p.bergerak = true;
+    for (let i = 0; i < 4; i++) { p.x = 200 + i * 40; jejakJebakan(p, 3); }
+    const jebak = efek.filter(f => f.jenis === 'perangkap' && f.rimba && f.t < f.tMax);
+    assert.equal(jebak.length, ATURAN_REGULER.rimba.batas, 'jejak jebakan dibatasi');
+    e3.x = jebak[0].x; e3.y = jebak[0].y; e3.status = null; updatePerangkap(1 / 60);
+    assert.ok(kena('Jebakan Rimba', e3) && e3.status.stun > 0, 'jebakan memberi stun');
+
+    [p, k, e1, e2, e3] = arena('pemanah', 'AS');
+    pecahKristal({ dari: p, dmg: 10 }, e1);
+    assert.equal(peluru.filter(b => b.jenis === 'serpihBintang').length, ATURAN_REGULER.bintang.serpih, 'serpihan bintang menggantikan pecahan');
+    jalan(40);
+    assert.ok(kena('Serpihan Bintang', e2), 'serpihan menembus ke musuh lain');
+    catat.length = 0;
+    SKILL.hujanPanah(p, p.sk, p.kuat.skill);
+    assert.ok(peluru.some(b => b.jenis === 'panahBintang') && efek.some(f => f.jenis === 'jejakBintang'));
+    jalan(90);
+    assert.ok([e1, e2, e3].every(e => kena('Panah Bintang', e)), 'panah raksasa menembus segaris');
+    assert.ok(kena('Jejak Bintang'), 'jejak cahaya melukai');
+
+    [p, k, e1, e2, e3] = arena('pemanah', 'DS');
+    p.bergerak = false; p.diamT = 2; p.samarCd = 0; updateKamuflase(p, 0.01);
+    const akar = efek.find(f => f.jenis === 'akarHutan');
+    assert.ok(p.samar && akar && akar.x === p.x, 'Kamuflase menumbuhkan akar di tempat');
+    p.x += 200; // pemanah pergi, akar menetap
+    e1.status = null; jalan(2);
+    assert.ok(e1.status?.root > 0 && kena('Akar Hutan', e1), 'musuh di area dijerat');
+    const n = catat.length; e1.status = null; jalan(30);
+    assert.equal(catat.length, n, 'dijerat sekali per area');
+    SKILL.hujanPanah(p, p.sk, p.kuat.skill);
+    assert.equal(efek.filter(f => f.jenis === 'akarHutan').length, 2, 'Hujan Panah menumbuhkan area akar kedua');
+    lukaiMusuh = asliLukai;
+    render(); for (const j of URUT_WARISAN) gambarPahlawan('pemanah', 100, 100, 2, 0, 0, false, { lv: { ofensif: 3, defensif: 3, skill: 3, warisan: j }, diam: true });
+  `);
+});
+
+test('Warisan Penyihir: Penyihir Naga (orbit membakar, naga biru dari Gelembung), Bintang Jatuh (meteor kecil berkala + hujan), Penyihir Waktu (zona Kedip, skill memperlambat)', () => {
+  buatGame()(`
+    ${fixtureWarisan}
+    let [p, k, e1, e2, e3] = arena('penyihir', 'AD');
+    updateNaga(p, 0.01);
+    const q = posNaga(p); e1.x = q.x; e1.y = q.y; e1.status = null;
+    updateNaga(p, 0.001);
+    assert.ok(kena('Naga Api', e1) && e1.bakar, 'naga mengorbit melukai dan membakar');
+    const n = catat.length; updateNaga(p, 0.001);
+    assert.equal(catat.length, n, 'kontak naga berkala, bukan tiap frame');
+    p.gelembung = true; p.kebal = 0; e2.x = 420;
+    lukaiPemain(p, 10, e2.x, e2.y, 0, 1, { jenis: 'melee', dari: e2 });
+    const naga = peluru.find(b => b.jenis === 'naga');
+    assert.ok(naga && naga.kejar === e2 && !p.naga.siap, 'Gelembung pecah: naga biru ke musuh pemicu');
+    jalan(60);
+    assert.ok(!peluru.includes(naga), 'naga meledak');
+    for (let i = 0; i < 60 * 4 + 15; i++) updateNaga(p, 1 / 60);
+    assert.ok(p.naga.siap, 'naga kembali mengorbit');
+
+    [p, k, e1, e2, e3] = arena('penyihir', 'AS');
+    p.bergerak = true; bintangJatuhBerkala(p, 2);
+    assert.ok(efek.some(f => f.jenis === 'meteor' && f.kecil), 'meteor kecil jatuh walau bergerak');
+    e1.status = null; jalan(40);
+    assert.ok(catat.length > 0 && !(e1.status?.stun > 0), 'meteor kecil melukai tanpa stun');
+    const j0 = jadwal.length; SKILL.meteor(p, p.sk, p.kuat.skill);
+    assert.ok(jadwal.length >= j0 + 3 + ATURAN_REGULER.bintangJatuh.hujan, 'Meteor Beruntun tetap + hujan meteor kecil');
+
+    [p, k, e1, e2, e3] = arena('penyihir', 'DS');
+    buatBahaya(p.x, p.y, 40, 1, 10, null, { mandiri: true }); bahaya[bahaya.length - 1].t = 0.9;
+    const x0 = p.x, y0 = p.y;
+    assert.ok(kedipKeluar(p));
+    const zona = efek.find(f => f.jenis === 'zonaWaktu');
+    assert.ok(zona && zona.x === x0 && zona.y === y0, 'Kedip meninggalkan lingkaran waktu di lokasi lama');
+    e1.x = x0 + 20; e1.y = y0; e1.status = null; jalan(2);
+    assert.ok(e1.status?.slow.length > 0, 'musuh di lingkaran melambat');
+    bahaya.length = 0;
+    for (const e of musuh) e.status = null;
+    SKILL.meteor(p, p.sk, p.kuat.skill);
+    assert.ok(musuh.every(e => e.status?.slow.some(s => s.t > 3)), 'skill memperlambat semua musuh aktif');
+    lukaiMusuh = asliLukai;
+    render(); for (const j of URUT_WARISAN) gambarPahlawan('penyihir', 100, 100, 2, 0, 0, false, { lv: { ofensif: 3, defensif: 3, skill: 3, warisan: j }, diam: true });
+  `);
+});
+
+test('Warisan Penyembuh: Pendeta Mentari (tombak memulihkan & denyut, aura melukai), Druid Badai (petir hijau berantai, badai mini-stun), Peri Kehidupan (revive otomatis, bangkit instan, melayang)', () => {
+  buatGame()(`
+    ${fixtureWarisan}
+    let [p, k, e1, e2, e3] = arena('penyembuh', 'AD');
+    k.x = 340; k.y = 240; k.hp = 10;
+    p.hitung = 3; SERANG.sinar(p, e2, p.sr);
+    assert.ok(kena('Denyut Mentari', e1), 'denyut cahaya melukai musuh sekitar');
+    const hpDenyut = k.hp; assert.ok(hpDenyut > 10, 'denyut memulihkan teman');
+    jalan(30);
+    assert.ok(k.hp > hpDenyut, 'tombak memulihkan teman yang dilewati');
+    catat.length = 0; p.pasifT = 0; PASIF.auraPulih(p, 0.1, p.ps);
+    assert.ok(kena('Aura Mentari', e1), 'aura melukai musuh');
+
+    [p, k, e1, e2, e3] = arena('penyembuh', 'AS');
+    k.x = 360; k.y = 260; k.hp = 10;
+    p.hitung = 3; SERANG.sinar(p, e1, p.sr);
+    assert.ok(kena('Petir Hijau', e1) && k.hp > 10, 'petir hijau berantai melukai musuh & memulihkan teman');
+    SKILL.berkah(p, p.sk, p.kuat.skill);
+    assert.ok(p.badaiHijauT > 0);
+    for (const e of musuh) e.status = null;
+    for (let i = 0; i < 120; i++) updatePemainWarisan(p, 1 / 60);
+    assert.ok(kena('Badai Hijau') && musuh.some(e => e.status?.stun > 0), 'badai hijau memberi mini-stun');
+
+    [p, k, e1, e2, e3] = arena('penyembuh', 'DS');
+    musuh.length = 0;
+    k.x = p.x + 60; tumbangkanPemain(k);
+    for (let i = 0; i < 60 * 3; i++) updateBangkit(1 / 60);
+    assert.ok(k.tumbang && k.bangkit > 0.3, 'revive otomatis berjalan perlahan');
+    for (let i = 0; i < 60 * 4 && k.tumbang; i++) updateBangkit(1 / 60);
+    assert.ok(!k.tumbang && k.perisai > 0, 'bangkit di dekat Peri + perisai singkat');
+    k.x = p.x + 100; k.perisai = 0; tumbangkanPemain(k);
+    SKILL.berkah(p, p.sk, p.kuat.skill);
+    assert.ok(!k.tumbang && Math.abs(k.hp - Math.round(k.hpMax * ATURAN_REGULER.peri.hpBangkit)) <= 1, 'Berkah membangkitkan instan dengan sebagian HP');
+    const asliPetak = petak;
+    petak = (x, y) => x === 99 ? '~' : x === 98 ? '#' : asliPetak(x, y);
+    assert.ok(!sayapPeri(99, 5) && sayapPeri(98, 5), 'sayap: air bisa dilewati, tembok tidak');
+    L.def.gaya = { ...(L.def.gaya || {}), awan: true };
+    assert.ok(sayapPeri(99, 5), 'lautan awan Lv9 tetap padat');
+    petak = asliPetak;
+    lukaiMusuh = asliLukai;
+    render(); for (const j of URUT_WARISAN) gambarPahlawan('penyembuh', 100, 100, 2, 0, 0, false, { lv: { ofensif: 3, defensif: 3, skill: 3, warisan: j }, diam: true });
+  `);
+});
+
+test('Warisan Legenda: smoke tempur 12 Warisan × musuh aktif + kawan, skill berulang, render tanpa error', () => {
+  buatGame()(`
+    for (const peran of URUT_PERAN) for (const j of URUT_WARISAN) {
+      mulaiArenaTester({ peran, upgrade: { ofensif: 3, defensif: 3, skill: 3, warisan: j }, lawan: ['goblin', 'tawon', 'goblin'], kawan: ['penyembuh', 'pemanah'],
+        lawanAktif: true, kawanAktif: true, medan: 'terbuka', kesulitan: 'normal', waktuBangkit: 2 });
+      const p = tim[0];
+      for (let i = 0; i < 60 * 8; i++) {
+        if (i % 90 === 0) { p.skillCd = 0; IN[p.slot].skill = true; }
+        IN[p.slot].mx = i % 240 < 60 ? 0.6 : 0; IN[p.slot].my = 0;
+        update(1 / 60);
+        if (i % 30 === 0) render();
+      }
+      assert.ok(tim.every(q => Number.isFinite(q.x) && Number.isFinite(q.hp)), peran + ' ' + j);
+    }
+  `);
+});
+
 test('Level 10 · Benteng Kelabu ke barat: peta terjangkau, tangga ke ruang bawah tertutup sampai Arka pergi, pusaran menarik', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
