@@ -3405,8 +3405,10 @@ test('Level 10 · Sang Pemudar: bayangan Penjaga, arena memudar di 66%, Jantung 
 
 test('Level 10 · adegan: kosakata §1.2 (Hampa & portal baru di sini), Arka terlihat di dunia, ruang penelitian sampai portal', () => {
   buatGame()(`
-    const kunci = ['peta', 'tugu', 'menang', 'jebakan', 'bos', 'catatan', 'portal'];
-    assert.ok(kunci.every(k => CERITA[k] && CERITA[k][10]), 'tujuh adegan Lv10 ada');
+    const kunci = ['peta', 'tugu', 'menang', 'jebakan', 'pertahanan', 'bos', 'arkaDatang', 'arkaPergi', 'catatan', 'portal'];
+    assert.ok(kunci.every(k => CERITA[k] && CERITA[k][10]), 'sepuluh adegan Lv10 ada');
+    assert.ok(!/menjauh dari tugu/.test(CERITA.jebakan[10].baris.map(b => b.teks).join(' ')), 'Ratu tidak menyuruh menjauhi tugu');
+    assert.ok(CERITA.catatan[10].baris.some(b => b.latar === 'rancangAlat' && /arsip kerajaan/i.test(b.teks)), 'alat dijelaskan dari arsip, digambar di kertas');
     assert.ok(!CERITA.bangun[10] && !(CERITA.singgah && CERITA.singgah[10]), 'tanpa dialog bangun & persinggahan');
     const teks = kunci.flatMap(k => CERITA[k][10].baris.map(b => b.teks)).join(' ');
     assert.ok(!/Jangkar|Tugu Segel|Tugu Penghubung|Tugu Gerbang|jaringan|Jaringan|perangkat|soket|Dimensi|Perbatasan|Seribu|seribu/.test(teks), 'kosakata');
@@ -3420,10 +3422,14 @@ test('Level 10 · adegan: kosakata §1.2 (Hampa & portal baru di sini), Arka ter
     G.levelIdx = 9; G.peran = ['penyembuh']; mulaiLevel(); G.mode = 'main';
     AKSI_KELABU.segelPecah(); L.bosTidur = null; L.bosMurni = bonekaBos('pemudar', L.bosXY.x, L.bosXY.y, 'lemah');
     taruhTim(L.bosXY);
-    mulaiCerita(CERITA.bos[10], bukaRuangBawah);
-    let arka = false;
-    for (let k = 0; k < 20 && G.cerita; k++) {
+    adeganArkaLv10();
+    let arka = false, nSinema = 0;
+    for (let k = 0; k < 60 && (G.cerita || G.sinema); k++) {
+      if (G.sinema) { nSinema++; while (G.sinema) { updateSinema(0.25); render(); } continue; }
       const b = G.cerita.baris[G.cerita.i];
+      if (/Kabut berhenti/.test(b.teks)) assert.ok(!L.arka && nSinema === 0, 'Kabut surut dulu, Arka belum datang');
+      if (/Tanda itu/.test(b.teks)) assert.ok(L.arka && nSinema === 1, 'Arka sudah datang & disorot sebelum dialog Ratu');
+      if (/Kejar dia/.test(b.teks)) assert.ok(L.arka.pergi && nSinema === 2, 'Arka pergi disorot sebelum perintah Ratu');
       for (const t of [0.2, 1.5, 3]) { updateCerita(t - (G.cerita.tBaris || 0)); render(); }
       if (b.siapa === 'arka') { assert.ok(posPembicara(G.cerita), 'kamera ke Arka'); arka = true; }
       updateCerita(5); updateCerita(1); lanjutCerita();

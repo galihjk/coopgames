@@ -583,24 +583,83 @@ function keadaanPetaPerjalanan() {
 //   'nyala'    : kesepuluh tugu menyala, kilau tenang di sepanjang jalur energi (JALUR_TUGU, hikayat.js)
 //   'istana'   : energi mengalir dari semua tugu ke Tugu Gerbang (Benteng Kelabu), lalu sinar tebal ke istana
 //   'belok'    : aliran ke istana surut, dibelokkan di Tugu Gerbang menuju segel di sampingnya; cahaya istana padam
+//   'belok'    : (lanjutan) simbol asing mencengkeram Tugu Gerbang; ALIRAN_BELOK memperbesar peta ke sana
+//   'rambat'   : Kabut merambat dari Benteng Kelabu lewat jalur energi, tugu demi tugu (KABUT_MERAMBAT)
 //   'redup'    : gelombang kelabu menyebar dari Benteng Kelabu, Kabut merembes di tiap tugu
 //   'bertahan' : empat aliran warna Penjaga dari wilayahnya menuju kedua tugu pusat; tugu berkedip, Kabut tertahan
-//   'pulih'    : semua tugu menyala penuh, berkilau
+//   'pulih'    : Kabut surut ke Benteng Kelabu (kilat), cahaya menyebar lagi dari pusat; lalu semua tugu berkilau
 const keadaanPetaAliran = (mode, t) => ({ selesai: () => true, terbuka: () => false, pilih: -1, nyala: JUMLAH_TUGU, rute: null, aliran: mode, aliranT: t });
 const SEGEL_PETA = { x: 336, y: 226 }; // segel Sang Pemudar di samping Benteng Kelabu (kiri atas, menjauhi label)
-function gambarLayarPeta(mode, t) {
+// fokus (opsional) = { x, y, z } dalam koordinat peta: layar diperbesar z kali di sekitar titik itu (sinema kelabu.js)
+function gambarLayarPeta(mode, t, fokus) {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = '#4aa6d4'; ctx.fillRect(0, 0, W, H);
   gambarPeta({ x: 8, y: 8, w: W - 16, h: H - 16 }, keadaanPetaAliran(mode, t));
+  if (fokus && fokus.z > 1.01 && PETA_TATA) { const p = kePetaLayar(PETA_TATA, fokus); perbesarLayar(p.x, p.y, fokus.z); }
 }
-// urutan aliran menuju Tugu Gerbang (indeks 9): tiap jalur diarahkan ke ujung yang lebih dekat ke tugu itu
-function jalurKeGerbang() {
+// Salin isi kanvas lalu gambar ulang bagian di sekitar (px, py) (satuan layar) diperbesar z kali.
+let KANVAS_ZOOM = null;
+function perbesarLayar(px, py, z) {
+  const c = KANVAS_ZOOM || (KANVAS_ZOOM = document.createElement('canvas'));
+  if (c.width !== cv.width || c.height !== cv.height) { c.width = cv.width; c.height = cv.height; }
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0);
+  const sw = cv.width / z, sh = cv.height / z;
+  const sx = clamp(px * DPR - sw / 2, 0, cv.width - sw), sy = clamp(py * DPR - sh / 2, 0, cv.height - sh);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+// jarak (jumlah jalur) tiap tugu dari Tugu Gerbang (indeks 9)
+function jarakKeGerbang() {
   const jarakG = { 9: 0 }, antri = [9];
   for (let i = 0; i < antri.length; i++) for (const [a, b] of JALUR_TUGU) {
     const n = a === antri[i] ? b : b === antri[i] ? a : null;
     if (n != null && jarakG[n] == null) { jarakG[n] = jarakG[antri[i]] + 1; antri.push(n); }
   }
+  return jarakG;
+}
+// urutan aliran menuju Tugu Gerbang (indeks 9): tiap jalur diarahkan ke ujung yang lebih dekat ke tugu itu
+function jalurKeGerbang() {
+  const jarakG = jarakKeGerbang();
   return JALUR_TUGU.map(([a, b]) => jarakG[a] > jarakG[b] ? [a, b] : [b, a]);
+}
+// simbol asing (ungu gelap) mencengkeram Tugu Gerbang: lingkaran rune berputar + cakar yang menutup
+function gambarCengkeramPeta(p, f, wkt) {
+  if (f <= 0) return;
+  ctx.save(); ctx.translate(p.x, p.y);
+  const r = 52 + 14 * (1 - f); // lebih besar dari penanda lokasi supaya tidak tertutup
+  ctx.globalAlpha = f;
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.8);
+  g.addColorStop(0, 'rgba(70,30,110,0.55)'); g.addColorStop(1, 'rgba(70,30,110,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, TAU); ctx.fill();
+  ctx.rotate(-wkt * 1.6);
+  ctx.strokeStyle = '#c8a4ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 6; i++) { // rune
+    const a = i / 6 * TAU; ctx.save(); ctx.translate(Math.cos(a) * r, Math.sin(a) * r); ctx.rotate(a);
+    ctx.beginPath(); ctx.moveTo(-7, -9); ctx.lineTo(7, 0); ctx.lineTo(-7, 9); ctx.stroke(); ctx.restore();
+  }
+  ctx.rotate(wkt * 1.6);
+  ctx.lineCap = 'round'; // empat cakar menutup ke tugu
+  for (const [w, lw] of [['#c8a4ff', 13], ['#2a1440', 8]]) for (let i = 0; i < 4; i++) {
+    const a = i / 4 * TAU + 0.4, r0 = r * 1.7, r1 = r * (1.7 - 1.05 * f);
+    ctx.strokeStyle = w; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+    ctx.quadraticCurveTo(Math.cos(a + 0.5) * (r0 + r1) / 2, Math.sin(a + 0.5) * (r0 + r1) / 2, Math.cos(a + 0.35) * r1, Math.sin(a + 0.35) * r1); ctx.stroke();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+// benturan dua kekuatan di satu tugu: cincin berdenyut warna Penjaga vs kelabu, percikan
+function gambarBenturanPeta(p, warna, wkt, i) {
+  const d = Math.sin(wkt * 5 + i * 1.3), r = 16 + d * 4;
+  ctx.strokeStyle = warna; ctx.lineWidth = 4; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(p.x, p.y - 10, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(140,134,160,0.9)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(p.x, p.y - 10, r + 7 - d * 5, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+  for (let j = 0; j < 5; j++) {
+    const a = (j / 5) * TAU + wkt * 2 + i, rr = r + 3;
+    if (Math.sin(wkt * 11 + j * 2 + i) < 0.2) continue;
+    ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a) * rr, p.y - 10 + Math.sin(a) * rr); ctx.lineTo(p.x + Math.cos(a) * (rr + 8), p.y - 10 + Math.sin(a) * (rr + 8)); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 function titikAlir(p, q, n, t, laju, warna, r) {
   for (let i = 0; i < n; i++) {
@@ -613,6 +672,26 @@ function titikAlir(p, q, n, t, laju, warna, r) {
 function gambarAliranPeta(mode, t, wkt) {
   const L0 = LOKASI_PETA, G0 = L0[9], ist = ISTANA_PETA;
   ctx.lineCap = 'round';
+  if (mode === 'pulih' && t < 2.4) { // Kabut surut ke benteng, kilat, cahaya menyebar lagi dari pusat
+    const jg = jarakKeGerbang(), surut = clamp(t / 1.0, 0, 1), sebar = (t - 1.0) * 3;
+    ctx.fillStyle = 'rgba(80,76,100,' + 0.4 * (1 - surut) + ')'; ctx.fillRect(0, 0, PETA_W, PETA_H);
+    if (surut < 1) {
+      ctx.strokeStyle = 'rgba(120,114,140,0.7)'; ctx.lineWidth = 18; ctx.beginPath(); ctx.arc(G0.x, G0.y, 8 + (1 - surut) * 600, 0, TAU); ctx.stroke();
+      for (let i = 0; i < 10; i++) if (Math.hypot(L0[i].x - G0.x, L0[i].y - G0.y) < (1 - surut) * 600) gambarKabutPeta(L0[i], wkt, i, 1);
+    }
+    if (t > 0.9 && t < 1.4) { // kilat di benteng
+      const f = 1 - Math.abs(t - 1.1) / 0.3, gr = ctx.createRadialGradient(G0.x, G0.y, 0, G0.x, G0.y, 120);
+      gr.addColorStop(0, 'rgba(255,250,220,' + f + ')'); gr.addColorStop(1, 'rgba(255,250,220,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(G0.x, G0.y, 120, 0, TAU); ctx.fill();
+    }
+    for (const [a, b] of jalurKeGerbang()) { // a lebih jauh dari pusat: cahaya merambat dari b (dekat) ke a
+      const f = clamp(sebar - jg[b], 0, 1);
+      if (f <= 0) continue;
+      const u = { x: lerp(L0[b].x, L0[a].x, f), y: lerp(L0[b].y, L0[a].y, f) };
+      ctx.strokeStyle = 'rgba(255,226,140,0.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(L0[b].x, L0[b].y); ctx.lineTo(u.x, u.y); ctx.stroke();
+    }
+    return;
+  }
   if (mode === 'nyala' || mode === 'pulih') {
     for (const [a, b] of JALUR_TUGU) { ctx.strokeStyle = 'rgba(255,226,140,0.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(L0[a].x, L0[a].y); ctx.lineTo(L0[b].x, L0[b].y); ctx.stroke(); titikAlir(L0[a], L0[b], 2, wkt, 0.4, '#fff1b8', 4); }
     if (mode === 'pulih') for (let i = 0; i < 10; i++) gambarBintang(L0[i].x + Math.cos(wkt * 2 + i) * 18, L0[i].y - 14 + Math.sin(wkt * 2 + i) * 8, 4, '#fff6b0');
@@ -649,6 +728,21 @@ function gambarAliranPeta(mode, t, wkt) {
       ctx.beginPath(); ctx.arc(0, 0, 26, 0, TAU); ctx.stroke(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); ctx.lineTo(Math.cos(a + 2.51) * 26, Math.sin(a + 2.51) * 26); ctx.stroke(); }
       ctx.restore();
       if (t > 2.2) { ctx.strokeStyle = 'rgba(255,255,255,' + clamp((t - 2.2) * 2, 0, 1) + ')'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = i * 1.6; ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + Math.cos(a) * 34, s.y + Math.sin(a) * 34); } ctx.stroke(); } // segel retak
+      gambarCengkeramPeta(G0, clamp((t - 0.3) / 0.9, 0, 1), wkt); // dibajak simbol asing
+    }
+    return;
+  }
+  if (mode === 'rambat') { // Kabut merambat dari benteng ke tugu demi tugu
+    const jg = jarakKeGerbang(), maju = (t - 0.6) * 1.6;
+    ctx.fillStyle = 'rgba(80,76,100,' + 0.35 * clamp(t / 3, 0, 1) + ')'; ctx.fillRect(0, 0, PETA_W, PETA_H);
+    gambarKabutPeta(G0, wkt, 9, 1.4);
+    for (const [a, b] of jalurKeGerbang()) { // b dekat pusat → a
+      const f = clamp(maju - jg[b], 0, 1);
+      if (f <= 0) continue;
+      const u = { x: lerp(L0[b].x, L0[a].x, f), y: lerp(L0[b].y, L0[a].y, f) };
+      ctx.strokeStyle = 'rgba(110,104,130,0.85)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(L0[b].x, L0[b].y); ctx.lineTo(u.x, u.y); ctx.stroke();
+      titikAlir(L0[b], u, 3, wkt, 0.8, 'rgba(200,196,215,0.9)', 4);
+      if (f >= 1) gambarKabutPeta(L0[a], wkt, a, 1.1);
     }
     return;
   }
@@ -659,17 +753,28 @@ function gambarAliranPeta(mode, t, wkt) {
     for (let i = 0; i < 10; i++) if (Math.hypot(L0[i].x - G0.x, L0[i].y - G0.y) < r) gambarKabutPeta(L0[i], wkt, i, 1.3);
     return;
   }
-  if (mode === 'bertahan') {
+  if (mode === 'bertahan') { // Kabut menekan dari benteng, empat warna Penjaga menahan di tiap tugu
     const aliran = [[[1, 2], 0, '#5fc8ff'], [[7, 8], 0, '#ffd84a'], [[3, 4], 9, '#ff9a3c'], [[5, 6], 9, '#e6f6ff']]; // Tirta, Fajar, Senja, Himawan
+    ctx.fillStyle = 'rgba(60,56,80,0.25)'; ctx.fillRect(0, 0, PETA_W, PETA_H);
+    for (const [a, b] of jalurKeGerbang()) { // tekanan Kabut keluar dari benteng
+      ctx.strokeStyle = 'rgba(110,104,130,0.7)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(L0[b].x, L0[b].y); ctx.lineTo(L0[a].x, L0[a].y); ctx.stroke();
+      titikAlir(L0[b], L0[a], 2, wkt, 0.7, 'rgba(190,186,205,0.85)', 4);
+    }
+    const warnaTugu = {};
     aliran.forEach(([asal, ke, w], j) => {
       const f = clamp((t - j * 0.25) / 0.6, 0, 1);
       if (f <= 0) return;
       for (const a of asal) {
+        warnaTugu[a] = warnaTugu[a] || w; if (f >= 1) warnaTugu[ke] = warnaTugu[ke] || w;
         const p = L0[a], q = L0[ke], ujung = { x: lerp(p.x, q.x, f), y: lerp(p.y, q.y, f) };
-        ctx.strokeStyle = w; ctx.globalAlpha = 0.75; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ujung.x, ujung.y); ctx.stroke(); ctx.globalAlpha = 1;
-        titikAlir(p, ujung, 3, wkt, 0.9, '#ffffff', 3.5);
+        ctx.strokeStyle = w; ctx.globalAlpha = 0.3; ctx.lineWidth = 13; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(ujung.x, ujung.y); ctx.stroke(); // pendar
+        ctx.globalAlpha = 0.9; ctx.lineWidth = 5; ctx.stroke(); ctx.globalAlpha = 1;
+        titikAlir(p, ujung, 4, wkt, 1.1, '#ffffff', 3.5);
       }
     });
-    for (let i = 0; i < 10; i++) if (Math.sin(wkt * 7 + i * 1.7) > 0.3) gambarKabutPeta(L0[i], wkt, i, 0.8); // berkedip, Kabut tertahan
+    for (let i = 0; i < 10; i++) {
+      if (warnaTugu[i]) gambarBenturanPeta(L0[i], warnaTugu[i], wkt, i);
+      if (Math.sin(wkt * 7 + i * 1.7) > 0.5) gambarKabutPeta(L0[i], wkt, i, 0.7); // Kabut tertahan, berkedip
+    }
   }
 }

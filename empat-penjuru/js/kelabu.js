@@ -5,7 +5,10 @@
 //                      sedikit. Kabut buyar (L.kabutBuyar) setelah tugu kesepuluh menyala.
 //   X  segel         : segel Sang Pemudar (L.segel) di tengah arena. LEVEL.jebakanGerbang = tugu tanpa bos penjaga: setelah
 //                      upgrade terakhir, rangkaianJebakan (dipanggil mulaiTugu) memutar kemenangan palsu → ritual Kirana di
-//                      istana → aliran dibelokkan (peta) → segel retak & pecah → montase Penjaga → Sang Pemudar dilawan.
+//                      istana → aliran dibajak di Tugu Gerbang (peta diperbesar) → segel retak & pecah → Sang Pemudar
+//                      menyemburkan Kabut (PEMUDAR_BERAKSI) → Kabut merambat lewat jalur tugu (peta) → montase Penjaga →
+//                      Sang Pemudar dilawan. Sesudah kalah: Kabut surut (peta 'pulih') → Arka datang disorot (ARKA_DATANG)
+//                      → dialog → Arka pergi disorot (ARKA_PERGI) → "Kejar dia!" (adeganArkaLv10, usul pemilik 19-12-2026).
 //   Sang Pemudar     : fase 1 memanggil bayangan Penjaga (panggilBayanganPenjaga), 66% arena memudar + gelombang Kabut,
 //                      33% Jantung Kabut: kebal sampai keempat titik penjuru (LEVEL.titikPenjuru) dinyalakan (berdiri di
 //                      dekatnya JANTUNG.tahan dtk; bisa solo, tanpa batas waktu), lalu jantungnya terbuka (rentan ×MACET).
@@ -142,7 +145,22 @@ function rangkaianJebakan() {
     sinema(SEGEL_RETAK()),
     next => { L.musikPaksa = undefined; mulaiCerita(CERITA.jebakan && CERITA.jebakan[n], next); },
     next => { if (!L.bosTidur) AKSI_KELABU.segelPecah(); L.alirSegel = 0; next(); },
+    sinema(PEMUDAR_BERAKSI()),
+    sinema(KABUT_MERAMBAT()),
+    next => mulaiCerita(CERITA.pertahanan && CERITA.pertahanan[n], next),
   ];
+}
+// Sesudah Sang Pemudar kalah (main.js, Lv10 bukan tester): Kabut surut, Arka datang disorot, dialog, Arka pergi disorot,
+// lalu perintah Ratu; sesudahnya tangga ke ruang penelitian terbuka.
+function adeganArkaLv10() {
+  const n = L.idx + 1;
+  urutan([
+    next => mulaiCerita(CERITA.bos[n], next),
+    sinema(ARKA_DATANG()),
+    next => mulaiCerita(CERITA.arkaDatang && CERITA.arkaDatang[n], next),
+    sinema(ARKA_PERGI()),
+    next => mulaiCerita(CERITA.arkaPergi && CERITA.arkaPergi[n], next),
+  ], bukaRuangBawah);
 }
 // fake adegan untuk menggambar latar istana di luar mode cerita
 const adeganGerbang = (gerbang, t) => ({ baris: [{ gerbang, teks: '' }], i: 0, tBaris: t, tLatar: t });
@@ -171,16 +189,106 @@ const RITUAL_GERBANG = () => ({
     }
   },
 });
-// Musik berhenti. Di peta aliran dibelokkan di Tugu Gerbang menuju segel; cahaya Gerbang istana padam.
+// Musik berhenti. Peta diperbesar ke Tugu Gerbang: simbol asing mencengkeram tugu, aliran ke istana dibajak menuju segel;
+// lalu peta mengecil lagi dan cahaya Gerbang istana padam.
+const BELOK = { peta: 4.6, dekat: 1.0, jauh: 3.8, z: 2.3 };
 const ALIRAN_BELOK = () => ({
-  lama: 5.6,
+  lama: 7.0,
   mulai() { L.musikPaksa = null; Snd.main('raung'); },
-  tiap(k) { if (k * this.lama >= 3.2 + GERBANG_TUTUP.padam && !this.padam) { this.padam = true; Snd.main('gerbangTutup'); } },
+  tiap(k) {
+    const t = k * this.lama;
+    if (t >= 1.1 && !this.cengkeram) { this.cengkeram = true; Snd.main('kristal'); }
+    if (t >= BELOK.peta + GERBANG_TUTUP.padam && !this.padam) { this.padam = true; Snd.main('gerbangTutup'); }
+  },
   layar(k) {
     const t = k * this.lama;
-    if (t < 3.2) gambarLayarPeta('belok', t);
-    else gambarLatarIstana(adeganGerbang('menutup', t - 3.2));
+    if (t < BELOK.peta) {
+      const masuk = clamp(t / BELOK.dekat, 0, 1), keluar = clamp((t - BELOK.jauh) / (BELOK.peta - BELOK.jauh), 0, 1);
+      const m = masuk * masuk * (3 - 2 * masuk) * (1 - keluar * keluar * (3 - 2 * keluar));
+      const G0 = LOKASI_PETA[9];
+      gambarLayarPeta('belok', t, { x: (G0.x + SEGEL_PETA.x) / 2, y: (G0.y + SEGEL_PETA.y) / 2, z: 1 + (BELOK.z - 1) * m });
+    } else gambarLatarIstana(adeganGerbang('menutup', t - BELOK.peta));
   },
+});
+// Segel sudah pecah: Sang Pemudar meraung dan menyemburkan gelombang Kabut yang mendorong para pahlawan menjauh.
+const PEMUDAR_BERAKSI = () => ({
+  lama: 3.2,
+  mulai() {
+    const s = L.segel || L.bosXY;
+    G.fokus = { x: s.x, y: s.y - 10, z: cam.z * 1.12 };
+    Snd.main('raung');
+  },
+  tiap(k, dt) {
+    const s = L.segel || L.bosXY, t = k * this.lama;
+    if (t >= 0.9 && !this.sembur) {
+      this.sembur = performance.now() / 1000; G.goyang = Math.max(G.goyang || 0, 0.7); G.kilat = 0.2;
+      Snd.main('dentum'); Snd.main('sembur');
+    }
+    if (!this.sembur) return;
+    const r = (t - 0.9) / 1.2 * 9 * T; // muka gelombang
+    for (const p of tim) {
+      if (p.tumbang) continue;
+      const dx = p.x - s.x, dy = p.y - s.y, d = Math.hypot(dx, dy) || 1;
+      p.dorongKabut = p.dorongKabut || 0;
+      if (d < r && p.dorongKabut < 70) { const v = Math.min(70 - p.dorongKabut, 260 * dt); p.dorongKabut += v; gerakPaksa(p, dx / d * v, dy / d * v); }
+    }
+    if (Math.random() < 0.6) partikel.push({ x: s.x + rnd(-20, 20), y: s.y - rnd(0, 30), vx: rnd(-200, 200), vy: rnd(-160, 60), t: 0, tMax: rnd(0.7, 1.2), uk: rnd(7, 12), warna: 'rgba(120,114,140,0.6)' });
+  },
+  dunia(k, wkt) {
+    if (!this.sembur) return;
+    const s = L.segel || L.bosXY, u = clamp((wkt - this.sembur) / 1.4, 0, 1), r = 20 + u * 9 * T;
+    ctx.globalAlpha = (1 - u) * 0.45; ctx.fillStyle = '#4a4660'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r * 0.72, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#a8a2c0'; ctx.lineWidth = 14 * (1 - u) + 3; ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r * 0.72, 0, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 12; i++) { // gumpalan Kabut di muka gelombang
+      const a = i / 12 * TAU + wkt * 0.4;
+      ctx.fillStyle = 'rgba(160,154,180,' + 0.5 * (1 - u) + ')'; ctx.beginPath(); ctx.ellipse(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r * 0.72, 26, 12, a, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  },
+  selesai() { G.fokus = null; for (const p of tim) p.dorongKabut = 0; },
+});
+// Peta: dari Benteng Kelabu, Kabut merambat lewat jalur energi menuju setiap tugu (peta diperbesar lalu mengecil).
+const KABUT_MERAMBAT = () => ({
+  lama: 4.6,
+  mulai() { Snd.main('sembur'); },
+  tiap(k) { if (k * this.lama > 1.6 && !this.tanda) { this.tanda = true; Snd.main('tanda'); } },
+  layar(k) {
+    const t = k * this.lama, f = clamp(t / 1.4, 0, 1), G0 = LOKASI_PETA[9];
+    gambarLayarPeta('rambat', t, { x: G0.x, y: G0.y, z: 1 + 1.2 * (1 - f * f * (3 - 2 * f)) });
+    teksJudulSinema('Peta Arunika', t / this.lama);
+  },
+});
+// Sang Pemudar sudah kalah dan Kabut berhenti: lingkaran sihir menyala, Arka muncul; kamera menyorotnya.
+const ARKA_DATANG = () => ({
+  lama: 3.0,
+  mulai() { Snd.main('kedip'); },
+  tiap(k) {
+    if (k >= 0.2 && !this.muncul) {
+      this.muncul = true; AKSI_KELABU.arkaMuncul();
+      const a = L.arka; if (a) G.fokus = { x: a.x, y: a.y - 14, z: cam.z * 1.3 };
+    }
+  },
+  dunia(k, wkt) { // sorot cahaya dari atas ke Arka
+    const a = L.arka; if (!a || k < 0.2) return;
+    const f = clamp((k - 0.2) / 0.3, 0, 1);
+    const g = ctx.createLinearGradient(a.x, a.y - 160, a.x, a.y + 10);
+    g.addColorStop(0, 'rgba(200,180,255,0)'); g.addColorStop(1, 'rgba(200,180,255,' + 0.35 * f + ')');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(a.x - 14, a.y - 160); ctx.lineTo(a.x + 14, a.y - 160); ctx.lineTo(a.x + 34, a.y + 10); ctx.lineTo(a.x - 34, a.y + 10); ctx.closePath(); ctx.fill();
+  },
+  layar(k) { // sekeliling meredup
+    ctx.fillStyle = 'rgba(10,6,20,' + 0.35 * clamp((k - 0.2) / 0.3, 0, 1) * clamp((1 - k) / 0.15, 0, 1) + ')'; ctx.fillRect(0, 0, W, H);
+  },
+  selesai() { G.fokus = null; },
+});
+// Arka membuka jalan rahasia dan melangkah ke tangga; kamera mengikutinya sampai ia menghilang.
+const ARKA_PERGI = () => ({
+  lama: 3.0,
+  mulai() { AKSI_KELABU.arkaPergi(); this.z = cam.z * 1.2; },
+  tiap() {
+    const p = posArka(performance.now() / 1000);
+    if (p) G.fokus = { x: p.x, y: p.y - 10, z: this.z };
+  },
+  selesai() { G.fokus = null; },
 });
 // Kembali ke benteng: simbol asing di lantai menyerap energi tugu, segel retak.
 const SEGEL_RETAK = () => ({
@@ -453,8 +561,8 @@ function gambarArka(wkt) {
 }
 
 // ---------- latar montase Pertahanan Empat Penjuru (cerita.js) ----------
-// Empat panel bergiliran: tiap Penjaga di wilayahnya mengalirkan kekuatan ke tugunya yang berkedip. Lalu cameo Golem Lumut
-// (±2 dtk, tanpa dialog) memeluk tugu Lembah Bunga. Waktu = c.tBaris.
+// Empat panel bergiliran: tiap Penjaga di wilayahnya mengalirkan kekuatan ke tugunya yang berkedip. Waktu = c.tBaris.
+// Golem Lumut tidak ikut (dulu cameo): ia bukan Penjaga dan tidak mengalirkan energi ke tugu (pemilik 19-12-2026).
 function gambarLatarMontase(c) {
   const t = c.tBaris || 0, a = areaPanggung();
   ctx.fillStyle = '#1c1830'; ctx.fillRect(0, 0, W, H);
@@ -484,22 +592,6 @@ function gambarLatarMontase(c) {
     ctx.restore();
     ctx.strokeStyle = 'rgba(200,170,255,0.6)'; ctx.lineWidth = 1.5; ctx.globalAlpha = f; ctx.strokeRect(px, py, pw, ph); ctx.globalAlpha = 1;
   });
-  // cameo Golem Lumut memeluk tugu Lembah Bunga
-  const fg = clamp((t - 1.9) / 0.35, 0, 1);
-  if (fg > 0) {
-    const gw = pw * 0.78, gh = ph * 1.15, gx = a.cx - gw / 2, gy = a.y0 + (a.h - gh) / 2;
-    ctx.save(); ctx.globalAlpha = fg; ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
-    const gr = ctx.createLinearGradient(0, gy, 0, gy + gh); gr.addColorStop(0, '#8fd0f5'); gr.addColorStop(1, '#6cbf4a');
-    ctx.fillStyle = gr; ctx.fillRect(gx, gy, gw, gh);
-    const s = gh / 140, tx = gx + gw / 2, ty = gy + gh * 0.92;
-    ctx.fillStyle = 'rgba(255,240,180,' + (0.55 + 0.45 * Math.abs(Math.sin(t * 7))) + ')';
-    ctx.beginPath(); ctx.moveTo(tx - 9 * s, ty); ctx.lineTo(tx - 5 * s, ty - 46 * s); ctx.lineTo(tx, ty - 56 * s); ctx.lineTo(tx + 5 * s, ty - 46 * s); ctx.lineTo(tx + 9 * s, ty); ctx.closePath(); ctx.fill();
-    ctx.save(); ctx.translate(tx, ty + 4 * s); ctx.scale(s * 1.05, s * 1.05); TOKOH.golem.gambar('biasa', t); ctx.restore();
-    ctx.strokeStyle = '#6b8f3c'; ctx.lineWidth = 9 * s; ctx.lineCap = 'round'; // kedua lengan berlumut memeluk tugu
-    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(tx + sx * 30 * s, ty - 40 * s); ctx.quadraticCurveTo(tx + sx * 16 * s, ty - 20 * s, tx + sx * 3 * s, ty - 24 * s); ctx.stroke(); }
-    ctx.restore();
-    ctx.strokeStyle = '#ffe28c'; ctx.lineWidth = 2; ctx.globalAlpha = fg; ctx.strokeRect(gx, gy, gw, gh); ctx.globalAlpha = 1;
-  }
 }
 
 // ---------- rupa musuh Lv10 (GAMBAR_MUSUH, gambar.js) ----------

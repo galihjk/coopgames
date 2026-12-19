@@ -1,5 +1,20 @@
 # Progres Empat Penjuru
 
+## Tahap 2 masukan 19-12: adegan Lv10 · 19 Desember 2026 (WIB)
+
+- **Ratu & alat**: di ruang penelitian Ratu kini menjelaskan alat dari **arsip kerajaan dan catatan Arka**, dengan latar baru
+  `rancangAlat` (lembar arsip bercap + rancangan alat di kertas yang rupanya sama dengan alat di Lv11; kristal melayang ke lekukan).
+  Baris Ratu baru dan baris Lendi Lv11 ("Itu alat yang ada di gambar Ratu!") = **usulan Claude**, menunggu persetujuan naskah.
+- **Jebakan**: peta diperbesar ke Tugu Gerbang saat aliran dibajak (simbol asing + cakar mencengkeram tugu). Baris Ratu "menjauh
+  dari tugu" diganti "Aliran Gerbang dibelokkan ke segel! Ada yang membajaknya… Bersiaplah!" (**usulan**). Setelah segel pecah,
+  Sang Pemudar meraung dan menyemburkan gelombang Kabut yang mendorong tim, baru pindah ke peta: Kabut merambat lewat jalur
+  energi tugu demi tugu. Montase Penjaga tanpa Golem. Peta "bertahan": Kabut menekan dari benteng, empat warna Penjaga berpendar
+  dan berbenturan di tiap tugu. Peta "pulih": Kabut surut ke benteng, kilat, cahaya menyebar lagi dari pusat.
+- **Arka**: datang disorot (cahaya dari atas, sekeliling meredup, kamera mendekat) sebelum dialog Ratu; pergi ke tangga disorot
+  (kamera mengikuti) sebelum "Kejar dia!". Naskah `bos[10]` dipecah: `bos`/`arkaDatang`/`arkaPergi`, `jebakan`/`pertahanan`.
+- **Uji**: tes adegan Lv10 memeriksa urutan (Kabut surut → Arka datang → dialog → Arka pergi → perintah Ratu), baris "menjauh
+  dari tugu" hilang, latar `rancangAlat`. **Belum diuji di HP.** Zoom peta memakai salinan kanvas: perlu dicek tajam/lancar di HP.
+
 ## Tahap 1 masukan 19-12: jatuh dari jembatan, Lendi bersembunyi · 19 Desember 2026 (WIB)
 
 Masukan pemilik dibagi tiga tahap (disetujui): 1) jembatan & Lendi, 2) adegan Lv10 (gambar alat, jebakan, sorotan Arka),

@@ -379,6 +379,56 @@ function gambarLatarKristal(c) {
   ctx.restore(); ctx.globalAlpha = 1;
 }
 
+// ---------- latar 'rancangAlat' (ruang penelitian Lv10): alat Arka digambar di kertas ----------
+// Kiri: lembar arsip kerajaan (cap segel). Kanan: rancangan alat dari catatan Arka, rupanya sama dengan alat di Lv11
+// (gambarAlatArka): alas lonjong, bingkai lengkung, inti bulat, lekukan heksagon kristal; kristal sungguhan melayang ke lekukan.
+function gambarLatarRancangAlat(c) {
+  ctx.fillStyle = '#1f2b26'; ctx.fillRect(0, 0, W, H);
+  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.6), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
+  ctx.save(); ctx.globalAlpha = muncul;
+  // arsip kerajaan, agak miring di belakang
+  ctx.save(); ctx.translate(x0 + w * 0.2, y0 + h * 0.5); ctx.rotate(-0.08);
+  ctx.fillStyle = '#e4d3a8'; ctx.fillRect(-w * 0.18, -h * 0.46, w * 0.36, h * 0.92);
+  ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(-w * 0.18, -h * 0.46, w * 0.36, h * 0.92);
+  ctx.strokeStyle = 'rgba(74,50,24,0.5)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < 9; i++) { const ly = -h * 0.36 + i * h * 0.075, lx = -w * 0.14; ctx.beginPath(); for (let n = 0; n <= 10; n++) ctx.lineTo(lx + w * 0.28 * n / 10 * (i % 3 === 2 ? 0.6 : 1), ly + Math.sin(n * 2 + i) * 1.2); ctx.stroke(); }
+  ctx.fillStyle = '#a8342c'; ctx.beginPath(); ctx.arc(w * 0.1, h * 0.33, h * 0.07, 0, TAU); ctx.fill(); // cap kerajaan
+  ctx.strokeStyle = '#f0c8a0'; ctx.lineWidth = 1.5; gambarBintangGaris(w * 0.1, h * 0.33, h * 0.04);
+  ctx.restore();
+  // rancangan alat
+  const px = x0 + w * 0.42, pw = w * 0.56;
+  ctx.fillStyle = '#efe0b8'; ctx.fillRect(px, y0, pw, h);
+  ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(px, y0, pw, h);
+  const s = h / 150, cx = px + pw * 0.42, cy = y0 + h * 0.62;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+  ctx.strokeStyle = TINTA; ctx.lineWidth = 1.8 / s * 1.2;
+  ctx.beginPath(); ctx.ellipse(0, 30, 44, 15, 0, 0, TAU); ctx.stroke(); // alas
+  ctx.beginPath(); ctx.ellipse(0, 24, 36, 11, 0, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-26, 24); ctx.lineTo(-26, -26); ctx.arc(0, -26, 26, Math.PI, 0); ctx.lineTo(26, 24); ctx.stroke(); // bingkai
+  ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, -26, 14, 0, TAU); ctx.stroke(); // inti
+  for (let i = 0; i < 8; i++) { const q = i / 8 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(q) * 16, -26 + Math.sin(q) * 16); ctx.lineTo(Math.cos(q) * 20, -26 + Math.sin(q) * 20); ctx.stroke(); }
+  ctx.setLineDash([3, 3]); ctx.beginPath(); // lekukan kristal
+  for (let i = 0; i < 6; i++) { const q = i / 6 * TAU + Math.PI / 6; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(q) * 9, 6 + Math.sin(q) * 9); } ctx.closePath(); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(12, 8); ctx.lineTo(40, -6); ctx.lineTo(56, -6); ctx.stroke(); // garis keterangan
+  ctx.strokeStyle = 'rgba(74,50,24,0.55)'; for (let i = 0; i < 2; i++) { ctx.beginPath(); for (let n = 0; n <= 6; n++) ctx.lineTo(58 + n * 4, -8 + i * 6 + Math.sin(n * 2 + i) * 1); ctx.stroke(); }
+  ctx.restore();
+  // kristal sungguhan melayang mendekati lekukan
+  const f = clamp((t - 0.6) / 1.2, 0, 1), kx = lerp(px + pw * 0.86, cx, f * 0.55), ky = lerp(y0 + h * 0.22, cy + 6 * s, f * 0.55);
+  if (t > 0.6) {
+    ctx.strokeStyle = 'rgba(120,180,230,0.8)'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(cx, cy + 6 * s); ctx.stroke(); ctx.setLineDash([]);
+  }
+  gambarKristalKecil(kx, ky, h / 90 * (0.9 + 0.1 * Math.sin(t * 2)), t);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function gambarBintangGaris(x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + i * TAU / 8, rr = i % 2 ? r * 0.45 : r; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.stroke();
+}
+
 // ---------- latar 'aliran' (Rawa Kunang): proyeksi Kirana, aliran energi tugu dulu vs sekarang ----------
 // Dua panel hologram ungu dengan sketsa Arunika yang sama (sketsaArunika). Kiri "Dulu": cahaya mengalir dari kedua tugu
 // pusat ke semua tugu penjuru. Kanan "Sekarang": sebagian jalur berbalik arah dan membawa kabut kelabu. Tidak menunjuk pelaku.

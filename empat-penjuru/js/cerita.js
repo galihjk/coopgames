@@ -163,7 +163,8 @@ function gambarCerita() {
   else if (latar === 'retakan') gambarLatarRetakan(c); // sketsa aliran energi menyeberangi retakan (hikayat.js)
   else if (latar === 'petaGoblin') gambarLatarPetaGoblin(c); // peta tugu yang dicoret dari Benteng Goblin (hikayat.js)
   else if (latar === 'petaBanding') gambarLatarPetaBanding(c); // peta goblin + sketsa Arka berdampingan, bos[9] (hikayat.js)
-  else if (latar === 'montase') gambarLatarMontase(c); // pertahanan empat Penjaga + cameo Golem, jebakan[10] (kelabu.js)
+  else if (latar === 'montase') gambarLatarMontase(c); // pertahanan empat Penjaga, pertahanan[10] (kelabu.js)
+  else if (latar === 'rancangAlat') gambarLatarRancangAlat(c); // gambar alat Arka di kertas, catatan[10] (hikayat.js)
   else if (latar === 'pulih') gambarLatarPulih(c); // ending: Arunika kembali berwarna (perbatasan.js)
   else {
     // sorotan: sekeliling gelap, pembicara terang
