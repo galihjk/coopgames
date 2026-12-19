@@ -1,5 +1,29 @@
 # Progres Empat Penjuru
 
+## Stun ke pahlawan & Penjaga ukuran penuh (Lv11) · 19 Desember 2026 (WIB)
+
+- **Sebelumnya tidak ada yang membuat pahlawan stun** di permainan biasa (hanya tombol Stun di Arena Tester), sehingga sisi "kebal
+  stun" pada Zirah Emas dan Berkah Perisai tidak pernah terpakai.
+- **Gelombang Hampa** (usul pemilik): jurus Arka terbelenggu di fase Tahan, sumber stun pertama ke pahlawan. Arka menghimpun
+  Hampa ±1,4 dtk (aura gelap, cincin menyusut, cincin peringatan putus-putus di tepi arena, gelembung "Diam kalian!" = **usulan
+  Claude**), lalu cincin kejut ke seluruh arena: semua pahlawan stun **tanpa damage**. Tidak bisa dihindari dengan bergerak; imun
+  stun (Zirah Emas, Berkah Perisai) menangkal dengan teks "Kebal!". Arka diam selama stun berjalan (tidak ada pukulan gratis) dan
+  baru melepasnya bila tak ada telegrafnya yang masih menunggu.
+  Parameter sementara `GELOMBANG_HAMPA` (data-musuh.js): pertama 9 dtk setelah fase Tahan mulai, lalu tiap 15 dtk (makin retak
+  belenggu makin sering, sampai 10,5 dtk), stun 1,5 dtk.
+- **Pahlawan ikut pusing** di sinema belenggu putus: saat ledakan, pahlawan terhuyung dengan bintang pusing seperti Penjaga, sampai
+  Arka tersedot (`p.pusingSinema`, hanya gambar, bukan status). Kamera mundur membingkai arena supaya keempat Penjaga terlihat terhempas.
+- **Penjaga di Lv11 seukuran saat jadi bos** (dulu 0,55×). Tidak muat di zoom terjauh biasa, jadi: Penjaga Utara/Selatan 5 petak dari
+  Arka (dulu 6), lemparan saat belenggu putus 45 px (dulu 70), dan selama fase Tahan kamera ikut membingkai keempat Penjaga, boleh
+  mundur sampai 0,8× batas zoom biasa (pahlawan tampak sedikit lebih kecil, sesuai usul pemilik "zoom out").
+- **Rumusan stun ke pahlawan (usulan Claude, menunggu pemilik)**: stun hanya dari jurus besar yang telegrafnya jelas; singkat
+  (≤1,5 dtk); bila tak bisa dihindari harus tanpa damage dan musuh berhenti menyerang selama itu; tidak di Lv1–5 (keputusan pemilik
+  17-12-2026). Kandidat berikutnya, **belum dibuat**: Bongkah Es Himawan (Lv7) yang mengenai langsung = beku 0,8 dtk; Tinju Mesin
+  Goblinator (Lv8) = pusing 0,6 dtk; petir Fajar (Lv9) yang mengenai langsung = 0,6 dtk (tiang penangkal tetap melindungi).
+- **Uji**: tes baru "Gelombang Hampa" (stun semua, tanpa damage, Berkah Perisai menangkal, pahlawan tak bergerak, Arka tidak
+  menyerang selama stun, Penjaga skala 1); tes akhir Lv11 kini juga memeriksa pahlawan pusing lalu pulih. Harness `--edge` 137/137,
+  semua matriks 144/144. Screenshot Edge: fase Tahan, ancang-ancang gelombang, pahlawan "Pusing!", segel pecah. **Belum diuji di HP.**
+
 ## Tahap 3 masukan 19-12: sinema akhir Lv11 · 19 Desember 2026 (WIB)
 
 - **Arka berubah**: Arka (kalah di mana pun) melayang ke tengah arena dengan kamera tepat padanya, lalu meledak. Setelah berubah,

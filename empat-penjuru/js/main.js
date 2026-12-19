@@ -328,10 +328,19 @@ function aturKamera(langsung, dt) {
   const isi = tim.length ? tim : [L.mulai];
   for (const p of isi) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
   const tepi = 110;
-  const z = clamp(Math.min(W / (x1 - x0 + tepi * 2), H / (y1 - y0 + tepi * 2)), bz.min, bz.max);
-  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, zz = z;
+  let z = clamp(Math.min(W / (x1 - x0 + tepi * 2), H / (y1 - y0 + tepi * 2)), bz.min, bz.max);
+  let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  // fase Tahan Lv11: keempat Penjaga (ukuran penuh) ikut dibingkai; zoom boleh lebih jauh dari batas biasa (perbatasan.js)
+  const bp = L.perbatasan && typeof bingkaiPenjaga === 'function' ? bingkaiPenjaga() : null;
+  if (bp) {
+    const t = 60, ux0 = Math.min(x0 - t, bp.x0), uy0 = Math.min(y0 - t, bp.y0), ux1 = Math.max(x1 + t, bp.x1), uy1 = Math.max(y1 + t, bp.y1);
+    z = clamp(Math.min(W / (ux1 - ux0), H / (uy1 - uy0)), bz.min * ZOOM_PENJAGA, bz.max);
+    cx = (ux0 + ux1) / 2; cy = (uy0 + uy1) / 2;
+  }
+  let zz = z;
   // fokus adegan (pembicara, tugu, bos): kamera menuju titik itu, zoom boleh sedikit lebih dekat dari batas biasa
-  if (G.fokus) { cx = G.fokus.x; cy = G.fokus.y; if (G.fokus.z) zz = clamp(G.fokus.z, bz.min, bz.max * 1.35); }
+  // fokus.lebar: sinema yang perlu membingkai area lebih luas dari batas zoom biasa (mis. segel pecah Lv11)
+  if (G.fokus) { cx = G.fokus.x; cy = G.fokus.y; if (G.fokus.z) zz = clamp(G.fokus.z, G.fokus.lebar ? bz.min * 0.6 : bz.min, bz.max * 1.35); }
   const k = langsung ? 1 : 1 - Math.pow(G.fokus ? 0.08 : 0.02, dt);
   cam.z = lerp(cam.z, zz, k);
   // jangan memperlihatkan terlalu banyak di luar peta

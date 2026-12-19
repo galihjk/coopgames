@@ -30,6 +30,21 @@ const TAHAN = { porsi: 0.6, bangkit: 3, tarik: 3.6, mundur: 26 };
 // Penjaga ikut menyerang Arka selama fase Tahan: tiap serangan menunda jurus Arka berikutnya (tunda dtk). Tidak menggantikan
 // serangan pahlawan (kemajuan Lendi tetap hanya dari pahlawan). Jeda makin panjang saat belenggu retak (Penjaga melemah).
 const SERBU_PENJAGA = { jeda: 5.5, tambahJeda: 4, tunda: 0.8, lama: 0.5 };
+// Penjaga di Lv11 seukuran saat mereka menjadi bos (pemilik 19-12-2026; dulu 0,55). Tinggi dada untuk pangkal rantai, serangan, bintang.
+const SKALA_PENJAGA = 1;
+const dadaPenjaga = o => (o.r || 38) * (o.skala || 1) * 0.85;
+// Ukuran penuh tidak muat di zoom terjauh biasa (dunia setinggi 520 px): selama fase Tahan kamera membingkai keempat Penjaga
+// dan boleh mundur sampai ZOOM_PENJAGA × batas zoom biasa (main.js aturKamera).
+const ZOOM_PENJAGA = 0.8;
+function bingkaiPenjaga() {
+  if (!L.tahan || L.tahan.selesai || !L.penjagaFinal) return null;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const o of L.penjagaFinal) {
+    const r = (o.r || 38) * (o.skala || 1) + 16;
+    x0 = Math.min(x0, o.x - r); x1 = Math.max(x1, o.x + r); y0 = Math.min(y0, o.y - dadaPenjaga(o) * 2.6); y1 = Math.max(y1, o.y + 24);
+  }
+  return { x0, y0, x1, y1 };
+}
 const RETAKAN_HAMPA = { dx: 2.4 * T }; // retakan Hampa di ruang hampa, di belakang alat
 
 const adeganPerbatasan = nama => (!L.tester || L.tester.putarCerita) && CERITA.perbatasan ? CERITA.perbatasan[nama] : null;
@@ -41,7 +56,7 @@ function siapkanPerbatasan() {
   L.lihatAlat = false; L.lompatPortal = false; L.arenaKabut = false; L.arenaRetak = false; L.tahan = null;
   L.penjagaFinal = null; L.belenggu = false; L.kata = []; L.hampa = null; L.pudarHampa = null; L.kataAman = false; L.serbu = [];
   L.runtuh = 0; L.runtuhPortal = 0; L.portalHancur = 0;
-  for (const p of tim) p.masukPortal = false;
+  for (const p of tim) { p.masukPortal = false; p.pusingSinema = 0; }
   if (L.lendi) L.lendi.masukPortal = false;
   if (!L.perbatasan) return;
   const rata = ch => { let sx = 0, sy = 0, n = 0; for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) if (L.peta[y][x] === ch) { sx += x; sy += y; n++; } return n ? { x: (sx / n + 0.5) * T, y: (sy / n + 0.5) * T } : null; };
@@ -429,7 +444,7 @@ function updateSerbuPenjaga(dt, e) {
     o.serbuT = (o.serbuT ?? 2) - dt;
     if (o.serbuT > 0) continue;
     o.serbuT = SERBU_PENJAGA.jeda + L.tahan.k * SERBU_PENJAGA.tambahJeda + rnd(-0.6, 0.6);
-    L.serbu.push({ jenis: o.jenis, x0: o.x, y0: o.y - 22, t: 0, kena: false });
+    L.serbu.push({ jenis: o.jenis, x0: o.x, y0: o.y - dadaPenjaga(o) * 1.2, t: 0, kena: false });
     o.serbuKilat = nowW();
     Snd.main(BUNYI[o.jenis] || 'sembur');
   }
@@ -488,7 +503,7 @@ function selesaiTahan() {
     next => mulaiCerita(adeganPerbatasan('tamat'), next),
   ], () => {
     L.tamat = true; if (L.lendi) { L.lendi.dikendali = false; L.lendi.masukPortal = false; }
-    for (const p of tim) p.masukPortal = false;
+    for (const p of tim) { p.masukPortal = false; p.pusingSinema = 0; }
     selesaiLevel();
   });
 }
@@ -517,8 +532,10 @@ const SEGEL_PECAH = () => ({
     }
     if (k >= PECAH.ledak && !this.lepas) {
       this.lepas = true; L.belenggu = false; L.gelombangHampa = nowW();
+      G.fokus = { x: L.bosXY.x, y: L.bosXY.y - 10, z: batasZoom().min * 0.85, lebar: true }; // mundur: keempat Penjaga terlihat terhempas
       const b = L.bosMurni; if (b) { b.boneka = 'hampa'; b.ubah = nowW(); }
-      for (const o of L.penjagaFinal || []) { const dx = o.x - L.bosXY.x, dy = o.y - L.bosXY.y, d = Math.hypot(dx, dy) || 1; o.terhempas = { x0: o.x, y0: o.y, x1: o.x + dx / d * 70, y1: o.y + dy / d * 70 }; }
+      for (const o of L.penjagaFinal || []) { const dx = o.x - L.bosXY.x, dy = o.y - L.bosXY.y, d = Math.hypot(dx, dy) || 1; o.terhempas = { x0: o.x, y0: o.y, x1: o.x + dx / d * 45, y1: o.y + dy / d * 45 }; }
+      for (const p of tim) p.pusingSinema = nowW(); // gelombang yang sama membuat para pahlawan pusing (pemilik 19-12-2026)
       for (let i = 0; i < 50; i++) partikel.push(percikan(c.x, c.y - 20, acak(['#3a2a5a', '#120a20', '#a080ff', '#ffffff']), 360));
       G.goyang = 1.2; G.kilat = 0.55; Snd.main('dentum'); Snd.main('raung');
     }
@@ -549,6 +566,7 @@ const SEGEL_PECAH = () => ({
   selesai() {
     G.fokus = null; L.belenggu = false; L.rantaiPutus = 4; L.musikPaksa = 'bosArka';
     for (const o of L.penjagaFinal || []) { const h = o.terhempas; if (h) { o.x = h.x1; o.y = h.y1; } if (!o.pusing) o.pusing = nowW(); }
+    for (const p of tim) if (!p.pusingSinema) p.pusingSinema = nowW();
   },
 });
 // Kristal terpasang: retakan Hampa melebar, segala sesuatu tersedot ke arahnya, Arka terseret masuk dan lenyap. Dimensi mulai
@@ -562,6 +580,7 @@ const ARKA_TERSEDOT = () => ({
     G.fokus = { x: (r.x + b.x) / 2, y: (r.y + b.y) / 2 - 10, z: Math.max(0.45, cam.z * 0.85) };
     L.musikPaksa = null; Snd.main('sembur'); Snd.main('raung');
     for (const o of L.penjagaFinal || []) o.pusing = null;
+    for (const p of tim) p.pusingSinema = 0;
   },
   tiap(k) {
     const r = titikRetakan();
@@ -679,7 +698,7 @@ const AKSI_PERBATASAN = {
     const t0 = nowW();
     L.penjagaFinal = (L.def.titikPenjuru || []).map(([x, y, j], i) => {
       const o = bonekaBos(j, (x + 0.5) * T, (y + 0.5) * T, 'murni');
-      o.penjagaFinal = true; o.datang = t0 + i * 0.25; o.skala = 0.55;
+      o.penjagaFinal = true; o.datang = t0 + i * 0.25; o.skala = SKALA_PENJAGA;
       o.hadap = Math.atan2(L.bosXY.y - o.y, L.bosXY.x - o.x);
       return o;
     });
@@ -983,9 +1002,30 @@ function gambarAlatArka(wkt) {
   }
   ctx.restore();
 }
-// gelombang Hampa (LEDAKAN_HAMPA, SEGEL_PECAH): cincin ungu-hitam melebar dari Arka; mata Arka melirik saat Lendi melompat
+// Gelombang Hampa fase Tahan (data-musuh.js): semua pahlawan stun tanpa damage; yang kebal stun diberi tahu
+function gelombangHampaStun(e) {
+  L.gelombangHampa = nowW();
+  for (const p of tim) {
+    if (p.tumbang) continue;
+    if (beriStatus(p, 'stun', GELOMBANG_HAMPA.stun, undefined, e)) tambahTeks(p.x, p.y - 34, 'Pusing!', '#e0c8ff');
+    else tambahTeks(p.x, p.y - 34, 'Kebal!', '#ffe66f');
+  }
+  for (let i = 0; i < 36; i++) partikel.push(percikan(e.x, e.y - 20, acak(['#3a2a5a', '#120a20', '#a080ff', '#ffffff']), 320));
+  G.goyang = Math.max(G.goyang || 0, 0.7); G.kilat = Math.max(G.kilat || 0, 0.25); Snd.main('dentum');
+}
+// gelombang Hampa (LEDAKAN_HAMPA, SEGEL_PECAH, jurus fase Tahan): cincin ungu-hitam melebar dari Arka; mata Arka melirik saat Lendi melompat
 function gambarGelombangHampa(wkt) {
   const t = L.gelombangHampa ? wkt - L.gelombangHampa : 9, c = L.bosXY;
+  const ab = musuh.find(e => e.jenis === 'arkaBelenggu'), ah = ab && ab.aksi;
+  if (c && ah && ah.nama === 'gelombangHampa' && !ah.lepas) { // ancang-ancang: Hampa terhimpun, cincin peringatan di tepi arena
+    const f = clamp(ah.t / ah.lepasT, 0, 1), r = 30 + f * 70 + Math.sin(wkt * 20) * 5 * f;
+    const g = ctx.createRadialGradient(c.x, c.y - 24, 4, c.x, c.y - 24, r);
+    g.addColorStop(0, 'rgba(10,4,20,' + (0.3 + 0.5 * f) + ')'); g.addColorStop(0.7, 'rgba(120,70,220,' + 0.35 * f + ')'); g.addColorStop(1, 'rgba(120,70,220,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y - 24, r, 0, TAU); ctx.fill();
+    for (let i = 0; i < 3; i++) { const u = (wkt * 1.6 + i / 3) % 1; ctx.strokeStyle = 'rgba(200,160,255,' + 0.7 * u * f + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(c.x, c.y, 20 + (1 - u) * 9 * T, (20 + (1 - u) * 9 * T) * 0.7, 0, 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 0.35 + 0.35 * Math.sin(wkt * 14); ctx.strokeStyle = '#a080ff'; ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, 9 * T, 9 * T * 0.7, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
   if (c && t < 0.8) {
     const k = t / 0.8, r = 20 + k * 9 * T;
     ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#1a1028'; ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.7, 0, 0, TAU); ctx.fill();
@@ -1014,8 +1054,9 @@ function gambarPenjagaFinal(wkt) {
       if (f <= 0) return;
       const sentak = L.tahan && L.tahan.sentakKe === i && wkt - (L.tahan.sentak || 0) < 0.4;
       ctx.globalAlpha = f * (0.55 + 0.25 * Math.sin(wkt * 6 + o.x));
-      ctx.strokeStyle = w; ctx.lineWidth = (7 - retak * 3) * (sentak ? 1.6 : 1); ctx.beginPath(); ctx.moveTo(o.x, o.y - 18);
-      if (sentak) for (let k = 1; k < 6; k++) ctx.lineTo(lerp(o.x, sasaran.x, k / 6) + Math.sin(wkt * 60 + k) * 6, lerp(o.y - 18, sasaran.y - 26, k / 6) + Math.cos(wkt * 50 + k) * 6); // rantai menegang
+      const dy0 = dadaPenjaga(o);
+      ctx.strokeStyle = w; ctx.lineWidth = (7 - retak * 3) * (sentak ? 1.6 : 1); ctx.beginPath(); ctx.moveTo(o.x, o.y - dy0);
+      if (sentak) for (let k = 1; k < 6; k++) ctx.lineTo(lerp(o.x, sasaran.x, k / 6) + Math.sin(wkt * 60 + k) * 6, lerp(o.y - dy0, sasaran.y - 26, k / 6) + Math.cos(wkt * 50 + k) * 6); // rantai menegang
       ctx.lineTo(sasaran.x, sasaran.y - 26); ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
     });
@@ -1035,16 +1076,16 @@ function gambarPenjagaFinal(wkt) {
     if (f <= 0 || o.masukPortal) continue;
     if (o.serbuKilat && wkt - o.serbuKilat < 0.3) { // kilau saat melepas serangan
       ctx.globalAlpha = 1 - (wkt - o.serbuKilat) / 0.3; ctx.fillStyle = WARNA_PENJAGA[o.jenis];
-      ctx.beginPath(); ctx.arc(o.x, o.y - 20, 24, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(o.x, o.y - dadaPenjaga(o), 24 * o.skala / 0.55, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
     }
     if (f < 1) for (let i = 0; i < 2; i++) partikel.push(percikan(o.x, o.y - 10, WARNA_PENJAGA[o.jenis], 60));
     ctx.save(); ctx.translate(o.x, o.y - (1 - f) * 40); ctx.globalAlpha = f;
-    ctx.fillStyle = 'rgba(30,60,20,0.25)'; ctx.beginPath(); ctx.ellipse(0, 6, 20, 7, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(30,60,20,0.25)'; ctx.beginPath(); ctx.ellipse(0, 6, o.r * o.skala, o.r * o.skala * 0.35, 0, 0, TAU); ctx.fill();
     if (o.pusing) ctx.rotate((o.x < L.bosXY.x ? -1 : 1) * (0.45 + Math.sin(wkt * 3 + o.x) * 0.08)); // tergeletak miring, terhuyung
     ctx.scale(o.skala, o.skala);
     GAMBAR_MUSUH[o.jenis](o, wkt, 0);
     ctx.restore(); ctx.globalAlpha = 1;
-    if (o.pusing) for (let i = 0; i < 3; i++) { const a = wkt * 4 + i * 2.1 + o.x; gambarBintang(o.x + Math.cos(a) * 16, o.y - 44 + Math.sin(a) * 5, 4, '#ffd24a'); } // bintang pusing
+    if (o.pusing) for (let i = 0; i < 3; i++) { const a = wkt * 4 + i * 2.1 + o.x; gambarBintang(o.x + Math.cos(a) * 16 * o.skala / 0.55, o.y - dadaPenjaga(o) * 2.4 + Math.sin(a) * 5, 4 + o.skala * 2, '#ffd24a'); } // bintang pusing
   }
 }
 // gelembung kata kecil di atas pembicara (ukuran layar tetap)

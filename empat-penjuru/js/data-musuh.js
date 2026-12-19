@@ -1009,6 +1009,11 @@ Object.assign(MUSUH, {
   arkaBelenggu: { nama: 'Arka', hp: 1, cepat: 0, r: 24, bos: true, abadi: true, tanpaBar: true, tetap: true, gerak: 'diam',
                   serang: ['bolaBelenggu', 'sinarBelenggu', 'meteorBelenggu'], tiap: 'arkaBelenggu' },
 });
+// Gelombang Hampa (usul pemilik 19-12-2026): satu-satunya sumber stun ke pahlawan. Arka terbelenggu menghimpun Hampa lalu melepas
+// cincin kejut ke seluruh arena: semua pahlawan stun TANPA damage. Tidak bisa dihindari dengan bergerak; hanya imunitas stun
+// (Zirah Emas, Berkah Perisai) yang menangkal. Arka diam selama stun berjalan (pulih), jadi tidak ada pukulan gratis.
+// Dipicu TIAP.arkaBelenggu (bukan daftar serang) dan hanya bila tak ada telegrafnya yang masih menunggu.
+const GELOMBANG_HAMPA = { awal: 9, jeda: 15, cepat: 0.3, stun: 1.5 };
 const faseArka = e => e.pelampau ? 3 : e.pudar ? 2 : 1;
 SERANGAN_M.bolaArka = { // meteor penyihir di posisi pahlawan (fase 1: 1, fase 2: 2, fase 3: 3 sasaran)
   nama: 'Meteor Arka', jarak: 560, siap: 0.5, dampak: 1.3, pulih: 0.5, jeda: 1.2,
@@ -1141,4 +1146,14 @@ TIAP.arka = function (e, dt) {
 };
 TIAP.arkaBelenggu = function (e, dt) {
   e.cd -= dt * kTahan() * 0.7; // makin retak belenggu, makin ganas
+  e.gelombangT = (e.gelombangT ?? GELOMBANG_HAMPA.awal) - dt;
+  if (e.gelombangT <= 0 && !bahaya.some(z => z.dari === e)) {
+    e.gelombangT = GELOMBANG_HAMPA.jeda * (1 - GELOMBANG_HAMPA.cepat * kTahan());
+    mulaiAksiMusuh(e, 'gelombangHampa', e.target);
+  }
+};
+SERANGAN_M.gelombangHampa = {
+  nama: 'Gelombang Hampa', jarak: 0, siap: 1.4, pulih: GELOMBANG_HAMPA.stun + 0.4, jeda: 1.2,
+  mulai() { kataArka('Diam kalian!'); Snd.main('raung'); },
+  lepas(e) { gelombangHampaStun(e); },
 };

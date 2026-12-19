@@ -520,6 +520,12 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     tergeletak pusing (`o.pusing`). Kristal terpasang → retakan melebar & menyedot, Arka lenyap (`ARKA_TERSEDOT`) → dimensi runtuh,
     semua lari, potong ke portal pulang, masuk satu per satu, portal hancur (`DIMENSI_RUNTUH`). Kabur berupa sinema, bukan
     dimainkan, supaya pemain tidak bisa gagal di detik terakhir.
+  - **Penjaga seukuran bos** (`SKALA_PENJAGA`, pemilik 19-12-2026). Tidak muat di zoom terjauh biasa, jadi selama fase Tahan
+    `aturKamera` ikut membingkai mereka (`bingkaiPenjaga`, zoom boleh sampai `ZOOM_PENJAGA` × batas biasa) dan Penjaga Utara/Selatan
+    5 petak dari Arka. `G.fokus.lebar` = sinema boleh mundur melewati batas zoom (wide shot segel pecah).
+  - **Gelombang Hampa** = satu-satunya sumber stun ke pahlawan (pemilik 19-12-2026): jurus Arka terbelenggu lewat `TIAP.arkaBelenggu`
+    (bukan daftar `serang`), stun semua tanpa damage, Arka diam selama stun (`pulih`), menunggu telegrafnya sendiri habis dulu.
+    Imun stun (Zirah Emas, Berkah Perisai) menangkal. Pahlawan pusing di sinema segel pecah = `p.pusingSinema` (gambar saja).
   - **Fase segel** tanpa bar HP dan tanpa game over (`e.d.abadi`: damage ditampung di `e.serap`). Kemajuan = damage dibanding porsi
     nyawa Arka; tiap tahap dunia dijeda dan Lendi disorot (`sorotLendi`). Tahap akhir segel pecah (`SEGEL_PECAH`) dan Arka BEBAS dulu,
     baru Lendi beraksi (ide pemilik: disangka Arka menang). Penjaga ikut menyerang (`updateSerbuPenjaga`)

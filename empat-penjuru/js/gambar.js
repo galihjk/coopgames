@@ -431,7 +431,10 @@ function gambarPemain(p, wkt) {
   if (p.dashAngin) gambarJejakAngin(p);
   ctx.globalAlpha = p.samar ? 0.56 : kedip ? 0.55 : 1;
   const lompat = (p.bergerak ? Math.abs(Math.sin(p.jalanT)) * 2.5 : 0) + (p.poseAngkat || 0); // poseAngkat: transformasi upgrade
+  const huyung = p.pusingSinema ? Math.sin(wkt * 3 + p.slot * 1.7) * 0.22 : 0; // pusing di sinema segel pecah Lv11: terhuyung
+  if (huyung) { ctx.save(); ctx.translate(p.x, p.y + 8); ctx.rotate(huyung); ctx.translate(-p.x, -p.y - 8); }
   gambarPahlawan(p.peranId, p.x, p.y - lompat, 1, p.hadap, p.ayun > 0 ? p.ayun / 0.2 : 0, p.kilat > 0 ? 1 : 0, { lv: p.poseLv || p.lv, diam: !p.bergerak });
+  if (huyung) ctx.restore();
   ctx.globalAlpha = 1;
   if (p.gelembung) {
     if (!p.fitur.has('selubung') || p.fitur.has('gelembung')) gambarGelembungMana(p.x, p.y - 3 - lompat, p.r + 8);
@@ -565,7 +568,7 @@ function gambarStatusTempur(o, wkt) {
       ctx.strokeStyle = '#9ff5ff'; ctx.lineWidth = 2.4; ctx.stroke();
     }
   }
-  if (o.status?.stun > 0) for (let i = 0; i < 3; i++) {
+  if (o.status?.stun > 0 || o.pusingSinema) for (let i = 0; i < 3; i++) {
     const a = i * TAU / 3 + wkt * 6, x = o.x + Math.cos(a) * Math.min(o.r + 3, 27);
     const y = o.y - o.r - 13 - (o.lompatTinggi || 0) + Math.sin(a) * 5;
     gambarBintang(x, y, 7, '#734515');

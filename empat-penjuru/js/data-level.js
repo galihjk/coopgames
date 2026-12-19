@@ -627,7 +627,8 @@ const LEVEL = [
     angin: { zona: 0 },
     jebakan: { zona: [2] },
     // empat Penjaga di empat penjuru arena saat fase "Tahan perhatian Arka" (petak): Utara/Timur/Selatan/Barat
-    titikPenjuru: [[89, 5, 'himawan'], [94, 11, 'fajar'], [89, 17, 'tirta'], [83, 11, 'senja']],
+    // Utara/Selatan 5 petak dari Arka (bukan 6) supaya Penjaga ukuran penuh muat di layar mendatar (pemilik 19-12-2026)
+    titikPenjuru: [[89, 6, 'himawan'], [94, 11, 'fajar'], [89, 16, 'tirta'], [83, 11, 'senja']],
     peta: [
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~', // 0
       '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
