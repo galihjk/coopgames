@@ -1131,7 +1131,7 @@ TIAP.arka = function (e, dt) {
   e.perisaiT = Math.max(0, (e.perisaiT || 0) - dt);
   e.perisaiJeda = (e.perisaiJeda ?? 6) - dt;
   if (e.perisaiJeda <= 0 && !e.pelampau) { e.perisaiJeda = ARKA.jedaPerisai; e.perisaiT = ARKA.perisai; Snd.main('tink'); }
-  if (!e.kataAwal && e.hp < e.hpMax * 0.92 && !L.tester?.arenaDummy) { e.kataAwal = true; kataArka('Kekuatan yang kalian banggakan itu… sudah kukuasai sejak dua ratus tahun lalu!'); }
+  if (!e.kataAwal && e.hp < e.hpMax * 0.92 && !L.tester?.arenaDummy) { e.kataAwal = true; kataArka('Kekuatan yang kalian banggakan itu… sudah kukuasai sejak seratus tahun lalu!'); }
   if (!e.pudar && e.hp < e.hpMax * 0.66) { mulaiAksiMusuh(e, 'kabutArka', e.target); return; }
   if (e.pudar && !e.pelampau && e.hp < e.hpMax * 0.33) { mulaiAksiMusuh(e, 'pelampauArka', e.target); return; }
   if (e.pudar) {

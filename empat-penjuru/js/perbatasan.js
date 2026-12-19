@@ -501,11 +501,114 @@ function selesaiTahan() {
     sinema(DIMENSI_RUNTUH()),
     next => { L.musikPaksa = undefined; mulaiCerita(adeganPerbatasan('pulang'), next); },
     next => mulaiCerita(adeganPerbatasan('tamat'), next),
+    next => adaManusia() && adeganPerbatasan('tamat') && CERITA.kredit ? sinema(ADEGAN_KREDIT())(next) : next(),
   ], () => {
     L.tamat = true; if (L.lendi) { L.lendi.dikendali = false; L.lendi.masukPortal = false; }
     for (const p of tim) { p.masukPortal = false; p.pusingSinema = 0; }
     selesaiLevel();
   });
+}
+// ---------- KREDIT (pemilik 19-12-2026: gambar monumen & patung Lendi tidak boleh hilang karena sekali ketuk) ----------
+// Sinema bertahan (def.tahan, sinema.js): monumen di kiri, teks CERITA.kredit bergulir di kanan. Ketuk = maju KREDIT.loncat dtk,
+// tombol Lewati (kanan atas) = langsung ke penutup. Penutup bertahan sampai ada ketukan setelah KREDIT.jeda dtk.
+// Tanpa pemain manusia (bot/sim) atau Arena Tester tanpa "Putar cerita": dilewati.
+const KREDIT = { laju: 38, loncat: 3, jeda: 1.6, minLama: 18 };
+function isiKredit() {
+  const K = CERITA.kredit, isi = [];
+  isi.push({ jenis: 'judul', teks: K.judul, h: 70 });
+  const bagian = (judul, baris) => { if (!baris.length) return; isi.push({ jenis: 'bagian', teks: judul, h: 44 }); isi.push(...baris); isi.push({ jenis: 'jarak', h: 26 }); };
+  bagian(K.tim, [...tim].sort((a, b) => a.slot - b.slot).map(p => {
+    const w = p.lv && punyaWarisan(p.lv) && WARISAN[p.peranId] && WARISAN[p.peranId][p.lv.warisan];
+    return { jenis: 'tim', p, teks: 'P' + (p.slot + 1) + ' · ' + PERAN[p.peranId].nama, sub: w ? w.nama : '', h: 62 };
+  }));
+  bagian(K.tokoh.judul, K.tokoh.baris.map(([teks, sub]) => ({ jenis: 'baris', teks, sub, h: 44 })));
+  bagian(K.perjalanan, LEVEL.map(l => {
+    const z = l.zona.find(z => z.bos), j = z && z.gelombang[0] && z.gelombang[0][0] && z.gelombang[0][0][0];
+    return { jenis: 'baris', teks: l.nama, sub: j && MUSUH[j] ? MUSUH[j].nama : '', h: 44 };
+  }));
+  for (const b of K.tambahan || []) bagian(b.judul, (b.baris || []).map(([teks, sub]) => ({ jenis: 'baris', teks, sub: sub || '', h: 44 })));
+  if (K.penutup) isi.push({ jenis: 'penutup', teks: K.penutup, h: 60 });
+  return isi;
+}
+const ADEGAN_KREDIT = () => ({
+  kredit: true, tahan: true, lama: KREDIT.minLama, tombol: null, lepas: false,
+  mulai() {
+    this.isi = isiKredit();
+    this.tinggi = this.isi.reduce((s, b) => s + b.h, 0);
+    this.lama = Math.max(KREDIT.minLama, (this.tinggi + H * 0.9) / KREDIT.laju);
+    G.fokus = null; L.musikPaksa = 'lembah';
+  },
+  ketuk(x, y) {
+    if (this.t < 0.8) return; // ketukan terakhir dialog tidak langsung menggulir
+    if (this.t < this.lama) {
+      const b = this.tombol;
+      if (b && x != null && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) this.t = this.lama;
+      else this.t = Math.min(this.lama, this.t + KREDIT.loncat);
+    } else if (this.t - this.lama >= KREDIT.jeda) this.lepas = true;
+  },
+  lewati() { if (this.t >= 0.8 && this.t < this.lama) this.t = this.lama; },
+  selesai() { L.musikPaksa = undefined; },
+  layar(k, wkt) { gambarKredit(this, wkt); },
+});
+function gambarKredit(s, wkt) {
+  gambarLatarHikayat(true); // perkamen polos
+  // kiri: monumen + patung kecil Lendi (ilustrasi 'monumen' hikayat.js), membesar pelan
+  const ah = H - 24, lebarIl = Math.min(W * 0.62, ah * 0.86 * 0.82 * 2.3) + 24;
+  const sk = Math.min(0.95, W * 0.52 / lebarIl) * (1 + 0.05 * Math.min(1, s.t / s.lama));
+  ctx.save(); ctx.translate(W * 0.28, H / 2); ctx.scale(sk, sk); ctx.translate(-W / 2, -H / 2);
+  ilustrasiPatung({ y0: 12, y1: 12 + ah, h: ah, cx: W / 2 }, s.t + 1.2, wkt, 0, true);
+  ctx.restore();
+  const x0 = W * 0.56, x1 = W * 0.97, cx = (x0 + x1) / 2, atas = 10, bawah = H - 10;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (s.t < s.lama) {
+    let y = H * 0.9 - s.t * KREDIT.laju;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 20, atas, x1 - x0 + 40, bawah - atas); ctx.clip();
+    for (const b of s.isi) {
+      const tengah = y + b.h / 2;
+      if (tengah > atas - 60 && tengah < bawah + 60) {
+        ctx.globalAlpha = clamp((tengah - atas) / 50, 0, 1) * clamp((bawah - tengah) / 50, 0, 1);
+        gambarBlokKredit(b, cx, y, wkt);
+      }
+      y += b.h;
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+    // tombol Lewati
+    const tw = 92, th = 28; s.tombol = { x: W - tw - 10, y: 10, w: tw, h: th };
+    ctx.fillStyle = 'rgba(74,50,24,0.18)'; kotakBulat(s.tombol.x, s.tombol.y, tw, th, 8); ctx.fill();
+    ctx.font = 'bold 13px system-ui, sans-serif'; ctx.fillStyle = TINTA; ctx.fillText('Lewati ⏩', s.tombol.x + tw / 2, s.tombol.y + th / 2 + 1);
+    return;
+  }
+  s.tombol = null;
+  // penutup: judul besar bertahan sampai pemain mengetuk
+  const a = clamp((s.t - s.lama) / 1.2, 0, 1), teks = String(CERITA.kredit.akhir || '').split(' — ');
+  ctx.globalAlpha = a; ctx.fillStyle = TINTA;
+  const fs = Math.min(40, (x1 - x0) / Math.max(6, teks[0].length * 0.62));
+  ctx.font = 'bold ' + fs + 'px Georgia, serif'; ctx.fillText(teks[0], cx, H * 0.42);
+  if (teks[1]) { ctx.font = 'italic ' + Math.round(fs * 0.7) + 'px Georgia, serif'; ctx.fillText('— ' + teks[1].replace(/\.$/, '') + ' —', cx, H * 0.42 + fs * 1.2); }
+  if (s.t - s.lama >= KREDIT.jeda) {
+    ctx.globalAlpha = 0.45 + 0.35 * Math.sin(wkt * 3); ctx.font = '13px system-ui, sans-serif';
+    ctx.fillText('ketuk untuk lanjut', cx, H * 0.42 + fs * 2.6);
+  }
+  ctx.globalAlpha = 1;
+}
+function gambarBlokKredit(b, cx, y, wkt) {
+  ctx.fillStyle = TINTA;
+  if (b.jenis === 'judul') { ctx.font = 'bold 30px Georgia, serif'; ctx.fillText(b.teks, cx, y + 34); }
+  else if (b.jenis === 'bagian') {
+    ctx.font = 'bold 16px Georgia, serif'; ctx.fillStyle = '#7a5a2a'; ctx.fillText(b.teks, cx, y + 22);
+    const w = ctx.measureText(b.teks).width / 2 + 12; ctx.strokeStyle = 'rgba(122,90,42,0.5)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx - w - 40, y + 22); ctx.lineTo(cx - w, y + 22); ctx.moveTo(cx + w, y + 22); ctx.lineTo(cx + w + 40, y + 22); ctx.stroke();
+  } else if (b.jenis === 'tim') {
+    const p = b.p, px = cx - 92;
+    ctx.fillStyle = WARNA_SLOT[p.slot]; ctx.globalAlpha *= 0.25; ctx.beginPath(); ctx.ellipse(px, y + 50, 17, 6, 0, 0, TAU); ctx.fill(); ctx.globalAlpha /= 0.25;
+    gambarPahlawan(p.peranId, px, y + 44, 1.05, Math.PI / 2, 0, 0, { lv: p.lv, diam: true });
+    ctx.textAlign = 'left'; ctx.fillStyle = WARNA_SLOT[p.slot]; ctx.font = 'bold 16px system-ui, sans-serif'; ctx.fillText(b.teks, px + 28, y + 24);
+    if (b.sub) { ctx.fillStyle = '#7a5a2a'; ctx.font = 'italic 13px Georgia, serif'; ctx.fillText(b.sub, px + 28, y + 43); }
+    ctx.textAlign = 'center';
+  } else if (b.jenis === 'baris') {
+    ctx.font = 'bold 16px Georgia, serif'; ctx.fillText(b.teks, cx, y + 15);
+    if (b.sub) { ctx.fillStyle = '#7a5a2a'; ctx.font = 'italic 12px Georgia, serif'; ctx.fillText(b.sub, cx, y + 32); }
+  } else if (b.jenis === 'penutup') { ctx.font = 'italic 17px Georgia, serif'; ctx.fillText(b.teks, cx, y + 30); }
 }
 // Segel empat penjuru kalah: Arka (wujud Hampa) menghimpun kekuatan besar, keempat rantai putus satu per satu, ledakan
 // melempar Penjaga yang lalu tergeletak pusing. Arka bebas melayang. Disangka Arka menang (usul pemilik 19-12-2026).

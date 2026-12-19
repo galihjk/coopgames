@@ -5,7 +5,9 @@
 // Penata adegan:
 //   urutan([f1, f2, ...], akhir)  : tiap f(next) dijalankan bergiliran (sinema, dialog, upgrade...).
 //   sinema(def)                   : langkah bertimer di G.mode 'sinema' (dunia berhenti, efek & kamera jalan).
-//                                   def = { lama, mulai(), tiap(k, dt), selesai(), dunia(k, wkt) }
+//                                   def = { lama, mulai(), tiap(k, dt), selesai(), dunia(k, wkt), layar(k, wkt) }
+//                                   def.tahan: tidak berakhir sendiri setelah `lama`, tunggu `this.lepas` (mis. KREDIT)
+//                                   def.ketuk(x, y) / def.lewati(): ketukan layar, tombol skill, tombol HP saat sinema
 //   G.fokus = { x, y, z? }        : kamera menuju titik itu (aturKamera), null = membingkai tim.
 //   G.kilat                       : layar berkilat putih (dtk), digambar render().
 //   G.lambatT                     : gerak lambat (pukulan terakhir bos), update() memperlambat dt.
@@ -39,7 +41,7 @@ function updateSinema(dt) {
   updateEfek(dt);
   if (G.goyang > 0) G.goyang -= dt;
   aturKamera(false, dt);
-  if (s.t >= s.lama) {
+  if (s.t >= s.lama && (!s.tahan || s.lepas)) {
     G.sinema = null;
     G.mode = 'main';
     if (s.selesai) s.selesai();

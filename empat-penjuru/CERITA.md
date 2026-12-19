@@ -24,7 +24,7 @@ Dokumen ini menjadi acuan naratif bagi pengembang. Bagian **Fondasi** memuat ara
 
 Empat Penjuru adalah action RPG petualangan fantasi kooperatif berlatar negeri Arunika. Empat Penjaga Agung yang seharusnya melindungi negeri dirasuki Kabut Kelabu. Para pahlawan dari dunia lain dipanggil melalui Gerbang Empat Penjuru untuk memulihkan sepuluh tugu, membebaskan para Penjaga, dan menghentikan sumber bencana.
 
-Dua ratus tahun sebelumnya, empat pahlawan legendaris pernah menyelamatkan negeri dari Sang Pemudar. Tiga kembali ke dunia asal; seorang Penyihir memilih tinggal. Ia berjasa bagi Arunika, tetapi kemudian tergoda oleh keabadian dan kekuatan Hampa. Pengkhianatannya menjadi penyebab utama bencana kedua. Identitas dan perannya terungkap bertahap, bukan dalam prolog.
+Seratus tahun sebelumnya, empat pahlawan legendaris pernah menyelamatkan negeri dari Sang Pemudar. Tiga kembali ke dunia asal; seorang Penyihir memilih tinggal. Ia berjasa bagi Arunika, tetapi kemudian tergoda oleh keabadian dan kekuatan Hampa. Pengkhianatannya menjadi penyebab utama bencana kedua. Identitas dan perannya terungkap bertahap, bukan dalam prolog.
 
 Pemain memurnikan tugu kesepuluh tanpa bos penjaga tugu. Ritual pembukaan Gerbang pulang ternyata membebaskan Sang Pemudar akibat jebakan Arka. Pemain menghadapi Sang Pemudar di Level 10, kemudian Penyihir pengkhianat di Level 11. Level terakhir menjadi puncak petualangan sekaligus kesempatan menikmati sepuluh slot upgrade yang telah diperoleh. Ratu Kirana dan Lendi berperan langsung dalam penyelesaian konflik, tanpa mengambil alih perjuangan pemain.
 
@@ -52,9 +52,9 @@ Dialog pendek tidak boleh memuat banyak istilah. Satu benda punya satu nama di s
 | **portal** | jalan ke dunia Arka di bawah Benteng Kelabu | Bukan "Gerbang". |
 | **kristal** | artefak dari rawa | Jangan "Kristal Jangkar". |
 | **alat** | alat penelitian Arka di Level 11 | Jangan "perangkat", "soket", atau "jangkar". |
-| **Hampa** | kekuatan di balik retakan | Baru disebut mulai Level 10. |
+| **Hampa** | kekuatan di balik retakan | Disebut sejak prolog: sumber kekuatan Sang Pemudar (pemilik 19-12-2026; dulu baru mulai Level 10). |
 
-"Dimensi Perbatasan" hanya muncul sebagai judul tempat Level 11, tidak diucapkan tokoh. "Dua ratus tahun" (bukan seribu). Dialog yang sudah ada di kode diselaraskan pada Tahap 7B.
+"Dimensi Perbatasan" hanya muncul sebagai judul tempat Level 11, tidak diucapkan tokoh. "Seratus tahun" / "seabad" (pemilik 19-12-2026; dulu dua ratus, bukan seribu). Dialog yang sudah ada di kode diselaraskan pada Tahap 7B.
 
 ## 2. Dunia dan aturan cerita
 

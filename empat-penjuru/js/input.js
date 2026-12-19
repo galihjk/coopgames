@@ -93,6 +93,7 @@ cv.addEventListener('pointerdown', e => {
   }
   if (G.mode === 'upgrade') { ketukUpgrade(x, y, e); return; }
   if (G.mode === 'cerita') { ketukCerita(x, y); return; } // siapa pun boleh lanjut
+  if (G.mode === 'sinema') { if (G.sinema && G.sinema.ketuk) G.sinema.ketuk(x, y); return; } // mis. KREDIT
   if (G.mode !== 'main' || L?.tester?.jeda) return;
   if (!L?.tester && Math.hypot(x - W / 2, y - TOMBOL_JEDA.y) < TOMBOL_JEDA.r + 10) { jeda(); return; }
   const k = slotPointer(e, x, y);
@@ -136,6 +137,12 @@ window.addEventListener('keydown', e => {
     const t = KODE_KB[e.code];
     if (e.code === 'Escape') lewatiCerita();
     else if (t && t[1] === 'skill' && !e.repeat) lanjutCerita();
+    if (t || e.code === 'Escape') e.preventDefault();
+    return;
+  }
+  if (G.mode === 'sinema' && G.sinema && G.sinema.ketuk) { // KREDIT: Esc = lewati, tombol skill = ketuk
+    const t = KODE_KB[e.code];
+    if (e.code === 'Escape') G.sinema.lewati(); else if (t && t[1] === 'skill' && !e.repeat) G.sinema.ketuk(null, null);
     if (t || e.code === 'Escape') e.preventDefault();
     return;
   }

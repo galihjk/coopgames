@@ -1,5 +1,20 @@
 # Progres Empat Penjuru
 
+## Naskah v3 pemilik + kredit penutup · 19 Desember 2026 (WIB)
+
+- **Naskah v3** (data-cerita.js dari pemilik) dipasang tanpa diubah, kecuali baris terakhir `tamat` ("Empat Penjuru — Tamat."
+  dan ilustrasi monumen) yang pindah ke kredit. Keputusan pemilik yang ikut diterapkan di luar naskah:
+  - **Seratus tahun** (dulu dua ratus): ucapan Arka saat bertarung (data-musuh.js) dan CERITA.md disesuaikan.
+  - **Hampa disebut sejak prolog** (sumber kekuatan Sang Pemudar), bukan baru di Lv10: aturan CERITA.md §1.2 dan tes anti-bocoran disesuaikan.
+- **Kredit** (usul Claude, disetujui pemilik): sesudah `tamat`, perkamen dengan monumen & patung Lendi di kiri (membesar pelan),
+  teks bergulir di kanan: judul → Para Pemilik Tanda (tokoh tiap pemain + peran + Warisan) → Para Tokoh → Perjalanan (11 lokasi + bos)
+  → `tambahan` → penutup. Lalu "Empat Penjuru / — Tamat —" bertahan sampai pemain mengetuk (setelah 1,6 dtk). Ketuk = maju 3 dtk,
+  Lewati (kanan atas, Esc, tombol LEWATI di HP) = ke penutup. Musik `lembah`. Keterangan tokoh di `CERITA.kredit` = **usulan Claude**;
+  baris "Dibuat oleh" sengaja kosong (`tambahan`), diisi pemilik. Parameter sementara `KREDIT` (perbatasan.js): laju 38 px/dtk, min 18 dtk.
+- Belum: salinan terbalik untuk pemain sentuh di sisi atas (kredit hanya digambar satu arah).
+- **Uji**: tes Lv11 sampai TAMAT kini memeriksa kredit (isi tim/perjalanan/tokoh, ketuk tidak menutup, Lewati, penutup bertahan,
+  ketukan setelah jeda menutup). Harness `--edge` 137/137. Screenshot Edge: awal, tengah, penutup. **Belum diuji di HP.**
+
 ## Stun ke pahlawan & Penjaga ukuran penuh (Lv11) · 19 Desember 2026 (WIB)
 
 - **Sebelumnya tidak ada yang membuat pahlawan stun** di permainan biasa (hanya tombol Stun di Arena Tester), sehingga sisi "kebal

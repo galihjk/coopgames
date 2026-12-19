@@ -123,7 +123,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   `L.pusaran` kelabu.js). Alur: `updatePerbatasan` (adegan masuk/alat), `tahanZonaBos` (adegan bertemu sebelum zona bos aktif),
   `akhirArka` → `bos[11]` → `LEDAKAN_HAMPA` → `hampa` → `PENJAGA_DATANG` → `penjaga` → **fase Tahan** (`mulaiTahan`, `alurTahan`
   menggantikan cek kalah/zona di `updateAlur`, `selesaiTahan` → `SEGEL_PECAH` → `lupa` → `akhir` → `ARKA_TERSEDOT` → `runtuh` →
-  `DIMENSI_RUNTUH` → `pulang` → `tamat` → `selesaiLevel`). Dimensi runtuh: `L.runtuh` (lubang Hampa meluas, `gambarRuntuh`),
+  `DIMENSI_RUNTUH` → `pulang` → `tamat` → `ADEGAN_KREDIT` → `selesaiLevel`). Dimensi runtuh: `L.runtuh` (lubang Hampa meluas, `gambarRuntuh`),
   `L.portalHancur`; `masukPortal` menyembunyikan pahlawan/Lendi/Penjaga (dibersihkan sebelum `selesaiLevel` & di `siapkanPerbatasan`). `AKSI_PERBATASAN` digabung ke `AKSI_CERITA`; `titikFokusCerita` (baris `fokus`);
   latar `pulih` (`gambarLatarPulih`). Rupa `GAMBAR_MUSUH.arka`/`arkaBelenggu`/`ilusiArka` (`rupaArka`).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
@@ -526,6 +526,10 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   - **Gelombang Hampa** = satu-satunya sumber stun ke pahlawan (pemilik 19-12-2026): jurus Arka terbelenggu lewat `TIAP.arkaBelenggu`
     (bukan daftar `serang`), stun semua tanpa damage, Arka diam selama stun (`pulih`), menunggu telegrafnya sendiri habis dulu.
     Imun stun (Zirah Emas, Berkah Perisai) menangkal. Pahlawan pusing di sinema segel pecah = `p.pusingSinema` (gambar saja).
+  - **Kredit** (`ADEGAN_KREDIT`, pemilik 19-12-2026): sinema bertahan (`def.tahan`, sinema.js) supaya ilustrasi monumen & patung Lendi
+    tidak hilang karena sekali ketuk. Ketuk = mempercepat, Lewati = ke penutup, penutup ditutup hanya oleh ketukan setelah jeda. Teks di
+    `CERITA.kredit`; tim & perjalanan diisi otomatis. Ketukan layar/tombol skill/HP diteruskan ke `G.sinema.ketuk`/`lewati` (input.js,
+    kontroler.js). Dilewati tanpa pemain manusia atau tester tanpa "Putar cerita".
   - **Fase segel** tanpa bar HP dan tanpa game over (`e.d.abadi`: damage ditampung di `e.serap`). Kemajuan = damage dibanding porsi
     nyawa Arka; tiap tahap dunia dijeda dan Lendi disorot (`sorotLendi`). Tahap akhir segel pecah (`SEGEL_PECAH`) dan Arka BEBAS dulu,
     baru Lendi beraksi (ide pemilik: disangka Arka menang). Penjaga ikut menyerang (`updateSerbuPenjaga`)

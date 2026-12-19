@@ -1519,7 +1519,8 @@ test('Tahap 7B · prolog berpindah hikayat → istana → peta, Kirana hadir fis
     const teks = semua.join(' | ');
     for (const larang of ['Tugu Segel', 'Tugu Penghubung', 'Tugu Gerbang', 'Seribu tahun', 'perangkat', 'Kristal Jangkar', 'Dimensi Perbatasan', 'tersesat sendirian'])
       assert.ok(!teks.includes(larang), 'dialog memuat "' + larang + '"');
-    assert.ok(teks.includes('Dua ratus tahun'));
+    assert.ok(teks.includes('Seratus tahun'), 'prolog: seratus tahun (pemilik 19-12-2026)');
+    assert.ok(!/[Dd]ua (ratus tahun|abad)/.test(JSON.stringify(CERITA)), 'tidak ada sisa "dua ratus tahun"');
     assert.ok(/empat (penjuru|arah)/.test(CERITA.bos[3].baris.map(b => b.teks).join(' ')), 'Tirta menceritakan formasi');
   `);
 });
@@ -1634,7 +1635,7 @@ test('Prolog: ilustrasi Penjaga/patung/kabut, Gerbang menutup lalu tertutup; dia
     assert.deepEqual(gerbang[1], ['menutup', 0], 'akhir baris menutup: tertutup');
     assert.ok(gerbang.slice(2).every(([, b]) => b === 0), 'sesudahnya Gerbang tertutup');
     const tirta = CERITA.bos[3].baris.map(b => b.teks).join(' '), singgah = CERITA.singgah[3].baris.map(b => b.teks).join(' ');
-    assert.ok(/[Pp]enyihir mereka memilih tinggal|pahlawan penyihir/.test(tirta)); assert.ok(/pahlawan[, ]*(si )?penyihir/.test(singgah));
+    assert.ok(/[Pp]enyihir mereka memilih tinggal|pahlawan penyihir/.test(tirta)); assert.ok(/penyihir/.test(singgah));
   `);
 });
 
@@ -2429,7 +2430,7 @@ test('Level 5 · adegan: nama Arka baru di bos[5]/singgah[5], Lendi mengangkat c
     const awal = [CERITA.peta[5], CERITA.tugu[5], CERITA.bangun[5]].flatMap(a => a.baris.map(b => b.teks)).join(' ');
     assert.ok(!/Arka/.test(awal), 'Arka belum disebut sebelum Senja dimurnikan');
     assert.ok(/Arka/.test(CERITA.bos[5].baris.map(b => b.teks).join(' ')) && CERITA.singgah[5].keIstana);
-    assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal/.test(teks(5).join(' ')), 'kosakata');
+    assert.ok(!/Jangkar|Tugu Segel|jaringan|portal/.test(teks(5).join(' ')), 'kosakata');
     for (let n = 1; n <= 4; n++) assert.ok(!/Arka/.test(teks(n).join(' ')), 'tanpa Arka di Lv' + n);
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
     G.levelIdx = 4; G.peran = ['ksatria']; mulaiLevel(); G.mode = 'main';
@@ -2563,7 +2564,7 @@ test('Level 6 · adegan: Lendi memungut kristal, latar kristal & aliran, kosakat
     const semua = ['peta', 'catatan', 'tugu', 'bangun', 'bos'].map(k => CERITA[k][6]);
     assert.ok(semua.every(Boolean), 'lima adegan Lv6 ada');
     const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
-    assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal|perangkat|Dimensi/.test(teks), 'kosakata');
+    assert.ok(!/Jangkar|Tugu Segel|jaringan|portal|perangkat|Dimensi/.test(teks), 'kosakata');
     assert.ok(!/Arka sendiri|pelaku/.test(teks), 'pelaku belum dibuka');
     assert.ok(!SINGGAH_ISTANA.includes(5) || !CERITA.singgah[6], 'Lv6 tanpa persinggahan');
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
@@ -2703,7 +2704,7 @@ test('Level 7 · adegan: Lendi membeku & memungut sketsa, latar retakan, persing
     const semua = ['peta', 'catatan', 'tugu', 'bangun', 'bos', 'singgah'].map(k => CERITA[k][7]);
     assert.ok(semua.every(Boolean), 'enam adegan Lv7 ada');
     const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
-    assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal|perangkat|Dimensi|Pelampau|pengkhianat/.test(teks), 'kosakata & tanpa bocoran');
+    assert.ok(!/Jangkar|Tugu Segel|jaringan|portal|perangkat|Dimensi|Pelampau|pengkhianat/.test(teks), 'kosakata & tanpa bocoran');
     assert.ok(CERITA.singgah[7].keIstana && SINGGAH_ISTANA.includes(6), 'pulang ke istana sesudah Lv7');
     assert.ok(CERITA.singgah[7].baris.some(b => b.latar === 'kristal'), 'kristal & sketsa diperiksa di istana');
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
@@ -2796,7 +2797,7 @@ test('Level 8 · ruang penjagaan: tuas membuka pintu besi, Lendi menyelip lewat 
     assert.ok(semua.every(Boolean), 'lima adegan Lv8 ada');
     assert.ok(!CERITA.singgah[8] && !SINGGAH_ISTANA.includes(7), 'Lv8 tanpa persinggahan');
     const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
-    assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal|perangkat|Dimensi|Arka|pengkhianat/.test(teks), 'kosakata & tanpa bocoran');
+    assert.ok(!/Jangkar|Tugu Segel|jaringan|portal|perangkat|Dimensi|Arka|pengkhianat/.test(teks), 'kosakata & tanpa bocoran');
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
     G.levelIdx = 7; G.peran = ['penyihir']; mulaiLevel(); G.mode = 'main';
     L.zona.forEach((z, i) => { if (i < 2) z.status = 'beres'; });
@@ -2989,7 +2990,7 @@ test('Level 9 · adegan: petunjuk Fajar & Arka, kosakata, persinggahan istana se
     assert.ok(semua.every(Boolean), 'lima adegan Lv9 ada');
     assert.ok(!CERITA.catatan[9], 'Lv9 tanpa meja penelitian');
     const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
-    assert.ok(!/Jangkar|Tugu Segel|jaringan|Hampa|portal|perangkat|Dimensi|Pelampau|pengkhianat|Seribu|seribu/.test(teks), 'kosakata & tanpa bocoran');
+    assert.ok(!/Jangkar|Tugu Segel|jaringan|portal|perangkat|Dimensi|Pelampau|pengkhianat|Seribu|seribu/.test(teks), 'kosakata & tanpa bocoran');
     assert.ok(CERITA.singgah[9].keIstana && SINGGAH_ISTANA.includes(8), 'pulang ke istana sesudah Lv9');
     assert.ok(CERITA.bos[9].baris.some(b => b.latar === 'petaBanding'), 'peta goblin & sketsa Arka berdampingan');
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
@@ -3403,7 +3404,7 @@ test('Level 10 · Sang Pemudar: bayangan Penjaga, arena memudar di 66%, Jantung 
   `);
 });
 
-test('Level 10 · adegan: kosakata §1.2 (Hampa & portal baru di sini), Arka terlihat di dunia, ruang penelitian sampai portal', () => {
+test('Level 10 · adegan: kosakata §1.2 (Hampa sejak prolog, portal di sini), Arka terlihat di dunia, ruang penelitian sampai portal', () => {
   buatGame()(`
     const kunci = ['peta', 'tugu', 'menang', 'jebakan', 'pertahanan', 'bos', 'arkaDatang', 'arkaPergi', 'catatan', 'portal'];
     assert.ok(kunci.every(k => CERITA[k] && CERITA[k][10]), 'sepuluh adegan Lv10 ada');
@@ -3413,11 +3414,8 @@ test('Level 10 · adegan: kosakata §1.2 (Hampa & portal baru di sini), Arka ter
     const teks = kunci.flatMap(k => CERITA[k][10].baris.map(b => b.teks)).join(' ');
     assert.ok(!/Jangkar|Tugu Segel|Tugu Penghubung|Tugu Gerbang|jaringan|Jaringan|perangkat|soket|Dimensi|Perbatasan|Seribu|seribu/.test(teks), 'kosakata');
     assert.ok(/Hampa/.test(teks) && /portal/.test(teks));
-    // Lv9 dan sebelumnya tidak menyebut Hampa
-    for (let n = 1; n <= 9; n++) for (const k of Object.keys(CERITA)) {
-      const a = k === 'prolog' ? (n === 1 ? CERITA.prolog : null) : CERITA[k][n];
-      if (a) assert.ok(!a.baris.some(b => /Hampa/.test(b.teks)), k + '[' + n + ']');
-    }
+    // Hampa sudah diperkenalkan di prolog (pemilik 19-12-2026: Sang Pemudar merasuki Penjaga dengan kekuatan Hampa)
+    assert.ok(CERITA.prolog.baris.some(b => /Hampa/.test(b.teks)), 'prolog menyebut Hampa');
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
     G.levelIdx = 9; G.peran = ['penyembuh']; mulaiLevel(); G.mode = 'main';
     AKSI_KELABU.segelPecah(); L.bosTidur = null; L.bosMurni = bonekaBos('pemudar', L.bosXY.x, L.bosXY.y, 'lemah');
@@ -3610,7 +3608,7 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     assert.equal(t.sorotN, t.nTahap, 'Lendi disorot di tiap batu');
     assert.ok(t.selesai && t.tahap === t.nTahap);
     // segel pecah → Arka lepas → "Hei."
-    let lepas = false, pusing = false, tersedot = false, keluar = false;
+    let lepas = false, pusing = false, tersedot = false, keluar = false, kredit = false;
     for (let k = 0; k < 80 && G.mode !== 'akhir'; k++) {
       if (G.mode === 'cerita') {
         const t0 = G.cerita.baris[0].teks;
@@ -3619,9 +3617,23 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
         if (t0 === CERITA.perbatasan.pulang.baris[0].teks) keluar = !!L.portalHancur && tim.every(p => p.masukPortal) && L.lendi.masukPortal;
         habiskan();
       }
+      else if (G.mode === 'sinema' && G.sinema.kredit && !kredit) {
+        // kredit: ketukan tidak menutupnya; Lewati ke penutup; penutup bertahan sampai ketukan setelah jeda
+        kredit = true; const s = G.sinema;
+        assert.equal(s.isi.filter(b => b.jenis === 'tim').length, tim.length, 'kredit: tiap pemilik Tanda');
+        assert.ok(s.isi.some(b => b.teks === 'Dimensi Perbatasan') && s.isi.some(b => b.teks === 'Lendi'), 'kredit: perjalanan & tokoh');
+        updateSinema(1); render(); const t0 = s.t;
+        s.ketuk(W * 0.7, H / 2); updateSinema(0.05); assert.ok(G.sinema === s && s.t > t0 + 2, 'ketuk = mempercepat, tidak menutup');
+        s.ketuk(s.tombol.x + 5, s.tombol.y + 5); updateSinema(0.05); assert.ok(G.sinema === s && s.t >= s.lama, 'Lewati ke penutup');
+        render(); s.ketuk(W / 2, H / 2); updateSinema(0.05); assert.equal(G.sinema, s, 'ketukan sebelum jeda diabaikan');
+        for (let j = 0; j < 20; j++) updateSinema(0.5);
+        assert.equal(G.sinema, s, 'penutup bertahan tanpa ketukan'); render();
+        s.ketuk(W / 2, H / 2); updateSinema(0.05); assert.notEqual(G.sinema, s, 'ketukan setelah jeda menutup kredit');
+      }
       else if (G.mode === 'sinema') { updateSinema(0.5); render(); }
       else { maju(1000 / 60); update(1 / 60); }
     }
+    assert.ok(kredit, 'kredit diputar sesudah adegan tamat');
     assert.ok(lepas, 'segel putus & Arka bebas sebelum Lendi beraksi');
     assert.ok(pusing, 'Penjaga dan pahlawan pusing setelah belenggu putus');
     assert.ok(tersedot, 'Arka tersedot & lenyap, dimensi mulai runtuh');
@@ -3629,7 +3641,7 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     assert.ok(tim.every(p => !p.masukPortal), 'penanda masuk portal dibersihkan');
     assert.equal(G.mode, 'akhir');
     assert.ok(/TAMAT/.test(document.getElementById('akhirJudul').textContent));
-    assert.ok(latar.includes('pulih') && latar.includes('istana') && latar.includes('hikayat') && latar.includes('peta'), latar.join(','));
+    assert.ok(latar.includes('pulih') && latar.includes('istana') && latar.includes('peta'), latar.join(','));
   `);
 });
 

@@ -184,6 +184,8 @@ function aksiHP(p, id, arah, info) {
     if (aksi) tombolPilih(s, aksi);
   } else if (G.mode === 'cerita') {
     if (id === 'lanjut') lanjutCerita(); else if (id === 'lewati') lewatiCerita();
+  } else if (G.mode === 'sinema' && G.sinema && G.sinema.ketuk) { // KREDIT
+    if (id === 'lanjut') G.sinema.ketuk(null, null); else if (id === 'lewati') G.sinema.lewati();
   } else if (G.mode === 'upgrade') {
     const aksi = { kiri: 'kiri', kanan: 'kanan', pilih: 'skill' }[id];
     if (aksi) tombolUpgrade(s, aksi);
@@ -193,7 +195,7 @@ function aksiHP(p, id, arah, info) {
 function susunanHP() {
   if (G.mode === 'pilih') return SUSUNAN_HP.pilih;
   if (G.mode === 'upgrade') return SUSUNAN_HP.upgrade;
-  if (G.mode === 'cerita') return SUSUNAN_HP.cerita;
+  if (G.mode === 'cerita' || (G.mode === 'sinema' && G.sinema && G.sinema.ketuk)) return SUSUNAN_HP.cerita;
   return SUSUNAN_HP.main;
 }
 const SUSUNAN_HP = {
