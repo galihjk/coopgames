@@ -402,6 +402,7 @@ function gambarCincinPemain(p, wkt) {
 }
 
 function gambarPemain(p, wkt) {
+  if (p.masukPortal) return; // Lv11: sudah masuk portal pulang saat dimensi runtuh (perbatasan.js)
   if (p.tumbang) {
     ctx.save(); ctx.globalAlpha = 0.75;
     ctx.translate(p.x, p.y + 4); ctx.rotate(Math.PI / 2);

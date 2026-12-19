@@ -465,8 +465,11 @@ const CERITA = {
   // Lv11 Dimensi Perbatasan (perbatasan.js). Ratu tidak tampil di dalam dimensi ini (CERITA §9): baris Ratu baru di `pulang`.
   //   masuk   : awal level (NASKAH "Memasuki dunia lain")      alat  : zona ketiga beres, alat terlihat dari kejauhan
   //   bertemu : masuk arena, sebelum Arka bertarung             hampa : sesudah ledakan Hampa (bos[11] → sinema → hampa)
+  //   penjaga : sesudah sinema PENJAGA_DATANG (keempat Penjaga disorot satu per satu), lalu fase segel
   //   lupa    : segel pecah, Arka bebas ("Apa kamu melupakan sesuatu?")
-  //   akhir   : Arka terseret Hampa                            pulang: kembali di Arunika (penjelasan dua baris pemilik)
+  //   akhir   : kristal terpasang, Hampa menarik Arka → sinema ARKA_TERSEDOT
+  //   runtuh  : dimensi runtuh → sinema DIMENSI_RUNTUH (lari ke portal, portal hancur)
+  //                                                            pulang: kembali di Arunika (penjelasan dua baris pemilik)
   //   tamat   : ending (Arunika berwarna, Gerbang istana, monumen), lalu layar TAMAT
   // Ucapan pendek selama bermain (gelembung kata, bukan adegan) ada di perbatasan.js: Lendi setelah zona 1 & portal pendek,
   // Arka saat bertarung, Penjaga/Lendi selama fase Tahan.
@@ -491,7 +494,10 @@ const CERITA = {
       { siapa: 'arka', wajah: 'marah', teks: 'Akan kuhapus semua warna. Dari tempat ini… sampai seluruh negeri!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Itu… bukan Arka lagi. Ratu benar: Hampa sudah menelan pikirannya!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Se… sepertinya dunia akan kiamat…' },
-      { siapa: 'tirta', wajah: 'marah', aksi: 'penjagaDatang', teks: 'Belum selesai!' },
+    ] },
+    // sesudah sinema PENJAGA_DATANG (keempat Penjaga sudah tiba & disorot)
+    penjaga: { musik: '@bos', baris: [
+      { siapa: 'tirta', wajah: 'marah', teks: 'Belum selesai!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta?! Kok kamu bisa sampai sini?!' },
       { siapa: 'tirta', wajah: 'biasa', teks: 'Kau pikir aku berjalan ke sini?' },
       { siapa: 'arka', wajah: 'kaget', aksi: 'belenggu', teks: 'Formasi ini… dulu aku berdiri di sana.' },
@@ -509,9 +515,14 @@ const CERITA = {
     ] },
     akhir: { baris: [
       { siapa: 'arka', wajah: 'kaget', aksi: 'klik', teks: 'Tidak… aku yang mengendalikanmu!' },
-      { siapa: 'arka', wajah: 'marah', aksi: 'arkaTerseret', teks: 'AKU TIDAK MUNGKIN KALAH!' },
-      // usulan Claude: NASKAH tidak memberi dialog di sini (rombongan berlari ke Lendi; Lendi gemetar lalu tertawa kecil)
-      { siapa: 'lendi', wajah: 'senang', aksi: 'warnaKembali', teks: 'He… hehe… hehehe!' },
+      { siapa: 'arka', wajah: 'marah', aksi: 'hampaMenarik', teks: 'AKU TIDAK MUNGKIN KALAH!' },
+    ] },
+    // sesudah sinema ARKA_TERSEDOT (Arka lenyap, dimensi mulai runtuh)
+    runtuh: { baris: [
+      // usulan Claude: NASKAH tidak memberi dialog di sini (Lendi gemetar lalu tertawa kecil)
+      { siapa: 'lendi', wajah: 'senang', teks: 'He… hehe… hehehe!' },
+      // usulan Claude (pemilik 19-12-2026: dimensi runtuh, semua kabur)
+      { siapa: 'fajar', wajah: 'marah', teks: 'Tempat ini runtuh! Semua, lari ke portal sekarang!' },
     ] },
     // Kepulangan: proyeksi Kirana di ruang bawah Benteng Kelabu; ditampilkan di atas peta aliran tugu yang pulih
     pulang: { latar: 'peta', baris: [

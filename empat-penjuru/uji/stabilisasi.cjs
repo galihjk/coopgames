@@ -2126,7 +2126,7 @@ test('Tester · Uji Level 11 tersedia; tanpa "Putar cerita" Arka kalah langsung 
     assert.ok(bisaSkipWaveTester(), 'Skip Wave bisa melewati fase Tahan');
     assert.equal(skipWaveTester(), 'Fase Tahan dilewati.');
     for (let i = 0; i < 60 && G.mode === 'main'; i++) update(1 / 60);
-    for (let i = 0; i < 30 && G.mode === 'sinema'; i++) updateSinema(0.5);
+    for (let i = 0; i < 80 && G.mode === 'sinema'; i++) updateSinema(0.5);
     assert.equal(G.mode, 'akhir');
   `);
 });
@@ -3567,7 +3567,7 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     G.levelIdx = 10; G.peran = ['ksatria', 'penyembuh']; mulaiLevel(); G.mode = 'main';
     L.sudahMasuk = L.sudahBertemu = L.lihatAlat = L.lompatPortal = true;
     L.zona.forEach(z => { z.status = 'beres'; });
-    L.bosTidur = null; L.bosMurni = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'berlutut'); pecahKubahAlat();
+    L.bosTidur = null; L.bosMurni = bonekaBos('arka', L.bosXY.x + 3 * T, L.bosXY.y + T, 'berlutut'); pecahKubahAlat();
     taruhTim(L.bosXY); for (const p of tim) p.x -= 3 * T;
     akhirArka();
     const latar = [], siapa = []; let tumbangSebelumHampa = null;
@@ -3578,8 +3578,14 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     assert.equal(G.mode, 'sinema', 'ledakan Hampa sesudah bos[11]');
     for (let i = 0; i < 20 && G.mode === 'sinema'; i++) { updateSinema(0.25); render(); }
     assert.ok(tim.every(p => p.tumbang && p.terhempas), 'semua pahlawan terlempar & tumbang');
+    assert.ok(L.bosMurni.x === L.bosXY.x && L.bosMurni.y === L.bosXY.y, 'Arka melayang ke tengah arena saat berubah');
     habiskan(); // hampa
     assert.ok(tumbangSebelumHampa, 'pahlawan sudah tergeletak saat Arka bicara dalam wujud Hampa');
+    assert.equal(G.mode, 'sinema', 'Penjaga datang disorot satu per satu');
+    const sorotP = new Set();
+    for (let i = 0; i < 30 && G.mode === 'sinema'; i++) { updateSinema(0.25); if (G.fokus) sorotP.add(Math.round(G.fokus.x) + ',' + Math.round(G.fokus.y)); render(); }
+    assert.ok(sorotP.size >= 4 && L.penjagaFinal.every(o => Number.isFinite(o.datang)), 'kamera menyorot keempat Penjaga');
+    habiskan(); // penjaga
     assert.ok(siapa.some(x => x.startsWith('tirta')) && siapa.some(x => /^lendi:Itu… bukan/.test(x)), 'Penjaga datang, Lendi: bukan Arka lagi');
     assert.ok(L.tahan && musuh.length === 1 && musuh[0].jenis === 'arkaBelenggu' && L.penjagaFinal.length === 4 && tim.every(p => !p.tumbang));
     const e = musuh[0], t = L.tahan;
@@ -3604,13 +3610,23 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     assert.equal(t.sorotN, t.nTahap, 'Lendi disorot di tiap batu');
     assert.ok(t.selesai && t.tahap === t.nTahap);
     // segel pecah → Arka lepas → "Hei."
-    let lepas = false;
-    for (let k = 0; k < 60 && G.mode !== 'akhir'; k++) {
-      if (G.mode === 'cerita') { if (G.cerita.baris[0].teks.startsWith('Hahaha')) lepas = !L.belenggu && L.rantaiPutus === 4 && L.bosMurni.boneka === 'hampa'; habiskan(); }
+    let lepas = false, pusing = false, tersedot = false, keluar = false;
+    for (let k = 0; k < 80 && G.mode !== 'akhir'; k++) {
+      if (G.mode === 'cerita') {
+        const t0 = G.cerita.baris[0].teks;
+        if (t0.startsWith('Hahaha')) { lepas = !L.belenggu && L.rantaiPutus === 4 && L.bosMurni.boneka === 'hampa'; pusing = L.penjagaFinal.every(o => o.pusing); }
+        if (t0.startsWith('He…')) tersedot = !L.bosMurni && !!L.runtuh;
+        if (t0.startsWith('Kalian kembali')) keluar = !!L.portalHancur && tim.every(p => p.masukPortal) && L.lendi.masukPortal;
+        habiskan();
+      }
       else if (G.mode === 'sinema') { updateSinema(0.5); render(); }
       else { maju(1000 / 60); update(1 / 60); }
     }
     assert.ok(lepas, 'segel putus & Arka bebas sebelum Lendi beraksi');
+    assert.ok(pusing, 'Penjaga tergeletak pusing setelah belenggu putus');
+    assert.ok(tersedot, 'Arka tersedot & lenyap, dimensi mulai runtuh');
+    assert.ok(keluar, 'semua masuk portal pulang & portal hancur sebelum kembali di Arunika');
+    assert.ok(tim.every(p => !p.masukPortal), 'penanda masuk portal dibersihkan');
     assert.equal(G.mode, 'akhir');
     assert.ok(/TAMAT/.test(document.getElementById('akhirJudul').textContent));
     assert.ok(latar.includes('pulih') && latar.includes('istana') && latar.includes('hikayat') && latar.includes('peta'), latar.join(','));
@@ -3620,12 +3636,12 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
 test('Level 11 · naskah: kosakata §1.2, nama tempat tidak diucapkan, Ratu tidak tampil di dalam dimensi', () => {
   buatGame()(`
     const P = CERITA.perbatasan;
-    for (const k of ['masuk', 'alat', 'bertemu', 'hampa', 'lupa', 'akhir', 'pulang', 'tamat']) assert.ok(P[k] && P[k].baris.length, k);
+    for (const k of ['masuk', 'alat', 'bertemu', 'hampa', 'penjaga', 'lupa', 'akhir', 'runtuh', 'pulang', 'tamat']) assert.ok(P[k] && P[k].baris.length, k);
     assert.ok(CERITA.bos[11] && CERITA.peta[11]);
     const semua = [...Object.values(P), CERITA.bos[11], CERITA.peta[11]];
     const teks = semua.flatMap(a => a.baris.map(b => b.teks)).join(' ');
     assert.ok(!/Jangkar|Tugu Segel|Tugu Penghubung|Tugu Gerbang|jaringan|Jaringan|perangkat|soket|Dimensi|Perbatasan|Seribu|seribu/.test(teks), 'kosakata');
-    for (const k of ['masuk', 'alat', 'bertemu', 'hampa', 'lupa', 'akhir']) assert.ok(!P[k].baris.some(b => b.siapa === 'ratu'), 'Ratu di ' + k);
+    for (const k of ['masuk', 'alat', 'bertemu', 'hampa', 'penjaga', 'lupa', 'akhir', 'runtuh']) assert.ok(!P[k].baris.some(b => b.siapa === 'ratu'), 'Ratu di ' + k);
     assert.ok(!CERITA.bos[11].baris.some(b => b.siapa === 'ratu'));
     // Lv1–10 tidak membocorkan Lv11
     for (let n = 1; n <= 10; n++) for (const k of Object.keys(CERITA)) {

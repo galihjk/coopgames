@@ -1,5 +1,20 @@
 # Progres Empat Penjuru
 
+## Tahap 3 masukan 19-12: sinema akhir Lv11 · 19 Desember 2026 (WIB)
+
+- **Arka berubah**: Arka (kalah di mana pun) melayang ke tengah arena dengan kamera tepat padanya, lalu meledak. Setelah berubah,
+  aliran Hampa (retakan → alat → Arka) jadi liar: sulur bergerigi berkedip ungu/merah muda/putih, sulur mencambuk dari tubuh Arka.
+- **Penjaga datang**: keempatnya tiba satu per satu, kamera menyorot masing-masing dengan nama berwarna (±1,2 dtk tiap Penjaga).
+- **Belenggu putus**: Arka wujud Hampa menghimpun kekuatan ±2,5 dtk (aura gelap membesar, cincin menyusut, kilat, rantai menegang
+  bergiliran, Penjaga terdorong), rantai putus satu per satu, ledakan; keempat Penjaga tergeletak miring dengan bintang pusing.
+- **Arka tersedot & dimensi runtuh**: kristal terpasang → retakan melebar, puing dan cahaya tersedot berpilin, Arka terseret dan
+  lenyap dalam kilat. Lendi tertawa kecil, Fajar: "Tempat ini runtuh! Semua, lari ke portal sekarang!" (**usulan Claude**). Lalu
+  sinema: Hampa melahap pulau dari retakan sementara semua (pahlawan, Lendi, Penjaga) lari ke barat; potong ke portal pulang,
+  masuk satu per satu, portal retak-mengerut-pecah berkeping, layar memutih "Kembali ke Arunika…". Aksi lama `warnaKembali` dan
+  sinema `KEMBALI_ARUNIKA` dihapus (warna kembali kini hanya di Arunika).
+- **Uji**: tes Lv11 memeriksa Arka di tengah, sorot keempat Penjaga, Penjaga pusing, Arka lenyap & runtuh, semua masuk portal &
+  portal hancur sebelum adegan pulang. **Belum diuji di HP.**
+
 ## Tahap 2 masukan 19-12: adegan Lv10 · 19 Desember 2026 (WIB)
 
 - **Ratu & alat**: di ruang penelitian Ratu kini menjelaskan alat dari **arsip kerajaan dan catatan Arka**, dengan latar baru

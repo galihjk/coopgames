@@ -578,6 +578,7 @@ function lendiLoncat(x, y) {
   Snd.main('pop');
 }
 function gambarLendiDunia(q, wkt) {
+  if (q.masukPortal) return; // Lv11: sudah masuk portal pulang
   if (gambarLendiCelah(q, wkt)) return; // menyusup ke celah / balik cermin (gua.js)
   let hop = q.gerak > 0 ? Math.abs(Math.sin(q.gerak * 9)) * 5 : 0, x = q.x, y = q.y;
   const l = q.loncat;

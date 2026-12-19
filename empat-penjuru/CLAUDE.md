@@ -121,8 +121,10 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   saat Arka kalah), `O` portal pulang. Gelembung kata di dunia `kata(siapa, teks)`. Arka: data di data-musuh.js (`arka`, `ilusiArka`,
   `arkaBelenggu`, `TIAP.arka`), pembantu di sini (`tujuanKedipArka`, `panggilIlusiArka`, `pusaranArka` → pusaran sementara di
   `L.pusaran` kelabu.js). Alur: `updatePerbatasan` (adegan masuk/alat), `tahanZonaBos` (adegan bertemu sebelum zona bos aktif),
-  `akhirArka` → `bos[11]` → **fase Tahan** (`mulaiTahan`, `alurTahan` menggantikan cek kalah/zona di `updateAlur`, `selesaiTahan` →
-  urutan adegan `CERITA.perbatasan.*` → `selesaiLevel`). `AKSI_PERBATASAN` digabung ke `AKSI_CERITA`; `titikFokusCerita` (baris `fokus`);
+  `akhirArka` → `bos[11]` → `LEDAKAN_HAMPA` → `hampa` → `PENJAGA_DATANG` → `penjaga` → **fase Tahan** (`mulaiTahan`, `alurTahan`
+  menggantikan cek kalah/zona di `updateAlur`, `selesaiTahan` → `SEGEL_PECAH` → `lupa` → `akhir` → `ARKA_TERSEDOT` → `runtuh` →
+  `DIMENSI_RUNTUH` → `pulang` → `tamat` → `selesaiLevel`). Dimensi runtuh: `L.runtuh` (lubang Hampa meluas, `gambarRuntuh`),
+  `L.portalHancur`; `masukPortal` menyembunyikan pahlawan/Lendi/Penjaga (dibersihkan sebelum `selesaiLevel` & di `siapkanPerbatasan`). `AKSI_PERBATASAN` digabung ke `AKSI_CERITA`; `titikFokusCerita` (baris `fokus`);
   latar `pulih` (`gambarLatarPulih`). Rupa `GAMBAR_MUSUH.arka`/`arkaBelenggu`/`ilusiArka` (`rupaArka`).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
   (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi; Lv11 bukan lokasi daratan: retakan `RETAKAN_PETA` + kotak inset `PETA_INSET`, hanya bila `perbatasanTampil`), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
@@ -511,6 +513,13 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   - Arka memakai ulang pola fase kebal/panggilan (Lv4 bayangan, Lv10 Gelombang Kabut & pusaran) + perisai sesaat, supaya bos terakhir
     merangkum perjalanan. Ilusi tidak bertanda Tanda di tangan (rupa `tanpaTanda`).
   - **Ledakan Hampa** (`LEDAKAN_HAMPA`): pahlawan terlempar & tumbang SEBELUM dialog Arka-Hampa, supaya kekalahan terasa (pemilik 19-12-2026).
+    Arka melayang dulu ke tengah arena (`L.bosXY`, tempat `arkaBelenggu` nanti) dan kamera tepat di dirinya. Setelah berubah
+    (`L.hampa.b >= 1`) aliran Hampa digambar liar. Keempat Penjaga disorot satu per satu (`PENJAGA_DATANG`), dialognya dipecah
+    (`hampa`/`penjaga`) supaya sinema bisa disisipkan.
+  - **Akhir** (pemilik 19-12-2026): sebelum belenggu putus Arka menghimpun kekuatan (aura, kilat, rantai menegang), Penjaga lalu
+    tergeletak pusing (`o.pusing`). Kristal terpasang → retakan melebar & menyedot, Arka lenyap (`ARKA_TERSEDOT`) → dimensi runtuh,
+    semua lari, potong ke portal pulang, masuk satu per satu, portal hancur (`DIMENSI_RUNTUH`). Kabur berupa sinema, bukan
+    dimainkan, supaya pemain tidak bisa gagal di detik terakhir.
   - **Fase segel** tanpa bar HP dan tanpa game over (`e.d.abadi`: damage ditampung di `e.serap`). Kemajuan = damage dibanding porsi
     nyawa Arka; tiap tahap dunia dijeda dan Lendi disorot (`sorotLendi`). Tahap akhir segel pecah (`SEGEL_PECAH`) dan Arka BEBAS dulu,
     baru Lendi beraksi (ide pemilik: disangka Arka menang). Penjaga ikut menyerang (`updateSerbuPenjaga`)
