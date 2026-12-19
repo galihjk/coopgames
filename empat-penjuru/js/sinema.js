@@ -503,6 +503,21 @@ function updateLendi(dt) {
   cy = hidup.length ? cy / hidup.length : L.mulai.y;
   if (!posisiLendiValid(q.x, q.y)) { lendiLoncat(cx, cy + 20); return; }
   if (!hidup.length) return;
+  // Zona tempur aktif (termasuk bos): Lendi bersembunyi di tepi luar zona dan baru menyusul tim setelah zona beres
+  // (usul pemilik 19-12-2026). Titik sembunyi dipilih sekali saat zona aktif.
+  if (L.zonaAktif >= 0) {
+    if (!q.sembunyi || q.sembunyi.zona !== L.zonaAktif) q.sembunyi = titikSembunyiLendi(q, L.zona[L.zonaAktif]);
+    const s = q.sembunyi;
+    if (s) {
+      const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy);
+      if (d > 600) { lendiLoncat(s.x, s.y); return; }
+      q.ngumpet = d <= 14;
+      if (q.ngumpet) { q.gerak = 0; q.macetT = 0; return; }
+      lendiJalan(q, s.x, s.y, dt, () => lendiLoncat(s.x, s.y));
+      return;
+    }
+  }
+  q.sembunyi = null; q.ngumpet = false;
   // bersembunyi di sisi tim yang menjauhi musuh terdekat
   let tx = cx, ty = cy + 26, bd = 220;
   for (const e of musuh) if (e.hidup && posisiLendiValid(e.x, e.y)) {
@@ -515,16 +530,42 @@ function updateLendi(dt) {
   }
   const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy);
   if (d > 600) { lendiLoncat(cx, cy + 20); return; }
-  q.gerak = d > 14 ? q.gerak + dt : 0;
-  if (d <= 14) { q.macetT = 0; return; }
-  // terhalang (pohon, dinding tangga) → cari jalan seperti bot; lama tak maju → meloncat ke tim
+  if (d <= 14) { q.gerak = 0; q.macetT = 0; return; }
+  lendiJalan(q, tx, ty, dt, () => lendiLoncat(cx, cy + 20));
+}
+// Lendi berjalan ke (tx, ty). Terhalang (pohon, dinding tangga) → cari jalan seperti bot; lama tak maju → macet().
+function lendiJalan(q, tx, ty, dt, macet) {
+  const dx = tx - q.x, dy = ty - q.y, d = Math.hypot(dx, dy);
+  q.gerak += dt;
   let ax = dx, ay = dy;
   if (!pandangBebas(q, { x: tx, y: ty })) { const j = arahJalan(q, tx, ty, dt); if (j) { ax = j[0]; ay = j[1]; } }
   const da = Math.hypot(ax, ay) || 1, v = Math.min(140, d * 3) * dt, x0 = q.x, y0 = q.y;
   gerakkan(q, ax / da * v, ay / da * v); q.hadap = Math.atan2(ay, ax);
   const maju = Math.hypot(q.x - x0, q.y - y0) > v * 0.3;
   q.macetT = maju || d < 60 ? 0 : (q.macetT || 0) + dt;
-  if (q.macetT > 1.2) lendiLoncat(cx, cy + 20);
+  if (q.macetT > 1.2) macet();
+}
+// Titik sembunyi: dari posisi Lendi saat zona aktif, mundur menjauhi tengah zona sampai di luar kotaknya (maks ±4 petak).
+// Tak ketemu petak bebas di luar (zona mencakup titik mulai / arena) → titik bebas terjauh di arah itu.
+function titikSembunyiLendi(q, z) {
+  if (!z) return null;
+  const zx = (z.x + z.w / 2) * T, zy = (z.y + z.h / 2) * T;
+  let ux = q.x - zx, uy = q.y - zy; const u = Math.hypot(ux, uy) || 1; ux /= u; uy /= u;
+  const diLuar = (x, y) => x < z.x * T - 8 || x > (z.x + z.w) * T + 8 || y < z.y * T - 8 || y > (z.y + z.h) * T + 8;
+  let akhir = { zona: L.zonaAktif, x: q.x, y: q.y };
+  for (let s = 0; s <= 40 * T; s += T / 2) {
+    const x = q.x + ux * s, y = q.y + uy * s;
+    if (!posisiLendiValid(x, y) || (s > T && tabrak(x, y, q.r) && !diLuar(x, y))) break;
+    if (!tabrak(x, y, q.r)) akhir = { zona: L.zonaAktif, x, y };
+    if (diLuar(x, y)) {
+      for (let t = 0; t <= 4 * T; t += T / 2) { // sedikit lebih jauh dari tepi bila bisa
+        const x2 = x + ux * (T - t / 4), y2 = y + uy * (T - t / 4);
+        if (posisiLendiValid(x2, y2) && !tabrak(x2, y2, q.r)) return { zona: L.zonaAktif, x: x2, y: y2 };
+      }
+      if (!tabrak(x, y, q.r)) return { zona: L.zonaAktif, x, y };
+    }
+  }
+  return akhir;
 }
 // Lendi meloncat ke (x, y). Posisi logika langsung pindah; gambarnya menempuh busur dari posisi lama (q.loncat).
 function lendiLoncat(x, y) {
@@ -547,6 +588,15 @@ function gambarLendiDunia(q, wkt) {
   }
   const beku = q.beku ? wkt - q.beku : -1; // Puncak Salju: membeku 1,3 dtk, lalu menggigil
   if (beku > 1.3 && beku < 3.2) x += Math.sin(wkt * 70) * 1.6;
+  if (q.ngumpet && !l) { // bersembunyi: meringkuk di balik batu kecil, sesekali mengintip
+    const intip = Math.max(0, Math.sin(wkt * 1.3)) ** 6 * 7;
+    ctx.save(); ctx.translate(x, y + 8 - intip); ctx.scale(0.27, 0.24);
+    potretLendi(intip > 3 ? 'kaget' : 'bingung', wkt);
+    ctx.restore();
+    ctx.fillStyle = '#6f6a63'; ctx.beginPath(); ctx.ellipse(x, y + 10, 15, 9, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#8d877e'; ctx.beginPath(); ctx.ellipse(x - 3, y + 7, 10, 5, -0.2, 0, TAU); ctx.fill();
+    return;
+  }
   ctx.save(); ctx.translate(x, y + 9 - hop - (q.lompatTinggi || 0)); ctx.scale(0.3, 0.3);
   potretLendi(q.wajah || 'senang', wkt);
   ctx.restore();

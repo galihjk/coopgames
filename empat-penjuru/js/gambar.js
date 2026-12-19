@@ -2239,4 +2239,5 @@ function gambarEfekLain(f, k) {
   else if (f.jenis === 'sinarPenjuru') gambarSinarPenjuru(f, k);
   else if (f.jenis === 'nagaArka') gambarNagaArka(f, k); // perbatasan.js
   else if (f.jenis === 'retakanArka') gambarRetakanArka(f, k);
+  else if (f.jenis === 'jatuhHampa') gambarJatuhHampa(f, k);
 }

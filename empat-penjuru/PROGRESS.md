@@ -1,5 +1,18 @@
 # Progres Empat Penjuru
 
+## Tahap 1 masukan 19-12: jatuh dari jembatan, Lendi bersembunyi · 19 Desember 2026 (WIB)
+
+Masukan pemilik dibagi tiga tahap (disetujui): 1) jembatan & Lendi, 2) adegan Lv10 (gambar alat, jebakan, sorotan Arka),
+3) sinema Lv11 (Arka berubah, Penjaga datang, belenggu putus, dimensi runtuh). Ini tahap 1.
+
+- **Jembatan energi Lv11**: pahlawan yang masih di jembatan saat padam **jatuh**: muncul lagi di daratan tempat mulai menyeberang,
+  kehilangan 15% nyawa maksimal (`JATUH_JEMBATAN`, parameter sementara), tidak bisa tumbang (sisa minimal 1), kebal sesaat.
+  Dulu hanya didorong ke darat terdekat tanpa luka. Musuh tetap didorong ke darat (kalau ikut jatuh/hilang, zona jadi terlalu mudah).
+  Bot ikut aturan yang sama.
+- **Lendi di semua level**: selama zona tempur aktif (termasuk bos) bersembunyi di luar zona di balik batu, sesekali mengintip;
+  setelah zona beres menyusul tim. Zona yang mencakup titik mulai (tak ada "luar") → titik bebas terjauh dari tengah zona.
+- **Uji**: tes jembatan Lv11 ditulis ulang (kembali ke titik awal, damage, tak tumbang); tes baru Lendi bersembunyi. **Belum diuji di HP.**
+
 ## Masukan main pemilik: tempur lebih padat, Arka lebih dramatis · 19 Desember 2026 (WIB)
 
 Masukan pemilik (Normal + bot): musuh makin lama terasa makin mudah, yang sulit justru panjang level; sisa musuh jauh dan tak

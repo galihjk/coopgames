@@ -155,6 +155,28 @@ test('A2 · Lendi mengabaikan sumber koordinat rusak dan berpindah dari posisi i
   `);
 });
 
+test('Lendi bersembunyi di luar zona selama tempur, lalu menyusul tim setelah zona beres', () => {
+  buatGame()(`
+    G.levelIdx = 1;
+    ${mulai}
+    const p = tim[0], q = L.lendi, z = L.zona[1];
+    L.zona[0].status = 'beres';
+    // tim baru masuk zona kedua dari sisi barat; Lendi di belakangnya
+    const pz = titikBebasDekat((z.x + 1.5) * T, (z.y + z.h / 2) * T, p.r);
+    p.x = pz.x; p.y = pz.y; q.x = p.x - 30; q.y = p.y + 20; IN[p.slot].mx = 0; IN[p.slot].my = 0;
+    assert.ok(L.zona[0].x + L.zona[0].w <= z.x + 1, 'zona kedua di timur zona pertama');
+    aktifkanZona(1);
+    for (let i = 0; i < 60 * 8; i++) updateLendi(1 / 60);
+    const luar = q.x < z.x * T || q.x > (z.x + z.w) * T || q.y < z.y * T || q.y > (z.y + z.h) * T;
+    assert.ok(luar, 'Lendi di luar kotak zona: ' + q.x + ',' + q.y);
+    assert.ok(q.ngumpet && !tabrak(q.x, q.y, q.r), 'meringkuk di petak bebas');
+    gambarLendiDunia(q, 1);
+    z.status = 'beres'; L.zonaAktif = -1;
+    for (let i = 0; i < 60 * 6; i++) updateLendi(1 / 60);
+    assert.ok(!q.ngumpet && !q.sembunyi && jarak(p, q) < 70, 'menyusul tim, jarak ' + jarak(p, q));
+  `);
+});
+
 for (const petak of ['1', 'K']) {
   test('A3 · Kedip menolak batas tertutup ' + petak + ', termasuk tembok di sampingnya', () => {
     buatGame()(`
@@ -3429,7 +3451,7 @@ test('Level 10 · bot solo dan empat bot menamatkan Benteng Kelabu (Normal)', t 
   }
 });
 
-test('Level 11 · Dimensi Perbatasan ke timur: peta terjangkau (jembatan menyala, portal pendek), jembatan padam mendorong ke darat', () => {
+test('Level 11 · Dimensi Perbatasan ke timur: peta terjangkau (jembatan menyala, portal pendek), pahlawan di jembatan padam jatuh ke titik awal menyeberang (luka, tak tumbang)', () => {
   buatGame()(`
     G.kontrol = ['kb1', 'kosong', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
     G.levelIdx = 10; G.peran = ['ksatria']; mulaiLevel(); G.mode = 'main';
@@ -3451,10 +3473,22 @@ test('Level 11 · Dimensi Perbatasan ke timur: peta terjangkau (jembatan menyala
     L.jembatanT = JEMBATAN_ENERGI.nyala + JEMBATAN_ENERGI.kedip + 0.1; assert.ok(jembatanPadam());
     L.jembatanT = 0;
     const p = tim[0], e = L.petakE[Math.floor(L.petakE.length / 2)];
-    p.x = (e.x + 0.5) * T; p.y = (e.y + 0.5) * T; IN[p.slot].mx = 0; IN[p.slot].my = 0;
+    // berdiri di darat sebelum jembatan (titik awal menyeberang), lalu "berjalan" ke tengah jembatan
+    let dx = e.x; while (petak(dx, e.y) === 'E') dx--;
+    const darat = { x: (dx + 0.5) * T, y: (e.y + 0.5) * T };
+    assert.ok(!padat(dx, e.y), 'ujung jembatan = daratan');
+    p.x = darat.x; p.y = darat.y; IN[p.slot].mx = 0; IN[p.slot].my = 0;
+    updatePerbatasan(1 / 60);
+    p.x = (e.x + 0.5) * T; p.y = (e.y + 0.5) * T;
     for (let i = 0; i < 60 * 7; i++) { updatePerbatasan(1 / 60); }
-    assert.ok(!diJembatanE(p) && !tabrak(p.x, p.y, p.r), 'terdorong ke darat saat padam');
-    assert.ok(p.hp === p.hpMax, 'tanpa luka');
+    assert.ok(!diJembatanE(p) && !tabrak(p.x, p.y, p.r), 'kembali ke darat saat padam');
+    assert.ok(Math.hypot(p.x - darat.x, p.y - darat.y) < 2, 'muncul lagi di titik awal menyeberang');
+    assert.equal(p.hp, p.hpMax - Math.round(p.hpMax * JATUH_JEMBATAN.porsi), 'kena damage jatuh');
+    assert.ok(efek.some(f => f.jenis === 'jatuhHampa'), 'efek jatuh');
+    // nyawa tipis: jatuh tidak membuat tumbang
+    p.hp = 3; L.jembatanT = 0; p.x = (e.x + 0.5) * T; p.y = (e.y + 0.5) * T;
+    for (let i = 0; i < 60 * 7; i++) { updatePerbatasan(1 / 60); }
+    assert.ok(p.hp === 1 && !p.tumbang, 'tersisa 1, tidak tumbang');
     render();
   `);
 });

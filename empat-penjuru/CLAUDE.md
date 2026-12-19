@@ -113,7 +113,8 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   `selesaiLevel`), `tujuanRuang` (dipakai `tujuanTim`). `AKSI_KELABU` (digabung ke `AKSI_CERITA`), Arka di dunia (`L.arka`,
   `posArka`), gambar petak/overlay `gambarKelabu`, latar `montase`, `GAMBAR_MUSUH` Pemudar & bayangan Penjaga.
 - `perbatasan.js` (setelah sinema.js): mekanik, alur & cerita **Dimensi Perbatasan** (Lv11, level terakhir). `~` dengan `gaya.perbatasan` =
-  ruang hampa (`gambarHampaPetak`). `E` jembatan energi (`faseJembatan`, `jembatanPadam` dibaca `padat`; padam → `geserE` ke darat).
+  ruang hampa (`gambarHampaPetak`). `E` jembatan energi (`faseJembatan`, `jembatanPadam` dibaca `padat`; padam → pahlawan `jatuhDariJembatan` ke
+  `L.daratE[slot]` = titik darat terakhir sebelum naik jembatan, luka tapi tak tumbang; musuh `geserE` ke darat).
   `P`/`Q` portal pendek (zona `portalPendek`, `lompatPortalPendek`, bot lewat `tujuanPerbatasan`). `A` alat Arka (`L.alat`, kubah pecah
   saat Arka kalah), `O` portal pulang. Gelembung kata di dunia `kata(siapa, teks)`. Arka: data di data-musuh.js (`arka`, `ilusiArka`,
   `arkaBelenggu`, `TIAP.arka`), pembantu di sini (`tujuanKedipArka`, `panggilIlusiArka`, `pusaranArka` → pusaran sementara di
@@ -461,6 +462,9 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Layar akhir** (`#akhir`) muncul pelan dan tombolnya baru aktif setelah `JEDA_AKHIR` (kelas `tunda`): ketukan
   terakhir dialog menang dulu langsung mengenai MAIN LAGI (laporan pemilik 14-12-2026).
 - **Lendi** ikut di dunia sejak Level 2 (dibebaskan di adegan bos L1), hanya hiasan: mengekor tim, menjauhi musuh.
+  Saat zona tempur aktif (termasuk bos) ia bersembunyi di luar kotak zona (`titikSembunyiLendi`, dipilih sekali per
+  zona; zona yang mencakup titik mulai → titik bebas terjauh dari tengah zona), meringkuk di balik batu (`q.ngumpet`),
+  lalu menyusul tim setelah zona beres (usul pemilik 19-12-2026: Lendi hanya ikut saat sudah aman).
   Terhalang → `arahJalan` seperti bot; tak maju 1,2 dtk atau terlalu jauh → `lendiLoncat` (posisi logika langsung
   pindah, gambarnya menempuh busur `q.loncat` memakai jam gambar, jadi tetap jalan saat dunia berhenti). `mulaiTugu`
   meloncatkan Lendi ke samping tugu, karena selama sinema/dialog `updateLendi` tidak jalan dan dulu ia tertinggal di

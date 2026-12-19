@@ -17,7 +17,10 @@
 // Semua adegan memakai CERITA.perbatasan.* (data-cerita.js); di Arena Tester hanya bila "Putar cerita" dicentang.
 // =====================================================================
 
-const JEMBATAN_ENERGI = { nyala: 4.4, kedip: 1.2, padam: 2.2, geser: 0.4 }; // dtk; geser = lama terdorong ke darat
+const JEMBATAN_ENERGI = { nyala: 4.4, kedip: 1.2, padam: 2.2, geser: 0.4 }; // dtk; geser = lama musuh terdorong ke darat
+// Pahlawan yang masih di jembatan saat padam jatuh ke ruang hampa: muncul lagi di daratan tempat mulai menyeberang dan kehilangan
+// sebagian nyawa (usul pemilik 19-12-2026). Tidak bisa membuat tumbang. Parameter sementara.
+const JATUH_JEMBATAN = { porsi: 0.15, kebal: 1.2 };
 const PORTAL_PENDEK = { r: 1.5 * T };
 const ARKA = { perisai: 2.2, kurang: 0.3, jedaPerisai: 13, jedaPanggil: 12, jedaPusaran: 9, lamaPusaran: 6, batasIlusi: 2 };
 // Fase segel: kemajuan = damage ke Arka yang terbelenggu (tanpa bar HP), dibandingkan dengan porsi nyawa Arka saat bertarung.
@@ -34,7 +37,7 @@ const adeganPerbatasan = nama => (!L.tester || L.tester.putarCerita) && CERITA.p
 function siapkanPerbatasan() {
   L.perbatasan = !!(L.def.gaya && L.def.gaya.perbatasan);
   L.petakE = []; L.portalPendek = null; L.titikTiba = null; L.alat = null; L.portalPulang = null; L.batuLendi = [];
-  L.jembatanT = 0; L.jembatanFase = 'nyala'; L.tipsJembatan = false; L.sudahMasuk = false; L.sudahBertemu = false;
+  L.jembatanT = 0; L.jembatanFase = 'nyala'; L.daratE = {}; L.tipsJembatan = false; L.sudahMasuk = false; L.sudahBertemu = false;
   L.lihatAlat = false; L.lompatPortal = false; L.arenaKabut = false; L.arenaRetak = false; L.tahan = null;
   L.penjagaFinal = null; L.belenggu = false; L.kata = []; L.hampa = null; L.pudarHampa = null; L.kataAman = false; L.serbu = [];
   if (!L.perbatasan) return;
@@ -68,7 +71,8 @@ function updateJembatan(dt) {
   L.jembatanT += dt;
   const f = faseJembatan();
   if (f !== L.jembatanFase) {
-    if (f === 'padam') for (const o of [...tim, ...musuh]) { // yang masih berdiri di jembatan terdorong ke darat
+    if (f === 'padam') for (const o of [...tim, ...musuh]) { // pahlawan di jembatan jatuh; musuh terdorong ke darat
+      if (tim.includes(o)) { if (!o.tumbang && diJembatanE(o) && tabrak(o.x, o.y, o.r)) jatuhDariJembatan(o); continue; }
       if (o.hidup === false || (o.d && o.d.terbang) || !diJembatanE(o) || !tabrak(o.x, o.y, o.r)) continue;
       const q = daratDekat(o);
       if (q) { o.geserE = { x0: o.x, y0: o.y, x1: q.x, y1: q.y, t: 0 }; for (let i = 0; i < 8; i++) partikel.push(percikan(o.x, o.y, '#9ff0ff', 100)); }
@@ -76,6 +80,8 @@ function updateJembatan(dt) {
     if (f === 'kedip') Snd.main('tink');
     L.jembatanFase = f;
   }
+  // titik darat terakhir tiap pahlawan sebelum naik jembatan = titik kembali bila jatuh
+  for (const p of tim) if (!p.tumbang && !diJembatanE(p) && !tabrak(p.x, p.y, p.r)) L.daratE[p.slot] = { x: p.x, y: p.y };
   for (const o of [...tim, ...musuh]) {
     const h = o.geserE;
     if (!h) continue;
@@ -87,6 +93,29 @@ function updateJembatan(dt) {
   if (!L.tipsJembatan && tim.some(p => !p.bot && !p.tumbang && L.petakE.some(q => Math.hypot((q.x + 0.5) * T - p.x, (q.y + 0.5) * T - p.y) < 4 * T))) {
     L.tipsJembatan = true; pasangBanner('Jembatan energi! Menyeberang selagi menyala', 2.6);
   }
+}
+
+function jatuhDariJembatan(p) {
+  const asal = L.daratE[p.slot], q = asal && !tabrak(asal.x, asal.y, p.r) ? asal : daratDekat(p);
+  if (!q) return;
+  efek.push({ jenis: 'jatuhHampa', x: p.x, y: p.y, t: 0, tMax: 0.7 });
+  for (let i = 0; i < 10; i++) partikel.push(percikan(p.x, p.y, '#9ff0ff', 90));
+  p.x = q.x; p.y = q.y; p.vx = p.vy = 0; p.geserE = null; p.luncur = null;
+  const dmg = Math.max(1, Math.round(p.hpMax * JATUH_JEMBATAN.porsi)), sebelum = p.hp;
+  p.hp = Math.max(1, p.hp - dmg); p.kebal = Math.max(p.kebal || 0, JATUH_JEMBATAN.kebal); p.kilat = 0.2;
+  tambahTeks(p.x, p.y - 22, '-' + (sebelum - p.hp), '#ff4a4a');
+  tambahTeks(p.x, p.y - 40, 'Jatuh!', '#9ff0ff');
+  for (let i = 0; i < 10; i++) partikel.push(percikan(p.x, p.y, '#9ff0ff', 110));
+  Snd.main('sakit');
+  L?.catatTempur?.('damage', null, p, sebelum - p.hp);
+}
+// sosok mengecil & berputar masuk ke ruang hampa di titik jatuh
+function gambarJatuhHampa(f, k) {
+  ctx.save(); ctx.translate(f.x, f.y + k * 18); ctx.rotate(k * 5); ctx.globalAlpha = 1 - k;
+  const r = 12 * (1 - k * 0.85);
+  ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#9ff0ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r + 6 * k + 3, 0, TAU * 0.7); ctx.stroke();
+  ctx.restore();
 }
 
 // ---------- ucapan pendek di dunia (gelembung kata, tanpa menghentikan permainan) ----------
