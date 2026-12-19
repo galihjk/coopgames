@@ -101,6 +101,26 @@ function gambarDunia() {
   }
   ctx.globalAlpha = 1;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  gambarPenunjukMusuh(wkt);
+}
+
+// Panah kecil di tepi layar menunjuk musuh zona aktif yang berada di luar layar (masukan pemilik 19-12-2026).
+function gambarPenunjukMusuh(wkt) {
+  if (G.mode !== 'main' || L.zonaAktif < 0) return;
+  const z = cam.z, mx = 66, my = 30, cx = W / 2, cy = H / 2; // di dalam kolom HUD termometer kiri/kanan
+  let n = 0;
+  for (const e of musuh) {
+    if (!e.hidup || e.muncul > 0 || n >= 8) continue;
+    const sx = cx + (e.x - cam.x) * z, sy = cy + (e.y - cam.y) * z;
+    if (sx > -4 && sx < W + 4 && sy > -4 && sy < H + 4) continue;
+    const a = Math.atan2(sy - cy, sx - cx), k = Math.min((cx - mx) / Math.abs(Math.cos(a) || 1e-6), (cy - my) / Math.abs(Math.sin(a) || 1e-6));
+    const x = cx + Math.cos(a) * k, y = cy + Math.sin(a) * k, s = e.d.bos ? 1.4 : 1;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s);
+    ctx.globalAlpha = 0.75 + 0.25 * Math.sin(wkt * 6 + n);
+    ctx.fillStyle = '#ff6a4a'; ctx.strokeStyle = 'rgba(60,20,10,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(-7, -8); ctx.lineTo(-3, 0); ctx.lineTo(-7, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore(); ctx.globalAlpha = 1; n++;
+  }
 }
 
 // Efek yang digambar di tanah (di bawah badan).
@@ -1728,6 +1748,10 @@ function gambarPeluru(b) {
     ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(6, -7); ctx.lineTo(4, 0); ctx.lineTo(6, 7); ctx.closePath(); ctx.fill();
     gambarBintang(10, 0, 4, '#fffdf2');
     ctx.restore();
+  } else if (b.jenis === 'bolaBos') { // bola bercahaya umum (tembakKipas, data-musuh.js)
+    ctx.globalAlpha = 0.35; ctx.fillStyle = b.warna || '#c06060'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 4, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = b.warna || '#c06060'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
+    ctx.fillStyle = b.inti || '#ffffff'; ctx.beginPath(); ctx.arc(b.x - b.r * 0.25, b.y - b.r * 0.25, b.r * 0.45, 0, TAU); ctx.fill();
   } else if (b.jenis === 'air') { // tetes air (Kerang Sembur)
     ctx.fillStyle = 'rgba(120,200,255,0.4)'; ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, TAU); ctx.fill();
     ctx.fillStyle = '#5cb8f0'; ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, TAU); ctx.fill();

@@ -1,5 +1,33 @@
 # Progres Empat Penjuru
 
+## Masukan main pemilik: tempur lebih padat, Arka lebih dramatis · 19 Desember 2026 (WIB)
+
+Masukan pemilik (Normal + bot): musuh makin lama terasa makin mudah, yang sulit justru panjang level; sisa musuh jauh dan tak
+terlihat; upgrade area kurang sasaran; upgrade pemantul jarang terasa; Penjaga Benteng terasa rugi; adegan Arka kurang dramatis.
+Semua usulan Claude di bawah **disetujui pemilik** ("setuju, kerjakan"). Angka = parameter sementara.
+
+- **Kurva per level** `KURVA_LEVEL` (main.js): jumlah musuh biasa (×1 Lv1 → ×1,8 Lv11), nyawa musuh biasa (×0,95 → ×1,35), nyawa bos
+  (×1 → ×1,3), damage semua musuh (×1 → ×1,5). Ditumpuk di atas kesulitan & ukuran tim. Panjang level tidak diubah (pemilik: sudah ok).
+- **Bergerombol**: tiap gelombang muncul di satu pusat (dua bila >7 musuh) 200–420 px dari tim (`titikPusatGerombol`, `titikGerombol`).
+- **Sisa musuh mencari tim**: bila musuh biasa di zona aktif tinggal ≤3, yang jauh/tak terlihat berjalan memutar ke tim (BFS bot) ×1,25
+  lebih cepat (`SISA_KEJAR`). **Panah merah di tepi layar** menunjuk musuh zona aktif di luar layar (`gambarPenunjukMusuh`).
+- **Penembak**: mulai Lv4, gelombang tanpa musuh penembak ditambah 1 (tim ≥3: 2) penembak khas level (`PENEMBAK_LEVEL`). Musuh yang
+  dulu tak menembak diberi tembakan: Ular Pasir (ludah bisa), Goblin Bom (ketapel), Roh Petir (bola petir). Bos yang belum punya
+  proyektil diberi satu jurus kipas: Cermin, Himawan, Goblinator, Fajar, Sang Pemudar, Arka (`jurusKipas`, peluru umum `bolaBos`).
+- **Penjaga Benteng (K-DS)**: skill kini **Putaran (lengkap dengan upgrade skill) lalu kubah**; saat kubah habis meledak menjadi
+  hembusan (damage ×0,8 skill + dorong + slow). UPGRADE.md dulu menulis "Putaran diganti kubah"; diubah atas masukan pemilik.
+- **Lv10**: Ratu memperingatkan Arka sebelum ia pergi ("Hampa bukan kekuatan… termasuk pikiranmu"), Arka menjawab. Ide pemilik.
+- **Lv11, Arka berubah**: `bos[11]` dipecah → sinema `LEDAKAN_HAMPA` (partikel tersedot, gelombang Hampa, semua pahlawan terlempar
+  dan **tumbang terlihat** sebelum dialog) → adegan `perbatasan.hampa` (Arka bicara dalam wujud Hampa; Lendi: "Itu… bukan Arka lagi.
+  Ratu benar: Hampa sudah menelan pikirannya!"; Penjaga datang).
+- **Lv11, fase segel** (menggantikan "maju selama diserang"): kemajuan = **damage ke Arka tanpa bar HP** (porsi nyawa Arka,
+  `TAHAN.porsi`). Tiap tahap → **dunia dijeda**, kamera menyorot Lendi melompat ke batu berikutnya, mata Arka melirik, Lendi membeku.
+  Segel terlihat dilawan: Arka menyentak (rantai menegang, getar), Penjaga mundur sedikit demi sedikit. Tahap terakhir → sinema
+  `SEGEL_PECAH`: rantai putus satu per satu, Penjaga terhempas, **Arka bebas** ("Hahaha… Belenggu kalian sudah putus") → "Hei."
+- **Arena Tester**: Skip Wave tetap melewati fase segel.
+- **Uji**: tes fase Tahan ditulis ulang (ledakan → tumbang sebelum dialog, damage tersembunyi, sorot per batu, segel pecah & Arka
+  bebas, sampai TAMAT); tes baru "Tempur · …"; tes Penjaga Benteng (Putaran + kubah + ledakan). **Belum diuji di HP.**
+
 ## Tahap 8 (bagian 8): Level 11 Dimensi Perbatasan — level terakhir & ending · 18 Desember 2026 (WIB)
 
 Perintah pemilik: "lanjut level 11, commit, push. nanti saya cek." Semua dibuat mengikuti NASKAH/CERITA bagian Level 11; bagian

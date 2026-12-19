@@ -31,7 +31,7 @@ const ATURAN_REGULER = {
   mentari: { dmg: 1.1, laju: 340, jarak: 330, r: 22, kurang: 0.3, lama: 4 },
   // Sebelas Warisan lain (warisan.js), parameter sementara 18-12-2026 (lihat PROGRESS.md)
   badai: { sambar: 2, jarakSambar: 230, dmgSambar: 0.7, lama: 2, tik: 0.25, dmg: 0.3, tarik: 70, stun: 0.8 },
-  benteng: { hembus: 95, dorong: 240, slow: { jenis: 'slow', durasi: 1.5, laju: 0.5 }, kubah: 100, lamaKubah: 4.5, kurang: 0.25 },
+  benteng: { hembus: 95, dorong: 240, slow: { jenis: 'slow', durasi: 1.5, laju: 0.5 }, kubah: 100, lamaKubah: 4.5, kurang: 0.25, ledak: 0.8 },
   rimba: { lebarElang: 28, dmgElang: 0.5, slow: { jenis: 'slow', durasi: 2, laju: 0.5 }, jeda: 2.2, batas: 2, lamaJebak: 10, radius: 20, dmgJebak: 0.6, stun: 1.1 },
   bintang: { serpih: 6, dmgSerpih: 0.35, jarakSerpih: 130, slow: { jenis: 'slow', durasi: 1.6, laju: 0.5 }, dmgRaksasa: 2.4, jejak: 3, dmgJejak: 0.25, lebarJejak: 22 },
   hutan: { rPasif: 60, rSkill: 95, lama: 7, root: 1.6, slowBos: { jenis: 'slow', durasi: 2, laju: 0.5 }, dmg: 0.4 },

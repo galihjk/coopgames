@@ -503,12 +503,17 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     **seluruh** rombongan supaya tidak ada yang tertinggal di pulau lain (kamera satu layar).
   - Arka memakai ulang pola fase kebal/panggilan (Lv4 bayangan, Lv10 Gelombang Kabut & pusaran) + perisai sesaat, supaya bos terakhir
     merangkum perjalanan. Ilusi tidak bertanda Tanda di tangan (rupa `tanpaTanda`).
-  - **Fase Tahan** tanpa bar HP dan tanpa game over (`e.d.abadi` di `lukaiMusuh` hanya mereset `diserangT`): kemenangan cerita datang dari
-    Lendi, bukan damage. Kemajuan hanya saat Arka terus diserang, jadi pemain tetap "bertarung". Penjaga ikut menyerang (`updateSerbuPenjaga`)
+  - **Ledakan Hampa** (`LEDAKAN_HAMPA`): pahlawan terlempar & tumbang SEBELUM dialog Arka-Hampa, supaya kekalahan terasa (pemilik 19-12-2026).
+  - **Fase segel** tanpa bar HP dan tanpa game over (`e.d.abadi`: damage ditampung di `e.serap`). Kemajuan = damage dibanding porsi
+    nyawa Arka; tiap tahap dunia dijeda dan Lendi disorot (`sorotLendi`). Tahap akhir segel pecah (`SEGEL_PECAH`) dan Arka BEBAS dulu,
+    baru Lendi beraksi (ide pemilik: disangka Arka menang). Penjaga ikut menyerang (`updateSerbuPenjaga`)
     hanya untuk menunda jurus Arka, tidak memajukan Lendi, supaya peran pemain tidak diambil alih.
   - Ratu tidak tampil di dalam dimensi (CERITA §9); kamera ke alat lewat baris `fokus`. Ucapan pendek selama bermain = gelembung kata,
     bukan adegan, supaya level panjang tidak sering berhenti.
   - Menu: inset Lv11 baru tampil setelah Lv10 tamat (atau sedang dipilih), anti-spoiler. Galeri masih menulis 10 level.
+- **Tempur padat (pemilik 19-12-2026)**: `KURVA_LEVEL` menaikkan jumlah/nyawa/damage per level karena kekuatan pemain menumpuk
+  sementara musuh dulu tetap. Musuh muncul bergerombol (upgrade area punya sasaran), sisa ≤3 mencari tim lewat BFS + panah tepi layar
+  (level tidak terasa kosong), dan mulai Lv4 tiap gelombang punya penembak (`PENEMBAK_LEVEL`) supaya upgrade tangkis/pantul terasa.
 
 ## Menambah konten
 - **Peran:** entri di `PERAN` + aksesori di `GAMBAR_PERAN`. Serangan/pasif/skill jenis baru → `SERANG`/`PASIF`/
@@ -519,7 +524,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - **Warisan Legenda (upgrade spesial):** efeknya = `fitur` di entri `WARISAN[peran][pasangan]` (data-upgrade.js); `pasangKuat`
   memasangnya lewat `daftarUpgrade` bila syarat terpenuhi. Angka di `ATURAN_REGULER`. Rupa membaca `RUPA.lv.warisan`
   (mis. `mentariR`, `WARNA_BADAN_WARISAN`, `PALET_WARISAN`, `RUPA_WARISAN`). Entri tanpa `fitur` = belum aktif (panel tester menandai
-  "belum aktif"). **Keduabelas sudah aktif** (18-12-2026). Pendekar Mentari ada di entitas.js (`lepasGelombangMentari`, `p.mentariT`);
+  "belum aktif"). **Keduabelas sudah aktif** (18-12-2026). Penjaga Benteng: Putaran tetap jalan lalu kubah (`pasangKubah`, `ledakKubah`), bukan mengganti Putaran (pemilik 19-12-2026). Pendekar Mentari ada di entitas.js (`lepasGelombangMentari`, `p.mentariT`);
   sebelas lainnya di `warisan.js`, dipanggil dari titik kait entitas.js yang memeriksa `p.fitur.has('…')`: petir ketiga (`badai`),
   Putaran (`badai`, `benteng` → kubah), tangkis/pantul (`benteng` → `hembusBenteng`), `pecahKristal` (`rimba`, `bintang`), Hujan
   Panah (`bintang`, `hutan`), Kamuflase (`hutan`), Kedip (`waktu`, `naga`), Gelembung pecah (`naga`), Meteor (`bintangJatuh`,
@@ -562,6 +567,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - HP sebagai kontroler belum bisa diuji headless di game ini; resep uji pad ada di `../pad/CLAUDE.md`.
 
 ## Riwayat uji HP
+- 19-12-2026 masukan pemilik: kurva per level, gerombolan, penembak, sisa musuh mencari tim + panah, Penjaga Benteng Putaran+kubah,
+  peringatan Ratu Lv10, ledakan Hampa & fase segel baru Lv11: lulus harness + matriks + screenshot Edge; **belum diuji di HP**.
 - 18-12-2026 Level 11 Dimensi Perbatasan (jembatan energi, portal pendek, Arka 3 fase, fase Tahan, ending sampai TAMAT, inset menu,
   2 lagu): lulus harness + matriks Lv11 + screenshot Edge; **belum diuji di HP**.
 - 18-12-2026 keduabelas Warisan Legenda aktif (sebelas baru di warisan.js, rupa masing-masing): lulus harness (uji per peran +

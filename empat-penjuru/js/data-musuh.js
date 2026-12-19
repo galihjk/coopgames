@@ -53,7 +53,7 @@ const MUSUH = {
   kumbang: { nama: 'Kumbang Kristal', hp: 56, cepat: 50, r: 14, gerak: 'jalan', dekat: 30, serang: ['seruduk'] },
   tunas:  { nama: 'Tunas Kristal', hp: 44, cepat: 12, r: 14, gerak: 'jaga', jarakJaga: 200, serang: ['serpih'] },
   cermin: { nama: 'Cermin Kelabu', gelar: 'Cermin tua Gua Kristal · dirasuki Kabut', hp: 1200, cepat: 22, r: 32, bos: true,
-            gerak: 'jalan', dekat: 110, serang: ['tolakCermin', 'sinarCermin', 'serpihCermin'], tiap: 'cermin', tiapDummy: true,
+            gerak: 'jalan', dekat: 110, serang: ['tolakCermin', 'sinarCermin', 'serpihCermin', 'pecahanCermin'], tiap: 'cermin', tiapDummy: true,
             anakBuyar: true, retak: true },
   // salinan kelabu yang keluar dari cermin; satu per pahlawan, meniru perannya
   bayanganKsatria: { nama: 'Bayangan Ksatria', hp: 70, cepat: 72, r: 12, gerak: 'jalan', dekat: 22, serang: ['tebasBayang'], bayangan: 'ksatria' },
@@ -63,7 +63,7 @@ const MUSUH = {
   // ---- Level 5: Gurun Emas ----
   nasar: { nama: 'Burung Nasar', hp: 26, cepat: 88, r: 12, gerak: 'terbang', terbang: true, serang: ['tukik'] },
   kalajengking: { nama: 'Kalajengking', hp: 60, cepat: 50, r: 14, gerak: 'jalan', dekat: 30, serang: ['sengatEkor'] },
-  ularPasir: { nama: 'Ular Pasir', hp: 36, cepat: 72, r: 12, gerak: 'samping', dekat: 26, serang: ['patukUlar'] },
+  ularPasir: { nama: 'Ular Pasir', hp: 36, cepat: 72, r: 12, gerak: 'samping', dekat: 26, serang: ['patukUlar', 'ludahBisa'] },
   senja: { nama: 'Senja', gelar: 'Sfinks Pasir · Penjaga Agung Barat · dirasuki Kabut', hp: 1350, cepat: 30, r: 34, bos: true,
            gerak: 'jalan', dekat: 64, serang: ['cakarSenja', 'pusaranPasir', 'panasSenja'], tiap: 'senja', tiapDummy: true },
   // ---- Level 6: Rawa Kunang ----
@@ -78,26 +78,26 @@ const MUSUH = {
   manusiaSalju: { nama: 'Manusia Salju', hp: 52, cepat: 22, r: 15, gerak: 'jaga', jarakJaga: 200, serang: ['bolaSalju'] },
   landak: { nama: 'Landak Es', hp: 58, cepat: 38, r: 14, gerak: 'jalan', dekat: 70, serang: ['duriEs'] },
   himawan: { nama: 'Himawan', gelar: 'Beruang Es · Penjaga Agung Utara · dirasuki Kabut', hp: 1600, cepat: 34, r: 38, bos: true,
-             gerak: 'jalan', dekat: 60, serang: ['hantamBeku', 'tombakEs', 'bongkahEs'], tiap: 'himawan', tiapDummy: true },
+             gerak: 'jalan', dekat: 60, serang: ['hantamBeku', 'tombakEs', 'bongkahEs', 'serpihBeku'], tiap: 'himawan', tiapDummy: true },
   // kristal yang menghidupi Badai Salju Himawan: diam, tidak menyerang; semua pecah → badai reda
   kristalBadai: { nama: 'Kristal Badai', hp: 60, cepat: 0, r: 15, gerak: 'diam', tetap: true, serang: [] },
   // ---- Level 8: Benteng Goblin ----
   goblinPerisai: { nama: 'Goblin Perisai', hp: 78, cepat: 44, r: 15, gerak: 'jalan', dekat: 26, serang: ['hantamPerisai'] },
-  goblinBom: { nama: 'Goblin Bom', hp: 34, cepat: 58, r: 12, gerak: 'jaga', jarakJaga: 190, serang: ['lemparBom'] },
+  goblinBom: { nama: 'Goblin Bom', hp: 34, cepat: 58, r: 12, gerak: 'jaga', jarakJaga: 190, serang: ['ketapel', 'lemparBom'] },
   // meriam: mesin perang yang dipasang di tempat (tak terdorong), menembakkan bola besi sepanjang lajur
   meriam: { nama: 'Meriam Goblin', hp: 70, cepat: 0, r: 16, gerak: 'diam', tetap: true, serang: ['tembakMeriam'] },
   // Goblinator dikemudikan Raja Goblin. Kalah = mesin rusak (boneka 'rusak'); Raja keluar & kabur lewat adegan bos[8].
   goblinator: { nama: 'Goblinator', gelar: 'Mesin perang Raja Goblin', hp: 1800, cepat: 30, r: 40, bos: true, rusak: true,
-                gerak: 'jalan', dekat: 62, serang: ['tinjuMesin', 'roketGoblin', 'gilasMesin'], tiap: 'goblinator', tiapDummy: true },
+                gerak: 'jalan', dekat: 62, serang: ['tinjuMesin', 'roketGoblin', 'gilasMesin', 'pelurMesin'], tiap: 'goblinator', tiapDummy: true },
   // ---- Level 9: Pulau Awan ----
   elangBadai: { nama: 'Elang Badai', hp: 30, cepat: 98, r: 12, gerak: 'terbang', terbang: true, serang: ['tukik'] },
   // roh petir: awan kecil bermuatan listrik yang melayang rendah di atas pulau (tidak melintasi lautan awan, supaya tidak
   // mundur ke tempat yang tak terjangkau pahlawan jarak dekat); sambarannya tertarik ke tiang penangkal (awan.js)
-  rohPetir: { nama: 'Roh Petir', hp: 40, cepat: 40, r: 13, gerak: 'jaga', jarakJaga: 210, serang: ['sambarPetir'] },
+  rohPetir: { nama: 'Roh Petir', hp: 40, cepat: 40, r: 13, gerak: 'jaga', jarakJaga: 210, serang: ['bolaPetir', 'sambarPetir'] },
   gumpalAwan: { nama: 'Gumpal Awan', hp: 84, cepat: 36, r: 16, gerak: 'jalan', dekat: 70, serang: ['hembusAwan'] },
   // Fajar, Rajawali Badai: terbang (melintas di atas lautan awan). Mata Badai di 66%/33% (awan.js).
   fajar: { nama: 'Fajar', gelar: 'Rajawali Badai · Penjaga Agung Timur · dirasuki Kabut', hp: 1900, cepat: 46, r: 38, bos: true, terbang: true,
-           gerak: 'jalan', dekat: 66, serang: ['kepakBadai', 'petirFajar', 'tukikFajar'], tiap: 'fajar', tiapDummy: true },
+           gerak: 'jalan', dekat: 66, serang: ['kepakBadai', 'petirFajar', 'tukikFajar', 'buluBadai'], tiap: 'fajar', tiapDummy: true },
 };
 const JENIS_BAYANGAN = { ksatria: 'bayanganKsatria', pemanah: 'bayanganPemanah', penyihir: 'bayanganPenyihir', penyembuh: 'bayanganPenyembuh' };
 
@@ -598,6 +598,29 @@ SERANGAN_M.hantamPerisai = { // goblin perisai: menyeruduk dengan perisai, mendo
   mulai(e, a) { buatBahaya(e.x + Math.cos(a.a) * 26, e.y + Math.sin(a.a) * 26, 32, siapM(this), 11, e, { dorong: 230, melee: true }); },
   lepas(e, a) { e.vx += Math.cos(a.a) * 160; e.vy += Math.sin(a.a) * 160; Snd.main('dentum'); },
 };
+// ---------- proyektil yang bisa ditangkis/dipantulkan (masukan pemilik 19-12-2026: upgrade pemantul jarang terasa) ----------
+// Satu bentuk peluru umum 'bolaBos' (bola bercahaya, warna per pemilik) supaya tiap level/bos punya tembakan tanpa gambar baru.
+function tembakKipas(e, sasaran, o) {
+  const sd = Math.atan2(sasaran.y - e.y, sasaran.x - e.x), n = o.n || 1, sebar = o.sebar || 0;
+  for (let i = 0; i < n; i++) {
+    const da = n > 1 ? (i / (n - 1) - 0.5) * sebar : 0;
+    peluru.push({ pihak: 'musuh', jenis: o.jenis || 'bolaBos', warna: o.warna, inti: o.inti, dari: e, x: e.x + Math.cos(sd + da) * (e.r * 0.6), y: e.y - 8 + Math.sin(sd + da) * (e.r * 0.6),
+      vx: Math.cos(sd + da) * o.laju, vy: Math.sin(sd + da) * o.laju, r: o.r || 6, dmg: o.dmg, pengaliTim: e.pengaliTim, umur: o.umur || 2.6 });
+  }
+  Snd.main(o.bunyi || 'sembur');
+}
+const jurusKipas = o => ({ nama: o.nama, jarak: o.jarak || 320, siap: o.siap || 0.7, pulih: o.pulih || 0.5, jeda: o.jeda || 2.4, boleh: o.boleh,
+  lepas(e, a) { const besar = e.d.bos && e.hp < e.hpMax * 0.5; tembakKipas(e, a.sasaran, { ...o, n: besar && o.nBesar ? o.nBesar : o.n }); } });
+const separuh = () => Math.random() < 0.5; // musuh biasa: bergantian dengan jurus lamanya
+SERANGAN_M.ludahBisa = jurusKipas({ jarak: 230, jeda: 2.2, n: 1, laju: 165, dmg: 8, warna: '#9ad84a', inti: '#efffc0', boleh: (e, t, d) => d > 70 });
+SERANGAN_M.ketapel = jurusKipas({ jarak: 250, jeda: 2, n: 1, laju: 190, dmg: 8, r: 5, warna: '#8a6a44', inti: '#c8a878', boleh: separuh, bunyi: 'lempar' });
+SERANGAN_M.bolaPetir = jurusKipas({ jarak: 280, jeda: 2.4, n: 1, laju: 160, dmg: 9, warna: '#ffd84a', inti: '#ffffff', boleh: separuh, bunyi: 'kedip' });
+SERANGAN_M.pecahanCermin = jurusKipas({ nama: 'Pecahan Cermin', jarak: 420, jeda: 1.8, n: 3, nBesar: 5, sebar: 0.7, laju: 165, dmg: 10, warna: '#b8c2d8', inti: '#ffffff', bunyi: 'kristal' });
+SERANGAN_M.serpihBeku = jurusKipas({ nama: 'Serpih Beku', jarak: 420, jeda: 1.8, n: 3, nBesar: 5, sebar: 0.8, laju: 160, dmg: 11, warna: '#9fdcff', inti: '#ffffff', bunyi: 'kristal' });
+SERANGAN_M.pelurMesin = jurusKipas({ nama: 'Peluru Mesin', jarak: 420, jeda: 1.8, n: 4, nBesar: 6, sebar: 0.5, laju: 190, dmg: 10, r: 5, warna: '#7a7a82', inti: '#ffcf6a', bunyi: 'lempar' });
+SERANGAN_M.buluBadai = jurusKipas({ nama: 'Bulu Badai', jarak: 440, jeda: 1.8, n: 5, nBesar: 7, sebar: 1, laju: 175, dmg: 10, r: 5, warna: '#e8c070', inti: '#fff4d0', bunyi: 'angin' });
+SERANGAN_M.kipasKabut = jurusKipas({ nama: 'Kipas Kabut', jarak: 440, jeda: 1.8, n: 5, nBesar: 7, sebar: 1.1, laju: 160, dmg: 12, r: 7, warna: '#8a84a0', inti: '#e4e0ef' });
+SERANGAN_M.kipasHampa = jurusKipas({ nama: 'Kipas Hampa', jarak: 460, jeda: 1.8, n: 5, nBesar: 8, sebar: 1.2, laju: 175, dmg: 13, r: 7, warna: '#6a4aa8', inti: '#e0c8ff' });
 SERANGAN_M.lemparBom = { // goblin bom: bom bersumbu dilempar ke posisi sasaran
   jarak: 240, siap: 0.45, dampak: 1.1, pulih: 0.5, jeda: 2.3,
   mulai(e, a) { buatBahaya(a.sasaran.x, a.sasaran.y, 32, this.dampak * KES().siap, 9, e, { bom: true, mandiri: true }); Snd.main('lempar'); },
@@ -898,7 +921,7 @@ Object.assign(MUSUH, {
   // mata Kabut melayang diam di tempat, menembakkan sinar lurus (lajur berhenti di tembok)
   mataKabut: { nama: 'Mata Kabut', hp: 70, cepat: 0, r: 16, gerak: 'diam', tetap: true, serang: ['sinarKabut'] },
   pemudar: { nama: 'Sang Pemudar', gelar: 'Penguasa Kabut Kelabu', hp: 2300, cepat: 42, r: 40, bos: true, lemah: true,
-             gerak: 'jalan', dekat: 70, serang: ['cakarKabut', 'bolaKabut', 'gelombangKabut'], tiap: 'pemudar', tiapDummy: true },
+             gerak: 'jalan', dekat: 70, serang: ['cakarKabut', 'bolaKabut', 'gelombangKabut', 'kipasKabut'], tiap: 'pemudar', tiapDummy: true },
   // bayangan Penjaga yang dipanggil Sang Pemudar (bukan Penjaga asli): rupa & satu jurus Penjaga itu, kelabu & kecil
   bayanganTirta: { nama: 'Bayangan Tirta', hp: 140, cepat: 26, r: 22, gerak: 'jalan', dekat: 50, serang: ['ombak'], tiru: 'tirta' },
   bayanganSenja: { nama: 'Bayangan Senja', hp: 130, cepat: 40, r: 20, gerak: 'jalan', dekat: 60, serang: ['cakarSenja'], tiru: 'senja' },
@@ -981,7 +1004,7 @@ TIAP.pemudar = function (e, dt) {
 Object.assign(MUSUH, {
   arka: { nama: 'Arka', gelar: 'Penyihir yang Mengkhianati Arunika', hp: 3200, cepat: 48, r: 22, bos: true, berlutut: true,
           gerak: 'jalan', dekat: 150,
-          serang: ['bolaArka', 'nagaArka', 'kedipArka', 'gelombangKabut', 'retakanArka', 'hujanMeteorArka'], tiap: 'arka', tiapDummy: true },
+          serang: ['bolaArka', 'nagaArka', 'kedipArka', 'kipasHampa', 'gelombangKabut', 'retakanArka', 'hujanMeteorArka'], tiap: 'arka', tiapDummy: true },
   ilusiArka: { nama: 'Ilusi Arka', hp: 90, cepat: 52, r: 18, gerak: 'jalan', dekat: 170, serang: ['bolaIlusi'], ilusi: true },
   arkaBelenggu: { nama: 'Arka', hp: 1, cepat: 0, r: 24, bos: true, abadi: true, tanpaBar: true, tetap: true, gerak: 'diam',
                   serang: ['bolaBelenggu', 'sinarBelenggu', 'meteorBelenggu'], tiap: 'arkaBelenggu' },

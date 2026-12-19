@@ -28,7 +28,7 @@ Serangan dasar tebasan sektor; skill Putaran Pedang. Ketahanan bawaan dan ancama
 | K-S3 | Angin Puyuh | Pusaran tersisa memberi damage berkala dan slow; baseline tarikan ringan dapat dipertahankan. |
 | K-AD | Pendekar Mentari | A: petir ketiga juga melepas gelombang cahaya menembus musuh. D: teman yang dilewati dan Ksatria mendapat pengurangan damage sementara, bukan imunitas. Skill reguler tetap. **Tidak ada denyut heal 360°** (salah masuk v3, milik Pendeta Mentari). Zirah putih-emas. |
 | K-AS | Pendekar Badai | A: petir ketiga menyambar musuh tambahan. S: bisa bergerak sambil berputar, pusaran mengikuti dan menarik, petir pertama per musuh selama satu aktivasi memberi stun; sesudah putaran pusaran tersisa seperti Angin Puyuh. |
-| K-DS | Penjaga Benteng | D: Tangkisan Angin mengembangkan Perisai Tangkis, tetap stun melee dan **memantulkan** proyektil depan, ditambah hembusan 360° mendorong dan slow. S: Putaran diganti kubah pelindung tim di sekitar Ksatria, memancing musuh dan **membelokkan** proyektil masuk (bukan refleksi pasif); efek angin di tepi. Durasi dan cara mitigasi kubah dituning. |
+| K-DS | Penjaga Benteng | D: Tangkisan Angin mengembangkan Perisai Tangkis, tetap stun melee dan **memantulkan** proyektil depan, ditambah hembusan 360° mendorong dan slow. S: Putaran tetap jalan (dengan upgrade skill-nya), lalu kubah pelindung tim di sekitar Ksatria (keputusan pemilik 19-12-2026; dulu "Putaran diganti kubah"), memancing musuh dan **membelokkan** proyektil masuk (bukan refleksi pasif); efek angin di tepi; saat habis kubah meledak menjadi hembusan. Durasi dan cara mitigasi kubah dituning. |
 
 ## 3. Pemanah
 

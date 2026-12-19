@@ -20,7 +20,10 @@
 const JEMBATAN_ENERGI = { nyala: 4.4, kedip: 1.2, padam: 2.2, geser: 0.4 }; // dtk; geser = lama terdorong ke darat
 const PORTAL_PENDEK = { r: 1.5 * T };
 const ARKA = { perisai: 2.2, kurang: 0.3, jedaPerisai: 13, jedaPanggil: 12, jedaPusaran: 9, lamaPusaran: 6, batasIlusi: 2 };
-const TAHAN = { lama: 26, toleh: 2.4, bangkit: 3 }; // dtk serangan yang dibutuhkan Lendi, dtk tanpa serangan sebelum Arka menoleh
+// Fase segel: kemajuan = damage ke Arka yang terbelenggu (tanpa bar HP), dibandingkan dengan porsi nyawa Arka saat bertarung.
+// Tiap tahap tercapai → permainan dijeda, Lendi disorot melompat ke batu berikutnya. Tahap terakhir = segel pecah, Arka lepas.
+// tarik = dtk antar-sentakan Arka melawan segel (hiasan), bangkit = dtk sebelum tim yang tumbang semua bangkit sendiri.
+const TAHAN = { porsi: 0.6, bangkit: 3, tarik: 3.6, mundur: 26 };
 // Penjaga ikut menyerang Arka selama fase Tahan: tiap serangan menunda jurus Arka berikutnya (tunda dtk). Tidak menggantikan
 // serangan pahlawan (kemajuan Lendi tetap hanya dari pahlawan). Jeda makin panjang saat belenggu retak (Penjaga melemah).
 const SERBU_PENJAGA = { jeda: 5.5, tambahJeda: 4, tunda: 0.8, lama: 0.5 };
@@ -215,8 +218,53 @@ function tahanZonaBos(k) {
 }
 // Setelah Arka kalah (main.js, G.menangT habis).
 function akhirArka() {
-  mulaiCerita(CERITA.bos[11] && (!L.tester || L.tester.putarCerita) ? CERITA.bos[11] : null, mulaiTahan);
+  const putar = !L.tester || L.tester.putarCerita;
+  urutan([
+    next => mulaiCerita(putar ? CERITA.bos[11] : null, next),
+    sinema(LEDAKAN_HAMPA()),
+    next => mulaiCerita(adeganPerbatasan('hampa'), next),
+  ], mulaiTahan);
 }
+// Arka menolak kalah: Hampa meledak dari tubuhnya, semua pahlawan terlempar dan tumbang SEBELUM dialog berikutnya.
+const LEDAKAN_HAMPA = () => ({
+  lama: 3.6,
+  mulai() {
+    L.musikPaksa = null; this.c = L.bosXY;
+    G.fokus = { x: this.c.x, y: this.c.y, z: cam.z * 1.25, lambat: false };
+    if (!L.bosMurni) L.bosMurni = bonekaBos('arka', this.c.x, this.c.y, 'berlutut');
+    Snd.main('raung');
+  },
+  tiap(k, dt) {
+    const c = this.c;
+    if (k < 0.45) { // menghimpun: partikel gelap tersedot ke Arka, getar makin kuat
+      G.goyang = Math.max(G.goyang || 0, k * 0.5);
+      for (let i = 0; i < 3; i++) { const s = rnd(0, TAU), r = rnd(120, 220); partikel.push({ x: c.x + Math.cos(s) * r, y: c.y + Math.sin(s) * r, vx: -Math.cos(s) * r * 2.2, vy: -Math.sin(s) * r * 2.2, t: 0, tMax: 0.4, uk: rnd(2, 4), warna: acak(['#2a1a40', '#6a4aa8', '#120a20']) }); }
+    }
+    if (k >= 0.2 && !this.hampa) { this.hampa = true; AKSI_PERBATASAN.arkaHampa(); }
+    if (k >= 0.48 && !this.ledak) { // gelombang Hampa: semua pahlawan terlempar ke tepi arena
+      this.ledak = true;
+      L.gelombangHampa = nowW();
+      for (const p of tim) {
+        const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, q = titikBebasDekat(c.x + dx / d * 6.5 * T, c.y + dy / d * 5 * T, p.r);
+        p.terlempar = { x0: p.x, y0: p.y, x1: q.x, y1: q.y, t: 0 };
+      }
+      for (let i = 0; i < 40; i++) partikel.push(percikan(c.x, c.y - 20, acak(['#3a2a5a', '#120a20', '#a080ff']), 320));
+      G.goyang = 1.1; G.kilat = 0.55; Snd.main('dentum'); Snd.main('raung');
+    }
+    if (this.ledak) for (const p of tim) {
+      const h = p.terlempar; if (!h) continue;
+      h.t = Math.min(1, h.t + (dt || 1 / 60) / 0.4);
+      const e = 1 - (1 - h.t) * (1 - h.t);
+      p.x = lerp(h.x0, h.x1, e); p.y = lerp(h.y0, h.y1, e); p.poseAngkat = Math.sin(h.t * Math.PI) * 30;
+      if (h.t >= 1) { p.terlempar = null; p.poseAngkat = 0; if (!p.tumbang) { p.tumbang = true; p.hp = 0; p.bangkit = 0; p.terhempas = true; Snd.main('tumbang'); } }
+    }
+    if (k >= 0.7) G.fokus = { x: c.x, y: c.y, z: Math.max(0.5, cam.z * 0.995) };
+  },
+  selesai() {
+    for (const p of tim) { if (p.terlempar) { p.x = p.terlempar.x1; p.y = p.terlempar.y1; p.terlempar = null; } p.poseAngkat = 0; if (!p.tumbang) { p.tumbang = true; p.hp = 0; p.bangkit = 0; p.terhempas = true; } }
+    G.fokus = null;
+  },
+});
 function pecahKubahAlat() {
   const a = L.alat;
   a.kubah = false; a.pecah = performance.now() / 1000;
@@ -231,13 +279,17 @@ function mulaiTahan() {
   musuh = []; bahaya = []; peluru = peluru.filter(b => b.pihak !== 'musuh');
   L.bosMurni = null; L.bosTidur = null;
   const e = buatMusuh('arkaBelenggu', L.bosXY.x, L.bosXY.y, 1);
-  e.muncul = 0; e.cd = 2.2; e.diserangT = 0;
+  e.muncul = 0; e.cd = 2.2; e.diserangT = 0; e.serap = 0;
   musuh.push(e);
-  L.tahan = { k: 0, toleh: false, tolehN: 0, bangkitT: 0, selesai: false, kataK: 0, serbuN: 0 };
-  L.serbu = [];
-  (L.penjagaFinal || []).forEach((o, i) => { o.serbuT = 1.5 + i * 1.4; }); // bergiliran
+  const jalur = titikLendiTahan();
+  // damage yang dibutuhkan: porsi nyawa Arka saat bertarung (ikut kesulitan, ukuran tim, dan kurva level)
+  const target = Math.max(200, MUSUH.arka.hp * (L.pengaliNyawa || 1) * (typeof kurvaLevel === 'function' ? kurvaLevel().bos : 1) * TAHAN.porsi);
+  L.tahan = { k: 0, target, jalur, tahap: 0, nTahap: Math.max(1, jalur.length - 2), bangkitT: 0, selesai: false, kataK: 0, serbuN: 0, tarikT: TAHAN.tarik, sorotN: 0 };
+  L.serbu = []; L.rantaiPutus = 0;
+  (L.penjagaFinal || []).forEach((o, i) => { o.serbuT = 1.5 + i * 1.4; o.x0 = o.x; o.y0 = o.y; }); // bergiliran
   L.musikPaksa = 'bosArka';
-  kata('fajar', 'Terus serang! Buat dia sibuk!', 3);
+  kata('fajar', 'Serang dia terus! Selama ia melawan kalian, segel kami bertahan!', 3.2);
+  pasangBanner('Tahan Arka! Serang terus', 2.4);
   if (L.tester) L.tester.tahan = true;
 }
 function titikLendiTahan() {
@@ -248,15 +300,6 @@ function titikLendiTahan() {
   }
   if (L.alat) jalur.push(titikBebasDekat(L.alat.x - 0.2 * T, L.alat.y + 1.6 * T, 10));
   return jalur;
-}
-// posisi Lendi pada kemajuan k: diam di balik batu, lalu melompat ke batu berikutnya
-function posLendiTahan(k) {
-  const j = L.tahan.jalur || (L.tahan.jalur = titikLendiTahan());
-  if (j.length < 2) return j[0] || L.mulai;
-  const u = clamp(k, 0, 1) * (j.length - 1), i = Math.min(j.length - 2, Math.floor(u)), f = u - i;
-  if (f < 0.6) return { x: j[i].x, y: j[i].y, diam: true };
-  const g = (f - 0.6) / 0.4;
-  return { x: lerp(j[i].x, j[i + 1].x, g), y: lerp(j[i].y, j[i + 1].y, g), lompat: Math.sin(g * Math.PI) };
 }
 // dipanggil updateAlur (main.js) selama L.tahan; mengganti cek kalah & zona
 function alurTahan(dt) {
@@ -269,26 +312,46 @@ function alurTahan(dt) {
     t.bangkitT += dt;
     if (t.bangkitT >= TAHAN.bangkit) { t.bangkitT = 0; for (const p of tim) bangkitkanPemain(p, 0.6, 2); pasangBanner('Bangkit lagi!', 1.6); }
   } else t.bangkitT = 0;
-  e.diserangT = (e.diserangT || 0) + dt;
-  const sibuk = e.diserangT < TAHAN.toleh;
-  if (sibuk) {
-    t.k = Math.min(1, t.k + dt / TAHAN.lama);
-    t.toleh = false;
-  } else if (!t.toleh) {
-    t.toleh = true; t.tolehN++;
-    kata(t.tolehN % 2 ? 'tirta' : 'lendi', t.tolehN % 2 ? 'Jangan beri dia waktu bernapas!' : '…Jangan lihat ke sini, jangan lihat ke sini…', 2.6);
-  }
+  t.k = Math.min(1, (e.serap || 0) / t.target);
   updateSerbuPenjaga(dt, e);
-  const ucap = [[0.12, 'arka', 'Belenggu ini tidak akan bertahan lama!'], [0.35, 'lendi', 'Aku cuma batu… batu yang berjalan pelan…'], [0.6, 'senja', 'Cahaya kami mulai redup!']];
+  // Arka menyentak segel: getar, satu rantai berkedip, Penjaga terdorong mundur sedikit demi sedikit
+  t.tarikT -= dt;
+  if (t.tarikT <= 0) {
+    t.tarikT = TAHAN.tarik * rnd(0.8, 1.2);
+    t.sentak = nowW(); t.sentakKe = Math.floor(Math.random() * 4);
+    G.goyang = Math.max(G.goyang || 0, 0.25 + t.k * 0.3); Snd.main('raung');
+    const pj = (L.penjagaFinal || [])[t.sentakKe];
+    if (pj) for (let i = 0; i < 8; i++) partikel.push(percikan(pj.x, pj.y - 16, WARNA_PENJAGA[pj.jenis], 110));
+  }
+  for (const o of L.penjagaFinal || []) { // mundur menurut kemajuan (segel makin lemah)
+    if (o.x0 == null) continue;
+    const dx = o.x0 - L.bosXY.x, dy = o.y0 - L.bosXY.y, d = Math.hypot(dx, dy) || 1;
+    o.x = o.x0 + dx / d * TAHAN.mundur * t.k; o.y = o.y0 + dy / d * TAHAN.mundur * t.k;
+  }
+  const ucap = [[0.15, 'arka', 'Belenggu ini tidak akan bertahan lama!'], [0.45, 'senja', 'Cahaya kami mulai redup!'], [0.8, 'tirta', 'Dia terlalu kuat… tahan sebentar lagi!']];
   while (t.kataK < ucap.length && t.k >= ucap[t.kataK][0]) { const [, s, x] = ucap[t.kataK++]; kata(s, x); }
   const q = L.lendi;
-  if (q) {
-    const pos = posLendiTahan(t.k);
-    q.x = pos.x; q.y = pos.y; q.lompatTinggi = (pos.lompat || 0) * 14; q.gerak = pos.lompat ? q.gerak + dt : 0;
-    q.wajah = t.toleh ? 'kaget' : 'biasa'; q.mengendap = t.toleh ? 'beku' : 'jalan';
-    q.hadap = 0;
-  }
+  if (q) { const j = t.jalur[t.tahap] || L.mulai; q.x = j.x; q.y = j.y; q.lompatTinggi = 0; q.mengendap = 'beku'; q.wajah = 'biasa'; q.hadap = 0; }
+  // tahap tercapai → jeda, sorot Lendi melompat ke batu berikutnya
+  if (t.tahap < t.nTahap - 0 && t.tahap + 1 < t.jalur.length - 1 && t.k >= (t.tahap + 1) / (t.nTahap + 1)) { sorotLendi(); return; }
   if (t.k >= 1) selesaiTahan();
+}
+// Sinema singkat: dunia berhenti, kamera ke Lendi; ia melompat ke batu berikutnya, Arka hampir menoleh, Lendi membeku.
+const UCAP_LOMPAT = ['Aku cuma batu… batu yang berjalan pelan…', 'Jangan lihat ke sini, jangan lihat ke sini…', 'Sedikit lagi… sedikit lagi…'];
+function sorotLendi() {
+  const t = L.tahan, q = L.lendi, dari = t.jalur[t.tahap], ke = t.jalur[t.tahap + 1];
+  t.tahap++; t.sorotN++;
+  if (!q || !dari || !ke) return;
+  sinema({
+    lama: 2,
+    mulai() { G.fokus = { x: (dari.x + ke.x) / 2, y: (dari.y + ke.y) / 2, z: cam.z * 1.35 }; q.wajah = 'biasa'; q.mengendap = 'jalan'; Snd.main('pilih'); },
+    tiap(k, dt) {
+      const g = clamp((k - 0.1) / 0.45, 0, 1);
+      q.x = lerp(dari.x, ke.x, g); q.y = lerp(dari.y, ke.y, g); q.lompatTinggi = Math.sin(g * Math.PI) * 18; q.gerak = (q.gerak || 0) + (dt || 1 / 60);
+      if (k >= 0.6 && !this.toleh) { this.toleh = true; q.wajah = 'kaget'; q.mengendap = 'beku'; q.lompatTinggi = 0; L.arkaMelirik = nowW(); kata('arka', '…?', 1.2); Snd.main('tink'); }
+    },
+    selesai() { G.fokus = null; q.x = ke.x; q.y = ke.y; q.lompatTinggi = 0; kata('lendi', UCAP_LOMPAT[(t.sorotN - 1) % UCAP_LOMPAT.length], 2.6); },
+  })(() => {});
 }
 // Penjaga menyerang Arka dengan elemennya: air (Tirta), sinar matahari (Senja), serpih es (Himawan), petir (Fajar)
 function updateSerbuPenjaga(dt, e) {
@@ -346,6 +409,7 @@ function selesaiTahan() {
   L.bosMurni = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'belenggu');
   for (const p of tim) bangkitkanPemain(p, 0.5, 2);
   urutan([
+    sinema(SEGEL_PECAH()),
     next => mulaiCerita(adeganPerbatasan('lupa'), next),
     next => mulaiCerita(adeganPerbatasan('akhir'), next),
     sinema(KEMBALI_ARUNIKA()),
@@ -353,6 +417,27 @@ function selesaiTahan() {
     next => mulaiCerita(adeganPerbatasan('tamat'), next),
   ], () => { L.tamat = true; if (L.lendi) L.lendi.dikendali = false; selesaiLevel(); });
 }
+// Segel empat penjuru kalah: keempat rantai putus satu per satu, Penjaga terhempas, Arka bebas melayang. Disangka Arka menang.
+const SEGEL_PECAH = () => ({
+  lama: 3.2,
+  mulai() { G.fokus = { x: L.bosXY.x, y: L.bosXY.y, z: cam.z * 1.15 }; L.musikPaksa = null; Snd.main('raung'); },
+  tiap(k) {
+    const n = Math.min(4, Math.floor(k / 0.12));
+    while ((L.rantaiPutus || 0) < n) {
+      const o = (L.penjagaFinal || [])[L.rantaiPutus++];
+      G.goyang = Math.max(G.goyang || 0, 0.5); G.kilat = 0.15; Snd.main('petir');
+      if (o) for (let i = 0; i < 14; i++) partikel.push(percikan(lerp(o.x, L.bosXY.x, 0.5), lerp(o.y, L.bosXY.y, 0.5) - 20, WARNA_PENJAGA[o.jenis], 200));
+    }
+    if (k >= 0.55 && !this.lepas) {
+      this.lepas = true; L.belenggu = false; L.gelombangHampa = nowW();
+      const b = L.bosMurni; if (b) { b.boneka = 'hampa'; b.ubah = nowW(); }
+      for (const o of L.penjagaFinal || []) { const dx = o.x - L.bosXY.x, dy = o.y - L.bosXY.y, d = Math.hypot(dx, dy) || 1; o.terhempas = { x0: o.x, y0: o.y, x1: o.x + dx / d * 50, y1: o.y + dy / d * 50 }; }
+      G.goyang = 1; G.kilat = 0.45; Snd.main('dentum');
+    }
+    if (this.lepas) for (const o of L.penjagaFinal || []) { const h = o.terhempas; if (h) { const g = clamp((k - 0.55) / 0.2, 0, 1); o.x = lerp(h.x0, h.x1, g); o.y = lerp(h.y0, h.y1, g); o.lemah = true; } }
+  },
+  selesai() { G.fokus = null; L.belenggu = false; L.rantaiPutus = 4; L.musikPaksa = 'bosArka'; },
+});
 // Rombongan & keempat Penjaga melintasi jalur energi menuju portal pulang; layar memutih.
 const KEMBALI_ARUNIKA = () => ({
   lama: 3.2,
@@ -518,6 +603,7 @@ function gambarPudarHampa() {
 // lapisan atas (gambarDunia: setelah gambarKelabu)
 function gambarPerbatasan(wkt) {
   if (!L || !L.perbatasan) return;
+  gambarGelombangHampa(wkt);
   gambarJembatanEnergi(wkt);
   gambarPortalPendek(wkt);
   gambarPortalPulang(wkt);
@@ -666,6 +752,23 @@ function gambarAlatArka(wkt) {
   }
   ctx.restore();
 }
+// gelombang Hampa (LEDAKAN_HAMPA, SEGEL_PECAH): cincin ungu-hitam melebar dari Arka; mata Arka melirik saat Lendi melompat
+function gambarGelombangHampa(wkt) {
+  const t = L.gelombangHampa ? wkt - L.gelombangHampa : 9, c = L.bosXY;
+  if (c && t < 0.8) {
+    const k = t / 0.8, r = 20 + k * 9 * T;
+    ctx.globalAlpha = (1 - k) * 0.5; ctx.fillStyle = '#1a1028'; ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.7, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#a080ff'; ctx.lineWidth = 10 * (1 - k) + 2; ctx.beginPath(); ctx.ellipse(c.x, c.y, r, r * 0.7, 0, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#120a20'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(c.x, c.y, r * 0.92, r * 0.64, 0, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  const m = L.arkaMelirik ? wkt - L.arkaMelirik : 9, a = musuh.find(e => e.jenis === 'arkaBelenggu');
+  if (a && m < 1) { // dua titik mata menyala ke arah Lendi
+    ctx.globalAlpha = Math.min(1, (1 - m) * 2); ctx.fillStyle = '#e0c8ff';
+    for (const dx of [-5, 5]) { ctx.beginPath(); ctx.arc(a.x + dx + 3, a.y - 44, 2.6, 0, TAU); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+}
 // empat Penjaga di empat penjuru arena + belenggu warna ke Arka
 function gambarPenjagaFinal(wkt) {
   const ps = L.penjagaFinal;
@@ -674,17 +777,22 @@ function gambarPenjagaFinal(wkt) {
   const retak = L.tahan ? L.tahan.k : 0;
   if (L.belenggu && sasaran) {
     ctx.lineCap = 'round';
-    for (const o of ps) {
+    ps.forEach((o, i) => {
+      if (i < (L.rantaiPutus || 0)) return;
       const w = WARNA_PENJAGA[o.jenis], f = clamp((wkt - o.datang) / 0.5, 0, 1);
-      if (f <= 0) continue;
+      if (f <= 0) return;
+      const sentak = L.tahan && L.tahan.sentakKe === i && wkt - (L.tahan.sentak || 0) < 0.4;
       ctx.globalAlpha = f * (0.55 + 0.25 * Math.sin(wkt * 6 + o.x));
-      ctx.strokeStyle = w; ctx.lineWidth = 7 - retak * 3; ctx.beginPath(); ctx.moveTo(o.x, o.y - 18); ctx.lineTo(sasaran.x, sasaran.y - 26); ctx.stroke();
+      ctx.strokeStyle = w; ctx.lineWidth = (7 - retak * 3) * (sentak ? 1.6 : 1); ctx.beginPath(); ctx.moveTo(o.x, o.y - 18);
+      if (sentak) for (let k = 1; k < 6; k++) ctx.lineTo(lerp(o.x, sasaran.x, k / 6) + Math.sin(wkt * 60 + k) * 6, lerp(o.y - 18, sasaran.y - 26, k / 6) + Math.cos(wkt * 50 + k) * 6); // rantai menegang
+      ctx.lineTo(sasaran.x, sasaran.y - 26); ctx.stroke();
       ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-    }
+    });
     ctx.globalAlpha = 1;
     // cincin belenggu empat warna, makin retak
     const r = 34;
     ['tirta', 'senja', 'himawan', 'fajar'].forEach((j, i) => {
+      if (i < (L.rantaiPutus || 0)) return;
       ctx.strokeStyle = WARNA_PENJAGA[j]; ctx.lineWidth = 5;
       const a0 = i * Math.PI / 2 + wkt * 0.6, celah = 0.15 + retak * 0.6;
       ctx.beginPath(); ctx.ellipse(sasaran.x, sasaran.y - 24, r, r * 0.55, 0, a0 + celah, a0 + Math.PI / 2 - celah); ctx.stroke();

@@ -144,21 +144,44 @@ function aktifkanZona(k) {
   Snd.main('tanda');
 }
 
+// Kurva per level (masukan pemilik 19-12-2026: musuh makin lama terasa makin mudah, upgrade area kurang sasaran).
+// jumlah = pengali jumlah musuh biasa (lebih bergerombol), nyawa = pengali nyawa musuh biasa, bos = pengali nyawa bos,
+// dmg = pengali kerusakan semua musuh. Ditumpuk di atas KESULITAN & ukuran tim. Parameter sementara.
+const SISA_KEJAR = { batas: 3, jauh: 240, cepat: 1.25 };
+const KURVA_LEVEL = [
+  { jumlah: 1, nyawa: 1, bos: 1, dmg: 1 }, { jumlah: 1.2, nyawa: 0.95, bos: 1, dmg: 1.05 }, { jumlah: 1.3, nyawa: 0.95, bos: 1, dmg: 1.1 },
+  { jumlah: 1.4, nyawa: 1, bos: 1.05, dmg: 1.15 }, { jumlah: 1.5, nyawa: 1.05, bos: 1.1, dmg: 1.2 }, { jumlah: 1.5, nyawa: 1.1, bos: 1.15, dmg: 1.25 },
+  { jumlah: 1.6, nyawa: 1.15, bos: 1.2, dmg: 1.3 }, { jumlah: 1.6, nyawa: 1.2, bos: 1.25, dmg: 1.35 }, { jumlah: 1.7, nyawa: 1.25, bos: 1.3, dmg: 1.4 },
+  { jumlah: 1.7, nyawa: 1.3, bos: 1.3, dmg: 1.45 }, { jumlah: 1.8, nyawa: 1.35, bos: 1.3, dmg: 1.5 },
+];
+const kurvaLevel = () => KURVA_LEVEL[Math.min(KURVA_LEVEL.length - 1, Math.max(0, L.idx | 0))];
+// Mulai Lv4: gelombang tanpa musuh penembak ditambah satu penembak khas level itu (upgrade pemantul/tangkis ada lawannya).
+const PENEMBAK_LEVEL = [null, null, null, 'tunas', 'ularPasir', 'katak', 'manusiaSalju', 'goblinBom', 'rohPetir', 'bayanganPemanah', 'katak'];
+const SERANGAN_PELURU = new Set(['sembur', 'semburAir', 'serpih', 'panahBayang', 'sinarBayang', 'ludahLumpur', 'bolaSalju', 'duriEs', 'ludahBisa', 'ketapel', 'bolaPetir']);
+const penembak = jenis => MUSUH[jenis] && MUSUH[jenis].serang.some(s => SERANGAN_PELURU.has(s));
 function panggilGelombang() {
   const z = L.zona[L.zonaAktif];
   // Ambil ukuran roster saat gelombang lahir. Anak buah memakai skala gelombang yang sedang berjalan.
   const kesulitan = KES(), jumlah = tim.length, nyawaTim = kesulitan.nyawaTim[jumlah];
   L.pengaliJumlah = PENGALI_JUMLAH_TIM[jumlah] * kesulitan.jumlah;
   L.pengaliNyawa = PENGALI_NYAWA_TIM[jumlah] * kesulitan.nyawa * nyawaTim;
-  L.pengaliKerusakanTim = 1 + (nyawaTim - 1) / 2;
+  const kv = kurvaLevel();
+  L.pengaliKerusakanTim = (1 + (nyawaTim - 1) / 2) * kv.dmg;
   L.hatiGel = 0; // hati yang sudah jatuh di gelombang ini (anak buah bos ikut gelombang bos)
   if (L.gel === 0) lahirkanSarang(L.zonaAktif);
-  for (const [jenis, n0] of z.gelombang[L.gel]) {
+  const isi = z.gelombang[L.gel].map(([j, n]) => [j, n]);
+  const pj = PENEMBAK_LEVEL[L.idx];
+  if (pj && !z.bos && !isi.some(([j]) => penembak(j))) isi.push([pj, tim.length >= 3 ? 2 : 1]);
+  // musuh biasa muncul bergerombol: satu pusat per gelombang (dua bila ramai), sedikit di depan tim
+  const total = isi.reduce((s, [j, n0]) => s + (MUSUH[j].bos ? 0 : Math.max(1, Math.round(n0 * L.pengaliJumlah * kv.jumlah))), 0);
+  const pusat = [titikPusatGerombol(z)]; if (total > 7) pusat.push(titikPusatGerombol(z));
+  let ke = 0;
+  for (const [jenis, n0] of isi) {
     const bos = MUSUH[jenis].bos;
-    const n = bos ? n0 : Math.max(1, Math.round(n0 * L.pengaliJumlah));
+    const n = bos ? n0 : Math.max(1, Math.round(n0 * L.pengaliJumlah * kv.jumlah));
     for (let i = 0; i < n; i++) {
-      const q = bos && L.bosXY ? L.bosXY : titikMuncul(z, 150);
-      musuh.push(buatMusuh(jenis, q.x, q.y, L.pengaliNyawa));
+      const q = bos && L.bosXY ? L.bosXY : MUSUH[jenis].tetap ? titikMuncul(z, 150) : titikGerombol(z, pusat[ke++ % pusat.length]);
+      musuh.push(buatMusuh(jenis, q.x, q.y, L.pengaliNyawa * (bos ? kv.bos : kv.nyawa)));
     }
   }
   if (L.gel > 0) pasangBanner('Gelombang ' + (L.gel + 1) + '!', 1.6);
@@ -351,6 +374,8 @@ function update(dt) {
   for (const p of tim) if (p.bot) botUpdate(p, dt);
   for (const p of tim) updatePemain(p, dt);
   updateBangkit(dt);
+  // sisa musuh sedikit → mereka mencari tim (masukan pemilik 19-12-2026: harus mencari musuh jauh yang tak terlihat)
+  L.sisaKejar = L.zonaAktif >= 0 && !(L.gelT > 0) && musuh.filter(e => e.hidup && !e.d.bos && !e.d.tetap).length <= SISA_KEJAR.batas;
   for (const e of musuh) updateMusuh(e, dt);
   musuh = musuh.filter(e => e.hidup);
   pisahkanBadan(dt);

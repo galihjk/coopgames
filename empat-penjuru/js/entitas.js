@@ -367,7 +367,6 @@ function namaSkill(p) {
 const SKILL = {
   // Ksatria: tebasan berputar + memancing musuh di sekitar agar mengincarnya.
   putar(p, s, k) {
-    if (p.fitur.has('benteng')) { pasangKubah(p); return; } // Penjaga Benteng: Putaran diganti kubah (warisan.js)
     const r = s.jarak * Math.sqrt(k), biru = p.lv.skill >= 1;
     // Pusaran Penarik: putaran pertama menarik musuh ke tengah, putaran kedua mendorong keluar
     const tarik = p.fitur.has('pusaran');
@@ -388,6 +387,7 @@ const SKILL = {
     // Pendekar Badai: pusaran petir mengikuti Ksatria, Angin Puyuh baru tertinggal sesudahnya (warisan.js)
     if (p.fitur.has('badai')) mulaiBadaiPutar(p, s, k, r);
     else if (p.fitur.has('puyuh')) tinggalkanPuyuh(p, p.x, p.y, r * 0.8, s, k);
+    if (p.fitur.has('benteng')) pasangKubah(p, s, k); // Penjaga Benteng: sesudah Putaran, kubah pelindung (warisan.js)
     tambahTeks(p.x, p.y - 34, namaSkill(p), '#fff3a0');
     Snd.main('putar');
   },
@@ -893,6 +893,10 @@ function updateMusuh(e, dt) {
       return;
     }
   }
+  if (waktu.gerak > 0 && L.sisaKejar && !e.d.bos && !e.d.tetap && e.d.gerak !== 'diam' && (d > SISA_KEJAR.jauh || !pandangBebas(e, t))) {
+    const j = arahJalan(e, t.x, t.y, waktu.gerak); // jalan memutar menuju tim (BFS bot.js)
+    if (j) { const m = Math.hypot(j[0], j[1]) || 1, v = e.d.cepat * SISA_KEJAR.cepat * waktu.gerak; gerakkan(e, j[0] / m * v, j[1] / m * v); return; }
+  }
   if (waktu.gerak > 0) GERAK[e.d.gerak](e, t, dx / d, dy / d, d, waktu.gerak);
 }
 
@@ -922,8 +926,8 @@ function lukaiMusuh(e, dmg, dari, dvx, dvy, kena = {}) {
   if (!e.hidup || (kena.pangkal && !seranganBebas(kena.pangkal, e, kena.horizontal))) return;
   for (const s of kena.status || []) beriStatus(e, s.jenis, s.durasi, s.laju, dari);
   if (dmg <= 0) return;
-  if (e.d.abadi) { // Arka terbelenggu (Lv11): tiap serangan menahan perhatiannya, tanpa mengurangi nyawa
-    e.diserangT = 0; e.kilat = 0.08;
+  if (e.d.abadi) { // Arka terbelenggu (Lv11): tanpa mengurangi nyawa; damage ditampung (perbatasan.js alurTahan)
+    e.diserangT = 0; e.kilat = 0.08; e.serap = (e.serap || 0) + dmg;
     if (Math.random() < 0.3) partikel.push(percikan(e.x + rnd(-10, 10), e.y - e.r, '#e0c8ff', 80));
     L.catatTempur?.('damage', dari, e, 0, kena.keterangan);
     return;

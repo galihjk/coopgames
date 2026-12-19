@@ -276,6 +276,27 @@ function titikMuncul(z, jauhMin) {
   }
   return cadangan || { x: (z.x + z.w / 2) * T, y: (z.y + z.h / 2) * T };
 }
+// Pusat gerombolan: titik di zona yang tidak terlalu dekat tetapi juga tidak jauh dari tim (supaya terlihat & cepat bertemu).
+function titikPusatGerombol(z) {
+  const hidup = tim.filter(p => !p.tumbang), acuan = hidup.length ? hidup : tim;
+  for (let i = 0; i < 80; i++) {
+    const p = titikMuncul(z, 200), d = Math.min(...acuan.map(q => jarak(p, q)));
+    if (d >= 200 && d <= 420) return p;
+  }
+  return titikMuncul(z, 180);
+}
+// Titik muncul di sekitar pusat gerombolan (masih di zona, bukan di atas pahlawan).
+function titikGerombol(z, pusat) {
+  for (let i = 0; i < 30; i++) {
+    const s = rnd(0, TAU), rr = rnd(0, 90), x = pusat.x + Math.cos(s) * rr, y = pusat.y + Math.sin(s) * rr;
+    const tx = Math.floor(x / T), ty = Math.floor(y / T);
+    if (tx < z.x || ty < z.y || tx >= z.x + z.w || ty >= z.y + z.h) continue;
+    if (petak(tx, ty) === '~' || petak(tx, ty) === 'p' || petak(tx, ty) === 'E' || padat(tx, ty) || tabrak(x, y, 14)) continue;
+    if (tim.some(q => jarak({ x, y }, q) < 130)) continue;
+    return { x, y };
+  }
+  return titikMuncul(z, 150);
+}
 // Titik bebas di dekat (x, y): untuk menaruh pemain saat bangkit / mulai.
 function titikBebasDekat(x, y, r) {
   if (!tabrak(x, y, r)) return { x, y };

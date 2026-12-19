@@ -362,21 +362,19 @@ const CERITA = {
       { siapa: 'arka', wajah: 'senang', teks: 'Energi yang kalian gunakan untuk pulang tadi justru membebaskannya. Dan sekarang kalian sudah mengalahkannya untukku.' },
       { siapa: 'ratu', wajah: 'marah', teks: 'Kau mempertaruhkan seluruh Arunika demi kekuatan itu?!' },
       { siapa: 'arka', wajah: 'biasa', teks: 'Kekuatan Sang Pemudar hanyalah langkah pertama. Di balik portal itu ada Hampa: kekuatan tanpa batas. Dengan itu, aku tidak akan pernah menua lagi.' },
+      // Peringatan Ratu (ide pemilik 19-12-2026): menyiapkan Arka kehilangan akal di Lv11
+      { siapa: 'ratu', wajah: 'marah', teks: 'Arka, hentikan! Hampa bukan kekuatan. Ia menelan apa pun yang menyentuhnya, termasuk pikiranmu.' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Itu yang selalu dikatakan mereka yang takut melampaui batasnya.' },
       { siapa: 'ratu', wajah: 'marah', aksi: 'arkaPergi', teks: 'Dia membawa kekuatan Sang Pemudar. Jika dibiarkan, bencana akan dimulai lagi. Kejar dia!' },
     ] },
     // Lv11: NASKAH "Seolah Arka menang" + "Sepertinya dunia akan kiamat". Sesudahnya fase Tahan (perbatasan.js mulaiTahan).
+    // Lv11: NASKAH "Seolah Arka menang". Sesudahnya sinema LEDAKAN_HAMPA (pahlawan terlempar & tumbang, perbatasan.js), lalu
+    // CERITA.perbatasan.hampa (Arka kehilangan akal, Penjaga datang), lalu fase segel (mulaiTahan).
     11: { baris: [
       { siapa: 'lendi', wajah: 'bingung', teks: 'Kita… menang?' },
       { siapa: 'arka', wajah: 'marah', aksi: 'sunyi', teks: 'Tidak. Dua ratus tahun… aku tidak akan kehilangan semuanya sekarang.' },
-      { siapa: 'arka', wajah: 'marah', aksi: 'arkaHampa', teks: 'Keabadian? …Itu terlalu kecil. Sekarang aku mengerti Hampa. Tanpa warna. Tanpa akhir.' },
-      { siapa: 'arka', wajah: 'marah', aksi: 'hempas', teks: 'Akan kuhapus semua warna. Dari tempat ini… sampai seluruh negeri!' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Se… sepertinya dunia akan kiamat…' },
-      { siapa: 'tirta', wajah: 'marah', aksi: 'penjagaDatang', teks: 'Belum selesai!' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta?! Kok kamu bisa sampai sini?!' },
-      { siapa: 'tirta', wajah: 'biasa', teks: 'Kau pikir aku berjalan ke sini?' },
-      { siapa: 'arka', wajah: 'kaget', aksi: 'belenggu', teks: 'Formasi ini… dulu aku berdiri di sana.' },
-      { siapa: 'himawan', wajah: 'marah', aksi: 'pahlawanBangkit', teks: 'Kami bisa menahannya, tapi tidak bisa menghentikannya!' },
-      { siapa: 'lendi', wajah: 'bingung', aksi: 'lendiSelinap', teks: '(berbisik) Kalahkan Arka, lalu pasang kristalnya… Arka sudah kalah tadi. Berarti… tinggal pasang.' },
+      // usulan Claude: aba-aba sebelum ledakan Hampa
+      { siapa: 'arka', wajah: 'marah', teks: 'Kalau tubuh ini terlalu lemah… biar Hampa yang menjadi kekuatanku!' },
     ] },
   },
 
@@ -446,7 +444,8 @@ const CERITA = {
 
   // Lv11 Dimensi Perbatasan (perbatasan.js). Ratu tidak tampil di dalam dimensi ini (CERITA §9): baris Ratu baru di `pulang`.
   //   masuk   : awal level (NASKAH "Memasuki dunia lain")      alat  : zona ketiga beres, alat terlihat dari kejauhan
-  //   bertemu : masuk arena, sebelum Arka bertarung             lupa  : fase Tahan selesai ("Apa kamu melupakan sesuatu?")
+  //   bertemu : masuk arena, sebelum Arka bertarung             hampa : sesudah ledakan Hampa (bos[11] → sinema → hampa)
+  //   lupa    : segel pecah, Arka bebas ("Apa kamu melupakan sesuatu?")
   //   akhir   : Arka terseret Hampa                            pulang: kembali di Arunika (penjelasan dua baris pemilik)
   //   tamat   : ending (Arunika berwarna, Gerbang istana, monumen), lalu layar TAMAT
   // Ucapan pendek selama bermain (gelembung kata, bukan adegan) ada di perbatasan.js: Lendi setelah zona 1 & portal pendek,
@@ -466,8 +465,24 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'cemberut', aksi: 'lendiMinggir', teks: 'Tas ini penting, tahu!' },
       { siapa: 'arka', wajah: 'biasa', teks: 'Mari kulihat apakah kalian benar-benar pantas mewarisi kekuatanku.' },
     ] },
+    // sesudah sinema LEDAKAN_HAMPA (pahlawan sudah tergeletak): Arka kehilangan akal, Penjaga datang membelenggu
+    hampa: { musik: '@bos', baris: [
+      { siapa: 'arka', wajah: 'marah', teks: 'Keabadian? …Itu terlalu kecil. Sekarang aku mengerti Hampa. Tanpa warna. Tanpa akhir.' },
+      { siapa: 'arka', wajah: 'marah', teks: 'Akan kuhapus semua warna. Dari tempat ini… sampai seluruh negeri!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Itu… bukan Arka lagi. Ratu benar: Hampa sudah menelan pikirannya!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Se… sepertinya dunia akan kiamat…' },
+      { siapa: 'tirta', wajah: 'marah', aksi: 'penjagaDatang', teks: 'Belum selesai!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Tirta?! Kok kamu bisa sampai sini?!' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Kau pikir aku berjalan ke sini?' },
+      { siapa: 'arka', wajah: 'kaget', aksi: 'belenggu', teks: 'Formasi ini… dulu aku berdiri di sana.' },
+      { siapa: 'himawan', wajah: 'marah', aksi: 'pahlawanBangkit', teks: 'Kami bisa menahannya, tapi tidak bisa menghentikannya!' },
+      // usulan Claude: menjelaskan mekanik fase segel
+      { siapa: 'fajar', wajah: 'marah', teks: 'Para pahlawan, serang dia terus! Selama ia sibuk melawan kalian, segel kami bertahan!' },
+      { siapa: 'lendi', wajah: 'bingung', aksi: 'lendiSelinap', teks: '(berbisik) Kalahkan Arka, lalu pasang kristalnya… Arka sudah kalah tadi. Berarti… tinggal pasang.' },
+    ] },
+    // sesudah fase segel + sinema SEGEL_PECAH: rantai putus, Arka bebas. Disangka Arka menang (ide pemilik 19-12-2026)
     lupa: { musik: '@bos', baris: [
-      { siapa: 'arka', wajah: 'marah', aksi: 'arkaLepasTangan', teks: 'Kalian hanya menunda. Sebentar lagi belenggu ini putus, dan seluruh Arunika akan kelabu selamanya.' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Hahaha… Belenggu kalian sudah putus. Tidak ada lagi yang bisa menghentikanku!' },
       { siapa: 'lendi', wajah: 'biasa', aksi: 'lendiDiAlat', teks: 'Hei.' },
       { siapa: 'lendi', wajah: 'senang', aksi: 'arkaMenoleh', teks: 'Apa kamu melupakan sesuatu?' },
       { siapa: 'arka', wajah: 'kaget', teks: 'Kau… pembawa barang—' },

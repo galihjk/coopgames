@@ -76,13 +76,23 @@ function hembusBenteng(p) {
   efek.push({ jenis: 'hembusBenteng', x: p.x, y: p.y, r: a.hembus, t: 0, tMax: 0.45 });
   Snd.main('angin');
 }
-// Penjaga Benteng · S: Putaran diganti kubah pelindung yang mengikuti Ksatria. Memancing musuh, membelokkan proyektil
-// yang masuk, teman (dan Ksatria) di dalamnya menerima damage lebih kecil.
-function pasangKubah(p) {
+// Penjaga Benteng · S: sesudah Putaran (dengan semua upgrade skill-nya), kubah pelindung mengikuti Ksatria. Memancing musuh,
+// membelokkan proyektil yang masuk, teman (dan Ksatria) di dalamnya menerima damage lebih kecil. Saat habis, kubah meledak
+// menjadi hembusan (damage + dorong + slow). Dulu Putaran DIGANTI kubah; pemilik 19-12-2026: terasa rugi (upgrade skill hilang).
+function pasangKubah(p, s, k) {
   const a = AW().benteng;
-  p.kubahT = a.lamaKubah; p.kubahPancing = 0;
-  tambahTeks(p.x, p.y - 34, namaSkill(p), '#fff3a0');
-  Snd.main('putar');
+  p.kubahT = a.lamaKubah; p.kubahPancing = 0; p.kubahDmg = (s ? s.dmg : 20) * p.kuat.dmg * (k || 1) * a.ledak;
+}
+function ledakKubah(p) {
+  const a = AW().benteng, R = a.kubah * 1.15;
+  for (const e of musuhAktif()) {
+    const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+    if (d > R + e.r || !seranganBebas(p, e, true)) continue;
+    lukaiMusuh(e, p.kubahDmg || 0, p, dx / d * a.dorong, dy / d * a.dorong, { status: [a.slow] });
+    if (!e.d.bos && !e.d.tetap) { e.vx += dx / d * a.dorong; e.vy += dy / d * a.dorong; }
+  }
+  efek.push({ jenis: 'hembusBenteng', x: p.x, y: p.y, r: R, t: 0, tMax: 0.55 });
+  Snd.main('angin');
 }
 const dalamKubah = p => tim.some(q => q.kubahT > 0 && !q.tumbang && jarak(q, p) <= AW().benteng.kubah && batasTempurBebas(q, p));
 
@@ -295,6 +305,7 @@ function updatePemainWarisan(p, dt) {
   if (f.has('druid')) badaiHijau(p, dt);
   if (p.kubahT > 0) {
     p.kubahT -= dt; p.kubahPancing -= dt;
+    if (p.kubahT <= 0 && !p.tumbang) ledakKubah(p);
     if (p.kubahPancing <= 0) { // memancing musuh di sekitar agar mengincar Ksatria
       p.kubahPancing = 1;
       for (const e of musuhAktif()) if (jarak(e, p) < 240 && batasTempurBebas(p, e)) { e.target = p; e.pancingT = 1.2; }
