@@ -883,7 +883,15 @@ function updateMusuh(e, dt) {
   if (!terpancing && (e.cariT <= 0 || !e.target || e.target.tumbang)) { e.target = pilihSasaran(e); e.cariT = 0.6; }
   if (e.target && e.target.samar && !e.d.bos && !terpancing) e.target = null; // kehilangan jejak pemain tersamar
   const t = e.target;
-  if (!t) return;
+  if (!t) {
+    // musuh terbang bisa melintasi air/awan ke wilayah di balik gerbang tertutup dan kehilangan sasaran selamanya
+    // (zona tidak pernah beres, matriks Lv9 19-12-2026): terbang kembali ke tengah zona aktif
+    if (e.d.terbang && !e.d.bos && L.zonaAktif >= 0 && waktu.gerak > 0) {
+      const z = L.zona[L.zonaAktif], gx = (z.x + z.w / 2) * T - e.x, gy = (z.y + z.h / 2) * T - e.y, g = Math.hypot(gx, gy) || 1;
+      if (g > T) gerakkan(e, gx / g * e.d.cepat * waktu.gerak, gy / g * e.d.cepat * waktu.gerak);
+    }
+    return;
+  }
   const dx = t.x - e.x, dy = t.y - e.y, d = Math.hypot(dx, dy) || 1;
   e.hadap = Math.atan2(dy, dx);
   if (e.cd <= 0) {
@@ -893,7 +901,7 @@ function updateMusuh(e, dt) {
       return;
     }
   }
-  if (waktu.gerak > 0 && L.sisaKejar && !e.d.bos && !e.d.tetap && e.d.gerak !== 'diam' && (d > SISA_KEJAR.jauh || !pandangBebas(e, t))) {
+  if (waktu.gerak > 0 && L.sisaKejar && !e.d.bos && !e.d.tetap && !e.d.terbang && e.d.gerak !== 'diam' && (d > SISA_KEJAR.jauh || !pandangBebas(e, t))) {
     const j = arahJalan(e, t.x, t.y, waktu.gerak); // jalan memutar menuju tim (BFS bot.js)
     if (j) { const m = Math.hypot(j[0], j[1]) || 1, v = e.d.cepat * SISA_KEJAR.cepat * waktu.gerak; gerakkan(e, j[0] / m * v, j[1] / m * v); return; }
   }

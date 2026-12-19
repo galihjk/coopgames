@@ -27,6 +27,9 @@ Semua usulan Claude di bawah **disetujui pemilik** ("setuju, kerjakan"). Angka =
 - **Arena Tester**: Skip Wave tetap melewati fase segel.
 - **Uji**: tes fase Tahan ditulis ulang (ledakan → tumbang sebelum dialog, damage tersembunyi, sorot per batu, segel pecah & Arka
   bebas, sampai TAMAT); tes baru "Tempur · …"; tes Penjaga Benteng (Putaran + kubah + ledakan). **Belum diuji di HP.**
+- **Susulan matriks bot**: 131/132 lulus; Lv9 Sulit 2 bot benih 3822 macet karena Elang Badai terbang melintasi awan ke balik
+  gerbang tertutup dan kehilangan sasaran (zona tak pernah beres). Kini musuh terbang biasa tanpa sasaran terbang kembali ke tengah
+  zona aktif, dan musuh terbang tidak ikut jalur kejar BFS. Kasus itu kini tamat (132,9 dtk, wipe 0).
 
 ## Tahap 8 (bagian 8): Level 11 Dimensi Perbatasan — level terakhir & ending · 18 Desember 2026 (WIB)
 
