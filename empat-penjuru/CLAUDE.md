@@ -110,7 +110,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   Gerbang, `gambarCengkeramPeta`)/`SEGEL_RETAK` → dialog `jebakan[n]` → segel pecah → sinema `PEMUDAR_BERAKSI` (gelombang
   Kabut mendorong tim) / `KABUT_MERAMBAT` (peta) → dialog `pertahanan[n]`). Dialog dipecah supaya sinema bisa disisipkan. `L.musikPaksa` (undefined = biasa, null = sunyi) dibaca `pilihMusik`. Sang Pemudar:
   `panggilBayanganPenjaga`, `mulaiJantung`/`updateJantung`/`jantungTerbuka` (titik `LEVEL.titikPenjuru`, bot `botJantung`).
-  Setelah bos kalah (bukan tester): `adeganArkaLv10` = `bos[n]` (Kabut surut di peta) → sinema `ARKA_DATANG` (sorot) →
+  Setelah bos kalah (tester hanya dengan "Putar cerita"): `adeganArkaLv10` = `bos[n]` (Kabut surut di peta) → sinema `ARKA_DATANG` (sorot) →
   `arkaDatang[n]` → sinema `ARKA_PERGI` (kamera mengikuti) → `arkaPergi[n]` (usul pemilik 19-12-2026). Lalu `bukaRuangBawah` (tangga `e` terbuka, meja `catatan[n]`), `updateRuang` (dekat portal `O` → `portal[n]` →
   `selesaiLevel`), `tujuanRuang` (dipakai `tujuanTim`). `AKSI_KELABU` (digabung ke `AKSI_CERITA`), Arka di dunia (`L.arka`,
   `posArka`), gambar petak/overlay `gambarKelabu`, latar `montase` (empat Penjaga saja; Golem tidak ikut karena bukan Penjaga), `GAMBAR_MUSUH` Pemudar & bayangan Penjaga.

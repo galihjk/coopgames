@@ -200,7 +200,7 @@ function updateAlur(dt) {
     if (G.menangT <= 0) { // adegan setelah bos, lalu persinggahan istana bila level ini menutup satu penjuru (Lv3/5/7/9)
       const singgah = (!L.tester || L.tester.putarCerita) && CERITA.singgah && CERITA.singgah[G.levelIdx + 1]; // tester: hanya bila "Putar cerita"
       // Lv10: adegan Arka, lalu tim menuruni tangga ke ruang penelitian (kelabu.js); level selesai di portal
-      const ruang = L.def.jebakanGerbang && L.portal && !L.tester;
+      const ruang = L.def.jebakanGerbang && L.portal && (!L.tester || L.tester.putarCerita); // tester: hanya bila "Putar cerita"
       if (L.perbatasan) { akhirArka(); return; } // Lv11: Arka kehilangan akal → fase Tahan (perbatasan.js; tester tanpa "Putar cerita" langsung ke fase Tahan)
       if (ruang) { adeganArkaLv10(); return; } // Lv10: Kabut surut → Arka datang (sorot) → dialog → Arka pergi (kelabu.js)
       mulaiCerita(CERITA.bos[G.levelIdx + 1], singgah ? () => mulaiCerita(singgah, selesaiLevel) : selesaiLevel);

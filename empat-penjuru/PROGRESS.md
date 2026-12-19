@@ -8,6 +8,8 @@ Permintaan pemilik: uji cerita lebih enak.
 - Tombol "Level berikutnya ▶" di bilah atas arena aktif selama Uji Level Lv1–10 dan menyala hijau saat level selesai.
   Pengaturan panel tetap sama (peran, upgrade, kawan, "Putar cerita"). Dengan "Putar cerita", adegan peta level berikutnya
   ikut diputar. Upgrade yang dipilih di tengah level **tidak** terbawa (tester selalu memakai upgrade dari panel).
+- Susulan: Uji Level 10 + "Putar cerita" kini memutar adegan Arka datang/menyerap Sang Pemudar/pergi, lalu ruang penelitian
+  sampai portal (sebelumnya dilewati di tester). Tanpa "Putar cerita" tetap langsung selesai.
 - Uji: harness 138/138 (`--edge`), tes baru "Tester · laju 2×/3×…". Screenshot bilah atas tester dicek. **Belum diuji di HP.**
 
 ## Naskah v3 pemilik + kredit penutup · 19 Desember 2026 (WIB)

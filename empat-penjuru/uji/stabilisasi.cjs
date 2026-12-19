@@ -3478,6 +3478,39 @@ test('Level 10 · adegan: kosakata §1.2 (Hampa sejak prolog, portal di sini), A
   `);
 });
 
+test('Tester · Lv10 + "Putar cerita": bos kalah memutar Arka menyerap Sang Pemudar sampai portal; tanpa itu langsung selesai', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    for (const putar of [true, false]) {
+      mulaiArenaTester({ ...setelan, level: 9 });
+      L.tester.putarCerita = putar;
+      AKSI_KELABU.segelPecah(); L.bosTidur = null; L.bosMurni = bonekaBos('pemudar', L.bosXY.x, L.bosXY.y, 'lemah');
+      taruhTim(L.bosXY);
+      L.zona.forEach(z => { z.status = 'beres'; }); L.zonaAktif = -1;
+      G.menangT = 0.01; updateAlur(0.02);
+      let serap = false, nSinema = 0;
+      for (let k = 0; k < 80 && (G.cerita || G.sinema); k++) {
+        if (G.sinema) { nSinema++; while (G.sinema) updateSinema(0.25); continue; }
+        if (G.cerita.baris[G.cerita.i].aksi === 'serapPemudar') serap = true;
+        updateCerita(5); updateCerita(1); lanjutCerita();
+      }
+      if (putar) {
+        assert.ok(serap && nSinema === 2, 'Arka datang, menyerap, pergi');
+        assert.equal(L.ruang, 'turun'); assert.equal(G.mode, 'main');
+        const p = tim[0];
+        p.x = L.meja.x + T; p.y = L.meja.y + T; update(1 / 60);
+        while (G.cerita) { updateCerita(5); updateCerita(1); lanjutCerita(); }
+        p.x = L.portal.x + T; p.y = L.portal.y; update(1 / 60);
+        while (G.cerita) { updateCerita(5); updateCerita(1); lanjutCerita(); }
+        assert.equal(G.mode, 'akhir'); assert.equal(adaLevelBerikutTester(), true);
+      } else {
+        assert.ok(!serap && nSinema === 0 && !L.ruang, 'tanpa "Putar cerita": tanpa adegan Arka');
+        assert.equal(G.mode, 'akhir');
+      }
+    }
+  `);
+});
+
 test('Level 10 · bot solo dan empat bot menamatkan Benteng Kelabu (Normal)', t => {
   for (const [jumlah, benih] of [[1, 3911], [4, 3941]]) {
     const hasil = simulasiBot(9, 'normal', jumlah, benih);
