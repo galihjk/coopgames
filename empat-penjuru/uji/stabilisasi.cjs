@@ -2086,6 +2086,29 @@ test('Tester · Uji Level dengan "Putar cerita" memutar adegan pembuka lalu kemb
   `);
 });
 
+test('Tester · Uji Level 11 tersedia; tanpa "Putar cerita" Arka kalah langsung ke fase Tahan lalu level selesai', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    assert.equal(LEVEL.length, 11);
+    mulaiArenaTester({ ...setelan, level: 10 });
+    assert.equal(L.def.nama, 'Dimensi Perbatasan'); assert.ok(L.tester && !L.tester.putarCerita);
+    const kb = L.zona.findIndex(z => z.bos);
+    L.zona.forEach((z, i) => { if (i < kb) z.status = 'beres'; });
+    L.lompatPortal = true; G.mulaiT = 0; taruhTim(L.bosXY); tim.forEach(p => { p.x -= 4 * T; });
+    for (let i = 0; i < 60 * 3 && !musuh.some(e => e.jenis === 'arka'); i++) update(1 / 60);
+    assert.equal(G.mode, 'main', 'tanpa adegan pertemuan');
+    const e = musuh.find(m => m.jenis === 'arka'); assert.ok(e, 'Arka bertarung');
+    e.hp = 1; lukaiMusuh(e, 50, tim[0]);
+    for (let i = 0; i < 60 * 8 && !L.tahan; i++) update(1 / 60);
+    assert.ok(L.tahan && musuh.some(m => m.jenis === 'arkaBelenggu'), 'fase Tahan');
+    assert.ok(bisaSkipWaveTester(), 'Skip Wave bisa melewati fase Tahan');
+    assert.equal(skipWaveTester(), 'Fase Tahan dilewati.');
+    for (let i = 0; i < 60 && G.mode === 'main'; i++) update(1 / 60);
+    for (let i = 0; i < 30 && G.mode === 'sinema'; i++) updateSinema(0.5);
+    assert.equal(G.mode, 'akhir');
+  `);
+});
+
 test('Tester · Uji Level + "Putar cerita": tugu membuka satu pilihan upgrade lalu POSE dengan Tanda; tanpa centang tidak', () => {
   buatGame()(`
     ${setelanArenaTester}

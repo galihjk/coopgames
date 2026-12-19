@@ -178,7 +178,7 @@ function updateAlur(dt) {
       const singgah = (!L.tester || L.tester.putarCerita) && CERITA.singgah && CERITA.singgah[G.levelIdx + 1]; // tester: hanya bila "Putar cerita"
       // Lv10: adegan Arka, lalu tim menuruni tangga ke ruang penelitian (kelabu.js); level selesai di portal
       const ruang = L.def.jebakanGerbang && L.portal && !L.tester;
-      if (L.perbatasan && (!L.tester || L.tester.putarCerita)) { akhirArka(); return; } // Lv11: Arka kehilangan akal → fase Tahan (perbatasan.js)
+      if (L.perbatasan) { akhirArka(); return; } // Lv11: Arka kehilangan akal → fase Tahan (perbatasan.js; tester tanpa "Putar cerita" langsung ke fase Tahan)
       mulaiCerita(CERITA.bos[G.levelIdx + 1], ruang ? bukaRuangBawah : singgah ? () => mulaiCerita(singgah, selesaiLevel) : selesaiLevel);
     }
     return;

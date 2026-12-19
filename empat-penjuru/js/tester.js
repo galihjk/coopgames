@@ -118,11 +118,17 @@ function updateArenaTester() {
 
 function bisaSkipWaveTester() {
   if (!L?.tester || G.mode !== 'main' || G.menangT > 0) return false;
+  if (L.tahan && !L.tahan.selesai) return true; // Lv11: melewati fase Tahan (perbatasan.js)
   return L.tester.arenaDummy ? musuh.some(e => e.hidup) : L.zonaAktif >= 0;
 }
 
 function skipWaveTester() {
   if (!bisaSkipWaveTester()) return null;
+  if (L.tahan && !L.tahan.selesai) {
+    selesaiTahan();
+    L.catatTempur('skip', null, 'Fase Tahan', 0, 'Fase Tahan dilewati.');
+    return 'Fase Tahan dilewati.';
+  }
   const zona = L.zona[L.zonaAktif], namaGelombang = zona ? 'Gelombang ' + (L.gel + 1) : 'Lawan dummy';
   // Gelombang yang sedang menunggu spawn tetap melewati jalur kelahiran normal,
   // sehingga bos yang belum muncul juga menjalankan resolver kemenangan yang sama.
@@ -302,7 +308,7 @@ function pasangArenaTester() {
     return angka;
   });
   opsiTester($('Peran'), peran, 'ksatria');
-  const levelUji = LEVEL.slice(0, 10).map((d, i) => [i, 'Uji Level ' + (i + 1) + ' · ' + d.nama]);
+  const levelUji = LEVEL.map((d, i) => [i, 'Uji Level ' + (i + 1) + ' · ' + d.nama]);
   opsiTester($('Level'), [['', 'Arena dummy'], ...levelUji], '');
   opsiTester($('Kesulitan'), URUT_KESULITAN.map(id => [id, KESULITAN[id].nama]), 'mudah');
   opsiTester($('JumlahLawan'), jumlah(8), 1);

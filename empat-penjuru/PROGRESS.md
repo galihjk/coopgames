@@ -43,6 +43,9 @@ yang tidak dirinci adalah **tafsiran Claude**, dan semua baris dialog baru adala
     serpih es (Himawan), petir (Fajar). Tiap serangan **menunda jurus Arka berikutnya** (`SERBU_PENJAGA.tunda`), tapi tidak memajukan
     Lendi: kemajuan tetap hanya dari serangan pahlawan. Jeda makin panjang saat belenggu retak (Penjaga melemah). Angka sementara.
   - **Bunyi `klikAlat`** saat kristal terpasang: klak mekanis, denting kristal naik, dengung rendah yang padam.
+- **Arena Tester** (laporan pemilik: skenario uji tidak punya Level 11): daftar Uji Level dulu dipotong 10 (`LEVEL.slice(0, 10)`), kini
+  semua level. Tanpa "Putar cerita", Arka kalah langsung masuk fase Tahan (tanpa adegan), supaya mekaniknya bisa dicoba. **Skip Wave**
+  saat fase Tahan = Lendi langsung sampai di alat (lanjut ke penutup).
 - **Uji**: 7 tes "Level 11 · …" (peta terjangkau + jembatan, portal pendek + adegan, tiga fase Arka + kubah, fase Tahan sampai TAMAT,
   kosakata naskah, inset menu, bot solo & 4 bot) + "Matriks Lv11" di `--matriks` (benih 4000 + 10·jumlah + kesulitan, 12/12 tamat).
   Screenshot Edge 900×420 (pulau awal, pertarungan, Hampa, fase Tahan, montase, monumen, menu inset). **Belum diuji di HP.**
