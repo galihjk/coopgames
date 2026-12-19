@@ -160,6 +160,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   Mode ini menangani jeda, laju, dan auto-bangkit sendiri. Uji Level menjalankan zona dan tugu tanpa menyimpan tamat.
   `skipWaveTester` memakai resolver kalah musuh dan alur zona yang sama. Lihat `PROGRESS.md` untuk resep uji.
   Uji Level langsung bertarung tanpa cerita kecuali centang "Putar cerita pembuka" (`mulaiCeritaPembukaTester`).
+  Laju 2×/3× dipecah jadi beberapa `update` kecil per frame (`langkah`) supaya tabrakan sama dengan 1×; laju juga berlaku
+  untuk sinema dan ketikan dialog (dialog tidak ikut melambat di ½×/¼×). "Level berikutnya ▶" (`adaLevelBerikutTester`) memulai
+  Uji Level sesudahnya dengan pengaturan panel yang sama, jadi cerita bisa diikuti berurutan bila "Putar cerita" dicentang.
   Tombol "Arena Tester" di menu tersembunyi bagi pemain biasa (`#tautanTester[hidden]`). **Mode developer** = ketuk
   judul menu 5× dalam 2 dtk (`pasangModeDeveloper`, main.js), disimpan per perangkat di `localStorage`
   `empatpenjuru.dev`, terpisah dari simpanan game. Tanpa password (keputusan pemilik 17-12-2026): situs statis, kode

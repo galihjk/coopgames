@@ -1,5 +1,15 @@
 # Progres Empat Penjuru
 
+## Arena Tester: laju 2×/3× & Level berikutnya · 20 Desember 2026 (WIB)
+
+Permintaan pemilik: uji cerita lebih enak.
+- Pilihan Laju sekarang ¼×, ½×, 1×, 2×, 3×. Di atas 1×, satu frame dipecah jadi 2–3 langkah kecil, jadi tabrakan tetap
+  sama seperti 1× (hanya lebih berat di CPU). Laju juga mempercepat sinema dan ketikan dialog. Di ½×/¼× dialog tetap normal.
+- Tombol "Level berikutnya ▶" di bilah atas arena aktif selama Uji Level Lv1–10 dan menyala hijau saat level selesai.
+  Pengaturan panel tetap sama (peran, upgrade, kawan, "Putar cerita"). Dengan "Putar cerita", adegan peta level berikutnya
+  ikut diputar. Upgrade yang dipilih di tengah level **tidak** terbawa (tester selalu memakai upgrade dari panel).
+- Uji: harness 138/138 (`--edge`), tes baru "Tester · laju 2×/3×…". Screenshot bilah atas tester dicek. **Belum diuji di HP.**
+
 ## Naskah v3 pemilik + kredit penutup · 19 Desember 2026 (WIB)
 
 - **Naskah v3** (data-cerita.js dari pemilik) dipasang tanpa diubah, kecuali baris terakhir `tamat` ("Empat Penjuru — Tamat."

@@ -150,8 +150,14 @@ function skipWaveTester() {
   return pesan;
 }
 
+// Uji Level (bukan arena dummy) yang masih punya level sesudahnya: tombol "Level berikutnya" aktif.
+function adaLevelBerikutTester() {
+  return !!L?.tester && !L.tester.arenaDummy && G.levelIdx + 1 < LEVEL.length;
+}
+
 function statusGelombangTester() {
-  if (G.mode === 'akhir' || G.menangT > 0 || (L.zona.length && L.zona.every(z => z.status === 'beres'))) return 'Level selesai';
+  if (G.mode === 'akhir') return adaLevelBerikutTester() ? 'Level selesai · tekan "Level berikutnya ▶"' : 'Level selesai';
+  if (G.menangT > 0 || (L.zona.length && L.zona.every(z => z.status === 'beres'))) return 'Level selesai';
   if (L.tester.arenaDummy) return musuh.some(e => e.hidup) ? 'Gelombang dummy' : 'Arena kosong';
   const z = L.zona[L.zonaAktif];
   if (z) return z.bos ? 'Gelombang bos' : 'Gelombang ' + (L.gel + 1) + ' / ' + z.gelombang.length;
@@ -234,6 +240,9 @@ function gambarPanelTester(paksa = false) {
   if (!paksa && kini < uiTester.renderLagi) return;
   uiTester.renderLagi = kini + 125;
   uiTester.skip.disabled = !bisaSkipWaveTester();
+  const lanjut = adaLevelBerikutTester();
+  uiTester.lanjut.disabled = !lanjut;
+  uiTester.lanjut.classList.toggle('tombol-tester-utama', lanjut && G.mode === 'akhir');
   uiTester.jeda.disabled = G.mode !== 'main';
   const petunjuk = document.getElementById('testerPetunjuk');
   if (petunjuk) petunjuk.hidden = G.mode === 'cerita'; // jangan menumpuk kotak dialog adegan
@@ -297,7 +306,7 @@ function pasangArenaTester() {
   new ResizeObserver(() => { ubahUkuran(); aturKameraTester(); }).observe(wadah);
   Snd.atur(false, simpanan.efek !== false);
   uiTester = {
-    jeda: $('Jeda'), pakaiSkill: $('PakaiSkill'), skip: $('SkipWave'), gelombang: $('Gelombang'),
+    jeda: $('Jeda'), pakaiSkill: $('PakaiSkill'), skip: $('SkipWave'), lanjut: $('LanjutLevel'), gelombang: $('Gelombang'),
     filter: $('Filter'), status: $('Status'), log: $('Log'), sasaran: $('Sasaran'), renderLagi: 0,
   };
   uiTester.angka = ['Damage tim', 'Hit ke lawan', 'Heal tim'].map(nama => {
@@ -387,6 +396,15 @@ function pasangArenaTester() {
     if (!hasil) return;
     $('UmpanBalik').textContent = hasil;
     gambarPanelTester(true);
+    fokusArena();
+  });
+  // Pindah ke Uji Level berikutnya dengan pengaturan yang sama (peran, upgrade, kawan, "Putar cerita").
+  // Dengan "Putar cerita", adegan peta level itu diputar, jadi cerita bisa diikuti level demi level.
+  $('LanjutLevel').addEventListener('click', () => {
+    if (!adaLevelBerikutTester()) return;
+    $('Level').value = String(G.levelIdx + 1);
+    Snd.siap(); mulai();
+    $('UmpanBalik').textContent = 'Lanjut ke ' + L.def.nama + '.';
     fokusArena();
   });
   $('Laju').addEventListener('change', e => { L.tester.laju = Number(e.target.value); fokusArena(); });

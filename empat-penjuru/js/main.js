@@ -368,11 +368,11 @@ function ikatTim() {
 // Loop
 // ---------------------------------------------------------------------
 function update(dt) {
-  if (G.mode === 'sinema') { updateSinema(dt); return; } // adegan efek (sinema.js): dunia berhenti
-  if (L?.tester) {
-    if (L.tester.jeda) return;
+  if (L?.tester) { // laju tester juga mempercepat sinema (uji cerita); jeda tidak menahan sinema
+    if (L.tester.jeda && G.mode !== 'sinema') return;
     dt *= L.tester.laju;
   }
+  if (G.mode === 'sinema') { updateSinema(dt); return; } // adegan efek (sinema.js): dunia berhenti
   if (G.lambatT > 0) { // gerak lambat pukulan terakhir bos
     G.lambatT -= dt; dt *= 0.3;
     if (G.lambatT <= 0 && G.fokus && G.fokus.lambat) G.fokus = null;
@@ -458,11 +458,15 @@ function langkah(kini) {
   if (G.kilat > 0) G.kilat -= dt;
   if (!L?.tester) aturSusunanHP();
   if (layarTegak()) { /* tunggu HP diputar mendatar */ }
-  else if (G.mode === 'main' || G.mode === 'sinema') update(dt);
+  else if (G.mode === 'main' || G.mode === 'sinema') {
+    // Laju tester > 1×: dipecah jadi beberapa langkah kecil agar tabrakan tetap sama seperti 1× (dt per langkah tidak membesar)
+    const n = Math.max(1, Math.ceil(L?.tester?.laju || 1));
+    for (let i = 0; i < n && (G.mode === 'main' || G.mode === 'sinema'); i++) update(dt / n);
+  }
   else if (G.mode === 'pilih') updatePilih(dt);
   else if (G.mode === 'transisi') { G.transT += dt; if (G.transT >= LAMA_TRANSISI) G.mode = 'main'; }
   else if (G.mode === 'upgrade') { updateUpgrade(dt); updateEfek(dt); }
-  else if (G.mode === 'cerita') updateCerita(dt);
+  else if (G.mode === 'cerita') updateCerita(dt * Math.max(1, L?.tester?.laju || 1)); // tester 2×/3×: teks dialog ikut cepat
   else if (G.mode === 'akhir') { updateEfek(dt); }
   render();
   if (L?.tester) gambarPanelTester();

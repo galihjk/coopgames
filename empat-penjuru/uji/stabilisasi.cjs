@@ -2184,6 +2184,37 @@ test('Tester · satu klik melewati satu gelombang level, termasuk saat menunggu 
   `);
 });
 
+test('Tester · laju 2×/3× mempercepat tempur, sinema, dan dialog; tombol Level berikutnya', () => {
+  buatGame()(`
+    ${setelanArenaTester}
+    mulaiArenaTester({ ...setelan, level: 0 });
+    L.tester.laju = 3;
+    const dekat = (a, b) => Math.abs(a - b) < 1e-9;
+    // tempur: 3 langkah kecil (dt per langkah tetap ≤ 0,05 dtk), total 3× waktu nyata
+    let dipanggil = 0; const asli = update; update = dt => { dipanggil++; assert.ok(dt <= 0.05 / 3 + 1e-12); asli(dt); };
+    const w0 = G.waktu; langkah(waktuLalu + 50);
+    assert.equal(dipanggil, 3); assert.ok(dekat(G.waktu - w0, 0.15), 'dunia 3×');
+    update = asli;
+    // sinema ikut 3×, dan jeda tester tidak menahan sinema
+    sinema({ lama: 10 })(() => {});
+    langkah(waktuLalu + 50); assert.ok(dekat(G.sinema.t, 0.15), 'sinema 3×');
+    L.tester.jeda = true; langkah(waktuLalu + 50); assert.ok(dekat(G.sinema.t, 0.3), 'jeda tidak menahan sinema');
+    L.tester.jeda = false; G.sinema = null; G.mode = 'main';
+    // dialog: waktu ketik ikut 3×; laju ½× tidak memperlambat dialog
+    mulaiCerita(CERITA.peta[2]); assert.equal(G.mode, 'cerita');
+    let t0 = G.cerita.t; langkah(waktuLalu + 50); assert.ok(dekat(G.cerita.t - t0, 0.15), 'dialog 3×');
+    L.tester.laju = 0.5; t0 = G.cerita.t; langkah(waktuLalu + 50); assert.ok(dekat(G.cerita.t - t0, 0.05), 'dialog tak melambat');
+    // Level berikutnya: ada untuk Uji Level 1–10, tidak untuk Lv11 dan arena dummy
+    assert.equal(adaLevelBerikutTester(), true);
+    G.mode = 'akhir'; assert.match(statusGelombangTester(), /Level berikutnya/);
+    mulaiArenaTester({ ...setelan, level: LEVEL.length - 1 });
+    assert.equal(adaLevelBerikutTester(), false);
+    G.mode = 'akhir'; assert.equal(statusGelombangTester(), 'Level selesai');
+    mulaiArenaTester({ ...setelan, level: null });
+    assert.equal(adaLevelBerikutTester(), false);
+  `);
+});
+
 test('Tester · Skip Wave mengalahkan bos kebal dan menutup level tanpa menulis save', () => {
   buatGame(42, { level: 1, tamat: { mudah: [0] } })(`
     ${setelanArenaTester}
