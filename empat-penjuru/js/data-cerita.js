@@ -20,6 +20,7 @@
 //   latar   : (opsional) ganti latar untuk baris ini: 'hikayat' | 'istana' | 'arsip' | 'peta' | 'tangan' | 'catatan' | 'kristal' | 'aliran' | 'retakan' | 'petaGoblin' | 'petaBanding' | 'montase' | 'dunia'
 //   peta    : (opsional, latar peta, Lv10) aliran energi tugu: 'nyala' | 'redup' | 'bertahan' | 'pulih' (peta.js gambarAliranPeta)
 //   ilustrasi: (opsional, latar hikayat) gambar tinta: 'penjaga' | 'patung' | 'kabut' (hikayat.js)
+//   pulih   : (opsional, latar pulih = epilog ending) gambar: 'warna' (lima panel, kelabu → berwarna) | 'goblin' | 'lembah' (perbatasan.js)
 //   gerbang : (opsional, latar istana) 'buka' | 'menutup'; tanpa itu Gerbang tampil tertutup
 // Pahlawan tidak berbicara (pemain = pahlawan). Usahakan ±6–8 baris per adegan.
 // Kosakata dialog mengikuti CERITA.md §1.2: tugu, segel, Tanda, Kabut, Gerbang, portal, kristal, alat, Hampa.
@@ -87,7 +88,7 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'sedih', teks: 'Dulu, iya. Kabut membuat rawa gelap. Dekati kunang-kunang agar menyala lagi. Awas terjebak lumpur.' },
     ] },
     7: { latar: 'peta', baris: [
-      { siapa: 'ratu', wajah: 'biasa', teks: 'Kita harus menemui Himawan di puncak. Mungkin dia pernah bertemu Arka saat melakukan penelitian.' },
+      { siapa: 'ratu', wajah: 'biasa', teks: 'Kita harus menemui Himawan di puncak. Mungkin dulu Arka pernah menemuinya saat meneliti.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Gunung? Rawa saja sudah lewat. Apa susahnya naik gunung?' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Jalannya licin. Kalau salju longsor dari tebing, cepat berlindung di balik bongkah es.' },
     ] },
@@ -120,7 +121,7 @@ const CERITA = {
     4: { baris: [
       { siapa: 'lendi', wajah: 'kaget', aksi: 'lendiCelah', teks: 'Ada kertas nyangkut di situ. Tunggu, cuma aku yang muat masuk!' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Dapat! Untung yang ambil bukan Golem. Bisa hancur sekalian dindingnya.' },
-      { siapa: 'ratu', wajah: 'biasa', latar: 'catatan', teks: 'Ini catatan penelitian kerajaan. Lihat, energi dari semua tugu saling terhubung.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'catatan', teks: 'Catatan penelitian lama. Kertasnya sudah menguning, pasti terselip di sini bertahun-tahun. Lihat, energi semua tugu saling terhubung.' },
       { siapa: 'ratu', wajah: 'sedih', latar: 'catatan', teks: 'Kalau begitu, Kabut mungkin bisa merambat lewat tugu. Akan kupelajari gambar ini.' },
     ] },
     // Lv6: pondok penelitian rusak. Lendi memungut kristal kecil dari dudukan logam (NASKAH "Cahaya di tengah rawa").
@@ -150,7 +151,9 @@ const CERITA = {
       { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', aksi: 'lendiBongkar', teks: 'Lendi, masih ada kristal yang kamu temukan di rawa?' },
       // usul 19-12-2026 (pemilik: Ratu tahu soal alat harus berdasar): arsip kerajaan + catatan Arka, alatnya digambar di kertas
       { siapa: 'ratu', wajah: 'biasa', latar: 'rancangAlat', teks: 'Arsip kerajaan dan catatan terakhir ini cocok. Arka merancang alat di rawa, lalu memasangnya di seberang portal.' },
-      { siapa: 'ratu', wajah: 'biasa', latar: 'rancangAlat', teks: 'Ia sengaja melepas kristal pengaman agar alat terus bekerja. Pasang kembali untuk memutus aliran Hampa.' },
+      // usulan Claude 21-12-2026: kenapa kristal tak dijaga (catatan lain = sisa penelitian lama Arka, bukan sengaja ditinggal)
+      { siapa: 'ratu', wajah: 'biasa', latar: 'rancangAlat', teks: 'Ia sengaja melepas kristal pengaman agar alat terus bekerja, lalu meninggalkannya di rawa yang ia gelapkan sendiri.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'rancangAlat', teks: 'Ia tak menyangka cahaya rawa bisa kembali. Pasang kristal itu untuk memutus aliran Hampa.' },
       { siapa: 'lendi', wajah: 'bingung', teks: 'Kalau sesederhana itu, kenapa kita tidak langsung memasangnya?' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Alatnya dilindungi sihir Arka. Begitu dia kalah, pelindungnya akan lenyap.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Alat itu juga menjaga dimensi tetap stabil. Begitu alirannya terputus, tempat itu bisa runtuh. Segera ke portal!' },
@@ -225,7 +228,7 @@ const CERITA = {
     4: { musik: '@bos', baris: [
       { siapa: 'cermin', wajah: 'marah', aksi: 'sosokCermin', teks: 'Pemilik Tanda... kembali juga akhirnya. Tunjukkan kekuatan kalian.' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Ada orang di dalam cermin! Dia melihat ke arah kita!' },
-      { siapa: 'ratu', wajah: 'biasa', teks: 'Cerminnya kebal saat memunculkan bayangan. Hancurkan bayangan itu terlebih dahulu!' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Lihat, serangan kalian memantul saat bayangan itu muncul! Hancurkan bayangannya dulu!' }, // usulan Claude 21-12-2026: Ratu mengamati, bukan sudah tahu
     ] },
     5: { musik: '@bos', baris: [
       { siapa: 'senja', wajah: 'marah', teks: 'Jawab pertanyaanku! Siapa yang berjalan dengan empat kaki di pagi hari, dua di siang hari, tiga di sore hari?' },
@@ -249,7 +252,7 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'biasa', teks: 'Nah, kalau yang ini baru bisa dibilang kapak besar.' },
       { siapa: 'raja', wajah: 'senang', teks: 'HA! AKHIRNYA KAU PUNYA SELERA!' },
       { siapa: 'raja', wajah: 'marah', teks: 'Bersujudlah! Setelah hari ini, seluruh Arunika menjadi milik Raja Goblin!' },
-      { siapa: 'ratu', wajah: 'biasa', teks: 'Mesinnya kebal saat diselimuti uap. Tarik kedua tuas di tepi arena untuk menghentikannya!' },
+      { siapa: 'lendi', wajah: 'kaget', teks: 'Mesinnya tidak mempan selama berselimut uap! Lihat, ada dua tuas di tepi arena. Tarik keduanya!' }, // usulan Claude 21-12-2026: mesin baru, Ratu tak mungkin tahu
     ] },
     9: { musik: '@bos', baris: [
       { siapa: 'fajar', wajah: 'marah', teks: 'Langit ini milikku! Siapa pun yang melintas akan kujatuhkan!' },
@@ -265,7 +268,7 @@ const CERITA = {
       { siapa: 'golem', wajah: 'kaget', teks: 'Lendi?! Astaga, maaf!' },
       { siapa: 'lendi', wajah: 'cemberut', teks: 'Nyaris jadi selai aku tadi!' },
       { siapa: 'golem', wajah: 'malu', teks: 'Penyihir itu juga membuat alisku gosong.', jikaAda: 'penyihir' },
-      { siapa: 'lendi', wajah: 'bingung', teks: 'Golem... kamu tidak punya alis.', jikaAda: 'penyihir' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Golem... itu lumut, bukan alis.', jikaAda: 'penyihir' },
       { siapa: 'ratu', wajah: 'bingung', teks: 'Sebentar... lendir itu bisa bicara?' },
       { siapa: 'golem', wajah: 'senang', teks: 'Sejak sering main dekat tugu. Sejak itu juga dia tidak pernah diam.' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Eh, Tanda Penjuru! Kalian pahlawan seperti di legenda! Aku boleh ikut? Aku juga mau punya patung!' },
@@ -292,25 +295,25 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', teks: 'Aku tahu lanjutannya! Mereka semua pulang, terus dibikinkan patung!' },
       { siapa: 'tirta', wajah: 'biasa', teks: 'Tidak semuanya. Tiga orang pulang. Penyihir mereka memilih tinggal. Katanya, ia sudah menemukan rumah di sini.' },
       { siapa: 'tirta', wajah: 'malu', teks: 'Ah, terima kasih, Penyembuh. Pegal di punggungku ikut hilang.', jikaAda: 'penyembuh' },
-      { siapa: 'lendi', wajah: 'bingung', teks: 'Tirta, kamu mau ikut ke Barat? Atau perlu berangkat duluan?' },
-      { siapa: 'tirta', wajah: 'biasa', teks: 'Belum. Kami bisa berpindah lewat tugu kalau kesepuluhnya pulih. Untuk sekarang, dua tugu Selatan akan kujaga.' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Tirta, kamu mau ikut kami ke Barat?' },
+      { siapa: 'tirta', wajah: 'biasa', teks: 'Belum bisa. Kami bisa berpindah lewat tugu kalau kesepuluhnya pulih. Untuk sekarang, dua tugu Selatan akan kujaga.' },
     ] },
     4: { baris: [
       { siapa: 'ratu', wajah: 'sedih', teks: 'Suara dari cermin itu mengenali Tanda kalian. Seolah sudah menunggu kedatangan kalian. Siapa sebenarnya dia?' },
       { siapa: 'lendi', wajah: 'senang', aksi: 'lendiSketsa', teks: 'Ada catatan lagi di balik cermin! Makin lama tasku makin mirip perpustakaan.' },
     ] },
     5: { baris: [
-      { siapa: 'senja', wajah: 'senang', teks: 'Terima kasih, para pemilik Tanda. Hmm, boleh kulihat kertas yang kalian bawa?' },
+      { siapa: 'senja', wajah: 'senang', teks: 'Terima kasih, para pemilik Tanda. Hmm, kertas apa yang mencuat dari tasmu itu, si kecil?' },
       { siapa: 'lendi', wajah: 'senang', aksi: 'lendiCatatan', teks: 'Yang ini? Aku ambil sendiri dari Gua Kristal!' },
       { siapa: 'senja', wajah: 'biasa', latar: 'catatan', teks: 'Aku kenal tulisan tangan ini. Arka. Ia penyihir dari empat pahlawan yang datang dahulu.' },
       { siapa: 'ratu', wajah: 'kaget', teks: 'Arka? Pahlawan yang memilih tinggal di sini?' },
-      { siapa: 'senja', wajah: 'senang', teks: 'Ia membantu kami memperbaiki tugu sehabis perang. Ia mengenalnya lebih baik daripada siapa pun.' },
+      { siapa: 'senja', wajah: 'senang', teks: 'Ia membantu kami memperbaiki tugu sehabis perang. Tak ada yang lebih paham seluk-beluk tugu daripada dia.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Mungkin catatannya bisa membantu kita memulihkan tugu. Akan kuperiksa arsip lama.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Pahlawan, penyihir, peneliti... Wah, patungnya pasti besar sekali!' },
     ] },
     6: { baris: [
       { siapa: 'beringin', wajah: 'senang', teks: 'Akhirnya... cahaya mereka kembali. Rawa ini terasa hidup lagi.' },
-      { siapa: 'ratu', wajah: 'kaget', latar: 'aliran', teks: 'Lihat! Aliran energi di tugu yang rusak terbalik dari catatan Arka. Itu sebabnya Kabut merambat!' },
+      { siapa: 'ratu', wajah: 'kaget', latar: 'aliran', teks: 'Lihat! Arah aliran di tugu yang rusak berlawanan dengan catatan Arka. Itu sebabnya Kabut merambat!' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Jadi ada yang sengaja membalik alirannya?' },
       { siapa: 'ratu', wajah: 'marah', teks: 'Iya. Dan dia tahu persis caranya.' },
     ] },
@@ -372,8 +375,8 @@ const CERITA = {
       { siapa: 'pemudar', wajah: 'kaget', aksi: 'serapPemudar', teks: 'Hentikan, Arka! Aku sudah mengajarimu rahasia Hampa! Kita punya perjanjian!' },
       { siapa: 'arka', wajah: 'biasa', aksi: 'pemudarLenyap', teks: 'Kini aku tahu bagaimana kau mengambil kekuatan dari Hampa. Dan kekuatanmu pun sudah menjadi milikku.' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Jadi kaulah yang merusak segel. Kau juga mengubah aliran tugu.' },
-      { siapa: 'arka', wajah: 'biasa', teks: 'Tandaku tercemar Hampa, tak bisa lagi memurnikan tugu. Kabut itu membuat Kirana memanggil kalian.' },
-      { siapa: 'arka', wajah: 'senang', teks: 'Tugu memang pulih, tapi jalur Gerbang tetap kubelokkan ke segel. Kalian pun mengalahkan Sang Pemudar untukku.' },
+      { siapa: 'arka', wajah: 'biasa', teks: 'Tandaku tercemar Hampa, tak bisa lagi memurnikan tugu. Kabut itulah yang membuat Kirana memanggil kalian.' },
+      { siapa: 'arka', wajah: 'senang', teks: 'Tugu memang pulih, tapi jalur Gerbang tetap kubelokkan ke segel. Kalian bahkan mengalahkan Sang Pemudar untukku.' },
       { siapa: 'ratu', wajah: 'marah', teks: 'Kau pernah menyelamatkan negeri ini, Arka! Sekarang kau sendiri yang hampir menghancurkannya!' },
       { siapa: 'arka', wajah: 'biasa', teks: 'Dengan kekuatan Sang Pemudar, tubuhku sanggup menahan aliran Hampa dari alatku. Aku tak akan menua lagi.' },
       // Peringatan Ratu (ide pemilik 19-12-2026): menyiapkan Arka kehilangan akal di Lv11
@@ -405,7 +408,7 @@ const CERITA = {
     ] },
     7: { latar: 'arsip', keIstana: true, baris: [
       { siapa: 'lendi', wajah: 'senang', latar: 'peta', teks: 'Utara aman! Tinggal satu Penjaga lagi. Ayo bawa temuan kita ke istana.' },
-      { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', teks: 'Kristalnya cocok dengan gambar alat ini. Tapi aku belum tahu cara kerjanya.' },
+      { siapa: 'ratu', wajah: 'biasa', latar: 'kristal', teks: 'Kata arsip, alat seperti ini harus dipasang di tempat yang bukan bagian dunia mana pun. Aku belum tahu di mana.' }, // usulan Claude 21-12-2026: info baru (dulu mengulang catatan Lv6)
       { siapa: 'ratu', wajah: 'senang', teks: 'Simpan baik-baik. Mungkin kita akan menemukan alat pasangannya.' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Tenang, Ratu! Aku tahu mana barang penting dan mana bekal makan.' },
       { siapa: 'ratu', wajah: 'biasa', teks: 'Jalur Timur terbuka. Selanjutnya, Benteng Goblin.' },
@@ -424,7 +427,7 @@ const CERITA = {
   // Empat Penjuru". Baris boleh membawa `peta`: mode aliran energi di latar peta (peta.js gambarAliranPeta).
   menang: {
     10: { baris: [
-      { siapa: 'lendi', wajah: 'senang', teks: 'Sepuluh! Akhirnya lengkap! Kok belum ada monster yang datang, ya?' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Sepuluh! Akhirnya lengkap! Tumben tidak ada monster besar yang datang.' },
       { siapa: 'ratu', wajah: 'senang', teks: 'Aliran tugu sudah normal. Segelnya juga terlihat stabil. Sepertinya kita berhasil!' },
       { siapa: 'lendi', wajah: 'senang', teks: 'Lho, berarti... petualangan kita sudah selesai?' },
       { siapa: 'ratu', wajah: 'senang', teks: 'Kembalilah ke istana. Aku akan menyiapkan Gerbang Empat Penjuru seperti janjiku.' },
@@ -466,7 +469,7 @@ const CERITA = {
   //   akhir   : kristal terpasang, Hampa menarik Arka → sinema ARKA_TERSEDOT
   //   runtuh  : dimensi runtuh → sinema DIMENSI_RUNTUH (lari ke portal, portal hancur)
   //                                                            pulang: kembali di Arunika (penjelasan dua baris pemilik)
-  //   tamat   : ending (Arunika berwarna, Raja Goblin, Lendi & Golem, Gerbang istana), lalu KREDIT (`kredit` di bawah), lalu layar TAMAT
+  //   tamat   : ending (pamitan di Gerbang istana, lalu epilog: Arunika berwarna, Raja Goblin, Lendi & Golem), lalu KREDIT (`kredit` di bawah), lalu layar TAMAT
   // Ucapan pendek selama bermain (gelembung kata, bukan adegan) ada di perbatasan.js: Lendi setelah zona 1 & portal pendek,
   // Arka saat bertarung, Penjaga/Lendi selama fase Tahan.
   perbatasan: {
@@ -530,14 +533,16 @@ const CERITA = {
     ] },
     // Ending. Baris narator (kisah) = usulan Claude untuk montase & gambar terakhir yang di NASKAH tanpa dialog.
     tamat: { latar: 'istana', musik: 'lembah', baris: [
-      { siapa: 'kisah', latar: 'pulih', teks: 'Kabut Kelabu sirna. Warna-warna Arunika kembali.' },
-      { siapa: 'kisah', latar: 'pulih', teks: 'Di Timur, Raja Goblin sibuk memperbaiki Goblinator. Konon, kali ini ia memesan kapak yang lebih kecil.' },
-      { siapa: 'kisah', latar: 'pulih', teks: 'Di Lembah Bunga, Lendi akhirnya pulang menemui teman lamanya.' },
-      { siapa: 'golem', wajah: 'senang', latar: 'pulih', teks: 'Lendi! Jadi, sekarang kau sudah punya patung?' },
-      { siapa: 'lendi', wajah: 'senang', latar: 'pulih', teks: 'Belum! Tapi sini, duduk dulu. Aku punya banyak cerita. Panjang, lho!' },
+      // pemilik 21-12-2026 (usulan Claude): pamitan di Gerbang dulu, baru epilog (dulu Lendi sudah pulang ke Lembah Bunga
+      // lalu muncul lagi di Gerbang). Tiap baris epilog punya gambar sendiri: pulih = 'warna' | 'goblin' | 'lembah' (perbatasan.js)
       { siapa: 'ratu', wajah: 'senang', gerbang: 'buka', teks: 'Kalian datang sebagai orang asing. Hari ini, seluruh Arunika berutang budi pada kalian.' },
       { siapa: 'ratu', wajah: 'senang', gerbang: 'buka', teks: 'Sekarang saatnya aku menepati janji. Gerbang sudah siap. Selamat jalan, para pahlawan.' },
       { siapa: 'lendi', wajah: 'senang', gerbang: 'buka', teks: 'Kalau kalian datang lagi, cari aku di Lembah Bunga, ya. Masih banyak tempat bagus yang belum kita datangi!' },
+      { siapa: 'kisah', latar: 'pulih', pulih: 'warna', teks: 'Kabut Kelabu sirna. Warna-warna Arunika kembali.' },
+      { siapa: 'kisah', latar: 'pulih', pulih: 'goblin', teks: 'Di Timur, Raja Goblin sibuk memperbaiki Goblinator. Konon, kali ini ia memesan kapak yang lebih kecil.' },
+      { siapa: 'kisah', latar: 'pulih', pulih: 'lembah', teks: 'Di Lembah Bunga, Lendi akhirnya pulang menemui teman lamanya.' },
+      { siapa: 'golem', wajah: 'senang', latar: 'pulih', pulih: 'lembah', teks: 'Lendi! Jadi, sekarang kau sudah punya patung?' },
+      { siapa: 'lendi', wajah: 'senang', latar: 'pulih', pulih: 'lembah', teks: 'Belum! Tapi sini, duduk dulu. Aku punya banyak cerita. Panjang, lho!' },
     ] },
   },
   // KREDIT (perbatasan.js KREDIT), diputar sesudah perbatasan.tamat. Ilustrasi monumen & patung Lendi tetap di kiri layar,

@@ -1,5 +1,28 @@
 # Progres Empat Penjuru
 
+## Masukan pemilik 21-12: upgrade, tawon, naskah, ending, lingkaran tipis · 21 Desember 2026 (WIB)
+
+Semua usulan bahan diskusi disetujui pemilik. Angka di bawah = **parameter sementara**, dituning lewat playtest.
+- **Upgrade:** jalur Skill kini punya rupa (`kilauSkill`: cahaya + 1–3 bintang di ujung senjata, warna per peran).
+  Pendekar Mentari: gelombang juga melingkar di sekitar Ksatria (`mentari.lingkar` 95), musuh kena damage sama,
+  teman dapat Restu Mentari. Pendekar Badai: sambaran tambahan digambar sebagai petir dari langit. Penjaga Benteng:
+  kubah mengurangi damage 40% (dulu 25%) dan teman di dalamnya memakai perisai + lencana terlihat; keterangan kartu diperbarui.
+- **Menu:** dibuka di level tertinggi yang terbuka (dulu level terakhir dimainkan).
+- **Tawon (Lv2):** per sarang paling banyak 2 tawon hidup (Sulit 3), tidak ikut jumlah pemain. Zona bersarang tidak
+  lagi punya tawon di gelombang biasa (diganti goblin/jamur). Tujuan: Lv2 tidak lebih berat dari Lv3 saat tim baru 1 upgrade.
+  Kalau masih terasa berat, opsi berikutnya: jatah upgrade ke-2 lebih awal.
+- **Lv11:** alat Arka dipindah ke timur laut arena; Lendi di alat (adegan "lupa") tidak lagi tertutup Fajar.
+- **Lingkaran milik pemain:** tepi tipis (aura Penyembuh, Gelembung Mana, Selubung Bintang/Berkah, kubah), penanda luas
+  berupa daun/bintang kecil di tepi.
+- **Naskah (usulan Claude, disetujui):** Lendi–Tirta tidak lagi "berangkat duluan"; catatan Lv4 = penelitian lama yang
+  terselip; Ratu menjelaskan kristal ditinggal di rawa yang digelapkan Arka; petunjuk Cermin = pengamatan Ratu, petunjuk
+  Goblinator diucapkan Lendi; alis Golem = lumut (potret ikut); lima kalimat dirapikan; Senja melihat kertas mencuat dari
+  tas; singgah Lv7 memberi info baru (alat dipasang di tempat yang bukan bagian dunia mana pun). Suntingan pemilik (Lv10
+  "Tumben tidak ada monster besar…") ikut.
+- **Ending:** pamitan di Gerbang dulu, lalu epilog: panel kelabu → berwarna, Raja Goblin & Goblinator, Lendi & Golem di Lembah Bunga.
+- Uji: harness 140/140 (`--edge`), matriks 147/147, tes baru "Masukan 21-12…". Screenshot dicek: Lendi di alat, ending
+  (pamitan, panel kelabu → berwarna), alis lumut Golem, aura tipis, kilau skill. **Belum diuji di HP.**
+
 ## Arena Tester: laju 2×/3× & Level berikutnya · 20 Desember 2026 (WIB)
 
 Permintaan pemilik: uji cerita lebih enak.

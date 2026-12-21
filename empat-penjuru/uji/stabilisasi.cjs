@@ -3142,6 +3142,58 @@ const fixtureWarisan = `
   const jalan = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { maju(dt * 1000); updateWarisan(dt); updateJadwal(dt); updatePeluru(dt); updateEfek(dt); } };
 `;
 
+test('Masukan 21-12: Lingkar Mentari, petir langit Badai, perisai kubah, kilau skill, tawon dibatasi, menu level tertinggi, naskah & alat Lv11', () => {
+  buatGame(42, { level: 0, tamat: { mudah: [0, 1, 2] } })(`
+    assert.equal(G.levelIdx, 3, 'menu dibuka di level tertinggi yang terbuka, bukan yang terakhir dimainkan');
+    ${fixtureWarisan}
+    // Pendekar Mentari: gelombang juga melingkar di sekitar Ksatria
+    let [p, k, e1, e2] = arena('ksatria', 'AD');
+    e2.x = p.x - 60; e2.y = p.y; k.x = p.x; k.y = p.y + 70; k.mentariT = 0;
+    lepasGelombangMentari(p, p.sr, 1);
+    assert.ok(kena('Lingkar Mentari', e2), 'lingkar mengenai musuh di belakang Ksatria');
+    assert.ok(k.mentariT > 0, 'teman di dalam lingkar mendapat Restu Mentari');
+    assert.ok(efek.some(f => f.jenis === 'lingkarMentari')); render();
+    // Pendekar Badai: sambaran tambahan = petir dari langit
+    [p, k, e1, e2] = arena('ksatria', 'AS'); e2.x = 450; efek.length = 0;
+    sambarBadai(p, p.sr, 1);
+    assert.ok(kena('Sambaran Badai', e2) && efek.some(f => f.jenis === 'petirLangit' && f.x === e2.x)); render();
+    // Penjaga Benteng: teman di dalam kubah memakai perisai terlihat & damage berkurang 40%
+    [p, k] = arena('ksatria', 'DS'); musuh.length = 0;
+    k.x = p.x + 30; k.y = p.y; p.kubahT = 3;
+    assert.ok(dalamKubah(k)); assert.equal(ATURAN_REGULER.benteng.kurang, 0.4); render();
+    // kilau jalur Skill tergambar untuk tiap peran
+    for (const pr of URUT_PERAN) for (const lv of [1, 2, 3]) gambarPahlawan(pr, 100, 100, 2, 0, 0.5, false, { lv: { skill: lv }, diam: true });
+    // tawon per sarang tidak ikut jumlah pemain: Sulit 3, Normal 2 (empat pemain)
+    for (const [kes, batas] of [['sulit', 3], ['normal', 2]]) {
+      mulaiArenaTester({ peran: 'ksatria', upgrade: {}, lawan: [], kawan: ['ksatria', 'pemanah', 'penyihir'], lawanAktif: false, kawanAktif: false,
+        medan: 'terbuka', kesulitan: kes, waktuBangkit: 2, level: 1 });
+      L.pengaliJumlah = PENGALI_JUMLAH_TIM[4] * KESULITAN[kes].jumlah; // empat pemain (tester menghitungnya sebelum kawan dipasang)
+      lahirkanSarang(L.sarang[0].k);
+      const sarang = musuh.find(e => e.jenis === 'sarang');
+      for (let i = 0; i < 400; i++) TIAP.sarang(sarang, 0.1);
+      assert.equal(sarang.anak.length, batas, kes);
+    }
+    assert.ok(!LEVEL[1].zona.filter((z, i) => L.sarang.some(s => s.k === i)).some(z => z.gelombang.flat().some(([j]) => j === 'tawon')),
+      'zona bersarang: tawon hanya dari sarang');
+    // Lv11: alat tidak sejajar Fajar (Lendi di alat tidak tertutup)
+    mulaiArenaTester({ peran: 'ksatria', upgrade: {}, lawan: [], kawan: [], lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2, level: 10 });
+    const fajar = LEVEL[10].titikPenjuru.find(t => t[2] === 'fajar');
+    assert.ok(Math.abs(L.alat.y - (fajar[1] + 0.5) * T) >= 3 * T, 'alat jauh dari baris Fajar');
+    // naskah: petunjuk musuh asing berupa pengamatan, ending pamit dulu lalu epilog bergambar sesuai kalimat
+    assert.ok(!CERITA.bangun[8].baris.some(b => b.siapa === 'ratu' && /tuas/.test(b.teks)), 'Ratu tidak tahu tuas Goblinator');
+    assert.ok(!/berangkat duluan/.test(CERITA.bos[3].baris.map(b => b.teks).join(' ')));
+    assert.ok(CERITA.bos[1].baris.some(b => /lumut, bukan alis/.test(b.teks)));
+    TOKOH.golem.gambar('marah', 0); TOKOH.golem.gambar('sedih', 0);
+    const tm = CERITA.perbatasan.tamat.baris;
+    assert.equal(tm[0].siapa, 'ratu'); assert.equal(tm[tm.length - 1].pulih, 'lembah');
+    assert.ok(tm.filter(b => b.latar === 'pulih').every(b => ['warna', 'goblin', 'lembah'].includes(b.pulih)));
+    assert.ok(tm.findIndex(b => b.latar === 'pulih') > tm.findIndex(b => b.gerbang), 'pamitan di Gerbang sebelum epilog');
+    mulaiCerita(CERITA.perbatasan.tamat);
+    for (let i = 0; i < 20 && G.cerita; i++) { for (const t of [0.2, 1, 3]) { updateCerita(t - (G.cerita.tBaris || 0)); render(); } updateCerita(5); lanjutCerita(); }
+    assert.ok(!G.cerita);
+  `);
+});
+
 test('Warisan Legenda: keduabelas Warisan aktif, tanpa Warisan tidak ada fitur spesial', () => {
   buatGame()(`
     const fitur = URUT_PERAN.flatMap(pr => URUT_WARISAN.map(j => WARISAN[pr][j].fitur));

@@ -476,7 +476,13 @@ function wajahEks(eks, cx, cy, r, o) {
     let dIn = 0; // + = sisi dalam lebih rendah
     if (eks === 'marah') dIn = s * 0.9; else if (eks === 'sedih' || eks === 'malu') dIn = -s * 0.7;
     const naik = eks === 'kaget' ? -s * 0.8 : (eks === 'bingung' && sx < 0) ? -s * 0.9 : 0;
-    ctx.beginPath(); ctx.moveTo(x - sx * s * 1.1, ay + naik + dIn); ctx.lineTo(x + sx * s * 1.1, ay + naik - dIn * 0.2); ctx.stroke();
+    if (o.alisLumut) { // Golem: "alis" = gumpalan lumut (naskah Lv1: "itu lumut, bukan alis"), tetap ikut ekspresi
+      ctx.fillStyle = o.alisLumut;
+      for (let k = 0; k < 3; k++) {
+        const q = k / 2, ax = lerp(x - sx * s * 1.1, x + sx * s * 1.1, q), ayy = lerp(ay + naik + dIn, ay + naik - dIn * 0.2, q);
+        ctx.beginPath(); ctx.arc(ax, ayy - s * 0.1, s * (0.42 + (k === 1 ? 0.12 : 0)), 0, TAU); ctx.fill();
+      }
+    } else { ctx.beginPath(); ctx.moveTo(x - sx * s * 1.1, ay + naik + dIn); ctx.lineTo(x + sx * s * 1.1, ay + naik - dIn * 0.2); ctx.stroke(); }
   }
   // mulut
   const y = cy + r * 0.42, w = r * 0.24;
@@ -561,7 +567,7 @@ function potretGolem(eks, t) {
     ctx.fillStyle = 'rgba(150,150,170,0.35)';
     for (let i = 0; i < 5; i++) { const a = t * 1.5 + i * 1.26; ctx.beginPath(); ctx.arc(Math.cos(a) * 40, -66 + Math.sin(a) * 30, 9, 0, TAU); ctx.fill(); }
   }
-  wajahEks(eks, 0, -62, 26, { mata: dirasuki ? '#8a7fd8' : '#4a3a20', pipi: false, alis: '#5a5248' });
+  wajahEks(eks, 0, -62, 26, { mata: dirasuki ? '#8a7fd8' : '#4a3a20', pipi: false, alisLumut: '#6b8f3c' });
 }
 function potretRaja(eks, t) {
   const ctx = kanvasPotret || ctxUtama();

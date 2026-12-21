@@ -577,7 +577,9 @@ function pasangMenu() {
   if (Array.isArray(k) && k.length === 4 && k.every(x => KONTROLER[x])) G.kontrol = k.slice();
   segarkanSlot();
   G.kesulitan = KESULITAN[simpanan.kesulitan] ? simpanan.kesulitan : 'mudah';
-  G.levelIdx = simpanan.level || 0;
+  // menu dibuka di level tertinggi yang sudah terbuka (pemilik 21-12-2026; dulu level yang terakhir dimainkan)
+  G.levelIdx = 0;
+  for (let i = LEVEL.length - 1; i > 0; i--) if (levelTerbuka(i)) { G.levelIdx = i; break; }
   document.querySelectorAll('#pilihKesulitan button').forEach(b => b.addEventListener('click', () => { G.kesulitan = b.dataset.k; segarkanMenu(); }));
   segarkanMenu();
   pasangKontroler();

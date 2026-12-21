@@ -141,14 +141,14 @@ const LEVEL = [
       '################################################################',
     ],
     zona: [
-      { x: 1, y: 1, w: 17, h: 12, judul: 'Sarang tawon!', gelombang: [[['goblin', 2], ['tawon', 1]]] },
+      { x: 1, y: 1, w: 17, h: 12, judul: 'Sarang tawon!', gelombang: [[['goblin', 3]]] }, // tawon dari sarang saja
       { x: 19, y: 1, w: 12, h: 21, judul: 'Lorong angin!', gelombang: [
         [['tawon', 2], ['lendir', 2]],
         [['goblin', 3], ['jamur', 2]],
       ] },
       { x: 32, y: 14, w: 16, h: 15, judul: 'Perkemahan goblin!', gelombang: [
         [['jamur', 2], ['goblin', 2]],
-        [['goblin', 3], ['tawon', 1], ['jamur', 1]],
+        [['goblin', 3], ['jamur', 2]], // tawon dari 2 sarang saja
       ] },
       { x: 51, y: 15, w: 12, h: 14, judul: 'Raja Goblin menantang!', bos: true, gelombang: [[['rajaGoblin', 1]]] },
     ],
@@ -622,7 +622,7 @@ const LEVEL = [
     // Tanpa tugu (CERITA Lv11). Perjalanan ke TIMUR menjauhi portal pulang (O, di belakang titik mulai):
     // 1 Pecahan alam (bunga, hutan gugur, pasir pasang & karang; angin) → 2 Arus yang bertabrakan (pasir isap, lumpur, kristal,
     // es; E = jembatan energi yang menyala-padam bergiliran; P = portal pendek ke pulau berikutnya setelah zona beres) →
-    // 3 Reruntuhan di langit (Q = titik tiba portal; lajur jebakan duri; a = tarikan energi) → 4 arena Arka (A = alat Arka,
+    // 3 Reruntuhan di langit (Q = titik tiba portal; lajur jebakan duri; a = tarikan energi) → 4 arena Arka (A = alat Arka di timur laut, tidak sejajar Fajar supaya Lendi di alat tidak tertutup, pemilik 21-12-2026;
     // batu u = tempat Lendi bersembunyi/mengendap). Zona bos aktif lewat adegan pertemuan (perbatasan.js), bukan tugu.
     angin: { zona: 0 },
     jebakan: { zona: [2] },
@@ -636,12 +636,12 @@ const LEVEL = [
       '~~~...........##.......~~~~~~.........~~~~~~.iiii...~~~~~~....jj.....jj....~~~~~~~~.............~~~~',
       '~~......##..........#...~~~~.qqqq..lll.~~~~..iiiic...~~~~.....jj..u..jj.a...~~~~~~...............~~~',
       '~.......#...,...,....#...~~~.qqqq..lll.EEEE..iiii..c.~~~....u.jj.....jj......~~~~............,....~~', // 5
-      '~.....,...........,......~~~.qqqq..lll.EEEE..........~~~......jj.u.u.jj..u...~~~....,..............~',
-      '~......,..,......#.......~~~.qqqq......~~~~...c......~~~...,..jj.....jj......~~~........,..........~',
+      '~.....,...........,......~~~.qqqq..lll.EEEE..........~~~......jj.u.u.jj..u...~~~....,...........AA.~',
+      '~......,..,......#.......~~~.qqqq......~~~~...c......~~~...,..jj.....jj......~~~........,.......AA.~',
       '~.....................#..~~~...........~~~~.iiiiii...~~~.....,jj.....jj......~~~...................~',
       '~.OO..........,..........1::.....c..c..~~~~.iiiiii...~~~......jj..u..jj....u.~~~...,...............~',
-      '~.OO.SS..................1:::::::::::::~~~~.iiiiiiPP.~~~.QQ...jj.....jj......3::................AA.~', // 10
-      '~....SS.........,........1:::::::::::::~~~~.iiiiiiPP.~~~.QQ...jj..a..jj.,....3::.........X......AA.~',
+      '~.OO.SS..................1:::::::::::::~~~~.iiiiiiPP.~~~.QQ...jj.....jj......3::...................~', // 10
+      '~....SS.........,........1:::::::::::::~~~~.iiiiiiPP.~~~.QQ...jj..a..jj.,....3::.........X.........~',
       '~..........,........,....1::...........~~~~.iiiiii...~~~......jj,....jj......~~~...................~',
       '~......,.....,........,..~~~..lll.qqqq.~~~~.iiiiii...~~~......jj..u..jj......~~~...................~',
       '~........,..r..r.........~~~..lll.qqqq.EEEE....c.....~~~...u..jj.....jj......~~~.....,.............~',

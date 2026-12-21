@@ -361,23 +361,19 @@ function gambarCincinPemain(p, wkt) {
   ctx.globalAlpha = 1;
   if (p.tumbang) return;
   const teduh = p.fitur.has('auraTeduh');
-  // Lv0: cincin aura tipis & samar saat diam, supaya pertambahan luas di Tudung Bunga (Lv1) terlihat
-  if (p.peranId === 'penyembuh' && p.lv.defensif === 0 && !p.bergerak && !(p.status?.stun > 0)) {
-    ctx.save(); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -wkt * 6;
-    ctx.strokeStyle = 'rgba(37,97,86,0.55)'; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.ps.jarak, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = 'rgba(205,245,180,0.9)'; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.restore();
-  }
-  if (p.peranId === 'penyembuh' && p.lv.defensif > 0 && !p.bergerak && (teduh || !(p.status?.stun > 0))) {
-    const r = p.ps.jarak;
-    ctx.fillStyle = teduh ? 'rgba(26,111,104,0.22)' : 'rgba(77,178,111,0.14)';
-    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(37,97,86,0.62)'; ctx.lineWidth = 4; ctx.stroke();
-    ctx.strokeStyle = teduh ? '#91efcb' : '#bdeba5'; ctx.lineWidth = 1.6; ctx.stroke();
-    if (teduh) for (let i = 0; i < 8; i++) {
-      const a = i * TAU / 8 + wkt * 0.12;
-      gambarDaun(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, 5, a, '#d0ffe1');
+  // Aura pulih Penyembuh saat diam. Pemilik 21-12-2026: tepi tebal mengganggu, jadi isian lembut yang memudar ke tepi,
+  // tepi tipis, dan daun kecil di tepi sebagai penanda luas (Lv0 lebih samar & sedikit daun, Tudung Bunga ke atas lebih jelas).
+  // Saat aura bekerja, efek 'aura' (denyut) yang menandainya.
+  if (p.peranId === 'penyembuh' && !p.bergerak && (teduh || !(p.status?.stun > 0))) {
+    const r = p.ps.jarak, def = p.lv.defensif > 0, w0 = teduh ? '26,140,120' : '110,205,130';
+    const g = ctx.createRadialGradient(p.x, p.y, r * 0.5, p.x, p.y, r);
+    g.addColorStop(0, 'rgba(' + w0 + ',0)'); g.addColorStop(0.88, 'rgba(' + w0 + ',' + (def ? 0.2 : 0.1) + ')'); g.addColorStop(1, 'rgba(' + w0 + ',0.05)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = teduh ? 'rgba(170,255,220,0.6)' : 'rgba(225,255,215,0.55)'; ctx.lineWidth = 1.3; ctx.stroke();
+    const n = def ? 10 : 6;
+    for (let i = 0; i < n; i++) {
+      const a = i * TAU / n + wkt * 0.13;
+      gambarDaun(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, def ? 4 : 3, a, teduh ? '#d0ffe1' : 'rgba(215,255,205,0.85)');
     }
   }
   // penanda arah hadap (= arah serangan)
@@ -515,10 +511,11 @@ function gambarJejakAngin(p) {
   ctx.restore();
 }
 
+// Lingkaran milik pemain bertepi tipis (pemilik 21-12-2026: tepi tebal mengganggu); pukulan yang tertahan ditandai riak.
 function gambarGelembungMana(x, y, r) {
-  ctx.fillStyle = 'rgba(117,217,252,0.16)'; ctx.strokeStyle = '#436eac'; ctx.lineWidth = 4;
+  ctx.fillStyle = 'rgba(117,217,252,0.18)'; ctx.strokeStyle = 'rgba(67,110,172,0.55)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#aeecff'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#aeecff'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(x, y, r - 4, -2.75, -1.7); ctx.stroke();
   ctx.beginPath(); ctx.arc(x, y, r - 4, 0.18, 0.6); ctx.stroke();
 }
@@ -528,8 +525,8 @@ function gambarSelubungBintang(x, y, r, wkt) {
   ctx.fillStyle = 'rgba(196,176,255,0.1)';
   ctx.setLineDash([5, 4]); ctx.lineDashOffset = -wkt * 8;
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-  ctx.strokeStyle = 'rgba(80,62,140,0.55)'; ctx.lineWidth = 3.2; ctx.stroke(); // tepi gelap agar terbaca di tanah terang
-  ctx.strokeStyle = '#e6dcff'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(80,62,140,0.4)'; ctx.lineWidth = 1.4; ctx.stroke(); // tepi tipis (bintang di tepi jadi penanda)
+  ctx.setLineDash([]);
   for (let i = 0; i < 4; i++) {
     const a = wkt * 0.9 + i * TAU / 4;
     gambarBintang(x + Math.cos(a) * r, y + Math.sin(a) * r, 2.6, '#f3ecff');
@@ -537,9 +534,8 @@ function gambarSelubungBintang(x, y, r, wkt) {
 }
 
 function gambarSelubungBerkah(x, y, r, wkt) {
-  ctx.fillStyle = 'rgba(255,202,112,0.14)'; ctx.strokeStyle = '#76523f'; ctx.lineWidth = 5;
+  ctx.fillStyle = 'rgba(255,202,112,0.18)'; ctx.strokeStyle = 'rgba(118,82,63,0.5)'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#ffe3a1'; ctx.lineWidth = 2; ctx.stroke();
   for (let i = 0; i < 3; i++) {
     const a = wkt * 1.6 + i * TAU / 3;
     gambarBintang(x + Math.cos(a) * r, y + Math.sin(a) * r, 4, '#fff0bc');
@@ -626,6 +622,22 @@ function gambarPahlawan(peranId, x, y, s, hadap, ayun, putih, rupa) {
   ctx.restore();
 }
 
+// Kilau jalur Skill (pemilik 21-12-2026: upgrade skill juga mengubah rupa, seperti ofensif/defensif).
+// Di ujung senjata (koordinat lokal senjata): Lv1 cahaya kecil + 1 bintang, Lv2 lebih terang + 2 bintang, Lv3 + 3 bintang berputar.
+const WARNA_KILAU_SKILL = { ksatria: '120,190,255', pemanah: '255,225,120', penyihir: '205,170,255', penyembuh: '170,255,190' };
+function kilauSkill(peranId, x, y) {
+  const lv = lvR('skill'), w = WARNA_KILAU_SKILL[peranId];
+  if (!lv || !w) return;
+  const t = performance.now() / 1000, rg = 4 + lv * 2.4 + Math.sin(t * 5) * 0.8;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, rg);
+  g.addColorStop(0, 'rgba(' + w + ',' + (0.45 + lv * 0.15) + ')'); g.addColorStop(1, 'rgba(' + w + ',0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rg, 0, TAU); ctx.fill();
+  for (let i = 0; i < lv; i++) {
+    const a = t * 2.2 + i * TAU / lv, r = 2.5 + lv * 1.6, uk = (1.4 + lv * 0.45) * (0.6 + 0.4 * Math.abs(Math.sin(t * 4 + i * 1.7)));
+    gambarBintang(x + Math.cos(a) * r, y + Math.sin(a) * r, uk, '#ffffff');
+  }
+}
+
 // Senjata: digambar searah hadap. ayun 1→0 selama animasi serang.
 function senjata(hadap, ayun, panjang, fn) {
   ctx.save();
@@ -684,6 +696,7 @@ const GAMBAR_PERAN = {
           ctx.fillStyle = '#c9f3ff'; ctx.fillRect(1, -7, 4, 2); ctx.fillRect(1, 5, 4, 2);
           if (petir) gambarBintang(p - 1, 0, 5, '#fffacb');
         }
+        kilauSkill('ksatria', p - 2, 0);
       });
       // perisai (Perisai Tangkis: lebih besar, terangkat ke depan saat diam)
       // Posisi di depan perut searah hadap (tidak diputar dari tengah badan, supaya tidak naik ke kepala).
@@ -735,6 +748,7 @@ const GAMBAR_PERAN = {
         if (atk >= 2) for (const sisi of [-1, 1]) {
           gambarBintang(9 + ujung, sisi * y, kristal ? 4.5 : 3.4, kristal ? '#d7ffff' : '#ffeaaa');
         }
+        kilauSkill('pemanah', 6 + r, 0);
       });
     },
   },
@@ -770,6 +784,7 @@ const GAMBAR_PERAN = {
         ctx.beginPath(); ctx.moveTo(-2, 4); ctx.lineTo(17, -4); ctx.stroke();
         gambarLidahApi(17, -6, 4 + ayun * 2 + (atk > 0 ? 2 : 0), biru);
         if (atk >= 2) for (const sisi of [-1, 1]) gambarLidahApi(14 + sisi * 7, -10, 3, biru);
+        kilauSkill('penyihir', 15, -3); // tongkat berkilauan
       });
       if (lvR('defensif') >= 3) { // Kedip: bintang kecil mengitari
         const a = performance.now() / 300;
@@ -813,6 +828,7 @@ const GAMBAR_PERAN = {
           if (atk >= 1) gambarBintang(18, -6, 8 + ayun, '#fff0a1');
           gambarBentukHati(18, -6, 4.5 + ayun * 1.5, atk >= 2 ? '#ff9bbb' : '#ff6f91');
         }
+        kilauSkill('penyembuh', 16, -3);
       });
     },
   },
@@ -1852,7 +1868,7 @@ function gambarEfek(f) {
     gambarJejakTebas(f, k);
   } else if (f.jenis === 'aura' || f.jenis === 'gelombangPulih') {
     const p = f.ikut || f;
-    ctx.strokeStyle = 'rgba(120,230,140,' + (0.7 * (1 - k)) + ')'; ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(150,240,165,' + (0.6 * (1 - k)) + ')'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(p.x, p.y, f.r * (0.3 + k * 0.7), 0, TAU); ctx.stroke();
   } else if (f.jenis === 'putar') {
     const p = f.ikut;

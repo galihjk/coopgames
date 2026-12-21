@@ -13,6 +13,7 @@
 // =====================================================================
 
 const SARANG_JEDA = 4.5;          // dtk antar-kelahiran tawon
+const SARANG_BATAS = { mudah: 2, normal: 2, sulit: 3 }; // tawon hidup paling banyak per sarang
 const ANGIN = { tenang: 3.4, tanda: 1.3, tiup: 2.0, kuat: 78, lindung: 2.2 * T };
 const BUAH = { pulih: 0.35, tumbuh: 28 };
 const PASANG = { surut: 9, tanda: 2.2, pasang: 6.5, turun: 1.2, hanyut: 0.45 };
@@ -44,7 +45,8 @@ function lahirkanSarang(k) {
 TIAP.sarang = function (e, dt) {
   e.lahirT -= dt; e.denyut = Math.max(0, (e.denyut || 0) - dt);
   e.anak = e.anak.filter(a => a.hidup);
-  const batas = Math.max(1, Math.round(2 * L.pengaliJumlah));
+  // Batas tawon hidup per sarang tidak ikut jumlah pemain (pemilik 21-12-2026: Sulit berempat tawon terlalu banyak)
+  const batas = Math.max(1, Math.min(SARANG_BATAS[G.kesulitan] ?? 2, Math.round(2 * L.pengaliJumlah)));
   if (e.lahirT > 0 || e.anak.length >= batas) return;
   e.lahirT = SARANG_JEDA * KES().siap;
   const s = Math.random() * TAU, a = buatMusuh('tawon', e.x + Math.cos(s) * 18, e.y + Math.sin(s) * 18, L.pengaliNyawa);

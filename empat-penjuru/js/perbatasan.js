@@ -1329,10 +1329,14 @@ function gambarMeteorArka(z) {
 }
 
 // ---------- latar cerita: Arunika kembali berwarna (ending) ----------
-// Lima panel bergiliran: Golem menyiram bunga, laut Tirta tenang, Senja & matahari terbenam, Himawan di puncak, Fajar di atas awan.
+// Baris epilog memilih gambarnya lewat `pulih` (data-cerita.js; pemilik 21-12-2026: gambar harus sesuai kalimat):
+//   'warna'  (bawaan): lima panel bergiliran (Golem, Tirta, Senja, Himawan, Fajar), mulai kelabu lalu berwarna
+//   'goblin' : Raja Goblin di samping Goblinator yang sedang diperbaiki (Benteng Goblin, Timur)
+//   'lembah' : Lendi duduk bersama Golem di Lembah Bunga
 function gambarLatarPulih(c) {
-  const t = c.tBaris || 0, a = areaPanggung();
+  const t = c.tBaris || 0, a = areaPanggung(), jenis = c.baris[c.i]?.pulih || 'warna';
   ctx.fillStyle = '#fff6dc'; ctx.fillRect(0, 0, W, H);
+  if (jenis === 'goblin' || jenis === 'lembah') { gambarPanelEpilog(jenis, t, a); return; }
   const panel = [['golem', '#bfe8ff', '#7ccf5a'], ['tirta', '#9fdcff', '#3a8ac0'], ['senja', '#ffb070', '#e8c070'], ['himawan', '#dff2ff', '#ffffff'], ['fajar', '#ffe8a8', '#cfeefd']];
   const n = panel.length, gap = 6, pw = Math.min((W - 20 - gap * (n - 1)) / n, a.h * 0.8), ph = Math.min(a.h * 0.72, pw * 1.4), x0 = W / 2 - (pw * n + gap * (n - 1)) / 2, y0 = a.y0 + 8; // teks narator di bawah panel
   panel.forEach(([nama, w1, w2], i) => {
@@ -1346,7 +1350,42 @@ function gambarLatarPulih(c) {
     if (nama === 'golem') for (let k = 0; k < 6; k++) { ctx.fillStyle = ['#ff8fb8', '#fff27a', '#ffffff'][k % 3]; ctx.beginPath(); ctx.arc(px + pw * (0.15 + k * 0.14), py + ph * 0.9, 3, 0, TAU); ctx.fill(); }
     const s = ph / 150;
     ctx.save(); ctx.translate(px + pw / 2, py + ph * 0.95); ctx.scale(s, s); TOKOH[nama].gambar('senang', t); ctx.restore();
+    // "Kabut Kelabu sirna": panel mulai kelabu & berkabut, warnanya kembali bergiliran
+    const abu = 1 - clamp((t - 0.7 - i * 0.3) / 1.1, 0, 1);
+    if (abu > 0) {
+      ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = f * abu; ctx.fillStyle = '#808080'; ctx.fillRect(px, py, pw, ph);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = f * abu * 0.45; ctx.fillStyle = '#c4c4cc';
+      for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.ellipse(px + pw * (0.2 + k * 0.3), py + ph * (0.3 + (k % 2) * 0.35) - (1 - abu) * 20, pw * 0.35, ph * 0.12, 0, 0, TAU); ctx.fill(); }
+    }
     ctx.restore();
     ctx.globalAlpha = f; ctx.strokeStyle = '#e0a92a'; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph); ctx.globalAlpha = 1;
   });
+}
+// Panel lebar epilog (gambarLatarPulih): 'goblin' = Raja Goblin & Goblinator yang diperbaiki, 'lembah' = Lendi & Golem.
+function gambarPanelEpilog(jenis, t, a) {
+  const f = clamp(t / 0.4, 0, 1), pw = Math.min(W - 40, a.h * 2), ph = Math.min(a.h * 0.74, pw * 0.56);
+  const px = W / 2 - pw / 2, py = a.y0 + 8 + (1 - f) * 12, s = ph / 150;
+  ctx.save(); ctx.globalAlpha = f; ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
+  const gr = ctx.createLinearGradient(0, py, 0, py + ph);
+  if (jenis === 'lembah') { gr.addColorStop(0, '#bfe8ff'); gr.addColorStop(1, '#7ccf5a'); }
+  else { gr.addColorStop(0, '#e8dcc2'); gr.addColorStop(1, '#9a8a70'); } // halaman Benteng Goblin (Timur)
+  ctx.fillStyle = gr; ctx.fillRect(px, py, pw, ph);
+  if (jenis === 'lembah') {
+    for (let k = 0; k < 16; k++) { // bunga di rumput
+      ctx.fillStyle = ['#ff8fb8', '#fff27a', '#ffffff'][k % 3];
+      ctx.beginPath(); ctx.arc(px + pw * (0.04 + k * 0.061), py + ph * (0.86 + (k % 3) * 0.04), 3.2, 0, TAU); ctx.fill();
+    }
+    for (const [nama, x, sk] of [['golem', 0.34, 1], ['lendi', 0.68, 0.72]]) {
+      ctx.save(); ctx.translate(px + pw * x, py + ph * 0.97); ctx.scale(s * sk, s * sk); TOKOH[nama].gambar('senang', t); ctx.restore();
+    }
+  } else {
+    ctx.strokeStyle = 'rgba(90,76,60,0.35)'; ctx.lineWidth = 1; // dinding bata benteng
+    for (let y = py + 14; y < py + ph * 0.6; y += 14) for (let x = px + ((y - py) % 28 ? 0 : 14); x < px + pw; x += 28) ctx.strokeRect(x, y, 28, 14);
+    ctx.save(); ctx.translate(px + pw * 0.66, py + ph * 0.7); ctx.scale(s * 1.25, s * 1.25);
+    GAMBAR_MUSUH.goblinator({ boneka: 'tidur', rajaKeluar: true, hadap: Math.PI }, t, 0); ctx.restore();
+    if (Math.sin(t * 6) > 0.55) gambarBintang(px + pw * 0.55, py + ph * 0.6, 6, '#fff3a0'); // "klang!" palu di mesin
+    ctx.save(); ctx.translate(px + pw * 0.28, py + ph * 0.97); ctx.scale(s * 0.85, s * 0.85); TOKOH.raja.gambar('senang', t); ctx.restore();
+  }
+  ctx.restore();
+  ctx.globalAlpha = f; ctx.strokeStyle = '#e0a92a'; ctx.lineWidth = 2; ctx.strokeRect(px, py, pw, ph); ctx.globalAlpha = 1;
 }

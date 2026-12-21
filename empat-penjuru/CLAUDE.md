@@ -125,7 +125,7 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   menggantikan cek kalah/zona di `updateAlur`, `selesaiTahan` → `SEGEL_PECAH` → `lupa` → `akhir` → `ARKA_TERSEDOT` → `runtuh` →
   `DIMENSI_RUNTUH` → `pulang` → `tamat` → `ADEGAN_KREDIT` → `selesaiLevel`). Dimensi runtuh: `L.runtuh` (lubang Hampa meluas, `gambarRuntuh`),
   `L.portalHancur`; `masukPortal` menyembunyikan pahlawan/Lendi/Penjaga (dibersihkan sebelum `selesaiLevel` & di `siapkanPerbatasan`). `AKSI_PERBATASAN` digabung ke `AKSI_CERITA`; `titikFokusCerita` (baris `fokus`);
-  latar `pulih` (`gambarLatarPulih`). Rupa `GAMBAR_MUSUH.arka`/`arkaBelenggu`/`ilusiArka` (`rupaArka`).
+  latar `pulih` (`gambarLatarPulih`; baris epilog memilih gambar lewat `pulih: 'warna'|'goblin'|'lembah'`, `gambarPanelEpilog`). Rupa `GAMBAR_MUSUH.arka`/`arkaBelenggu`/`ilusiArka` (`rupaArka`).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
   (PETA_ARUNIKA.md). `LOKASI_PETA` (10 lokasi; Lv11 bukan lokasi daratan: retakan `RETAKAN_PETA` + kotak inset `PETA_INSET`, hanya bila `perbatasanTampil`), `ISTANA_PETA`, `JALAN_PETA` (jaringan jalan;
   `rutePeta` = BFS, jadi persinggahan istana otomatis), lapisan statis di-cache per ukuran (`kanvasStatisPeta`),
@@ -238,7 +238,11 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   `p.sr`/`p.sk`/`p.ps` + tambahan angka, mengisi `p.fitur`, `p.tahan`, `p.cepat`, dan pengali umum `p.kuat`
   (tiap level jalur sedikit menaikkan dmg/hp/skill). Kode pemain WAJIB membaca `p.sr`/`p.sk`/`p.ps`/`p.tahan`/`p.cepat`,
   bukan `p.d.*`, dan mengalikan `p.kuat.dmg` (skill juga `p.kuat.skill`). Wujud: `gambarPahlawan(..., rupa)` dengan
-  `rupa = { lv, diam }`, dibaca GAMBAR_PERAN lewat `lvR(jalur)`. Bot memilih upgrade acak.
+  `rupa = { lv, diam }`, dibaca GAMBAR_PERAN lewat `lvR(jalur)`. Jalur Skill = `kilauSkill` di ujung senjata (semua peran).
+  Bot memilih upgrade acak.
+- **Lingkaran milik pemain bertepi tipis** (pemilik 21-12-2026: tepi tebal mengganggu): aura Penyembuh, perisai, kubah = isian
+  lembut + tepi tipis + hiasan kecil di tepi (daun/bintang/angin) sebagai penanda luas. Saat bekerja ditandai denyut/riak (efek),
+  bukan garis tebal permanen. Semua pemain digambar sama (tidak ada "milikku" di satu layar).
 - **Defensif Penyihir = sihir pelindung bertingkat:** Selubung Bintang (Lv1, separuh satu pukulan, 8 dtk) → Gelembung
   Mana (Lv2, satu pukulan penuh + memantulkan proyektil pemecahnya, 7 dtk) → Kedip. Selubung & Gelembung berbagi `p.gelembung`/`p.gelembungT`
   (`punyaGelembung`, `jedaGelembung`). Dulu Lv1 = Jubah Bintang (+HP); diganti karena pemilik menguji damage dan
@@ -291,7 +295,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
 - Kamera membingkai seluruh tim (termasuk yang tumbang) dalam batas zoom. `ikatTim` mencegah tim melebar melampaui
   bingkai zoom terjauh, jadi tidak ada pemain yang keluar layar.
 - **Sarang tawon = musuh diam** (`tetap: true`, kebal dorong seperti bos), lahir bersama gelombang pertama zonanya
-  dan melahirkan tawon (batas hidup ikut ukuran tim). Gelombang berikutnya baru datang setelah sarang hancur, jadi
+  dan melahirkan tawon (batas hidup `SARANG_BATAS` per kesulitan, tidak ikut ukuran tim; zona bersarang tanpa tawon di gelombangnya). Gelombang berikutnya baru datang setelah sarang hancur, jadi
   pemain harus memprioritaskannya. Sebelum zona aktif digambar sebagai sarang tidur (kelabu).
 - **Angin hanya saat zonanya aktif**, siklus tenang → tanda (garis tipis + panah di tepi asal angin, banner sekali per
   level) → tiup (mendorong pemain & musuh biasa ke samping, `gerakkan` jadi tetap kena tabrakan). Terlindung = ada
@@ -533,6 +537,8 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     tidak hilang karena sekali ketuk. Ketuk = mempercepat, Lewati = ke penutup, penutup ditutup hanya oleh ketukan setelah jeda. Teks di
     `CERITA.kredit`; tim & perjalanan diisi otomatis. Ketukan layar/tombol skill/HP diteruskan ke `G.sinema.ketuk`/`lewati` (input.js,
     kontroler.js). Dilewati tanpa pemain manusia atau tester tanpa "Putar cerita".
+  - **Ending** (21-12-2026): pamitan di Gerbang dulu, baru epilog bergambar sesuai kalimat (latar `pulih`). Alat Arka (`A`) di timur
+    laut arena, tidak sejajar titik Fajar, supaya Lendi di alat (adegan `lupa`) tidak tertutup Penjaga ukuran penuh.
   - **Fase segel** tanpa bar HP dan tanpa game over (`e.d.abadi`: damage ditampung di `e.serap`). Kemajuan = damage dibanding porsi
     nyawa Arka; tiap tahap dunia dijeda dan Lendi disorot (`sorotLendi`). Tahap akhir segel pecah (`SEGEL_PECAH`) dan Arka BEBAS dulu,
     baru Lendi beraksi (ide pemilik: disangka Arka menang). Penjaga ikut menyerang (`updateSerbuPenjaga`)

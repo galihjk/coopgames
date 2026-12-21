@@ -299,8 +299,15 @@ const SERANG = {
 };
 // Pendekar Mentari (Warisan K-AD): petir ketiga juga melepas gelombang cahaya ke depan yang menembus semua musuh.
 // Ksatria dan teman yang dilewati gelombang mendapat Restu Mentari (damage diterima berkurang, bukan kebal).
+// Pemilik 21-12-2026: gelombang juga melingkar di sekitar Ksatria (m.lingkar), efeknya sama dengan gelombang ke depan.
 function lepasGelombangMentari(p, s, kuat) {
   const m = ATURAN_REGULER.mentari, c = Math.cos(p.hadap), sn = Math.sin(p.hadap);
+  for (const e of musuh) {
+    if (!e.hidup || jarak(p, e) > m.lingkar + e.r || !batasTempurBebas(p, e)) continue;
+    lukaiMusuh(e, s.dmg * m.dmg * kuat, p, null, null, { keterangan: 'Lingkar Mentari' });
+  }
+  for (const q of tim) if (q !== p && !q.tumbang && jarak(p, q) <= m.lingkar + q.r && batasTempurBebas(p, q)) beriRestuMentari(q);
+  efek.push({ jenis: 'lingkarMentari', x: p.x, y: p.y, r: m.lingkar, t: 0, tMax: 0.5 });
   peluru.push({
     pihak: 'tim', dari: p, pangkal: { x: p.x, y: p.y }, x: p.x + c * (p.r + 6), y: p.y + sn * (p.r + 6),
     vx: c * m.laju, vy: sn * m.laju, dmg: s.dmg * m.dmg * kuat, umur: m.jarak / m.laju,

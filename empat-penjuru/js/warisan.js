@@ -43,7 +43,10 @@ function sambarBadai(p, s, kuat) {
     kena.push(e);
     if (jarak(p, e) <= s.jarak + e.r) continue; // sudah kena tebasan 360°
     lukaiMusuh(e, s.dmg * a.dmgSambar * kuat, p, null, null, { keterangan: 'Sambaran Badai' });
-    efek.push({ jenis: 'sambarWarisan', ax: p.x, ay: p.y - 8, bx: e.x, by: e.y, warna: '#fff178', t: 0, tMax: 0.3 });
+    // pemilik 21-12-2026: sambaran kurang terasa → petir jatuh dari langit ke sasaran (+ kilat & getar kecil)
+    efek.push({ jenis: 'petirLangit', x: e.x, y: e.y, t: 0, tMax: 0.42 });
+    for (let k = 0; k < 6; k++) partikel.push(percikan(e.x, e.y - 4, '#fff178', 120));
+    G.goyang = Math.max(G.goyang || 0, 0.12);
   }
 }
 // Pendekar Badai · S: pusaran petir mengikuti Ksatria (boleh bergerak), menarik; sambaran pertama per musuh = stun.
@@ -368,6 +371,26 @@ function garisPetir(ax, ay, bx, by, warna, lebar, acakSeed) {
 function gambarEfekWarisan(f, k) {
   const wkt = performance.now() / 1000, a = 1 - k;
   switch (f.jenis) {
+    case 'petirLangit': { // Pendekar Badai: petir dari atas layar ke sasaran, cahaya di tanah
+      const tinggi = 240, al = Math.min(1, a * 2);
+      ctx.save(); ctx.globalAlpha = al;
+      garisPetir(f.x + 18, f.y - tinggi, f.x, f.y - 4, '#fff178', 5, f.x * 0.37);
+      garisPetir(f.x + 12, f.y - tinggi * 0.6, f.x - 14, f.y - tinggi * 0.25, '#fff7b0', 2.2, f.y);
+      const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, 30);
+      g.addColorStop(0, 'rgba(255,250,200,0.8)'); g.addColorStop(1, 'rgba(255,240,120,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(f.x, f.y, 30, 15, 0, 0, TAU); ctx.fill();
+      ctx.restore(); return true;
+    }
+    case 'lingkarMentari': { // Pendekar Mentari: gelombang cahaya melingkar dari Ksatria
+      const r = f.r * (0.25 + 0.75 * k);
+      ctx.save(); ctx.globalAlpha = a;
+      const g = ctx.createRadialGradient(f.x, f.y, r * 0.6, f.x, f.y, r);
+      g.addColorStop(0, 'rgba(255,240,170,0)'); g.addColorStop(1, 'rgba(255,240,170,0.45)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = 2.5; ctx.stroke();
+      for (let i = 0; i < 8; i++) { const s = i * TAU / 8 + k; gambarBintang(f.x + Math.cos(s) * r, f.y + Math.sin(s) * r, 3, '#fffbe0'); }
+      ctx.restore(); return true;
+    }
     case 'sambarWarisan':
       ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.8); garisPetir(f.ax, f.ay, f.bx, f.by, f.warna, 4, f.bx); ctx.restore(); return true;
     case 'badaiPutar': {
@@ -491,11 +514,18 @@ function gambarPemainWarisan(p, wkt) {
   if (p.kubahT > 0) { // kubah pelindung Penjaga Benteng: angin berputar di tepi
     const R = AW().benteng.kubah, al = Math.min(1, p.kubahT / 0.5);
     ctx.save(); ctx.globalAlpha = al;
-    ctx.fillStyle = 'rgba(190,240,225,0.14)'; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,200,180,0.8)'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = 'rgba(190,240,225,0.16)'; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,200,180,0.55)'; ctx.lineWidth = 1.5; ctx.stroke(); // tepi tipis, angin di tepi = penanda
     ctx.strokeStyle = '#e8fff6'; ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) { const s = wkt * 2.2 + i * TAU / 6; ctx.beginPath(); ctx.arc(p.x, p.y, R - 4, s, s + 0.45); ctx.stroke(); }
     ctx.restore();
+  }
+  if (!p.tumbang && dalamKubah(p)) { // perisai kubah Penjaga Benteng di badan tiap anggota tim di dalamnya (damage berkurang)
+    ctx.save(); ctx.fillStyle = 'rgba(200,255,235,0.2)'; ctx.strokeStyle = 'rgba(235,255,248,0.85)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(p.x, p.y - 3, p.r + 6, 0, TAU); ctx.fill(); ctx.stroke();
+    const sx = p.x + p.r + 2, sy = p.y - p.r - 6; // lencana perisai kecil
+    ctx.fillStyle = '#7fd8bf'; ctx.beginPath(); ctx.moveTo(sx - 4, sy - 4); ctx.lineTo(sx + 4, sy - 4); ctx.lineTo(sx + 4, sy); ctx.quadraticCurveTo(sx, sy + 6, sx - 4, sy); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
   }
   if (p.badaiHijauT > 0) { // awan badai hijau kecil di atas Druid
     ctx.save(); ctx.globalAlpha = Math.min(1, p.badaiHijauT);
