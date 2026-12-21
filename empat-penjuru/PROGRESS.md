@@ -1,5 +1,18 @@
 # Progres Empat Penjuru
 
+## Upgrade rahasia "Puncak Legenda" · 22 Desember 2026 (WIB)
+
+- Syarat: Ofensif, Defensif, Skill Lv3 tanpa Warisan → di upgrade ke-10 muncul kartu ke-4 (✦ Puncak Legenda) di samping
+  ketiga Warisan. Tidak tampil sebelum syaratnya terpenuhi. Bot dan slot kosong tidak memilihnya.
+- Efek = gabungan ketiga Warisan peran itu: **Panglima Cakrawala**, **Pemanah Semesta**, **Mahapenyihir Semesta**,
+  **Resi Semesta**. Kubah Penjaga Benteng dan Restu Mentari tidak lagi bertumpuk (potongan terbesar dipakai).
+- Rupa: badan emas-putih, hiasan Warisan AD, cincin tiga warna (oranye/biru/ungu) berputar di kaki.
+- Simulasi (damage/dtk · daya tahan dtk), Warisan terbaik → rahasia: Ksatria 558·240 → 717·240+, Pemanah 306·88 → 338·222,
+  Penyihir 722·33 → 779·28, Penyembuh 90·49 → 110·37. Ksatria paling melonjak damage-nya; pantau saat playtest.
+- Uji: harness 146/146 (`--edge`), tes baru (opsi kartu ke-4, bot tidak memilih, fitur gabungan, kubah+Restu, rupa);
+  screenshot layar upgrade 4 kartu dan rupa keempat peran. **Belum diuji di HP.**
+
+
 ## Diskusi upgrade putaran kedua: meteor, aura, naga, pencapit, rupa Bintang · 22 Desember 2026 (WIB)
 
 Dokumen diskusi: https://claude.ai/artifact/3cbJhmtY5BDctDhdYJbYTS

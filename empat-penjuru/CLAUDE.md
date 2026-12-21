@@ -576,6 +576,11 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   Revive otomatis Peri (`periDekat`) memakai jangkauan aura pulih yang terlihat (`ps.jarak`), bukan angka terpisah: dulu
   110 px < aura 135 px sehingga teman di tepi aura tidak bangkit. Petak kristal `c` digambar di semua level (dulu hanya
   gaya `gua`, sehingga 9 kristal Lv11 padat tapi tak terlihat).
+  **Upgrade rahasia** (22-12-2026) = pasangan keempat `RAHASIA = 'ADS'` di `PASANGAN_WARISAN` (syarat ketiga jalur Lv3),
+  jadi semua alur Warisan (opsi, snapshot, tester, kredit, Tanda, `namaSkill`) ikut tanpa cabang khusus. `fitur`-nya berupa
+  daftar ketiga fitur Warisan (`pasangKuat` menerima string atau array). Bot/slot kosong menyaring lewat `opsiBot` (ui.js).
+  Gaya kartu `GAYA_RAHASIA` (✦, "Puncak Legenda"). Rupa: `RUPA_WARISAN[peran].ADS` = cincin tiga warna + hiasan AD; Ksatria
+  memakai rupa Mentari (`mentariR`). Kubah & Restu Mentari tidak bertumpuk (`lukaiPemain`, potongan terbesar).
   Naga (22-12-2026): `p.naga.mode` orbit → sambar (terbang pelan ke musuh terdekat, ganti sasaran bila mati) → pulang;
   posisi kepala `n.x/n.y`, badan = `n.jejak`; sentuhan kepala ATAU badan = luka berkala per musuh. Naga biru = peluru
   lurus ke titik (umur = jarak/laju, meledak saat umur habis), tidak memakai `kejar`. Rupa naga `gambarNaga` dipakai orbit

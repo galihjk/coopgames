@@ -370,7 +370,7 @@ function pasangArenaTester() {
     });
     const p = pemainSlot(0);
     const build = URUT_JALUR.filter(j => p.lv[j]).map(j => JALUR[j].nama + ' Lv' + p.lv[j]);
-    if (punyaWarisan(p.lv)) build.push(GAYA_WARISAN.ikon + ' ' + WARISAN[p.peranId][p.lv.warisan].nama);
+    if (punyaWarisan(p.lv)) build.push(gayaUpgrade(p.lv.warisan).ikon + ' ' + WARISAN[p.peranId][p.lv.warisan].nama);
     const skenario = L.tester.arenaDummy ? musuh.length + ' lawan dummy' : L.def.nama;
     $('Skenario').textContent = [p.d.nama, ...build, skenario, (tim.length - 1) + ' kawan'].join(' · ');
     L.tester.laju = Number($('Laju').value);

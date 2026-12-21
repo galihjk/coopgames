@@ -710,15 +710,18 @@ function lukaiPemain(p, dmg, dariX, dariY, dorong, pengaliTim = L.pengaliKerusak
     efek.push({ jenis: 'segelBerkah', ikut: p, teduh: true, t: 0, tMax: 0.4 });
   }
   // Kubah Penjaga Benteng: teman (dan Ksatria) di dalam kubah menerima damage lebih kecil (warisan.js)
+  // Restu Mentari (Pendekar Mentari): damage diterima berkurang selama restu berlaku.
+  // Kubah dan Restu TIDAK bertumpuk: dipakai potongan terbesar (pemilik 22-12-2026; Panglima Cakrawala punya keduanya).
+  let potong = 0;
   if (dalamKubah(p)) {
-    dmg *= 1 - ATURAN_REGULER.benteng.kurang; tertahan = true;
+    potong = ATURAN_REGULER.benteng.kurang; tertahan = true;
     efek.push({ jenis: 'segelBerkah', ikut: p, teduh: true, t: 0, tMax: 0.4 });
   }
-  // Restu Mentari (Pendekar Mentari): damage diterima berkurang selama restu berlaku
   if (p.mentariT > 0) {
-    dmg *= 1 - ATURAN_REGULER.mentari.kurang; tertahan = true;
+    potong = Math.max(potong, ATURAN_REGULER.mentari.kurang); tertahan = true;
     efek.push({ jenis: 'segelBerkah', ikut: p, mentari: true, t: 0, tMax: 0.4 });
   }
+  dmg *= 1 - potong;
   dmg = Math.max(1, Math.round(dmg));
   const hpSebelum = p.hp;
   p.hp -= dmg; p.kebal = 0.35;

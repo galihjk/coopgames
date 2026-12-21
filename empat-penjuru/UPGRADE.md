@@ -5,7 +5,7 @@
 ## 1. Progres dan prinsip
 
 - Empat peran, masing-masing 3 jalur (ATK/ofensif, DEF/defensif, SKILL) × 3 tingkat, serta 3 alternatif Warisan Legenda. Total 36 reguler + 12 spesial = 48 definisi.
-- Tiap tingkat harus dibeli berurutan pada jalurnya. Satu tugu memberi satu pilihan per slot; tidak wajib komposisi empat peran. Kesempatan ke-7 paling awal untuk spesial (dua jalur Lv3). Spesial memakai satu kesempatan; maksimal satu per build. Jika ketiga jalur Lv3 sebelum memilih, ketiga alternatif tersedia. Tidak ada spesial gratis.
+- Tiap tingkat harus dibeli berurutan pada jalurnya. Satu tugu memberi satu pilihan per slot; tidak wajib komposisi empat peran. Kesempatan ke-7 paling awal untuk spesial (dua jalur Lv3). Spesial memakai satu kesempatan; maksimal satu per build. Jika ketiga jalur Lv3 sebelum memilih, ketiga alternatif tersedia **ditambah upgrade rahasia** (lihat di bawah). Tidak ada spesial gratis.
 - Level 10: 9 reguler + 1 spesial sebelum Sang Pemudar. Level 11: build penuh, tidak ada tugu/upgrade. Jatah pra-level ketika mulai langsung dari menu mengikuti jumlah tugu yang seharusnya sudah dilalui; Lv11 tepat 10, tidak 11. Jangan memberi ulang poin saat retry. Pertahankan aturan snapshot, reset, pemilihan bot dan slot kosong serta save lama.
 - ATK+DEF memberi dua efek pasif tanpa aktivasi skill. ATK+SKILL memperkuat serangan biasa dan skill; DEF+SKILL memperkuat pertahanan pasif dan skill. Efek reguler kumulatif kecuali penggantian disebutkan. Pertahankan bonus angka dan perubahan rupa yang masih cocok. Tidak ada tombol tambahan; serangan saat diam dan double-tap tetap.
 - Jangan nerf dengan menghapus konsep spesial sebelum mencoba; tiap spesialisasi harus terasa kuat dalam aspek berbeda. Balancing damage, radius, durasi, cooldown, target cap, biaya performa dan ko-op melalui playtest. Nama kemampuan mengikuti tabel, nama kerja spesial dapat disempurnakan dengan persetujuan.
@@ -87,13 +87,24 @@ Serangan dasar sinar cahaya; aura pulih saat diam dan revive normal lebih cepat.
 | H-AS | Druid Badai | A: Tombak ketiga memicu petir hijau berantai melukai musuh dan memulihkan teman. S: seluruh efek Berkah, perisai dan Taman tetap; tambahan badai petir hijau mengikuti Druid, memberi mini-stun. Taman tetap pada lokasi cast. |
 | H-DS | Peri Kehidupan | D: teman tumbang di dalam lingkaran aura Peri yang hidup menjalani revive otomatis (jangkauan = aura yang terlihat; untaian cahaya dari Peri + cincin kelopak menunjukkan progres), setelah bangkit mendapat shield singkat; Bunga Kehidupan tetap untuk diri sendiri. S: seluruh Berkah tetap dan semua teman tumbang dalam jangkauan bangkit instan dengan sebagian HP; Taman juga menjalankan revive otomatis di areanya. Sayap memungkinkan melayang melewati air dan rintangan rendah tanpa penalti gerak medan ringan, bukan tembok, jurang atau gerbang terkunci. Tetap dapat diserang. |
 
+## 5b. Upgrade rahasia (Puncak Legenda)
+
+Keputusan pemilik 22-12-2026. Syarat: ketiga jalur Lv3 **tanpa** Warisan, jadi baru muncul di upgrade ke-10 sebagai kartu ke-4 di samping ketiga Warisan. Benar-benar tersembunyi: tidak tampil di mana pun sebelum syaratnya terpenuhi. Efek: **gabungan ketiga Warisan peran itu** (AD + AS + DS), dengan rupa sendiri (badan emas-putih, hiasan Warisan AD, cincin tiga warna di kaki). Bot dan slot kosong tidak memilihnya. Harga yang dibayar: melewati Lv7–Lv9 tanpa Warisan, sehingga kekuatannya hanya terasa di bos Lv10 dan Lv11.
+
+| Kode | Nama | Isi | Catatan |
+|---|---|---|---|
+| K-ADS | Panglima Cakrawala | Pendekar Mentari + Pendekar Badai + Penjaga Benteng | Kubah dan Restu Mentari tidak bertumpuk: dipakai potongan terbesar. |
+| P-ADS | Pemanah Semesta | Pemburu Rimba + Pemanah Bintang + Penjaga Hutan | Penuh. |
+| M-ADS | Mahapenyihir Semesta | Penyihir Naga + Penyihir Bintang Jatuh + Penyihir Waktu | Penuh. |
+| H-ADS | Resi Semesta | Pendeta Mentari + Druid Badai + Peri Kehidupan | Penuh; kekuatan pemulihan tim perlu diuji bersama. |
+
 ### Peri dan balancing revive
 
 Jangan menghilangkan kemampuan Peri karena tampak OP di atas kertas. Kandidat balancing: revive otomatis memerlukan waktu, HP bangkit sebagian, revive instan mengikuti cooldown Berkah, Bunga tetap sekali per level, beberapa Peri tidak menumpuk percepatan otomatis tanpa batas. Besar progres tambahan Berkah biasa, durasi revive otomatis/taman, HP bangkit, shield, dan interaksi revive bersamaan harus ditetapkan saat implementasi dengan uji solo dan tim. Usulan cleanse Berkah dasar dari v3 **belum disetujui**, jangan implementasikan diam-diam.
 
 ## 6. Kriteria penerimaan
 
-- 48 definisi unik; 9 reguler/3 spesial per peran. Uji syarat ke-7, pilihan semua jalur Lv3, reset, snapshot, retry, ganti peran, mulai langsung Lv10/11, bot dan slot kosong. Semua pemain akhir Lv10 memiliki 10 slot, hanya satu spesial.
+- 52 definisi unik; 9 reguler/3 spesial/1 rahasia per peran. Uji syarat ke-7, pilihan semua jalur Lv3, reset, snapshot, retry, ganti peran, mulai langsung Lv10/11, bot dan slot kosong. Semua pemain akhir Lv10 memiliki 10 slot, hanya satu spesial.
 - Uji setiap kemampuan yang diubah: trigger tepat, cooldown, kekebalan, sumber damage, interaksi dinding, status, visual siap, tidak double-hit karena frame, tidak memicu rekursi counter/chain tanpa batas. Perubahan rupa cocok dengan efek.
 - Uji semua 12 spesial sendiri dan kombinasi tim, kelas duplikat, solo semua kelas, 1–4 tokoh, tiga kesulitan. Uji dengan fixture build penuh tanpa harus membuat Level 11 dahulu; fixture hanya alat uji, bukan shortcut pemain.
 - Pertahankan semua regresi baseline dan matriks bot; update kartu, deskripsi, pohon upgrade, HUD, kontroler HP, bot dan animasi sesuai kemampuan sebenarnya. Tidak mengubah angka reguler yang tak berkaitan tanpa alasan dan catatan.

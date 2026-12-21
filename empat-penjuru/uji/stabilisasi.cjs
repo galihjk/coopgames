@@ -1770,13 +1770,14 @@ test('Tahap 5A · satu Warisan paling awal pilihan ketujuh, 48 definisi dan bata
       for (let i = 0; i < 3; i++) assert.equal(ambilUpgrade(peran, lv, 'skill', 10), true);
       assert.equal(totalLv(lv), 10); assert.deepEqual(opsiUpgrade(peran, lv, 11), []);
       assert.equal(daftarUpgrade(peran, lv).at(-1).u.id, WARISAN[peran].AD.id);
-      assert.deepEqual(opsiUpgrade(peran, { ofensif: 3, defensif: 3, skill: 3 }, 10), ['AD', 'AS', 'DS']);
+      assert.deepEqual(opsiUpgrade(peran, { ofensif: 3, defensif: 3, skill: 3 }, 10), ['AD', 'AS', 'DS', 'ADS'], 'upgrade rahasia = kartu ke-4');
+      assert.deepEqual(opsiUpgrade(peran, { ofensif: 3, defensif: 3, skill: 2 }, 10), ['skill', 'AD']);
       for (const j of URUT_WARISAN) {
         nama.add(WARISAN[peran][j].nama);
         idWarisan.add(WARISAN[peran][j].id);
       }
     }
-    assert.equal(nama.size, 48); assert.equal(idWarisan.size, 12);
+    assert.equal(nama.size, 52); assert.equal(idWarisan.size, 16);
     assert.deepEqual(salinBuild({ ofensif: 3, defensif: 2, skill: 3, warisan: 'AD' }), { ofensif: 3, defensif: 2, skill: 3, warisan: null });
   `);
 });
@@ -1802,14 +1803,16 @@ test('Tahap 5A · jatah Lv10 dan ritual kesepuluh lewat keyboard serta sentuh, r
     taruhTim(L.tugu);
     mulaiTugu(); selesaikanSinema();
     assert.equal(G.mode, 'upgrade');
-    assert.deepEqual(G.up.opsi[0], ['AD', 'AS', 'DS']);
-    assert.deepEqual(G.up.opsi[2], ['AD', 'AS', 'DS']);
+    assert.deepEqual(G.up.opsi[0], ['AD', 'AS', 'DS', 'ADS']);
+    assert.deepEqual(G.up.opsi[2], ['AD', 'AS', 'DS', 'ADS']);
     tombolUpgrade(0, 'kanan'); tombolUpgrade(0, 'skill');
     ketukKartuUji(2, areaUpgrade(tataPanel(2)), 'DS', G.up.opsi[2], ketukUpgrade);
     assert.deepEqual(totalSlot(), [9, 9, 9, 9]);
     updateUpgrade(0.71);
     assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
     assert.equal(pemainSlot(0).lv.warisan, 'AS');
+    assert.ok(G.upgrade[1].warisan && G.upgrade[1].warisan !== 'ADS' && G.upgrade[3].warisan !== 'ADS', 'bot & slot kosong tidak memilih upgrade rahasia');
+    for (let i = 0; i < 40; i++) assert.notEqual(acak(opsiBot(['AD', 'AS', 'DS', 'ADS'])), 'ADS');
     assert.equal(pemainSlot(2).lv.warisan, 'DS');
     assert.equal(G.upgradeSblm[2].warisan, null);
     assert.equal(G.sinema.nama.find(a => a.p.slot === 2).teks, 'Penyihir Waktu');
@@ -1886,7 +1889,7 @@ test('Tahap 5A · mulai langsung Lv11, reset, ganti peran dan slot kosong memaka
     G.kontrol = ['hp', 'kosong', 'bot', 'kosong']; segarkanSlot(); resetUpgrade();
     mulaiPilih(); tombolPilih(0, 'skill');
     for (let i = 0; i < 9; i++) tombolPilih(0, 'skill');
-    assert.deepEqual(opsiPraLevel(0), ['AD', 'AS', 'DS']);
+    assert.deepEqual(opsiPraLevel(0), ['AD', 'AS', 'DS', 'ADS']);
     tombolPilih(0, 'kanan'); tombolPilih(0, 'skill');
     assert.deepEqual(totalSlot(), [10, 10, 10, 10]);
     tombolPilih(0, 'skill'); // batal siap
@@ -3149,7 +3152,7 @@ const fixtureWarisan = `
     p.x = 300; p.y = 240; p.hadap = 0; k.x = 300; k.y = 300;
     musuh.forEach((e, i) => { e.x = 335 + i * 70; e.y = 240; e.vx = e.vy = 0; });
     for (const q of tim) { q.vx = q.vy = 0; IN[q.slot].mx = IN[q.slot].my = 0; }
-    assert.ok(p.fitur.has(WARISAN[peran][j].fitur), 'fitur ' + WARISAN[peran][j].fitur + ' terpasang');
+    assert.ok([].concat(WARISAN[peran][j].fitur).every(f => p.fitur.has(f)), 'fitur ' + WARISAN[peran][j].fitur + ' terpasang');
     return [p, k, ...musuh];
   };
   const jalan = (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { maju(dt * 1000); updateWarisan(dt); updateJadwal(dt); updatePeluru(dt); updateEfek(dt); } };
@@ -3304,16 +3307,42 @@ test('Kristal padat (c) tergambar di setiap level yang memakainya (Lv11 dulu tak
 
 test('Warisan Legenda: keduabelas Warisan aktif, tanpa Warisan tidak ada fitur spesial', () => {
   buatGame()(`
-    const fitur = URUT_PERAN.flatMap(pr => URUT_WARISAN.map(j => WARISAN[pr][j].fitur));
+    const BIASA = URUT_WARISAN.filter(j => j !== RAHASIA);
+    const fitur = URUT_PERAN.flatMap(pr => BIASA.map(j => WARISAN[pr][j].fitur));
     assert.equal(fitur.length, 12); assert.ok(fitur.every(Boolean)); assert.equal(new Set(fitur).size, 12);
+    for (const pr of URUT_PERAN) assert.deepEqual(WARISAN[pr][RAHASIA].fitur, BIASA.map(j => WARISAN[pr][j].fitur), 'rahasia = gabungan ketiga Warisan');
     for (const pr of URUT_PERAN) {
       const biasa = buatPemain(0, pr, false, { ofensif: 3, defensif: 3, skill: 3, warisan: null });
-      for (const j of URUT_WARISAN) assert.ok(!biasa.fitur.has(WARISAN[pr][j].fitur));
-      for (const j of URUT_WARISAN) {
+      for (const j of BIASA) assert.ok(!biasa.fitur.has(WARISAN[pr][j].fitur));
+      for (const j of BIASA) {
         const q = buatPemain(0, pr, false, { ofensif: 3, defensif: 3, skill: 3, warisan: j });
-        assert.deepEqual(URUT_WARISAN.filter(w => q.fitur.has(WARISAN[pr][w].fitur)), [j]);
+        assert.deepEqual(BIASA.filter(w => q.fitur.has(WARISAN[pr][w].fitur)), [j]);
       }
+      const r = buatPemain(0, pr, false, { ofensif: 3, defensif: 3, skill: 3, warisan: RAHASIA });
+      assert.deepEqual(BIASA.filter(w => r.fitur.has(WARISAN[pr][w].fitur)), BIASA, 'upgrade rahasia memasang ketiga fitur');
+      assert.equal(namaSkill(r), WARISAN[pr][RAHASIA].nama + '!');
+      assert.equal(buatPemain(0, pr, false, { ofensif: 3, defensif: 3, skill: 2, warisan: RAHASIA }).lv.warisan, null, 'tanpa A3 D3 S3 tidak sah');
     }
+  `);
+});
+
+test('Upgrade rahasia: gabungan tiga Warisan per peran, kubah & Restu Mentari tidak bertumpuk, rupa tergambar', () => {
+  buatGame()(`
+    ${fixtureWarisan}
+    let [p, k, e1] = arena('ksatria', RAHASIA, ['penyihir']);
+    assert.ok(['mentari', 'badai', 'benteng'].every(f => p.fitur.has(f)));
+    k.x = p.x; k.y = p.y; p.kubahT = 3; // penyihir (tanpa Gelembung) di dalam kubah Panglima
+    k.gelembung = false; k.selubung = false;
+    const uji = restu => { k.hp = k.hpMax; k.kebal = 0; k.mentariT = restu ? 2 : 0; const h = k.hp; lukaiPemain(k, 40, k.x - 30, k.y, 0, 1, { jenis: 'proyektil' }); return h - k.hp; };
+    const kubah = uji(false), keduanya = uji(true);
+    p.kubahT = 0; const restu = uji(true), polos = uji(false);
+    assert.ok(kubah < polos && restu < polos, 'masing-masing memotong damage');
+    assert.equal(keduanya, kubah, 'kubah + Restu = potongan terbesar saja, tidak bertumpuk');
+    render();
+    for (const pr of URUT_PERAN) gambarPahlawan(pr, 100, 100, 2, 0, 0, false, { lv: { ofensif: 3, defensif: 3, skill: 3, warisan: RAHASIA }, diam: true });
+    [p] = arena('penyihir', RAHASIA); updatePemainWarisan(p, 0.1); render(); gambarPemainWarisan(p, 0);
+    assert.ok(p.naga, 'Mahapenyihir: naga ikut');
+    [p] = arena('pemanah', RAHASIA); [p] = arena('penyembuh', RAHASIA);
   `);
 });
 
@@ -4178,7 +4207,7 @@ if (process.argv.includes('--edge')) {
       telegraf: [true, false], ombak: [true, false], perangkap: [true, false], pelepasan: [false, true],
       kristal: [true, false], taman: [true, false], parry: [true, false], slow: [true, false],
       tajam: [false, true], riakMana: [true, false],
-      build: [['AD', 'AS', 'DS'], 'AS', 10],
+      build: [['AD', 'AS', 'DS', 'ADS'], 'AS', 10],
     });
     t.diagnostic(JSON.stringify(laporan));
   });

@@ -738,6 +738,28 @@ const RUPA_WARISAN = {
     } },
   },
 };
+// Upgrade rahasia (ADS, pemilik 22-12-2026): badan emas-putih, hiasan Warisan AD peran itu, dan cincin tiga warna jalur
+// (Ofensif oranye, Defensif biru, Skill ungu) yang berputar di kaki. Ksatria memakai rupa Pendekar Mentari (mentariR).
+for (const peran of ['ksatria', 'pemanah', 'penyihir', 'penyembuh']) {
+  (WARNA_BADAN_WARISAN[peran] ||= {}).ADS = '#f6ecd0';
+  const ad = RUPA_WARISAN[peran].AD || {};
+  RUPA_WARISAN[peran].ADS = {
+    belakang(h, kanan) { gambarCincinRahasia(); ad.belakang?.(h, kanan); },
+    kepala(h, kanan) { gambarCincinRahasia(true); ad.kepala?.(h, kanan); },
+  };
+}
+// depan = hanya separuh depan cincin (di bawah garis tengah elips), digambar lagi di atas badan supaya tidak tertutup.
+function gambarCincinRahasia(depan) {
+  const w = performance.now() / 1000;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 2.2;
+  if (depan) { ctx.beginPath(); ctx.rect(-30, 12, 60, 20); ctx.clip(); }
+  ['#ff7a4a', '#4a8aff', '#b05ae8'].forEach((warna, i) => {
+    const s = w * 1.8 + i * TAU / 3;
+    ctx.strokeStyle = warna; ctx.shadowColor = warna; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.ellipse(0, 12, 16, 6, 0, s, s + TAU / 3 - 0.35); ctx.stroke();
+  });
+  ctx.restore();
+}
 // Dipanggil gambarPahlawan; lapisan = 'belakang' | 'kepala'.
 function gambarRupaWarisan(peranId, lapisan, hadap, kanan) {
   if (!punyaWarisan(RUPA.lv)) return;

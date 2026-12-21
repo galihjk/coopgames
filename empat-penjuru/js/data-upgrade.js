@@ -139,29 +139,38 @@ const PASANGAN_WARISAN = {
   AD: ['ofensif', 'defensif'],
   AS: ['ofensif', 'skill'],
   DS: ['defensif', 'skill'],
+  // Upgrade rahasia (pemilik 22-12-2026): ketiga jalur Lv3 TANPA Warisan → di upgrade ke-10 muncul kartu ke-4 yang
+  // menyatukan ketiga Warisan peran itu. Tersembunyi: tidak tampil di mana pun sebelum syaratnya terpenuhi. Bot tidak memilihnya.
+  ADS: ['ofensif', 'defensif', 'skill'],
 };
+const RAHASIA = 'ADS';
 const URUT_WARISAN = Object.keys(PASANGAN_WARISAN);
 const GAYA_WARISAN = { ikon: '◆', warna: '#966316' };
+const GAYA_RAHASIA = { ikon: '✦', warna: '#7a3fc0' };
 const WARISAN = {
   ksatria: {
     AD: { id: 'K-AD', nama: 'Pendekar Mentari', ket: 'Petir ketiga melepas gelombang cahaya yang menembus musuh dan melindungi teman', fitur: 'mentari' },
     AS: { id: 'K-AS', nama: 'Pendekar Badai', ket: 'Petir ketiga menyambar musuh lain. Putaran jadi pusaran petir yang ikut bergerak', fitur: 'badai' },
     DS: { id: 'K-DS', nama: 'Penjaga Benteng', ket: 'Tangkisan melepas hembusan angin. Sesudah Putaran, kubah melindungi tim & membelokkan proyektil', fitur: 'benteng' },
+    ADS: { id: 'K-ADS', nama: 'Panglima Cakrawala', ket: 'Menyatukan Pendekar Mentari, Pendekar Badai, dan Penjaga Benteng', fitur: ['mentari', 'badai', 'benteng'] },
   },
   pemanah: {
     AD: { id: 'P-AD', nama: 'Pemburu Rimba', ket: 'Elang menyambar saat kristal pecah, berjalan menebar jebakan', fitur: 'rimba' },
     AS: { id: 'P-AS', nama: 'Pemanah Bintang', ket: 'Kristal pecah jadi serpihan bintang. Skill menambah panah raksasa berjejak cahaya', fitur: 'bintang' },
     DS: { id: 'P-DS', nama: 'Penjaga Hutan', ket: 'Kamuflase dan Hujan Panah menumbuhkan akar yang menjerat musuh', fitur: 'hutan' },
+    ADS: { id: 'P-ADS', nama: 'Pemanah Semesta', ket: 'Menyatukan Pemburu Rimba, Pemanah Bintang, dan Penjaga Hutan', fitur: ['rimba', 'bintang', 'hutan'] },
   },
   penyihir: {
     AD: { id: 'M-AD', nama: 'Penyihir Naga', ket: 'Naga mengorbit dan berkala menyambar musuh, melukai yang disentuhnya. Gelembung/Kedip: naga biru meledak di musuh', fitur: 'naga' },
     AS: { id: 'M-AS', nama: 'Penyihir Bintang Jatuh', ket: 'Meteor kecil berkala dan hujan meteor susulan', fitur: 'bintangJatuh' },
     DS: { id: 'M-DS', nama: 'Penyihir Waktu', ket: 'Kedip meninggalkan zona waktu. Skill memperlambat semua musuh', fitur: 'waktu' },
+    ADS: { id: 'M-ADS', nama: 'Mahapenyihir Semesta', ket: 'Menyatukan Penyihir Naga, Penyihir Bintang Jatuh, dan Penyihir Waktu', fitur: ['naga', 'bintangJatuh', 'waktu'] },
   },
   penyembuh: {
     AD: { id: 'H-AD', nama: 'Pendeta Mentari', ket: 'Tombak memulihkan teman, memicu denyut cahaya, dan aura melukai musuh', fitur: 'pendeta' },
     AS: { id: 'H-AS', nama: 'Druid Badai', ket: 'Petir berantai dan badai hijau yang mengikuti penyembuh', fitur: 'druid' },
     DS: { id: 'H-DS', nama: 'Peri Kehidupan', ket: 'Melayang di atas air, membantu revive otomatis dan membangkitkan dengan skill', fitur: 'peri' },
+    ADS: { id: 'H-ADS', nama: 'Resi Semesta', ket: 'Menyatukan Pendeta Mentari, Druid Badai, dan Peri Kehidupan', fitur: ['pendeta', 'druid', 'peri'] },
   },
 };
 
@@ -169,7 +178,7 @@ const lvKosong = () => ({ ofensif: 0, defensif: 0, skill: 0, warisan: null });
 const syaratWarisan = (lv, j) => URUT_WARISAN.includes(j) && PASANGAN_WARISAN[j].every(jalur => lv[jalur] === 3);
 const punyaWarisan = lv => syaratWarisan(lv, lv.warisan);
 const totalLv = lv => URUT_JALUR.reduce((n, j) => n + (lv[j] || 0), punyaWarisan(lv) ? 1 : 0);
-const gayaUpgrade = j => JALUR[j] || GAYA_WARISAN;
+const gayaUpgrade = j => JALUR[j] || (j === RAHASIA ? GAYA_RAHASIA : GAYA_WARISAN);
 
 function salinBuild(lv) {
   const hasil = lvKosong();
@@ -221,7 +230,7 @@ function pasangKuat(p, lv) {
   for (const { u } of daftarUpgrade(p.peranId, p.lv)) {
     tambah(p.sr, u.serang); tambah(p.sk, u.skill); tambah(p.ps, u.pasif);
     if (u.stat) { p.tahan += u.stat.tahan || 0; p.cepat += u.stat.cepat || 0; p.kuat.hp += u.stat.hp || 0; }
-    if (u.fitur) p.fitur.add(u.fitur);
+    if (u.fitur) for (const f of [].concat(u.fitur)) p.fitur.add(f); // upgrade rahasia: daftar fitur
   }
   p.counterTangkis = p.fitur.has('tangkis') ? ATURAN_REGULER.tangkis : null;
   p.hpMax = Math.round(d.hp * p.kuat.hp);

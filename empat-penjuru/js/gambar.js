@@ -580,12 +580,12 @@ const lvR = j => RUPA.lv[j] || 0;
 const WARNA_BADAN_UPGRADE = { ksatria: '#a9b8cc', penyihir: '#3f3a9a' }; // zirah perak / jubah bintang
 const WARNA_BADAN_LV3 = { ksatria: '#e2b64a' }; // zirah emas
 const WARNA_BADAN_WARISAN = { ksatria: { AD: '#f7f0dc' } }; // Pendekar Mentari: zirah putih-emas
-const mentariR = () => RUPA.lv.warisan === 'AD' && punyaWarisan(RUPA.lv); // rupa Pendekar Mentari (dibaca GAMBAR_PERAN.ksatria)
+const mentariR = () => (RUPA.lv.warisan === 'AD' || RUPA.lv.warisan === RAHASIA) && punyaWarisan(RUPA.lv); // rupa Pendekar Mentari (dibaca GAMBAR_PERAN.ksatria)
 // Palet Warisan lain untuk jubah/helm/jambul Ksatria dan topi Penyihir (hiasan lain di warisan.js).
 const PALET_WARISAN = {
   ksatria: { AS: { jubah: '#2b3f8f', helm: '#d7e0ff', jambul: '#ffe44a', pelat: '#e8eeff', tepi: '#3c4f9a' },
              DS: { jubah: '#2f6d58', helm: '#cdeedd', jambul: '#4fbf9a', pelat: '#e6fff4', tepi: '#2f6d58' } },
-  penyihir: { AD: { topi: '#8a1f1f' }, AS: { topi: '#1f2a6c' }, DS: { topi: '#9a96b8' } },
+  penyihir: { AD: { topi: '#8a1f1f' }, AS: { topi: '#1f2a6c' }, DS: { topi: '#9a96b8' }, ADS: { topi: '#d8b445' } },
 };
 const paletR = peran => punyaWarisan(RUPA.lv) ? PALET_WARISAN[peran]?.[RUPA.lv.warisan] : null;
 function gambarPahlawan(peranId, x, y, s, hadap, ayun, putih, rupa) {

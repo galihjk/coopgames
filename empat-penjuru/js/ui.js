@@ -52,12 +52,14 @@ const jatahUpgrade = () => LEVEL[G.levelIdx]?.progres?.awal ?? 0;
 const peranPilih = s => URUT_PERAN[G.pilih[s].i];
 const opsiPraLevel = s => opsiUpgrade(peranPilih(s), G.upgrade[s], jatahUpgrade());
 
+// Bot & slot kosong tidak memilih upgrade rahasia (pemilik 22-12-2026); Warisan biasa selalu ada bila rahasia tersedia.
+const opsiBot = ada => ada.filter(j => j !== RAHASIA).length ? ada.filter(j => j !== RAHASIA) : ada;
 // Bot (dan slot kosong) langsung diberi upgrade acak sampai jatah habis.
 function lengkapiJatah(s, peran) {
   const lv = G.upgrade[s], jatah = jatahUpgrade();
   let ada = opsiUpgrade(peran, lv, jatah);
   while (ada.length) {
-    ambilUpgrade(peran, lv, acak(ada), jatah);
+    ambilUpgrade(peran, lv, acak(opsiBot(ada)), jatah);
     ada = opsiUpgrade(peran, lv, jatah);
   }
 }
@@ -260,7 +262,7 @@ function gambarPilihan(a, peran, lv, opsi, kursor, dipilih) {
     ctx.fillText(tingkat, b.x + b.w * 0.66, cy);
     if (dua) {
       ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = sorot ? '#fff' : '#6b5f4c';
-      ctx.fillText(JALUR[j] ? JALUR[j].nama : 'Warisan', b.x + b.w / 2, cy + 15);
+      ctx.fillText(JALUR[j] ? JALUR[j].nama : j === RAHASIA ? 'Puncak' : 'Warisan', b.x + b.w / 2, cy + 15);
     }
     if (dipilih === j) { // centang: pilihan yang sudah dikunci
       ctx.fillStyle = '#3fbf5f'; ctx.beginPath(); ctx.arc(b.x + b.w - 7, b.y + 7, 7, 0, TAU); ctx.fill();
@@ -285,7 +287,7 @@ function gambarPilihan(a, peran, lv, opsi, kursor, dipilih) {
   const tx = D.x + 10, tw = D.w - fw - 20;
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = J.warna; ctx.font = 'bold 11px system-ui, sans-serif';
-  ctx.fillText(J.ikon + ' ' + (JALUR[kursor] ? JALUR[kursor].nama + ' Lv' + ((lv[kursor] || 0) + 1) : 'Warisan Legenda'), tx, D.y + 15);
+  ctx.fillText(J.ikon + ' ' + (JALUR[kursor] ? JALUR[kursor].nama + ' Lv' + ((lv[kursor] || 0) + 1) : kursor === RAHASIA ? 'Puncak Legenda' : 'Warisan Legenda'), tx, D.y + 15);
   ctx.fillStyle = '#3a3226'; ctx.font = 'bold ' + clamp(D.w * 0.05, 13, 17) + 'px system-ui, sans-serif';
   tulisBaris(u.nama, tx, D.y + 33, tw, 17, 1);
   // keterangan boleh turun sampai sebaris tombol PILIH (lebarnya dibatasi tokoh di atas & tombol di bawah)
@@ -316,8 +318,8 @@ function gambarPohon(a, peran, lv) {
     }
   });
   if (warisan) {
-    ctx.fillStyle = GAYA_WARISAN.warna; ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.fillText(GAYA_WARISAN.ikon + ' ' + warisan.nama, a.x + a.w / 2, a.y + a.h - 7, a.w);
+    ctx.fillStyle = gayaUpgrade(lv.warisan).warna; ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.fillText(gayaUpgrade(lv.warisan).ikon + ' ' + warisan.nama, a.x + a.w / 2, a.y + a.h - 7, a.w);
   }
 }
 
@@ -468,7 +470,7 @@ function pilihanUpgradeLengkap() {
   for (let s = 0; s < 4; s++) {
     const ada = u.opsi[s];
     if (!ada.length) continue;
-    const j = slotManusia(s) ? u.pilih[s] : acak(ada);
+    const j = slotManusia(s) ? u.pilih[s] : acak(opsiBot(ada));
     if (!ambilUpgrade(peranSlotIni(s), G.upgrade[s], j, u.jatah)) continue;
     const p = pemainSlot(s);
     if (p) pasangKuat(p, G.upgrade[s]);
@@ -639,7 +641,7 @@ function gambarTermometer(s, p, wkt) {
   ctx.textAlign = sx > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 13px system-ui, sans-serif';
   teksTepi(p.tumbang ? 'P' + (s + 1) + ' tumbang' : 'P' + (s + 1), bx + sx * (R + 8), by - sy * 6, p.tumbang ? '#ffd0c8' : '#fff', 'rgba(40,40,40,0.8)', 3);
-  const ups = URUT_JALUR.map(j => JALUR[j].ikon.repeat(p.lv[j] || 0)).join('') + (punyaWarisan(p.lv) ? GAYA_WARISAN.ikon : '');
+  const ups = URUT_JALUR.map(j => JALUR[j].ikon.repeat(p.lv[j] || 0)).join('') + (punyaWarisan(p.lv) ? gayaUpgrade(p.lv.warisan).ikon : '');
   if (ups) { ctx.font = '11px system-ui, sans-serif'; ctx.fillText(ups, bx + sx * (R + 8), by + sy * 12); }
   // lingkaran skill di ujung batang + ikon kontroler
   const K = KONTROLER[G.kontrol[s]];
