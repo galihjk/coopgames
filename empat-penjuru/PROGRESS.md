@@ -1,5 +1,23 @@
 # Progres Empat Penjuru
 
+## Diskusi upgrade putaran kedua: meteor, aura, naga, pencapit, rupa Bintang · 22 Desember 2026 (WIB)
+
+Dokumen diskusi: https://claude.ai/artifact/3cbJhmtY5BDctDhdYJbYTS
+- **Meteor Beruntun (M-S3):** ketiga meteor sama besar (ukuran meteor samping lama) dan sama kuat, 0,65× masing-masing
+  (dulu 0,6 + 1 + 0,6). Tetap skill dengan damage terbesar.
+- **Pendeta Mentari (H-AD):** damage aura 60% → 50%.
+- **Penyihir Naga (M-AD):** rupa baru (kepala bertanduk, badan panjang, biru), orbit 34 → 45 px, menyambar musuh terdekat
+  tiap ±1,2 dtk (pelan, mengejar, ganti sasaran, pulang), sentuhan kepala/badan = luka berkala. Naga biru tanpa tulisan,
+  lurus ke titik musuh pemicu, ledakan lebih besar (55 → 80) + gelombang & getar. Simulasi: naga kini menambah ±60
+  damage/dtk (dulu ±8).
+- **Hujan Perangkap (P-S2):** pencapit; batas 3 → 6, umur 12 → 20 dtk, rahang menutup 0,3 dtk setelah diinjak dan menjepit
+  semua musuh di atasnya, damage 0,9 → 0,5, stun 1,4 → 1,5 dtk. Jebakan Rimba ikut berperilaku pencapit.
+- **Rupa Penyihir Bintang & Pemanah Bintang** dibuat lebih beda (bulan sabit + rasi mengorbit topi; mahkota bintang,
+  jubah rasi, tabung panah berbintang).
+- Uji: harness 145/145 (`--edge`), tes pencapit/naga/meteor diperbarui; screenshot rupa, naga, tiga keadaan pencapit.
+  **Belum diuji di HP.**
+
+
 ## Bunga Kehidupan HP penuh, revive Peri sejauh aura, kristal Lv11 terlihat · 21 Desember 2026 (WIB)
 
 - **Bunga Kehidupan (H-D3):** Penyembuh bangkit dengan HP penuh (dulu 60%). Kartu & UPGRADE.md diperbarui.

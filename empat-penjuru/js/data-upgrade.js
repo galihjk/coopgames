@@ -35,10 +35,12 @@ const ATURAN_REGULER = {
   rimba: { lebarElang: 28, dmgElang: 0.5, slow: { jenis: 'slow', durasi: 2, laju: 0.5 }, jeda: 2.2, batas: 2, lamaJebak: 10, radius: 20, dmgJebak: 0.6, stun: 1.1 },
   bintang: { serpih: 6, dmgSerpih: 0.35, jarakSerpih: 130, slow: { jenis: 'slow', durasi: 1.6, laju: 0.5 }, dmgRaksasa: 2.4, jejak: 3, dmgJejak: 0.25, lebarJejak: 22 },
   hutan: { rPasif: 60, rSkill: 95, lama: 7, root: 1.6, slowBos: { jenis: 'slow', durasi: 2, laju: 0.5 }, dmg: 0.4 },
-  naga: { orbit: 34, laju: 2.6, dmg: 0.35, jeda: 0.7, ledak: 55, dmgLedak: 1.8, kembali: 4 },
+  // Naga (pemilik 22-12-2026): orbit lebih lebar, berkala menyambar musuh terdekat pelan (mengejar, ganti sasaran), sentuhan = luka berkala
+  naga: { orbit: 45, laju: 2.6, dmg: 0.6, jeda: 0.25, sentuh: 14, jedaSambar: 1.2, jarakSambar: 160, lajuSambar: 110, lamaSambar: 4, lajuPulang: 240,
+    ledak: 80, dmgLedak: 1.8, lajuBiru: 340, kembali: 4 },
   bintangJatuh: { jeda: 3, jarak: 260, r: 26, dmg: 0.55, hujan: 8 },
   waktu: { r: 75, lama: 5, laju: 0.4, lamaSkill: 4, lajuSkill: 0.55 },
-  pendeta: { pulihLewat: 10, denyut: 95, dmgDenyut: 0.8, pulihDenyut: 8, dmgAura: 0.6 },
+  pendeta: { pulihLewat: 10, denyut: 95, dmgDenyut: 0.8, pulihDenyut: 8, dmgAura: 0.5 },
   druid: { lompat: 5, jarak: 180, dmg: 0.6, pulih: 7, lama: 5, jedaBadai: 0.6, rBadai: 140, dmgBadai: 0.8, stun: 0.35 },
   peri: { laju: 0.5, perisai: 22, perisaiT: 4, hpBangkit: 0.4, taman: 0.35 },
   tangkis: { jeda: 5, stun: 1.25, dmg: 0.25 },
@@ -46,12 +48,15 @@ const ATURAN_REGULER = {
   puyuh: { jenis: 'slow', durasi: 0.65, laju: 0.45 },
   kristal: { jenis: 'slow', durasi: 2.2, laju: 0.42, radius: 110, dmg: 0.45 },
   langkahAngin: { jeda: 4, lama: 0.22, laju: 360 },
-  perangkap: { lama: 12, batas: 3, radius: 24, jarak: 145, dmg: 0.9, stun: 1.4 },
+  // Pencapit (pemilik 22-12-2026): batas 6 & umur 20 dtk (cast ke-3 baru menggusur cast pertama); diinjak → rahang menutup
+  // setelah `tunda` dan menjepit SEMUA musuh di atasnya. Jebakan Rimba ikut berperilaku sama (angkanya sendiri).
+  perangkap: { lama: 20, batas: 6, radius: 24, jarak: 145, dmg: 0.5, stun: 1.5, tunda: 0.3, tutup: 0.45 },
   hujanLangit: { jenis: 'slow', durasi: 0.7, laju: 0.45 },
   gelembung: { jeda: 7 },
   selubung: { jeda: 8, serap: 0.5 }, // Selubung Bintang (M-D1): gelembung tipis, menahan separuh satu pukulan
   kedip: { jeda: 10 },
   meteor: { jenis: 'stun', durasi: 1.3 },
+  meteorBeruntun: 0.65, // pengali damage tiap meteor Meteor Beruntun (ketiganya sama)
   tombak: { jenis: 'stun', durasi: 1.05 },
   bos: { resistansiStun: 0.5, imunStun: 1 },
   berkahBangkit: { tambah: 0.35, batas: 0.9 },
@@ -90,7 +95,7 @@ const UPGRADE = {
     ],
     skill: [
       { nama: 'Hujan Lebat', ket: 'Lebih banyak panah & lebih rapat, bulu panah emas', skill: { n: 4, sebar: -0.25 } },
-      { nama: 'Hujan Perangkap', ket: 'Selain kipas panah, lempar 3 perangkap berurutan. Setiap jebakan melukai dan memberi stun', fitur: 'hujanPerangkap' },
+      { nama: 'Hujan Perangkap', ket: 'Selain kipas panah, lempar 3 pencapit berurutan. Diinjak: menjepit semua musuh di atasnya, melukai dan memberi stun', fitur: 'hujanPerangkap' },
       { nama: 'Hujan Langit', ket: 'Panah juga berjatuhan di satu area, melukai dan memperlambat musuh', fitur: 'hujanLangit' },
     ],
   },
@@ -149,7 +154,7 @@ const WARISAN = {
     DS: { id: 'P-DS', nama: 'Penjaga Hutan', ket: 'Kamuflase dan Hujan Panah menumbuhkan akar yang menjerat musuh', fitur: 'hutan' },
   },
   penyihir: {
-    AD: { id: 'M-AD', nama: 'Penyihir Naga', ket: 'Naga api mengorbit, lalu menyambar saat Gelembung atau Kedip terpicu', fitur: 'naga' },
+    AD: { id: 'M-AD', nama: 'Penyihir Naga', ket: 'Naga mengorbit dan berkala menyambar musuh, melukai yang disentuhnya. Gelembung/Kedip: naga biru meledak di musuh', fitur: 'naga' },
     AS: { id: 'M-AS', nama: 'Penyihir Bintang Jatuh', ket: 'Meteor kecil berkala dan hujan meteor susulan', fitur: 'bintangJatuh' },
     DS: { id: 'M-DS', nama: 'Penyihir Waktu', ket: 'Kedip meninggalkan zona waktu. Skill memperlambat semua musuh', fitur: 'waktu' },
   },

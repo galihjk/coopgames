@@ -2096,20 +2096,35 @@ function gambarPecahKristal(f, k) {
   ctx.restore();
 }
 
+// Pencapit (pemilik 22-12-2026), tampak atas: dua rahang setengah lingkaran bergigi. Terbuka = rata seperti cincin;
+// diinjak = rahang terlipat ke garis tengah (skala-x mengecil); tertutup = gigi bertaut + kilau. Rimba: tali daun hijau.
 function gambarPerangkap(f, k) {
-  ctx.save(); ctx.translate(f.x, f.y);
-  ctx.globalAlpha = Math.min(1, (1 - k) * 7);
-  ctx.fillStyle = 'rgba(63,38,40,0.35)';
-  ctx.strokeStyle = '#704426'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(0, 0, f.r - 1, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.strokeStyle = '#ffda70'; ctx.lineWidth = 1.5;
-  ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle = '#7d472c'; ctx.strokeStyle = '#f2ac56'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(0, 1, f.r * 0.58, f.r * 0.32, 0, 0, TAU); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff3bf';
-  for (const x of [-7, 0, 7]) {
-    ctx.beginPath(); ctx.moveTo(x - 2.5, 3); ctx.lineTo(x, -5); ctx.lineTo(x + 2.5, 3); ctx.fill();
+  const a = ATURAN_REGULER.perangkap, R = f.r - 1;
+  const buka = f.tutup != null ? 0 : f.injak != null ? clamp(1 - f.injak / a.tunda, 0, 1) : 1;
+  ctx.save(); ctx.translate(f.x + (f.injak != null && f.tutup == null ? rnd(-0.8, 0.8) : 0), f.y);
+  ctx.globalAlpha = f.tutup != null ? clamp(1 - f.tutup / a.tutup, 0, 1) * 0.6 + 0.4 : Math.min(1, (1 - k) * 7);
+  ctx.fillStyle = 'rgba(48,36,32,0.32)';
+  ctx.beginPath(); ctx.arc(0, 0, R + 2, 0, TAU); ctx.fill();
+  if (buka > 0.05) { // pelat injak & pegas di tengah
+    ctx.fillStyle = f.rimba ? '#6b8f3a' : '#c8923a'; ctx.strokeStyle = '#5a3a22'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, R * 0.34 * buka + 2, R * 0.3, 0, 0, TAU); ctx.fill(); ctx.stroke();
   }
+  const sx = 0.14 + 0.86 * buka;
+  for (const sisi of [-1, 1]) {
+    ctx.save(); ctx.scale(sisi * sx, 1);
+    ctx.fillStyle = '#eef0f4'; // gigi menghadap ke tengah
+    for (let i = 1; i <= 5; i++) {
+      const s0 = -Math.PI / 2 + i * Math.PI / 6, c = Math.cos(s0), n = Math.sin(s0);
+      ctx.beginPath(); ctx.moveTo(c * R - n * 3, n * R + c * 3); ctx.lineTo(c * R * 0.6, n * R * 0.6); ctx.lineTo(c * R + n * 3, n * R - c * 3); ctx.fill();
+    }
+    ctx.strokeStyle = '#4a4d56'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 0, R, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+    ctx.strokeStyle = f.rimba ? '#9bd36a' : '#a9b0bd'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = '#4a4d56'; // engsel di ujung atas & bawah
+  for (const y of [-R, R]) { ctx.beginPath(); ctx.arc(0, y, 2.6, 0, TAU); ctx.fill(); }
+  if (f.tutup != null && f.tutup < 0.2) gambarBintang(0, 0, 9 * (1 - f.tutup / 0.2), '#fff3bf');
   ctx.restore();
 }
 

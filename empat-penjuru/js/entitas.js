@@ -441,9 +441,11 @@ const SKILL = {
     if (p.fitur.has('meteorBeruntun')) {
       const d = Math.hypot(x - p.x, y - p.y), a = d ? Math.atan2(y - p.y, x - p.x) : p.hadap;
       const dekat = Math.min(60, d / 2), dx = Math.cos(a), dy = Math.sin(a);
-      jatuhkanMeteor(p, s, k, x - dekat * dx, y - dekat * dy, 0.6, pangkal, 1);
-      jatuhkanMeteor(p, s, k, x, y, 1, pangkal, 2);
-      jatuhkanMeteor(p, s, k, x + 60 * dx, y + 60 * dy, 0.6, pangkal, 3);
+      // pemilik 22-12-2026: ketiga meteor sama besar (ukuran kecil) & sama kuat; total 3 × 0,65 (dulu 0,6 + 1 + 0,6)
+      const kali = ATURAN_REGULER.meteorBeruntun;
+      jatuhkanMeteor(p, s, k, x - dekat * dx, y - dekat * dy, kali, pangkal, 1);
+      jatuhkanMeteor(p, s, k, x, y, kali, pangkal, 2);
+      jatuhkanMeteor(p, s, k, x + 60 * dx, y + 60 * dy, kali, pangkal, 3);
     } else jatuhkanMeteor(p, s, k, x, y, 1, pangkal);
     if (p.fitur.has('bintangJatuh')) hujanMeteorKecil(p, s, k); // Penyihir Bintang Jatuh (warisan.js)
     if (p.fitur.has('waktu')) perlambatWaktu(p); // Penyihir Waktu
@@ -1197,6 +1199,11 @@ function ledakkan(b) {
     }
   }
   efek.push({ jenis: 'ledak', x: b.x, y: b.y, r: b.ledak, t: 0, tMax: 0.3, biru: b.biru });
+  if (b.jenis === 'naga') { // naga biru (Penyihir Naga): ledakan besar & jelas, pemilik 22-12-2026
+    efek.push({ jenis: 'dentum', x: b.x, y: b.y, r: b.ledak, t: 0, tMax: 0.5, biru: true });
+    for (let i = 0; i < 16; i++) partikel.push(percikan(b.x, b.y, acak(['#3a8aff', '#8fd0ff', '#ffffff']), 230));
+    G.goyang = Math.max(G.goyang || 0, 0.22);
+  }
   for (let i = 0; i < 10; i++) partikel.push(percikan(b.x, b.y, acak(b.biru ? ['#3a8aff', '#8fd0ff', '#e0f4ff'] : ['#ffb03a', '#ff6a2a', '#ffe36a']), 160));
   Snd.main('ledak');
 }
@@ -1233,22 +1240,35 @@ function tanamPerangkap(b) {
   Snd.main('ambil');
 }
 
-function picuPerangkap(f) {
+// Pencapit (pemilik 22-12-2026): musuh menginjak → rahang mulai menutup (f.injak), setelah `tunda` menjepit SEMUA musuh darat
+// di dalam lingkaran (bukan hanya yang pertama), lalu tetap tergambar tertutup sebentar (f.tutup) sebelum hilang.
+// Dipakai Hujan Perangkap dan Jebakan Rimba (warisan.js; f.rimba, angka dmg/stun sendiri).
+const diAtasPerangkap = f => musuh.filter(e => e.hidup && e.muncul <= 0 && !e.d.terbang && jarak(e, f) < f.r + e.r && seranganBebas(f, e, true));
+function picuPerangkap(f, dt = 0) {
   if (f.t >= f.tMax) return;
   if (!lokasiTanamSah(f, f)) { f.t = f.tMax; return; }
-  const sasaran = musuh.find(e => e.hidup && e.muncul <= 0 && !e.d.terbang &&
-    jarak(e, f) < f.r + e.r && seranganBebas(f, e, true));
-  if (!sasaran) return;
-  f.t = f.tMax;
-  lukaiMusuh(sasaran, f.dmg, f.dari, null, null,
-    { status: [{ jenis: 'stun', durasi: f.stun || ATURAN_REGULER.perangkap.stun }], keterangan: f.keterangan || 'Hujan Perangkap' });
-  efek.push({ jenis: 'gelombangPerangkap', x: f.x, y: f.y, r: f.r * 1.3, picu: true, t: 0, tMax: 0.4 });
-  for (let i = 0; i < 8; i++) partikel.push(percikan(f.x, f.y, '#ffc35a', 90));
+  const aturan = ATURAN_REGULER.perangkap;
+  if (f.tutup != null) { f.tutup += dt; if (f.tutup >= aturan.tutup) f.t = f.tMax; return; }
+  if (f.injak == null) {
+    if (!diAtasPerangkap(f).length) return;
+    f.injak = 0; f.tMax = Math.max(f.tMax, f.t + aturan.tunda + aturan.tutup + 0.1); // umur habis tidak membatalkan jepitan
+    Snd.main('ambil');
+    return;
+  }
+  f.injak += dt;
+  if (f.injak < aturan.tunda) return;
+  f.tutup = 0;
+  for (const e of diAtasPerangkap(f)) {
+    lukaiMusuh(e, f.dmg, f.dari, null, null, { status: [{ jenis: 'stun', durasi: f.stun || aturan.stun }], keterangan: f.keterangan || 'Hujan Perangkap' });
+  }
+  efek.push({ jenis: 'gelombangPerangkap', x: f.x, y: f.y, r: f.r * 1.5, picu: true, t: 0, tMax: 0.45 });
+  for (let i = 0; i < 12; i++) partikel.push(percikan(f.x, f.y, acak(['#ffc35a', '#fff3bf', '#c9c3b8']), 110));
+  G.goyang = Math.max(G.goyang || 0, 0.08);
   Snd.main('panah');
 }
 
 function updatePerangkap(dt) {
-  for (const f of efek) if (f.jenis === 'perangkap' && f.t + dt < f.tMax) picuPerangkap(f);
+  for (const f of efek) if (f.jenis === 'perangkap' && f.t + dt < f.tMax) picuPerangkap(f, dt);
 }
 
 function updateBarang(dt) {

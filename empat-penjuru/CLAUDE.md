@@ -570,12 +570,17 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   Panah (`bintang`, `hutan`), Kamuflase (`hutan`), Kedip (`waktu`, `naga`), Gelembung pecah (`naga`), Meteor (`bintangJatuh`,
   `waktu`), Tombak (`pendeta`, `druid`), aura (`pendeta`), Berkah & Taman (`druid`, `peri`), `updateBangkit` (`peri`). Yang berjalan
   sendiri: `updatePemainWarisan` (per pemain: jebakan jejak, naga, meteor kecil, badai hijau, kubah) dan `updateWarisan` (main.js,
-  sebelum `updatePeluru`: zona waktu, akar, jejak bintang, kubah membelokkan proyektil, naga mengejar). Warisan berpasangan Skill
+  sebelum `updatePeluru`: zona waktu, akar, jejak bintang, kubah membelokkan proyektil, peluru ber-`kejar`). Warisan berpasangan Skill
   mengganti teks skill dengan namanya (`namaSkill`). Sayap Peri = fungsi halang `sayapPeri` di `gerakkan` (air & pasir pasang bisa
   dilewati, lautan awan Lv9 tidak) + kebal pasir isap, lumpur, es licin, dan arus pasang.
   Revive otomatis Peri (`periDekat`) memakai jangkauan aura pulih yang terlihat (`ps.jarak`), bukan angka terpisah: dulu
   110 px < aura 135 px sehingga teman di tepi aura tidak bangkit. Petak kristal `c` digambar di semua level (dulu hanya
   gaya `gua`, sehingga 9 kristal Lv11 padat tapi tak terlihat).
+  Naga (22-12-2026): `p.naga.mode` orbit → sambar (terbang pelan ke musuh terdekat, ganti sasaran bila mati) → pulang;
+  posisi kepala `n.x/n.y`, badan = `n.jejak`; sentuhan kepala ATAU badan = luka berkala per musuh. Naga biru = peluru
+  lurus ke titik (umur = jarak/laju, meledak saat umur habis), tidak memakai `kejar`. Rupa naga `gambarNaga` dipakai orbit
+  dan peluru. Pencapit (Hujan Perangkap & Jebakan Rimba) berfase `f.injak` → `f.tutup` di `picuPerangkap(f, dt)`:
+  jepitan menunggu `perangkap.tunda` supaya musuh lain sempat ikut menginjak, lalu mengenai semua musuh di atasnya.
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.

@@ -1314,16 +1314,29 @@ test('Hujan Perangkap · lempar bertahap, cap menggusur jebakan terlama, dan Huj
     assert.ok(lain.status.slow.some(s => Math.abs(s.laju - ATURAN_REGULER.hujanLangit.laju) < 1e-9));
     const b = { asal: p, x: 325, y: 240, dari: p, dmg: 2 };
     const [tertua, kedua, ketiga] = ditanam.keys();
-    assert.ok(tertua.tMax >= 12);
+    assert.equal(ATURAN_REGULER.perangkap.batas, 6); assert.ok(tertua.tMax >= 20, 'umur cukup panjang: cast ke-3 yang menggusur cast pertama');
+    for (let i = 0; i < 3; i++) tanamPerangkap({ ...b, x: 100 + i * 50, y: 150 });
+    assert.ok(tertua.t < tertua.tMax, 'cast ke-2 (6 jebakan) belum menggusur');
     tanamPerangkap(b);
-    assert.equal(tertua.t, tertua.tMax);
+    assert.equal(tertua.t, tertua.tMax, 'jebakan ke-7 menggusur yang terlama');
     assert.ok(kedua.t < kedua.tMax && ketiga.t < ketiga.tMax);
     const baru = efek.find(f => f.jenis === 'perangkap' && f.x === b.x && f.y === b.y);
     assert.ok(baru);
-    const sebelum = e.hp;
-    picuPerangkap(baru); picuPerangkap(baru);
-    assert.equal(e.hp, sebelum - 2); assert.equal(e.status.stun, ATURAN_REGULER.perangkap.stun);
-    assert.equal(lain.status.stun, 0);
+    e.x = 322; e.y = 240; lain.x = 330; lain.y = 242; e.status = lain.status = null;
+    const sebelum = e.hp, sebelumLain = lain.hp;
+    picuPerangkap(baru, 0);
+    assert.ok(baru.injak === 0 && e.hp === sebelum, 'diinjak: rahang mulai menutup, belum melukai');
+    picuPerangkap(baru, ATURAN_REGULER.perangkap.tunda / 2);
+    assert.equal(e.hp, sebelum, 'jepitan tertunda');
+    picuPerangkap(baru, ATURAN_REGULER.perangkap.tunda);
+    assert.equal(e.hp, sebelum - 2); assert.equal(lain.hp, sebelumLain - 2, 'pencapit menjepit SEMUA musuh di atasnya');
+    assert.equal(e.status.stun, 1.5); assert.equal(lain.status.stun, 1.5);
+    picuPerangkap(baru, 0.1);
+    assert.equal(e.hp, sebelum - 2, 'sekali jepit');
+    assert.ok(baru.t < baru.tMax, 'rahang tertutup masih tergambar sebentar');
+    picuPerangkap(baru, ATURAN_REGULER.perangkap.tutup);
+    assert.equal(baru.t, baru.tMax);
+    render(); gambarPerangkap({ ...baru, t: 0, tMax: 20, tutup: null, injak: 0.1 }, 0); gambarPerangkap({ ...baru, t: 0, tMax: 20, tutup: 0.05 }, 0);
     updateEfek(ATURAN_REGULER.perangkap.lama);
     assert.ok(efek.every(f => f.jenis !== 'perangkap'));
     L.peta[7][9] = '1'; L.zona[0].status = 'aktif'; tanamPerangkap(b);
@@ -3359,7 +3372,7 @@ test('Warisan Pemanah: Pemburu Rimba (elang & jebakan jejak), Pemanah Bintang (s
     for (let i = 0; i < 4; i++) { p.x = 200 + i * 40; jejakJebakan(p, 3); }
     const jebak = efek.filter(f => f.jenis === 'perangkap' && f.rimba && f.t < f.tMax);
     assert.equal(jebak.length, ATURAN_REGULER.rimba.batas, 'jejak jebakan dibatasi');
-    e3.x = jebak[0].x; e3.y = jebak[0].y; e3.status = null; updatePerangkap(1 / 60);
+    e3.x = jebak[0].x; e3.y = jebak[0].y; e3.status = null; updatePerangkap(1 / 60); updatePerangkap(ATURAN_REGULER.perangkap.tunda);
     assert.ok(kena('Jebakan Rimba', e3) && e3.status.stun > 0, 'jebakan memberi stun');
 
     [p, k, e1, e2, e3] = arena('pemanah', 'AS');
@@ -3400,12 +3413,32 @@ test('Warisan Penyihir: Penyihir Naga (orbit membakar, naga biru dari Gelembung)
     assert.ok(kena('Naga Api', e1) && e1.bakar, 'naga mengorbit melukai dan membakar');
     const n = catat.length; updateNaga(p, 0.001);
     assert.equal(catat.length, n, 'kontak naga berkala, bukan tiap frame');
-    p.gelembung = true; p.kebal = 0; e2.x = 420;
+    // sambar (pemilik 22-12-2026): berkala terbang pelan ke musuh terdekat, menempel, ganti sasaran bila mati, lalu pulang
+    p.naga.mode = 'orbit'; p.naga.sambarT = 0; e1.x = p.x + 100; e1.y = p.y; e2.x = p.x + 140; e2.y = p.y + 10; e3.x = p.x - 400;
+    updateNaga(p, 1 / 60);
+    assert.ok(p.naga.mode === 'sambar' && p.naga.sasaran === e1, 'naga menyambar musuh terdekat');
+    const xNaga = p.naga.x; updateNaga(p, 0.1);
+    assert.ok(p.naga.x - xNaga <= ATURAN_REGULER.naga.lajuSambar * 0.1 + 0.01, 'terbang pelan');
+    for (let i = 0; i < 60; i++) updateNaga(p, 1 / 60);
+    const nKena = catat.filter(([k, x]) => k === 'Naga Api' && x === e1).length;
+    for (let i = 0; i < 30; i++) updateNaga(p, 1 / 60);
+    assert.ok(catat.filter(([k, x]) => k === 'Naga Api' && x === e1).length >= nKena + 1, 'menempel = luka berkala');
+    e1.hidup = false; updateNaga(p, 1 / 60);
+    assert.equal(p.naga.sasaran, e2, 'sasaran mati: pindah ke musuh terdekat lain');
+    e2.hidup = false; updateNaga(p, 1 / 60);
+    assert.equal(p.naga.mode, 'pulang', 'tak ada sasaran lagi: pulang');
+    for (let i = 0; i < 120; i++) updateNaga(p, 1 / 60);
+    assert.equal(p.naga.mode, 'orbit', 'kembali mengorbit');
+    e1.hidup = e2.hidup = true;
+    render(); gambarPemainWarisan(p, 0);
+    p.gelembung = true; p.kebal = 0; e2.x = 420; e2.y = p.y; const nTeks = teksApung.length;
     lukaiPemain(p, 10, e2.x, e2.y, 0, 1, { jenis: 'melee', dari: e2 });
     const naga = peluru.find(b => b.jenis === 'naga');
-    assert.ok(naga && naga.kejar === e2 && !p.naga.siap, 'Gelembung pecah: naga biru ke musuh pemicu');
-    jalan(60);
-    assert.ok(!peluru.includes(naga), 'naga meledak');
+    assert.ok(naga && !naga.kejar && !p.naga.siap, 'Gelembung pecah: naga biru melesat (tanpa mengejar)');
+    assert.ok(!teksApung.slice(nTeks).some(t => /Naga/.test(t.isi)), 'tanpa tulisan Naga Biru');
+    assert.ok(Math.abs(naga.x + naga.vx * naga.umur - e2.x) < 2, 'sasaran = titik musuh pemicu saat itu');
+    for (let i = 0; i < 60 && peluru.includes(naga); i++) jalan(1);
+    assert.ok(!peluru.includes(naga) && efek.some(f => f.jenis === 'dentum' && f.r === ATURAN_REGULER.naga.ledak), 'naga meledak besar');
     for (let i = 0; i < 60 * 4 + 15; i++) updateNaga(p, 1 / 60);
     assert.ok(p.naga.siap, 'naga kembali mengorbit');
 
@@ -3414,7 +3447,12 @@ test('Warisan Penyihir: Penyihir Naga (orbit membakar, naga biru dari Gelembung)
     assert.ok(efek.some(f => f.jenis === 'meteor' && f.kecil), 'meteor kecil jatuh walau bergerak');
     e1.status = null; jalan(40);
     assert.ok(catat.length > 0 && !(e1.status?.stun > 0), 'meteor kecil melukai tanpa stun');
+    efek = efek.filter(f => f.jenis !== 'meteor');
     const j0 = jadwal.length; SKILL.meteor(p, p.sk, p.kuat.skill);
+    const tiga = efek.filter(f => f.jenis === 'meteor' && !f.kecil);
+    assert.equal(tiga.length, 3); assert.equal(new Set(tiga.map(f => f.r)).size, 1, 'Meteor Beruntun: ketiga meteor sama besar');
+    assert.ok(Math.abs(tiga[0].r - p.sk.r * Math.sqrt(p.kuat.skill) * 0.8) < 1e-9, 'ukuran = meteor samping lama (yang tengah dikecilkan)');
+    assert.equal(ATURAN_REGULER.meteorBeruntun, 0.65); assert.equal(ATURAN_REGULER.pendeta.dmgAura, 0.5);
     assert.ok(jadwal.length >= j0 + 3 + ATURAN_REGULER.bintangJatuh.hujan, 'Meteor Beruntun tetap + hujan meteor kecil');
 
     [p, k, e1, e2, e3] = arena('penyihir', 'DS');

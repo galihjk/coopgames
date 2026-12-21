@@ -152,34 +152,67 @@ function tanamAkar(p, x, y, r) {
 }
 
 // ---------------- Penyihir ----------------
-// Penyihir Naga (M-AD) · A: naga api mengorbit; kontak = damage + terbakar, berkala per musuh.
-const posNaga = p => {
-  const n = p.naga, o = AW().naga.orbit;
-  return { x: p.x + Math.cos(n.sudut) * o, y: p.y - 4 + Math.sin(n.sudut) * o * 0.7 };
-};
+// Penyihir Naga (M-AD) · A (pemilik 22-12-2026): naga mengorbit lebar seperti peliharaan; tiap jedaSambar dtk ia terbang PELAN
+// ke musuh terdekat dan menempelinya (mengejar). Sasaran mati/hilang → pindah ke musuh terdekat lain di sekitarnya; habis
+// (atau lamaSambar lewat / terlalu jauh dari Penyihir) → pulang ke orbit. Apa pun yang disentuh badannya terluka berkala
+// (tiap `jeda`) + terbakar. n.mode: 'orbit' | 'sambar' | 'pulang'; n.x/n.y = posisi kepala; n.jejak = ruas badan.
+const titikOrbit = p => { const n = p.naga, o = AW().naga.orbit; return { x: p.x + Math.cos(n.sudut) * o, y: p.y - 4 + Math.sin(n.sudut) * o * 0.7 }; };
+const posNaga = p => ({ x: p.naga.x, y: p.naga.y });
+function buatNaga(p) {
+  p.naga = { sudut: 0, siap: true, kembali: 0, kena: new Map(), jam: 0, mode: 'orbit', sambarT: 1.5, lamaT: 0, sasaran: null, jejak: [] };
+  const q = titikOrbit(p); p.naga.x = q.x; p.naga.y = q.y; p.naga.arah = 0;
+  return p.naga;
+}
+function terbangNaga(n, tx, ty, laju, dt) {
+  const dx = tx - n.x, dy = ty - n.y, d = Math.hypot(dx, dy);
+  if (d > 0.01) n.arah = Math.atan2(dy, dx);
+  const l = Math.min(d, laju * dt);
+  if (d > 0.01) { n.x += dx / d * l; n.y += dy / d * l; }
+  return d - l;
+}
 function updateNaga(p, dt) {
-  const a = AW().naga, n = p.naga || (p.naga = { sudut: 0, siap: true, kembali: 0, kena: new Map(), jam: 0 });
+  const a = AW().naga, n = p.naga || buatNaga(p);
   n.jam += dt; n.sudut += a.laju * dt;
-  if (!n.siap) { n.kembali -= dt; if (n.kembali <= 0) { n.siap = true; tambahTeks(p.x, p.y - 30, 'Naga kembali', '#8fd0ff'); } return; }
-  const q = posNaga(p);
-  for (const e of musuhAktif()) {
-    if (Math.hypot(e.x - q.x, e.y - q.y) > e.r + 11 || (n.kena.get(e) || 0) > n.jam || !batasTempurBebas(p, e)) continue;
+  if (!n.siap) { n.kembali -= dt; if (n.kembali <= 0) { n.siap = true; n.mode = 'orbit'; const q = titikOrbit(p); n.x = q.x; n.y = q.y; n.jejak = []; } return; }
+  const sah = e => e && e.hidup && e.muncul <= 0 && batasTempurBebas(p, e);
+  if (n.mode === 'orbit') {
+    const q = titikOrbit(p);
+    n.arah = n.sudut + Math.PI / 2; n.x = q.x; n.y = q.y;
+    n.sambarT -= dt;
+    if (n.sambarT <= 0) {
+      const e = musuhTerdekat(p, a.jarakSambar);
+      if (e) { n.mode = 'sambar'; n.sasaran = e; n.lamaT = a.lamaSambar; } else n.sambarT = 0.4;
+    }
+  } else if (n.mode === 'sambar') {
+    n.lamaT -= dt;
+    if (!sah(n.sasaran)) n.sasaran = musuhTerdekat(n, a.jarakSambar); // ganti sasaran terdekat di sekitar naga
+    if (!n.sasaran || n.lamaT <= 0 || jarak(n, p) > a.jarakSambar + 120) { n.mode = 'pulang'; n.sasaran = null; }
+    else terbangNaga(n, n.sasaran.x, n.sasaran.y - 2, a.lajuSambar, dt);
+  } else {
+    const q = titikOrbit(p);
+    if (terbangNaga(n, q.x, q.y, a.lajuPulang, dt) < 4) { n.mode = 'orbit'; n.sambarT = a.jedaSambar; }
+  }
+  const akhir = n.jejak[0];
+  if (!akhir || Math.hypot(akhir.x - n.x, akhir.y - n.y) > 3) { n.jejak.unshift({ x: n.x, y: n.y }); if (n.jejak.length > 9) n.jejak.pop(); }
+  const badan = [n, ...n.jejak.filter((_, i) => i % 2 === 0)]; // kepala + ruas badan
+  for (const e of musuhAktif()) { // sentuhan kepala/badan = luka berkala per musuh
+    if ((n.kena.get(e) || 0) > n.jam || !badan.some(t => Math.hypot(e.x - t.x, e.y - t.y) <= e.r + a.sentuh) || !batasTempurBebas(p, e)) continue;
     n.kena.set(e, n.jam + a.jeda);
     lukaiMusuh(e, p.sr.dmg * p.kuat.dmg * a.dmg, p, null, null, { keterangan: 'Naga Api' });
     if (e.hidup) e.bakar = { t: 2.5, tik: 0.5, dmg: p.sr.dmg * p.kuat.dmg * 0.12, dari: p };
   }
 }
-// Penyihir Naga · D: Gelembung pecah / Kedip → naga biru meluncur ke musuh pemicu (atau terdekat) lalu meledak.
+// Penyihir Naga · D: Gelembung pecah / Kedip → naga melesat lurus ke TITIK musuh pemicu (atau terdekat) saat itu, tanpa
+// mengejar, lalu meledak besar (pemilik 22-12-2026: tanpa tulisan). Boleh memotong sambaran yang sedang berjalan.
 function lepasNaga(p, dari) {
   const a = AW().naga, n = p.naga;
   if (!n || !n.siap) return false;
   const sasaran = dari && dari.hidup && musuh.includes(dari) ? dari : musuhTerdekat(p, 320);
   if (!sasaran) return false; // tak ada sasaran: tetap mengorbit
-  const q = posNaga(p), sd = Math.atan2(sasaran.y - q.y, sasaran.x - q.x), laju = 320;
-  peluru.push({ pihak: 'tim', dari: p, jenis: 'naga', x: q.x, y: q.y, vx: Math.cos(sd) * laju, vy: Math.sin(sd) * laju,
-    dmg: p.sr.dmg * p.kuat.dmg * a.dmgLedak, umur: 2.5, ledak: a.ledak, biru: true, kejar: sasaran, r: 9 });
-  n.siap = false; n.kembali = a.kembali;
-  tambahTeks(p.x, p.y - 34, 'Naga Biru!', '#8fd0ff');
+  const d = Math.hypot(sasaran.x - n.x, sasaran.y - n.y), sd = Math.atan2(sasaran.y - n.y, sasaran.x - n.x), laju = a.lajuBiru;
+  peluru.push({ pihak: 'tim', dari: p, jenis: 'naga', x: n.x, y: n.y, vx: Math.cos(sd) * laju, vy: Math.sin(sd) * laju,
+    dmg: p.sr.dmg * p.kuat.dmg * a.dmgLedak, umur: Math.max(0.05, d / laju), ledak: a.ledak, biru: true, r: 9, keterangan: 'Naga Biru' });
+  n.siap = false; n.kembali = a.kembali; n.mode = 'orbit'; n.sasaran = null; n.jejak = [];
   Snd.main('api');
   return true;
 }
@@ -516,24 +549,60 @@ function gambarPeluruWarisan(b) {
     gambarBintang(b.x, b.y, 9, '#fff1a8'); gambarBintang(b.x, b.y, 4.5, '#ffffff');
     return true;
   }
-  if (b.jenis === 'naga') {
-    ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
-    for (let i = 4; i >= 0; i--) { ctx.fillStyle = i ? 'rgba(80,150,255,' + (0.9 - i * 0.15) + ')' : '#bfe6ff'; ctx.beginPath(); ctx.arc(-i * 7, Math.sin(wkt * 14 + i) * 3, 7 - i * 0.9, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = '#1f3c8a'; ctx.beginPath(); ctx.arc(3, -2, 1.6, 0, TAU); ctx.fill();
-    ctx.restore(); return true;
+  if (b.jenis === 'naga') { // naga biru melesat: badan lurus di belakang kepala, sedikit meliuk
+    const pts = [];
+    for (let i = 0; i < 9; i++) { const g = Math.sin(wkt * 16 - i * 0.9) * 2.5 * Math.min(1, i / 2); pts.push({ x: b.x - Math.cos(a) * i * 4.5 - Math.sin(a) * g, y: b.y - Math.sin(a) * i * 4.5 + Math.cos(a) * g }); }
+    gambarNaga(pts, a, wkt, true); return true;
   }
   return false;
 }
+// Rupa naga (pemilik 22-12-2026: bukan bulatan, ada kepala & badan panjang; tetap biru). pts[0] = kepala, sisanya ruas badan
+// ke arah ekor; arah = arah hadap kepala. biru = naga biru (lebih terang, berpendar).
+function gambarNaga(pts, arah, wkt, biru) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const n = pts.length;
+  if (biru) { ctx.shadowColor = '#8fd0ff'; ctx.shadowBlur = 10; }
+  for (let i = n - 1; i >= 1; i--) { // badan meruncing ke ekor: garis tepi gelap lalu isi
+    const u = pts[i], v = pts[i - 1], w = Math.max(2, 9.5 - i * 0.95);
+    ctx.strokeStyle = '#1d3f8f'; ctx.lineWidth = w + 2.4; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+  for (let i = n - 1; i >= 1; i--) {
+    const u = pts[i], v = pts[i - 1], w = Math.max(2, 9.5 - i * 0.95);
+    ctx.strokeStyle = biru ? '#6fb4ff' : '#4a8cf0'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke();
+    ctx.strokeStyle = '#cfe8ff'; ctx.lineWidth = Math.max(1, w * 0.28); ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke(); // perut terang
+  }
+  for (let i = 2; i < n - 1; i += 2) { // sirip punggung
+    const u = pts[i], v = pts[i - 1], s = Math.atan2(v.y - u.y, v.x - u.x), h = Math.max(2, 5.5 - i * 0.5);
+    ctx.fillStyle = '#9fd2ff'; ctx.beginPath();
+    ctx.moveTo(u.x + Math.sin(s) * 3, u.y - Math.cos(s) * 3); ctx.lineTo(u.x + Math.sin(s) * (3 + h) - Math.cos(s) * 3, u.y - Math.cos(s) * (3 + h) - Math.sin(s) * 3);
+    ctx.lineTo(u.x + Math.sin(s) * 3 - Math.cos(s) * 5, u.y - Math.cos(s) * 3 - Math.sin(s) * 5); ctx.fill();
+  }
+  const e = pts[n - 1]; // ujung ekor berjumbai
+  ctx.fillStyle = '#9fd2ff'; ctx.beginPath(); ctx.arc(e.x, e.y, 2.4, 0, TAU); ctx.fill();
+  const h = pts[0]; // kepala
+  ctx.translate(h.x, h.y); ctx.rotate(arah);
+  if (Math.cos(arah) < 0) ctx.scale(1, -1); // kepala tidak terbalik saat menghadap kiri
+  ctx.fillStyle = '#e8f4ff'; ctx.strokeStyle = '#1d3f8f'; ctx.lineWidth = 1.4;
+  for (const sy of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-3, sy * 4); ctx.quadraticCurveTo(-9, sy * 9, -13, sy * 7); ctx.quadraticCurveTo(-8, sy * 5.5, -3, sy * 2); ctx.fill(); ctx.stroke(); } // tanduk
+  ctx.fillStyle = biru ? '#6fb4ff' : '#4a8cf0';
+  ctx.beginPath(); ctx.ellipse(0, 0, 7.5, 6, 0, 0, TAU); ctx.fill(); ctx.stroke(); // tengkorak
+  ctx.beginPath(); ctx.moveTo(3, -4); ctx.quadraticCurveTo(12, -3.5, 13, 0); ctx.quadraticCurveTo(12, 3.5, 3, 4); ctx.closePath(); ctx.fill(); ctx.stroke(); // moncong
+  ctx.fillStyle = '#cfe8ff'; ctx.beginPath(); ctx.ellipse(8, 1.8, 4.5, 1.6, 0, 0, TAU); ctx.fill(); // rahang bawah terang
+  ctx.fillStyle = '#ffe680'; ctx.beginPath(); ctx.ellipse(2.5, -2.4, 2, 1.5, 0, 0, TAU); ctx.fill(); // mata
+  ctx.fillStyle = '#102a66'; ctx.beginPath(); ctx.arc(3, -2.4, 0.9, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#102a66'; ctx.beginPath(); ctx.arc(11.5, -1.2, 0.7, 0, TAU); ctx.fill(); // lubang hidung
+  ctx.strokeStyle = '#cfe8ff'; ctx.lineWidth = 1; // kumis
+  const k = Math.sin(wkt * 6) * 2;
+  ctx.beginPath(); ctx.moveTo(11, 2); ctx.quadraticCurveTo(15, 6 + k, 19, 5 - k); ctx.stroke();
+  ctx.restore();
+}
 // Hiasan Warisan di sekitar pemain (setelah badan digambar).
 function gambarPemainWarisan(p, wkt) {
-  if (p.naga && p.naga.siap) { // naga api mengorbit (badan beruas mengikuti kepala)
-    const o = AW().naga.orbit, n = p.naga;
-    for (let i = 5; i >= 0; i--) {
-      const s = n.sudut - i * 0.28, x = p.x + Math.cos(s) * o, y = p.y - 4 + Math.sin(s) * o * 0.7;
-      ctx.fillStyle = i ? 'rgba(70,140,255,' + (0.85 - i * 0.12) + ')' : '#cdeaff';
-      ctx.beginPath(); ctx.arc(x, y, 6 - i * 0.7, 0, TAU); ctx.fill();
-    }
-    const q = posNaga(p); ctx.fillStyle = '#163a86'; ctx.beginPath(); ctx.arc(q.x + 1.5, q.y - 1.5, 1.3, 0, TAU); ctx.fill();
+  if (p.naga && p.naga.siap) { // naga mengorbit / menyambar: kepala di n.x/n.y, badan mengikuti jejak
+    const n = p.naga, pts = [{ x: n.x, y: n.y }, ...n.jejak.slice(1)];
+    while (pts.length < 9) { const u = pts[pts.length - 1]; pts.push({ x: u.x - Math.cos(n.arah) * 4, y: u.y - Math.sin(n.arah) * 4 }); }
+    gambarNaga(pts, n.arah, wkt, false);
   } else if (p.fitur.has('naga') && p.naga) gambarSiapPasif(p.x, p.y + 18, p.naga.kembali, AW().naga.kembali, '#8fd0ff');
   if (p.kubahT > 0) { // kubah pelindung Penjaga Benteng: angin berputar di tepi
     const R = AW().benteng.kubah, al = Math.min(1, p.kubahT / 0.5);
@@ -582,7 +651,29 @@ const RUPA_WARISAN = {
     AD: { kepala(h, kanan) { // elang di bahu
       ctx.save(); ctx.translate(-kanan * 11, -4); ctx.rotate(-Math.PI / 2); gambarElangKecil(0.2 * Math.sin(performance.now() / 160), 0.85); ctx.restore();
     } },
-    AS: { kepala() { for (const [x, y] of [[-5, -15], [4, -18], [0, -11]]) gambarBintang(x, y, 2.6, '#fff1a8'); } },
+    // Pemanah Bintang (pemilik 22-12-2026: rupa lama kurang beda): jubah pendek biru malam bergaris rasi + tabung panah
+    // berujung bintang (belakang), mahkota tipis berbintang di dahi (kepala).
+    AS: {
+      belakang(h, kanan) {
+        const w = performance.now() / 1000;
+        ctx.fillStyle = '#1c2660'; ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(10, -2); ctx.lineTo(13, 13); ctx.quadraticCurveTo(0, 17, -13, 13); ctx.closePath(); ctx.fill();
+        const rasi = [[-8, 10], [-4, 5], [2, 8], [7, 4], [9, 11]];
+        ctx.strokeStyle = 'rgba(200,220,255,0.7)'; ctx.lineWidth = 0.8; ctx.beginPath(); rasi.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+        rasi.forEach(([x, y], i) => { ctx.fillStyle = `rgba(255,245,200,${0.6 + 0.4 * Math.sin(w * 3 + i * 1.7)})`; ctx.beginPath(); ctx.arc(x, y, 1.3, 0, TAU); ctx.fill(); });
+        ctx.save(); ctx.translate(-kanan * 8, -3); ctx.rotate(-kanan * 0.35); // tabung panah di punggung
+        ctx.fillStyle = '#5a3a24'; ctx.fillRect(-3, -6, 6, 13);
+        ctx.strokeStyle = '#d9b46a'; ctx.lineWidth = 1; ctx.strokeRect(-3, -6, 6, 13);
+        ctx.shadowColor = '#fff1a8'; ctx.shadowBlur = 6;
+        for (const [x, y] of [[-1.6, -9], [1.6, -10.5], [0, -12]]) gambarBintang(x, y, 2.2, '#fff6c8');
+        ctx.restore();
+      },
+      kepala() {
+        ctx.strokeStyle = '#f2cf5a'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, -8, 9.2, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+        ctx.save(); ctx.shadowColor = '#fff1a8'; ctx.shadowBlur = 8 + 3 * Math.sin(performance.now() / 300);
+        gambarBintang(0, -17.5, 3.8, '#fff1a8'); gambarBintang(0, -17.5, 1.7, '#ffffff');
+        ctx.restore();
+      },
+    },
     DS: { belakang() { for (const [x, y, a] of [[-11, 2, -0.9], [11, 2, 0.9], [-9, 12, -0.3], [9, 12, 0.3], [0, 15, 1.5], [0, -3, 1.6]]) gambarDaun(x, y, 8, a, '#4e9a3a'); } },
   },
   penyihir: {
@@ -591,7 +682,30 @@ const RUPA_WARISAN = {
       ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(-14, 14, -12, 2); ctx.stroke();
       ctx.fillStyle = '#ffb03a'; ctx.beginPath(); ctx.moveTo(-12, 2); ctx.lineTo(-15, -3); ctx.lineTo(-9, -1); ctx.fill();
     } },
-    AS: { kepala() { for (const [x, y] of [[-6, -16], [5, -22], [-1, -27]]) gambarBintang(x, y, 2.4, '#ffe9a0'); } },
+    // Penyihir Bintang (pemilik 22-12-2026: rupa lama nyaris sama dengan Penyihir biasa): kilau di bawah kaki & bintik
+    // bintang berkelip di jubah biru malam (belakang); bulan sabit emas di topi + 3 bintang bercahaya mengorbit topi (kepala).
+    AS: {
+      belakang() {
+        const w = performance.now() / 1000;
+        ctx.fillStyle = `rgba(150,190,255,${0.22 + 0.08 * Math.sin(w * 2)})`; ctx.beginPath(); ctx.ellipse(0, 15, 14, 4.5, 0, 0, TAU); ctx.fill();
+      },
+      kepala(h, kanan) {
+        const w = performance.now() / 1000;
+        for (const [x, y, i] of [[-6, 3, 0], [6, 6, 1], [-3, 11, 2], [4, 12, 3], [0, 5, 4]]) { // bintik bintang di jubah
+          ctx.fillStyle = `rgba(255,248,210,${0.35 + 0.65 * Math.max(0, Math.sin(w * 2.6 + i * 1.9))})`; ctx.beginPath(); ctx.arc(x, y, 1.1, 0, TAU); ctx.fill();
+        }
+        ctx.save(); ctx.translate(-kanan * 1.5, -21); // bulan sabit emas di badan topi
+        ctx.fillStyle = '#ffd84a'; ctx.shadowColor = '#ffe680'; ctx.shadowBlur = 5;
+        ctx.beginPath(); ctx.arc(0, 0, 4.4, Math.PI * 0.35, Math.PI * 1.65); ctx.arc(2.2, -0.4, 3.6, Math.PI * 1.55, Math.PI * 0.45, true); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        ctx.save(); ctx.shadowColor = '#fff1a8'; ctx.shadowBlur = 7;
+        for (let i = 0; i < 3; i++) { // rasi kecil mengorbit topi
+          const s = w * 1.6 + i * TAU / 3, x = Math.cos(s) * 15, y = -20 + Math.sin(s) * 5;
+          gambarBintang(x, y, 2.8 + 0.6 * Math.sin(w * 5 + i), '#fff1a8');
+        }
+        ctx.restore();
+      },
+    },
     DS: { kepala(h, kanan) { // jam pasir di topi
       ctx.save(); ctx.translate(kanan * 6, -17);
       ctx.fillStyle = '#efe8ff'; ctx.strokeStyle = '#6a5a9a'; ctx.lineWidth = 1;
