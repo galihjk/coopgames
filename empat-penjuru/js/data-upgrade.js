@@ -40,7 +40,7 @@ const ATURAN_REGULER = {
   waktu: { r: 75, lama: 5, laju: 0.4, lamaSkill: 4, lajuSkill: 0.55 },
   pendeta: { pulihLewat: 10, denyut: 95, dmgDenyut: 0.8, pulihDenyut: 8, dmgAura: 0.6 },
   druid: { lompat: 5, jarak: 180, dmg: 0.6, pulih: 7, lama: 5, jedaBadai: 0.6, rBadai: 140, dmgBadai: 0.8, stun: 0.35 },
-  peri: { jarak: 110, laju: 0.5, perisai: 22, perisaiT: 4, hpBangkit: 0.4, taman: 0.35 },
+  peri: { laju: 0.5, perisai: 22, perisaiT: 4, hpBangkit: 0.4, taman: 0.35 },
   tangkis: { jeda: 5, stun: 1.25, dmg: 0.25 },
   zirahEmas: { ambang: 0.35, jeda: 30, lama: 5 },
   puyuh: { jenis: 'slow', durasi: 0.65, laju: 0.45 },
@@ -120,7 +120,7 @@ const UPGRADE = {
     defensif: [
       { nama: 'Tudung Bunga', ket: 'Tudung berbunga, aura pulih lebih luas', pasif: { jarak: 35 } },
       { nama: 'Aura Teduh', ket: 'Teman di dalam aura menerima kerusakan lebih kecil', fitur: 'auraTeduh' },
-      { nama: 'Bunga Kehidupan', ket: 'Sekali per level: bunga membangkitkan diri dan memulihkan teman sekitar', fitur: 'bungaHidup' },
+      { nama: 'Bunga Kehidupan', ket: 'Sekali per level: bunga membangkitkan diri dengan HP penuh dan memulihkan teman sekitar', fitur: 'bungaHidup' },
     ],
     skill: [
       { nama: 'Berkah Melimpah', ket: 'Berkah lebih sering & lebih luas, kelopak bunga beterbangan', skill: { jeda: -3, jarak: 40 } },

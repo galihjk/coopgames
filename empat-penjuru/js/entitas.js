@@ -770,7 +770,7 @@ function updateBangkit(dt) {
     if (p.bungaT > 0) {
       p.bungaT -= dt;
       if (p.bungaT <= 0) {
-        bangkitkanPemain(p, 0.6, 2, p, 'Bunga Kehidupan');
+        bangkitkanPemain(p, 1, 2, p, 'Bunga Kehidupan'); // HP penuh (pemilik 21-12-2026)
         tambahTeks(p.x, p.y - 30, 'Bunga Kehidupan!', '#ff9cc4');
         efek.push({ jenis: 'bunga', x: p.x, y: p.y, t: 0, tMax: 0.9 });
         const r = p.ps.jarak;

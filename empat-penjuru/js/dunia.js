@@ -420,7 +420,7 @@ function gambarDasarPeta() {
   // pohon: digambar dari atas ke bawah agar mahkota bawah menimpa yang atas
   for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
     const ch = L.peta[y][x];
-    if (gy.gua && ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js
+    if (ch === 'c') { gambarKristalPetak(g, x, y, r); continue; } // gua.js; juga Lv11 (dulu hanya gaya gua: kristal padat tak terlihat)
     if ((gy.gua || gy.rawa || gy.salju || gy.benteng || gy.kelabu) && ch === 'm') { if (gy.benteng) gambarLantaiSel(g, x, y); gambarMejaPetak(g, x, y, gy.benteng); continue; }
     if (ch === 'w') { gambarBongkahEs(g, x, y, r); continue; } // salju.js
     if (ch === 'y') { gambarTiangPenangkal(g, x, y); continue; } // awan.js

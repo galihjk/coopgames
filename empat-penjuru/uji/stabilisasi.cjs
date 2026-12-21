@@ -1042,7 +1042,7 @@ test('Tahap 3 · jatah Bunga per slot, wipe tertunda, retry membersihkan encount
     lukaiPemain(p, 10000, p.x + 30, p.y, 0);
     assert.ok(p.bungaT > 0); updateAlur(0.05); assert.equal(G.kalahT, 0);
     updateBangkit(1.4);
-    assert.equal(p.tumbang, false); assert.equal(p.hp, Math.round(p.hpMax * 0.6));
+    assert.equal(p.tumbang, false); assert.equal(p.hp, p.hpMax); // Bunga: HP penuh (pemilik 21-12-2026)
     assert.equal(bangkitkanPemain(p, 1, 0), false);
     beriStatus(p, 'root', 3);
     Object.assign(p, { skillCd: 3, pasifT: 2, cd: 1, zirahCd: 24, kedipCd: 7, anginCd: 4,
@@ -3240,6 +3240,39 @@ test('Lv11 akhir: klik di baris Lendi, dimensi mulai runtuh, Lendi heran Arka ti
     AKSI_CERITA.klik(); AKSI_CERITA.runtuhMulai();
     assert.ok(L.arenaRetak && G.goyang > 0 && !L.runtuh, 'retak & getar, lubang Hampa belum melahap arena');
     render();
+  `);
+});
+
+test('Bunga Kehidupan bangkit HP penuh; revive otomatis Peri sejauh auranya + untaian cahaya', () => {
+  buatGame()(`
+    ${fixtureWarisan}
+    // Peri (H-DS) di p, teman k tumbang di tepi dalam aura (lebih jauh dari batas lama 110 px)
+    const [p, k] = arena('penyembuh', 'DS');
+    assert.ok(p.ps.jarak > 110, 'aura Peri ' + p.ps.jarak);
+    k.x = p.x + p.ps.jarak - 4; k.y = p.y; k.kebal = 0; lukaiPemain(k, 1e5, 0, 0, 0);
+    assert.ok(k.tumbang); assert.equal(periDekat(k), p, 'di dalam aura → dibangkitkan Peri');
+    updateBangkit(1); assert.ok(k.bangkit > 0); render();
+    k.x = p.x + p.ps.jarak + 8; assert.equal(periDekat(k), undefined, 'di luar aura → tidak');
+    // Bunga Kehidupan (H-D3): Penyembuh bangkit sendiri dengan HP penuh
+    tim = [p]; p.kebal = 0; L.bungaPakai = [];
+    lukaiPemain(p, 1e5, 0, 0, 0); assert.ok(p.tumbang && p.bungaT > 0);
+    updateBangkit(WAKTU_BUNGA + 0.1);
+    assert.equal(p.tumbang, false); assert.equal(p.hp, p.hpMax);
+  `);
+});
+
+test('Kristal padat (c) tergambar di setiap level yang memakainya (Lv11 dulu tak terlihat, laporan pemilik 21-12)', () => {
+  buatGame()(`
+    const asli = gambarKristalPetak; let n = 0;
+    globalThis.gambarKristalPetak = (...a) => { n++; return asli(...a); };
+    for (const idx of LEVEL.map((d, i) => d.peta.some(r => r.includes('c')) ? i : -1).filter(i => i >= 0)) {
+      n = 0;
+      mulaiArenaTester({ peran: 'ksatria', upgrade: {}, lawan: [], kawan: [], lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2, level: idx });
+      render();
+      const jml = L.peta.reduce((s, r) => s + r.filter(c => c === 'c').length, 0);
+      assert.ok(n >= jml && jml > 0, 'Lv' + (idx + 1) + ': ' + n + ' gambar untuk ' + jml + ' kristal');
+    }
+    globalThis.gambarKristalPetak = asli;
   `);
 });
 

@@ -289,8 +289,32 @@ function bangkitkanPeri(p, q) {
   for (let i = 0; i < 12; i++) partikel.push(percikan(q.x, q.y, acak(['#fff3a0', '#c8f7ff', '#ffc2db']), 110));
   return true;
 }
-// Peri Kehidupan · D: teman tumbang di dekat Peri yang hidup bangkit sendiri perlahan (dipakai updateBangkit).
-const periDekat = p => tim.find(q => q !== p && !q.tumbang && q.fitur.has('peri') && jarak(p, q) <= AW().peri.jarak && batasTempurBebas(q, p));
+// Peri Kehidupan · D: teman tumbang di dalam lingkaran aura Peri yang hidup bangkit sendiri perlahan (dipakai updateBangkit).
+// Jangkauan = aura pulih yang terlihat (q.ps.jarak), bukan angka terpisah (pemilik 21-12-2026).
+const periDekat = p => tim.find(q => q !== p && !q.tumbang && q.fitur.has('peri') && jarak(p, q) <= q.ps.jarak && batasTempurBebas(q, p));
+// Untaian cahaya dari Peri ke teman yang sedang ia bangkitkan + cincin kelopak yang mengisi sesuai bar bangkit.
+function gambarBenangPeri(p, wkt) {
+  const q = periDekat(p);
+  if (!q) return;
+  const ax = q.x, ay = q.y - 14, bx = p.x, by = p.y - 4, mx = (ax + bx) / 2, my = Math.min(ay, by) - 26;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,240,170,0.28)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, bx, by); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,250,215,0.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+  for (let i = 0; i < 5; i++) { // butir cahaya mengalir ke teman
+    const u = (wkt * 0.7 + i / 5) % 1, v = 1 - u;
+    const x = v * v * ax + 2 * v * u * mx + u * u * bx, y = v * v * ay + 2 * v * u * my + u * u * by;
+    ctx.fillStyle = i % 2 ? '#ffc2db' : '#fff3a0'; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, TAU); ctx.fill();
+  }
+  const R = p.r + 19, n = 12, isi = clamp(p.bangkit, 0, 1);
+  for (let i = 0; i < n; i++) { // cincin kelopak: kelopak menyala sampai sejauh bar bangkit
+    const s = -Math.PI / 2 + i / n * TAU, nyala = (i + 0.5) / n <= isi;
+    ctx.save(); ctx.translate(p.x + Math.cos(s) * R, p.y + Math.sin(s) * R); ctx.rotate(s + Math.PI / 2);
+    ctx.fillStyle = nyala ? (i % 2 ? '#ff9cc4' : '#fff3a0') : 'rgba(255,255,255,0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 0, 2.6, 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
 // Sayap Peri: melayang di atas air & pasir pasang (bukan lautan awan Lv9, tembok, gerbang).
 function sayapPeri(tx, ty) {
   const c = petak(tx, ty);

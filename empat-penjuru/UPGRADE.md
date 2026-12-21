@@ -79,13 +79,13 @@ Serangan dasar sinar cahaya; aura pulih saat diam dan revive normal lebih cepat.
 | H-A3 | Tombak Cahaya | Setiap sinar ketiga diganti tombak besar yang menembus dan memberi stun pada tiap musuh yang terkena. |
 | H-D1 | Tudung Bunga | Jangkauan aura pulih bertambah. |
 | H-D2 | Aura Teduh | Teman dalam aura menerima damage lebih kecil. |
-| H-D3 | Bunga Kehidupan | Sekali per level saat tumbang, bunga besar membungkus lalu mekar dan membangkitkan Penyembuh. Gelombang kehidupan memulihkan teman sekitar. Tidak mengonsumsi upgrade lain. |
+| H-D3 | Bunga Kehidupan | Sekali per level saat tumbang, bunga besar membungkus lalu mekar dan membangkitkan Penyembuh dengan HP penuh (pemilik 21-12-2026). Gelombang kehidupan memulihkan teman sekitar. Tidak mengonsumsi upgrade lain. |
 | H-S1 | Berkah Melimpah | Berkah lebih sering dan luas, kelopak bunga. |
 | H-S2 | Berkah Perisai | Teman yang dipulihkan memperoleh shield; selama shield aktif kebal slow/stun. |
 | H-S3 | Taman Berkah | Taman di lokasi awal memulihkan berkala dan mempercepat hilangnya slow. Area bertabur bunga jelas terlihat dan berdenyut saat memulihkan. |
 | H-AD | Pendeta Mentari | A: Tombak Cahaya ketiga memulihkan teman yang dilewati. D: Aura Teduh tetap memulihkan/melindungi teman dan sekaligus melukai musuh. Saat Tombak keluar, denyut cahaya 360° melukai musuh dan memulihkan teman sekitar. Skill reguler tetap. |
 | H-AS | Druid Badai | A: Tombak ketiga memicu petir hijau berantai melukai musuh dan memulihkan teman. S: seluruh efek Berkah, perisai dan Taman tetap; tambahan badai petir hijau mengikuti Druid, memberi mini-stun. Taman tetap pada lokasi cast. |
-| H-DS | Peri Kehidupan | D: teman tumbang di dekat Peri yang hidup menjalani revive otomatis, setelah bangkit mendapat shield singkat; Bunga Kehidupan tetap untuk diri sendiri. S: seluruh Berkah tetap dan semua teman tumbang dalam jangkauan bangkit instan dengan sebagian HP; Taman juga menjalankan revive otomatis di areanya. Sayap memungkinkan melayang melewati air dan rintangan rendah tanpa penalti gerak medan ringan, bukan tembok, jurang atau gerbang terkunci. Tetap dapat diserang. |
+| H-DS | Peri Kehidupan | D: teman tumbang di dalam lingkaran aura Peri yang hidup menjalani revive otomatis (jangkauan = aura yang terlihat; untaian cahaya dari Peri + cincin kelopak menunjukkan progres), setelah bangkit mendapat shield singkat; Bunga Kehidupan tetap untuk diri sendiri. S: seluruh Berkah tetap dan semua teman tumbang dalam jangkauan bangkit instan dengan sebagian HP; Taman juga menjalankan revive otomatis di areanya. Sayap memungkinkan melayang melewati air dan rintangan rendah tanpa penalti gerak medan ringan, bukan tembok, jurang atau gerbang terkunci. Tetap dapat diserang. |
 
 ### Peri dan balancing revive
 

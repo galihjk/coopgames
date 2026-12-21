@@ -408,6 +408,7 @@ function gambarPemain(p, wkt) {
       const tutup = clamp(1 - p.bungaT / WAKTU_BUNGA, 0, 1);
       gambarMahkotaBunga(p.x, p.y, 13 + tutup * 4, -tutup, '#ff92c4');
     }
+    gambarBenangPeri(p, wkt); // Peri Kehidupan sedang membangkitkan (warisan.js)
     // cincin progres bangkit
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 12, 0, TAU); ctx.stroke();

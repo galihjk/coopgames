@@ -1,5 +1,16 @@
 # Progres Empat Penjuru
 
+## Bunga Kehidupan HP penuh, revive Peri sejauh aura, kristal Lv11 terlihat · 21 Desember 2026 (WIB)
+
+- **Bunga Kehidupan (H-D3):** Penyembuh bangkit dengan HP penuh (dulu 60%). Kartu & UPGRADE.md diperbarui.
+- **Peri Kehidupan (H-DS) · D:** revive otomatis berlaku di seluruh lingkaran aura yang terlihat (dulu 110 px, lebih
+  kecil dari aura 135 px). Visual baru: untaian cahaya dari Peri ke teman tumbang + cincin kelopak yang menyala sesuai
+  bar bangkit. Teks kartu soal sayap tidak diubah (pilihan pemilik B).
+- **Bug Lv11 (laporan pemilik):** 9 petak kristal padat tidak tergambar (hanya level bergaya gua yang menggambarnya),
+  sehingga pemain terhalang tembok tak terlihat. Sekarang kristal selalu digambar.
+- Uji: harness 142/142, tes baru Bunga/Peri & kristal per level; screenshot untaian Peri & kristal Lv11. **Belum diuji di HP.**
+
+
 ## Lanjutan masukan 21-12: naskah Lv8/Lv10/Lv11, animasi latar, ending Arka · 21 Desember 2026 (WIB)
 
 - **Petunjuk musuh asing (revisi):** aturan Cermin diucapkan Cermin sendiri ("Kalahkan dulu bayangan kalian sendiri…"),
