@@ -12,7 +12,9 @@
 //   'istana' (halaman istana + Gerbang), 'arsip' (ruang arsip istana), 'tangan' (close-up Tanda Penjuru, tanda.js),
 //   'catatan' (sketsa jaringan tugu dari Gua Kristal, hikayat.js), 'kristal' (sketsa alat + kristal, Rawa Kunang),
 //   'aliran' (proyeksi Kirana: aliran tugu dulu vs sekarang, Rawa Kunang). Baris boleh punya `latar` sendiri
-//   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti, `c.tBaris` tiap baris.
+//   (mis. prolog: hikayat → istana → peta); `c.tLatar` mulai dari 0 tiap kali latar berganti, `c.tBaris` tiap baris,
+//   `c.tGambar` tiap kali GAMBAR latar berganti (kunciGambar: latar + peta/ilustrasi/pulih/gerbang). Animasi latar memakai
+//   tGambar agar baris berurutan dengan gambar sama tidak memutar ulang animasinya (mis. Kabut surut di adegan pulang).
 //   Baris hikayat boleh punya `ilustrasi` ('penjaga' | 'patung' | 'kabut', gambar tinta di perkamen); baris istana boleh
 //   punya `gerbang` ('buka' | 'menutup'); tanpa itu Gerbang tampil TERTUTUP (lengkung batu).
 // Kotak dialog satu menghadap normal; salinan terbalik bila ada pemain sentuh di kuadran atas.
@@ -49,7 +51,7 @@ function mulaiCerita(adegan, lalu) {
   const latar = adegan.latar || 'dunia';
   let musik = adegan.musik || 'tenang';
   if (musik[0] === '@') musik = (L && L.def.musik && L.def.musik[musik.slice(1)]) || musik.slice(1); // '@bos' = lagu bos level ini
-  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, tLatar: 0, tBaris: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
+  G.cerita = { baris, i: 0, n: 0, jedaT: 0, t: 0, tLatar: 0, tBaris: 0, tGambar: 0, latar, musik, lalu, modeLama: G.mode, tombol: [], fokusLama: G.fokus,
     keIstana: !!adegan.keIstana,
     // Proyeksi muncul bila Ratu ikut bicara, termasuk bila barisnya berlatar (mis. sketsa catatan Lv4):
     // ia sudah tampil di dunia sejak baris pertama.
@@ -69,6 +71,8 @@ function tempatProyeksi() {
 }
 // Badan pembicara di dunia (bos sungguhan / boneka bos / Lendi); Ratu = proyeksinya.
 const latarBaris = c => (c.baris[c.i] && c.baris[c.i].latar) || c.latar;
+// Identitas gambar latar baris ini; selama sama, animasi latar (c.tGambar) berjalan terus.
+const kunciGambar = c => { const b = c.baris[c.i] || {}; return [latarBaris(c), b.peta, b.ilustrasi, b.pulih, b.gerbang].join('|'); };
 function entitasPembicara(siapa) {
   if (!L) return null;
   if (siapa === 'lendi') return L.lendi || null;
@@ -95,10 +99,10 @@ function posPembicara(c) {
 function updateCerita(dt) {
   const c = G.cerita;
   if (!c) return;
-  const tb0 = c.tBaris || 0;
-  c.t += dt; c.tLatar += dt; c.tBaris = tb0 + dt;
+  const tb0 = c.tBaris || 0, tg0 = c.tGambar || 0;
+  c.t += dt; c.tLatar += dt; c.tBaris = tb0 + dt; c.tGambar = tg0 + dt;
   const b = c.baris[c.i], len = b.teks.length;
-  if (b.gerbang === 'menutup' && tb0 < GERBANG_TUTUP.padam && c.tBaris >= GERBANG_TUTUP.padam) Snd.main('gerbangTutup');
+  if (b.gerbang === 'menutup' && tg0 < GERBANG_TUTUP.padam && c.tGambar >= GERBANG_TUTUP.padam) Snd.main('gerbangTutup');
   // dunia: efek tetap bergerak, kamera menuju pembicara, badannya melonjak kecil selama berbicara
   if (latarBaris(c) === 'dunia') {
     updateEfek(dt);
@@ -122,9 +126,10 @@ function lanjutCerita() {
   if (c.n < len) { c.n = len; c.jedaT = 0; return; }
   if (c.jedaT < JEDA_LANJUT) return;
   if (c.badan && !(c.badan.boneka === 'tidur' && c.badan.jenis === 'rajaGoblin')) c.badan.lompatTinggi = 0;
-  const latarLama = latarBaris(c);
+  const latarLama = latarBaris(c), gambarLama = kunciGambar(c);
   c.i++; c.n = 0; c.jedaT = 0; c.tBaris = 0;
   if (c.i < c.baris.length && latarBaris(c) !== latarLama) c.tLatar = 0;
+  if (c.i < c.baris.length && kunciGambar(c) !== gambarLama) c.tGambar = 0;
   if (c.i >= c.baris.length) selesaiCerita();
   else jalankanAksi(c.baris[c.i]);
 }
@@ -388,7 +393,7 @@ function gambarLatarIstana(c) {
 // sisa = true → kekuatan kilau sesaat setelah padam (0..1).
 const GERBANG_TUTUP = { mulai: 0.7, padam: 1.9, kilau: 0.6 };
 function bukaGerbang(c, sisa) {
-  const g = (c.baris[c.i] || {}).gerbang, t = c.tBaris || 0, G0 = GERBANG_TUTUP;
+  const g = (c.baris[c.i] || {}).gerbang, t = c.tGambar || 0, G0 = GERBANG_TUTUP;
   if (sisa) return g === 'menutup' && t >= G0.padam ? clamp(1 - (t - G0.padam) / G0.kilau, 0, 1) : 0;
   if (g === 'buka') return 1;
   if (g === 'membuka') return clamp((t - 0.3) / 1.6, 0, 1); // ritual Kirana (Lv10, kelabu.js)
@@ -698,15 +703,31 @@ function potretPemudar(eks, t) {
   ctx.fillStyle = '#2c2838'; ctx.beginPath(); ctx.ellipse(0, -58, eks === 'kaget' ? 6 : 9, eks === 'kaget' ? 5 : 2.6, 0, 0, TAU); ctx.fill();
 }
 // Arka: penyihir tua bertudung ungu tua, janggut putih, tongkat berlambang bulan sabit + bintang (lambang penelitian).
+// Arka dikuasai Hampa (Lv11 sesudah ledakan Hampa, sampai tersedot): potret ikut rupa di arena (perbatasan.js rupaArka
+// fase 3): jubah lebih gelap, retakan ungu bercahaya, mata ungu. Tanpa momen "sadar": CERITA.md §8.5 melarang penebusan Arka.
+function arkaDikuasaiHampa() {
+  if (!L || !L.perbatasan) return false;
+  const b = L.bosMurni;
+  return !!(b && b.jenis === 'arka' && ['hampa', 'belenggu', 'terseret'].includes(b.boneka)) || musuh.some(e => e.hidup && e.jenis === 'arkaBelenggu');
+}
 function potretArka(eks, t) {
-  const ctx = kanvasPotret || ctxUtama();
-  ctx.fillStyle = '#3b3150'; ctx.beginPath(); ctx.moveTo(-50, 0); ctx.quadraticCurveTo(-46, -50, -30, -62); ctx.lineTo(30, -62); ctx.quadraticCurveTo(46, -50, 50, 0); ctx.closePath(); ctx.fill(); // jubah
+  const ctx = kanvasPotret || ctxUtama(), hampa = arkaDikuasaiHampa(), jubah = hampa ? '#2a2238' : '#3b3150';
+  if (hampa) { // kabut Hampa merembes di sekeliling
+    const g = ctx.createRadialGradient(0, -50, 10, 0, -50, 75); g.addColorStop(0, 'rgba(160,96,255,0.35)'); g.addColorStop(1, 'rgba(160,96,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, -50, 75, 0, TAU); ctx.fill();
+  }
+  ctx.fillStyle = jubah; ctx.beginPath(); ctx.moveTo(-50, 0); ctx.quadraticCurveTo(-46, -50, -30, -62); ctx.lineTo(30, -62); ctx.quadraticCurveTo(46, -50, 50, 0); ctx.closePath(); ctx.fill(); // jubah
   ctx.strokeStyle = '#9a8ac0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-8, -50); ctx.lineTo(-8, 0); ctx.moveTo(8, -50); ctx.lineTo(8, 0); ctx.stroke();
+  if (hampa) { // retakan bercahaya di jubah
+    ctx.strokeStyle = 'rgba(200,150,255,' + (0.6 + 0.3 * Math.sin(t * 7)) + ')'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-34, -40); ctx.lineTo(-24, -24); ctx.lineTo(-32, -8); ctx.moveTo(26, -44); ctx.lineTo(20, -28); ctx.lineTo(30, -12); ctx.stroke();
+  }
   ctx.fillStyle = '#e2d2bc'; ctx.beginPath(); ctx.arc(0, -70, 24, 0, TAU); ctx.fill(); // wajah
   ctx.strokeStyle = 'rgba(120,90,70,0.5)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-14, -84); ctx.lineTo(-6, -84); ctx.moveTo(6, -84); ctx.lineTo(14, -84); ctx.stroke(); // kerut
-  wajahEks(eks, 0, -72, 24, { alis: '#e8e4ec' });
+  if (hampa) { ctx.fillStyle = 'rgba(201,168,255,0.35)'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * 9, -73, 7, 0, TAU); ctx.fill(); } } // mata berpendar
+  wajahEks(eks, 0, -72, 24, { alis: '#e8e4ec', mata: hampa ? '#a070f0' : undefined });
   ctx.fillStyle = '#eeeaf2'; ctx.beginPath(); ctx.moveTo(-18, -62); ctx.quadraticCurveTo(0, -20, 18, -62); ctx.quadraticCurveTo(0, -52, -18, -62); ctx.fill(); // janggut menutupi mulut
-  ctx.fillStyle = '#3b3150'; ctx.beginPath(); ctx.moveTo(-30, -62); ctx.quadraticCurveTo(-32, -104, 0, -108); ctx.quadraticCurveTo(32, -104, 30, -62); ctx.lineTo(24, -66); ctx.quadraticCurveTo(22, -94, 0, -94); ctx.quadraticCurveTo(-22, -94, -24, -66); ctx.closePath(); ctx.fill(); // tudung
+  ctx.fillStyle = jubah; ctx.beginPath(); ctx.moveTo(-30, -62); ctx.quadraticCurveTo(-32, -104, 0, -108); ctx.quadraticCurveTo(32, -104, 30, -62); ctx.lineTo(24, -66); ctx.quadraticCurveTo(22, -94, 0, -94); ctx.quadraticCurveTo(-22, -94, -24, -66); ctx.closePath(); ctx.fill(); // tudung
   ctx.strokeStyle = '#7a5a3a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(44, 0); ctx.lineTo(50, -110); ctx.stroke(); // tongkat
   ctx.strokeStyle = '#d8c070'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(50, -118, 10, Math.PI * 0.35, Math.PI * 1.65); ctx.stroke();
   gambarBintang(53, -118, 4.5, '#ffe28c');

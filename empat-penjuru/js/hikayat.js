@@ -9,7 +9,7 @@
 //               (CERITA.md §3: jangan ceritakan siapa yang pulang/tinggal). Menyambung impian patung Lendi.
 //   'kabut'   : patung yang sama, kabut kelabu merayap menutupinya ("Kini, Kabut Kelabu kembali"), lalu sepasang
 //               mata ungu Sang Pemudar samar di dalam kabut.
-// Waktu animasi = c.tBaris (mulai 0 tiap baris). Area = areaPanggung() (di atas kotak dialog).
+// Waktu animasi = c.tGambar (mulai 0 tiap kali gambar latar berganti, cerita.js kunciGambar). Area = areaPanggung() (di atas kotak dialog).
 // =====================================================================
 
 const TINTA = '#4a3218';
@@ -22,7 +22,7 @@ function areaIlustrasi() {
   return { y0, y1, h: y1 - y0, cx: W / 2 };
 }
 function gambarIlustrasiHikayat(jenis, c) {
-  const a = areaIlustrasi(), t = c.tBaris || 0, wkt = performance.now() / 1000;
+  const a = areaIlustrasi(), t = c.tGambar || 0, wkt = performance.now() / 1000;
   const muncul = clamp(t / 0.6, 0, 1);
   ctx.save(); ctx.globalAlpha = muncul;
   if (jenis === 'penjaga') ilustrasiPenjaga(a, t, wkt);
@@ -304,10 +304,10 @@ function sorotGerbang(s, t, warna) {
 // ---------- latar 'catatan' (Gua Kristal): lembar catatan peneliti kerajaan ----------
 // Sketsa Arunika dengan sepuluh tugu dan garis energi (posisi = peta menu, lihat sketsaArunika); titik kabut kelabu
 // mengalir di sepanjang garis (Kabut bisa menyebar lewat jalur itu). Lambang penelitian di pojok; nama penulis tak
-// terbaca (noda tinta), sesuai NASKAH Lv4. Waktu = c.tBaris.
+// terbaca (noda tinta), sesuai NASKAH Lv4. Waktu = c.tGambar.
 function gambarLatarCatatan(c) {
   ctx.fillStyle = '#2b2540'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.45), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul; ctx.translate(a.cx, y0 + h / 2); ctx.rotate(-0.02); ctx.translate(-a.cx, -(y0 + h / 2));
   gambarIsiCatatan(x0, y0, w, h, t, false);
@@ -353,7 +353,7 @@ function gambarIsiCatatan(x0, y0, w, h, t, menuju) {
 // yang ditemukan, berwarna, bentuknya pas dengan lekukan (garis putus-putus menghubungkan). Fungsi alat TIDAK dijelaskan.
 function gambarLatarKristal(c) {
   ctx.fillStyle = '#1f2b26'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.5), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   ctx.fillStyle = '#efe0b8'; ctx.fillRect(x0, y0, w * 0.62, h); // lembar sketsa
@@ -384,7 +384,7 @@ function gambarLatarKristal(c) {
 // (gambarAlatArka): alas lonjong, bingkai lengkung, inti bulat, lekukan heksagon kristal; kristal sungguhan melayang ke lekukan.
 function gambarLatarRancangAlat(c) {
   ctx.fillStyle = '#1f2b26'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.5), w = Math.min(W - 40, h * 1.6), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   // arsip kerajaan, agak miring di belakang
@@ -434,7 +434,7 @@ function gambarBintangGaris(x, y, r) {
 // pusat ke semua tugu penjuru. Kanan "Sekarang": sebagian jalur berbalik arah dan membawa kabut kelabu. Tidak menunjuk pelaku.
 function gambarLatarAliran(c) {
   ctx.fillStyle = '#1c1830'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.42), w = Math.min((W - 60) / 2, h * 1.3), y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   [['Dulu', a.cx - w - 10, false], ['Sekarang', a.cx + 10, true]].forEach(([judul, x0, balik]) => {
@@ -472,7 +472,7 @@ function gambarLatarAliran(c) {
 // bergerigi di tengah; sisi seberang retakan hanya diarsir samar (tidak dijelaskan apa di sana).
 function gambarLatarRetakan(c) {
   ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.42), w = Math.min(W - 60, h * 1.7), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   ctx.fillStyle = '#efe0b8'; ctx.fillRect(x0, y0, w, h);
@@ -523,22 +523,39 @@ function gambarLatarRetakan(c) {
 // sama menuju Benteng Kelabu"), cap mahkota goblin di pojok. Tanpa nama tempat.
 function gambarLatarPetaGoblin(c) {
   ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.42), w = Math.min(W - 60, h * 1.6), x0 = a.cx - w / 2, y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   gambarIsiPetaGoblin(x0, y0, w, h, t);
   ctx.restore();
+}
+// Untuk tiap tugu: tugu berikutnya di JALUR_TUGU menuju Benteng Kelabu (-1 = Benteng sendiri). Penelusuran dari Benteng.
+function jalurMenujuGerbang() {
+  const induk = Array(JUMLAH_TUGU).fill(null), antre = [TUGU_GERBANG]; induk[TUGU_GERBANG] = -1;
+  while (antre.length) { const i = antre.shift();
+    for (const [a, b] of JALUR_TUGU) for (const [x, y] of [[a, b], [b, a]]) if (x === i && induk[y] === null) { induk[y] = i; antre.push(y); } }
+  return induk;
 }
 function gambarIsiPetaGoblin(x0, y0, w, h, t) {
   ctx.fillStyle = '#e9d6a6'; ctx.fillRect(x0, y0, w, h);
   ctx.strokeStyle = 'rgba(120,90,50,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, w, h);
   const s = sketsaArunika(x0 + w * 0.04, y0 + h * 0.05, w * 0.92, h * 0.9), u = s.u, [gx, gy] = s.tugu[TUGU_GERBANG];
   ctx.strokeStyle = TINTA; ctx.lineWidth = 2; jalurPantaiSketsa(s, 0.05); ctx.stroke();
-  // panah putus-putus dari tiap tugu ke Benteng Kelabu
-  ctx.setLineDash([5, 5]); ctx.lineWidth = 1.4;
-  s.tugu.forEach(([x, y], i) => { if (i !== TUGU_GERBANG) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(x, gx, 0.85), lerp(y, gy, 0.85)); ctx.stroke(); } });
-  ctx.setLineDash([]);
-  s.tugu.forEach(([x, y], i) => { if (i !== TUGU_GERBANG) panahSketsa(x, y, lerp(x, gx, 0.85), lerp(y, gy, 0.85), u); });
+  // Jalur tugu disalin dari sketsa Arka (JALUR_TUGU yang sama, goresan lebih kasar), panah di tiap ruas menunjuk arah
+  // aliran menuju Benteng Kelabu. Pemilik 21-12-2026: Ratu bilang "jalurnya sama persis dengan gambar Arka" (bos[9]),
+  // dulu peta goblin menarik garis lurus dari tiap tugu ke benteng, jadi tidak sama.
+  const induk = jalurMenujuGerbang();
+  ctx.strokeStyle = TINTA; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (const [i, j] of JALUR_TUGU) {
+    const [ax, ay] = s.tugu[i], [bx, by] = s.tugu[j], nx = -(by - ay) * 0.04, ny = (bx - ax) * 0.04;
+    ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2 + nx, (ay + by) / 2 + ny, bx, by);
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+  induk.forEach((ke, dari) => { if (ke < 0) return;
+    const [ax, ay] = s.tugu[dari], [bx, by] = s.tugu[ke];
+    panahSketsa(ax, ay, lerp(ax, bx, 0.62), lerp(ay, by, 0.62), u);
+  });
   s.tugu.forEach(([x, y], i) => {
     tuguSketsa(x, y, u * 1.2, null);
     if (i !== TUGU_GERBANG && i % 3 !== 1) { // dicoret
@@ -559,7 +576,7 @@ function gambarIsiPetaGoblin(x0, y0, w, h, t) {
 // menuju Benteng Kelabu, yang disorot di kedua lembar.
 function gambarLatarPetaBanding(c) {
   ctx.fillStyle = '#1f2630'; ctx.fillRect(0, 0, W, H);
-  const a = areaPanggung(), t = c.tBaris || 0, muncul = clamp(t / 0.5, 0, 1);
+  const a = areaPanggung(), t = c.tGambar || 0, muncul = clamp(t / 0.5, 0, 1);
   const h = Math.min(a.h - 16, W * 0.42), w = Math.min((W - 60) / 2, h * 1.45), y0 = a.y0 + (a.h - h) / 2;
   ctx.save(); ctx.globalAlpha = muncul;
   ctx.save(); ctx.translate(a.cx - w / 2 - 10, y0 + h / 2); ctx.rotate(0.02); gambarIsiPetaGoblin(-w / 2, -h / 2, w, h, t); ctx.restore();

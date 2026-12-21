@@ -123,7 +123,10 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   `L.pusaran` kelabu.js). Alur: `updatePerbatasan` (adegan masuk/alat), `tahanZonaBos` (adegan bertemu sebelum zona bos aktif),
   `akhirArka` → `bos[11]` → `LEDAKAN_HAMPA` → `hampa` → `PENJAGA_DATANG` → `penjaga` → **fase Tahan** (`mulaiTahan`, `alurTahan`
   menggantikan cek kalah/zona di `updateAlur`, `selesaiTahan` → `SEGEL_PECAH` → `lupa` → `akhir` → `ARKA_TERSEDOT` → `runtuh` →
-  `DIMENSI_RUNTUH` → `pulang` → `tamat` → `ADEGAN_KREDIT` → `selesaiLevel`). Dimensi runtuh: `L.runtuh` (lubang Hampa meluas, `gambarRuntuh`),
+  `DIMENSI_RUNTUH` → `pulang` → `tamat` → `ADEGAN_KREDIT` → `selesaiLevel`). Dimensi runtuh dua tahap: aksi `runtuhMulai` (adegan `akhir`, sesudah klik kristal: lantai retak + getar + puing saja) lalu
+  `L.runtuh` (lubang Hampa meluas, `gambarRuntuh`) baru saat Arka tersedot: kalau dipasang saat dialog, lubangnya menelan arena sebelum adegan selesai.
+  Potret Arka ikut rupa Hampa selama `arkaDikuasaiHampa()` (cerita.js), tanpa momen sadar (CERITA.md §8.5). Batu persembunyian Lendi (`u`) melengkung
+  ke alat supaya loncatan terakhir (adegan `lupa`) setara sorot lompatan lain (tes harness).
   `L.portalHancur`; `masukPortal` menyembunyikan pahlawan/Lendi/Penjaga (dibersihkan sebelum `selesaiLevel` & di `siapkanPerbatasan`). `AKSI_PERBATASAN` digabung ke `AKSI_CERITA`; `titikFokusCerita` (baris `fokus`);
   latar `pulih` (`gambarLatarPulih`; baris epilog memilih gambar lewat `pulih: 'warna'|'goblin'|'lembah'`, `gambarPanelEpilog`). Rupa `GAMBAR_MUSUH.arka`/`arkaBelenggu`/`ilusiArka` (`rupaArka`).
 - `peta.js` (sebelum cerita.js): **peta Arunika**, satu geografi untuk menu dan adegan peta perjalanan
@@ -146,7 +149,9 @@ Gunakan [RENCANA.md](RENCANA.md) untuk roadmap 11 level, [UPGRADE.md](UPGRADE.md
   jalur energi `JALUR_TUGU`), jadi letak tugu selalu sama dengan peta menu: 2 pusat (Lv1, Lv10), 2 per penjuru.
 - `cerita.js`: mesin adegan dialog (`mulaiCerita(adegan, lalu)`, `lanjutCerita`, `lewatiCerita`, `ketukCerita`,
   `gambarCerita`), latar `dunia`/`hikayat`/`peta`/`istana` (halaman + Gerbang)/`arsip`; baris boleh membawa `latar` sendiri
-  (`latarBaris`, `c.tLatar` direset saat berganti, `c.tBaris` tiap baris), potret kanvas `TOKOH` + ekspresi `wajahEks`.
+  (`latarBaris`, `c.tLatar` direset saat berganti, `c.tBaris` tiap baris, `c.tGambar` saat `kunciGambar` berganti; **animasi latar
+  memakai `tGambar`**, jadi baris berurutan dengan gambar sama tidak memutar ulang animasinya; baris baru yang ingin animasi
+  diulang harus mengganti `peta`/`ilustrasi`/`pulih`/`gerbang`), potret kanvas `TOKOH` + ekspresi `wajahEks`.
   Gerbang istana per baris (`gerbang: 'buka'|'membuka'|'menutup'`, `bukaGerbang`), bawaan TERTUTUP.
 - `sinema.js` (setelah cerita.js): penata adegan tanpa dialog. `urutan([f(next)…])` menjalankan langkah bergiliran,
   `sinema(def)` = mode `sinema` selama `def.lama` (`mulai`/`tiap`/`selesai`/`dunia`). Langkah Tugu `KABUT_NAIK`,

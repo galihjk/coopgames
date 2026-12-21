@@ -228,7 +228,10 @@ const CERITA = {
     4: { musik: '@bos', baris: [
       { siapa: 'cermin', wajah: 'marah', aksi: 'sosokCermin', teks: 'Pemilik Tanda... kembali juga akhirnya. Tunjukkan kekuatan kalian.' },
       { siapa: 'lendi', wajah: 'kaget', teks: 'Ada orang di dalam cermin! Dia melihat ke arah kita!' },
-      { siapa: 'ratu', wajah: 'kaget', teks: 'Lihat, serangan kalian memantul saat bayangan itu muncul! Hancurkan bayangannya dulu!' }, // usulan Claude 21-12-2026: Ratu mengamati, bukan sudah tahu
+      // usulan Claude 21-12-2026: aturan dari mulut Cermin sendiri (ujian Arka), Ratu hanya bereaksi. Saat bertarung,
+      // banner "Cermin memanggil bayangan kalian!" muncul begitu bayangan keluar.
+      { siapa: 'cermin', wajah: 'marah', teks: 'Kalahkan dulu bayangan kalian sendiri. Selama mereka masih ada, aku tak tersentuh.' },
+      { siapa: 'ratu', wajah: 'kaget', teks: 'Bayangan kita sendiri? Semuanya, hati-hati!' },
     ] },
     5: { musik: '@bos', baris: [
       { siapa: 'senja', wajah: 'marah', teks: 'Jawab pertanyaanku! Siapa yang berjalan dengan empat kaki di pagi hari, dua di siang hari, tiga di sore hari?' },
@@ -252,7 +255,10 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'biasa', teks: 'Nah, kalau yang ini baru bisa dibilang kapak besar.' },
       { siapa: 'raja', wajah: 'senang', teks: 'HA! AKHIRNYA KAU PUNYA SELERA!' },
       { siapa: 'raja', wajah: 'marah', teks: 'Bersujudlah! Setelah hari ini, seluruh Arunika menjadi milik Raja Goblin!' },
-      { siapa: 'lendi', wajah: 'kaget', teks: 'Mesinnya tidak mempan selama berselimut uap! Lihat, ada dua tuas di tepi arena. Tarik keduanya!' }, // usulan Claude 21-12-2026: mesin baru, Ratu tak mungkin tahu
+      // usulan Claude 21-12-2026: Raja sendiri yang membocorkan rahasia mesinnya (belum ada uap sebelum bertarung). Saat
+      // bertarung, banner "Perisai uap! Tarik kedua tuas di tepi arena" muncul begitu uapnya keluar.
+      { siapa: 'raja', wajah: 'senang', teks: 'Kalau sudah berselimut uap, GOBLINATOR tak mempan diserang! Dan jangan berani-berani menarik dua tuas di tepi arena itu!' },
+      { siapa: 'lendi', wajah: 'senang', teks: 'Wah, terima kasih sudah memberi tahu.' },
     ] },
     9: { musik: '@bos', baris: [
       { siapa: 'fajar', wajah: 'marah', teks: 'Langit ini milikku! Siapa pun yang melintas akan kujatuhkan!' },
@@ -372,7 +378,9 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'kaget', teks: 'Arka yang itu? Pahlawan penyihir dari cerita?!' },
       { siapa: 'arka', wajah: 'senang', teks: 'Sejak menguji kalian lewat cermin di gua itu, aku tahu Tanda kalian cukup kuat.' },
       { siapa: 'pemudar', wajah: 'marah', teks: 'Arka! Cepat pulihkan kekuatanku. Kita akan menguasai negeri ini bersama!' },
-      { siapa: 'pemudar', wajah: 'kaget', aksi: 'serapPemudar', teks: 'Hentikan, Arka! Aku sudah mengajarimu rahasia Hampa! Kita punya perjanjian!' },
+      // usulan Claude 21-12-2026: Arka memulai penyerapan dulu (dulu Sang Pemudar langsung protes tanpa sebab yang terlihat)
+      { siapa: 'arka', wajah: 'senang', aksi: 'serapPemudar', teks: 'Memulihkanmu? Bukan itu tujuanku datang ke sini.' },
+      { siapa: 'pemudar', wajah: 'kaget', teks: 'Hentikan, Arka! Aku sudah mengajarimu rahasia Hampa! Kita punya perjanjian!' },
       { siapa: 'arka', wajah: 'biasa', aksi: 'pemudarLenyap', teks: 'Kini aku tahu bagaimana kau mengambil kekuatan dari Hampa. Dan kekuatanmu pun sudah menjadi milikku.' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Jadi kaulah yang merusak segel. Kau juga mengubah aliran tugu.' },
       { siapa: 'arka', wajah: 'biasa', teks: 'Tandaku tercemar Hampa, tak bisa lagi memurnikan tugu. Kabut itulah yang membuat Kirana memanggil kalian.' },
@@ -512,16 +520,20 @@ const CERITA = {
       { siapa: 'lendi', wajah: 'senang', aksi: 'arkaMenoleh', teks: 'Kayaknya kamu lupa sesuatu.' },
       { siapa: 'arka', wajah: 'kaget', teks: 'Kau? Si pembawa barang?! Jangan sentuh itu!' },
     ] },
+    // Ide pemilik 21-12-2026: kristal dipasang → dimensi mulai runtuh → ayo kabur → Lendi heran Arka tidak kembali normal
+    // (dari penjelasan Ratu ia mengira kristal hanya memutus Hampa & membuat dimensi runtuh; ia tidak tahu Arka akan tersedot).
     akhir: { baris: [
-      { siapa: 'arka', wajah: 'kaget', aksi: 'klik', teks: 'Tidak... apa yang sudah kulakukan?' },
+      { siapa: 'lendi', wajah: 'senang', aksi: 'klik', teks: 'Terlambat!' }, // usulan Claude 21-12-2026: klik terlihat, di baris Lendi
+      { siapa: 'arka', wajah: 'kaget', aksi: 'runtuhMulai', teks: 'Tidak... apa yang sudah kaulakukan?' },
+      // usulan Claude 21-12-2026
+      { siapa: 'fajar', wajah: 'marah', teks: 'Alatnya padam! Tempat ini mulai runtuh. Semua, ke portal!' },
+      { siapa: 'lendi', wajah: 'bingung', teks: 'Tunggu... Arka kenapa? Bukannya dia harusnya kembali normal?' },
       { siapa: 'arka', wajah: 'marah', aksi: 'hampaMenarik', teks: 'LEPASKAN AKU! AKU TIDAK MAU LENYAP!' },
     ] },
     // sesudah sinema ARKA_TERSEDOT (Arka lenyap, dimensi mulai runtuh)
     runtuh: { baris: [
-      // usulan Claude: NASKAH tidak memberi dialog di sini (Lendi gemetar lalu tertawa kecil)
-      { siapa: 'lendi', wajah: 'senang', teks: 'He... hehehe! Berhasil!' },
-      // usulan Claude (pemilik 19-12-2026: dimensi runtuh, semua kabur)
-      { siapa: 'fajar', wajah: 'marah', teks: 'Lendi! Rayakan nanti! Tempat ini runtuh! Semuanya cepat ke portal!' },
+      // usulan Claude 21-12-2026: satu baris pendek, Lendi terguncang (ajakan kabur sudah di adegan akhir)
+      { siapa: 'lendi', wajah: 'sedih', teks: 'Dia... hilang. Aku tidak tahu akan begini...' },
     ] },
     // Kepulangan: proyeksi Kirana di ruang bawah Benteng Kelabu; ditampilkan di atas peta aliran tugu yang pulih
     pulang: { latar: 'peta', baris: [

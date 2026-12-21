@@ -1,5 +1,23 @@
 # Progres Empat Penjuru
 
+## Lanjutan masukan 21-12: naskah Lv8/Lv10/Lv11, animasi latar, ending Arka · 21 Desember 2026 (WIB)
+
+- **Petunjuk musuh asing (revisi):** aturan Cermin diucapkan Cermin sendiri ("Kalahkan dulu bayangan kalian sendiri…"),
+  aturan Goblinator dibanggakan Raja Goblin; tidak ada lagi baris yang merujuk serangan/bayangan sebelum terjadi.
+- **Peta goblin (Lv8/Lv9)** memakai jalur tugu yang sama dengan gambar Arka (garis putus melengkung + panah ke Benteng).
+- **Lv10:** Arka memulai penyerapan di barisnya sendiri sebelum Sang Pemudar protes; kabut terlihat mengalir dari Sang
+  Pemudar ke ujung tongkat Arka.
+- **Animasi latar** (aliran peta, sketsa, ilustrasi hikayat, Gerbang, panel ending) tidak lagi diulang tiap ganti dialog;
+  hanya mulai ulang bila gambar latarnya berganti (`c.tGambar`).
+- **Lv11 akhir (ide pemilik):** klik kristal di baris Lendi ("Terlambat!") → dimensi mulai runtuh (lantai retak, getar)
+  → Fajar mengajak kabur → Lendi heran Arka tidak kembali normal → Arka tersedot → Lendi terguncang (satu baris), lari ke
+  portal. Lendi tidak tahu Arka akan tersedot (CERITA.md §8.5). "kulakukan" → "kaulakukan".
+- **Potret Arka** memakai rupa Hampa (jubah gelap, retakan & mata ungu) sejak ledakan Hampa sampai tersedot.
+- **Batu persembunyian Lendi Lv11:** batu barat dipindah ke sisi timur; loncatan terakhir ke alat 6 petak (dulu 10,8).
+- Uji: harness 142/142 (`--edge`), tes baru animasi latar & akhir Lv11, jarak lompatan Lendi. Screenshot dicek: aliran
+  serap Arka, peta goblin, potret Arka Hampa, runtuh awal. **Belum diuji di HP.**
+
+
 ## Masukan pemilik 21-12: upgrade, tawon, naskah, ending, lingkaran tipis · 21 Desember 2026 (WIB)
 
 Semua usulan bahan diskusi disetujui pemilik. Angka di bawah = **parameter sementara**, dituning lewat playtest.

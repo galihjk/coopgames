@@ -566,7 +566,7 @@ function pasangPetaMenu() {
 const SINGGAH_ISTANA = [2, 4, 6, 8];
 function keadaanPetaPerjalanan() {
   const bp = G.cerita && G.cerita.baris[G.cerita.i];
-  if (bp && bp.peta) return keadaanPetaAliran(bp.peta, G.cerita.tBaris || 0); // baris Lv10 dengan mode aliran
+  if (bp && bp.peta) return keadaanPetaAliran(bp.peta, G.cerita.tGambar || 0); // baris Lv10 dengan mode aliran
   const c = G.cerita, t0 = c ? clamp(((c.tLatar ?? c.t) - 0.4) / 2.6, 0, 1) : 1, ruteT = t0 * t0 * (3 - 2 * t0);
   if (c && c.keIstana) { // pulang ke istana sesudah level penutup penjuru
     const i0 = Math.min(G.levelIdx, 9); // Lv11 tidak punya lokasi di daratan

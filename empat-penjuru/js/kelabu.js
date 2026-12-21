@@ -163,7 +163,7 @@ function adeganArkaLv10() {
   ], bukaRuangBawah);
 }
 // fake adegan untuk menggambar latar istana di luar mode cerita
-const adeganGerbang = (gerbang, t) => ({ baris: [{ gerbang, teks: '' }], i: 0, tBaris: t, tLatar: t });
+const adeganGerbang = (gerbang, t) => ({ baris: [{ gerbang, teks: '' }], i: 0, tBaris: t, tLatar: t, tGambar: t });
 function teksJudulSinema(teks, f) {
   ctx.globalAlpha = clamp(f * 3, 0, 1) * clamp((1 - f) * 4, 0, 1);
   ctx.font = 'bold ' + Math.round(clamp(H * 0.045, 13, 22)) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -527,10 +527,24 @@ function gambarArka(wkt) {
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 56 * f, Math.sin(a) * 56 * f); ctx.lineTo(Math.cos(a + 2.51) * 56 * f, Math.sin(a + 2.51) * 56 * f); ctx.stroke(); }
     ctx.restore();
     const b = L.bosMurni;
-    if (b && b.serap && !(b.lenyap && wkt - b.lenyap > 1)) for (let i = 0; i < 8; i++) { // kabut tersedot ke lingkaran
-      const u = (wkt * 1.2 + i / 8) % 1, a = i * 0.8 + wkt;
-      ctx.fillStyle = 'rgba(120,114,140,' + (0.6 * (1 - u)) + ')';
-      ctx.beginPath(); ctx.arc(lerp(b.x + Math.cos(a) * 30, ls.x, u), lerp(b.y - 30, ls.y, u), 8 * (1 - u) + 2, 0, TAU); ctx.fill();
+    // kabut Sang Pemudar tersedot ke tongkat Arka (pemilik 21-12-2026: penyerapan harus terlihat dari Arka, bukan ke lingkaran)
+    const pa = L.arka && !L.arka.hilang && posArka(wkt), tx = pa ? pa.x + 9 : ls.x, ty = pa ? pa.y - 24 : ls.y;
+    if (b && b.serap && !(b.lenyap && wkt - b.lenyap > 1)) {
+      const al = b.lenyap ? clamp(1 - (wkt - b.lenyap), 0, 1) : clamp((wkt - b.serap) * 2, 0, 1);
+      ctx.save(); ctx.globalAlpha = al; ctx.lineCap = 'round';
+      for (let g = 0; g < 2; g++) { // dua pita kabut berkelok dari Sang Pemudar ke tongkat
+        ctx.beginPath();
+        for (let n = 0; n <= 16; n++) { const u = n / 16, o = Math.sin(u * 9 - wkt * 6 + g * 2) * 10 * Math.sin(u * Math.PI);
+          const x = lerp(b.x, tx, u), y = lerp(b.y - 30, ty, u) + o; n ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.strokeStyle = g ? 'rgba(170,150,220,0.55)' : 'rgba(110,104,135,0.5)'; ctx.lineWidth = g ? 3 : 7; ctx.stroke();
+      }
+      for (let i = 0; i < 10; i++) {
+        const u = (wkt * 1.1 + i / 10) % 1, a = i * 0.8 + wkt;
+        ctx.fillStyle = 'rgba(120,114,140,' + (0.7 * (1 - u * 0.6)) + ')';
+        ctx.beginPath(); ctx.arc(lerp(b.x + Math.cos(a) * 26, tx, u), lerp(b.y - 30 + Math.sin(a) * 12, ty, u), 7 * (1 - u) + 2, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(200,180,255,' + (0.35 + 0.2 * Math.sin(wkt * 9)) + ')'; ctx.beginPath(); ctx.arc(tx, ty, 9, 0, TAU); ctx.fill();
+      ctx.restore();
     }
   }
   const a = L.arka, pos = posArka(wkt);
@@ -561,10 +575,10 @@ function gambarArka(wkt) {
 }
 
 // ---------- latar montase Pertahanan Empat Penjuru (cerita.js) ----------
-// Empat panel bergiliran: tiap Penjaga di wilayahnya mengalirkan kekuatan ke tugunya yang berkedip. Waktu = c.tBaris.
+// Empat panel bergiliran: tiap Penjaga di wilayahnya mengalirkan kekuatan ke tugunya yang berkedip. Waktu = c.tGambar.
 // Golem Lumut tidak ikut (dulu cameo): ia bukan Penjaga dan tidak mengalirkan energi ke tugu (pemilik 19-12-2026).
 function gambarLatarMontase(c) {
-  const t = c.tBaris || 0, a = areaPanggung();
+  const t = c.tGambar || 0, a = areaPanggung();
   ctx.fillStyle = '#1c1830'; ctx.fillRect(0, 0, W, H);
   const pw = Math.min((W - 30) / 2, a.h * 0.95), ph = (a.h - 18) / 2, x0 = a.cx - pw - 5, y0 = a.y0 + 6;
   const panel = [['tirta', '#3a8ac0', '#bfeaff'], ['senja', '#d08a3a', '#ffe0a8'], ['himawan', '#9ac8e8', '#ffffff'], ['fajar', '#e8b840', '#fff4c0']];

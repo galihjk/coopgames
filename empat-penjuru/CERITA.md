@@ -466,6 +466,8 @@ Dari belakangnya terdengar suara kecil. Lendi sudah berdiri di atas alat, krista
 
 Klik. Kalimat ini membalas Arka yang di awal Level 11 menyuruh Lendi minggir. Alat menghentikan aliran Hampa dan penopangnya. Para Penjaga melepaskan belenggu dan menjauh dari tarikan Hampa. Arka kehilangan kendali atas kekuatannya sendiri. Pusaran menariknya menuju Hampa; ia berusaha bertahan dan melarikan diri, tetapi gagal. Ia lenyap bersama kekuatan yang dicuri dari Sang Pemudar.
 
+Urutan sesudah klik (pemilik 21-12-2026): kristal terpasang → alat padam dan dimensi mulai runtuh (Arka: "apa yang sudah **kau**lakukan?") → ajakan kabur ke portal → Lendi heran: "Bukannya dia harusnya kembali normal?" → Hampa menarik Arka sampai lenyap → Lendi terguncang satu baris pendek → lari ke portal. **Lendi tidak tahu Arka akan tersedot.** Dari penjelasan Ratu ia hanya tahu kristal memutus hubungan dengan Hampa dan dimensi bisa runtuh; ia mengira Arka akan kembali menjadi orang biasa. Potret Arka tetap dalam rupa Hampa sampai ia lenyap (tidak ada momen "sadar").
+
 Jangan menampilkan Sang Pemudar sebagai sosok terpisah pada adegan ini. Jangan menambahkan penebusan Arka atau mengisyaratkan bahwa kekalahannya belum selesai.
 
 ### 8.6 Kepulangan dan penjelasan

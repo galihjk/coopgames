@@ -3179,6 +3179,14 @@ test('Masukan 21-12: Lingkar Mentari, petir langit Badai, perisai kubah, kilau s
     mulaiArenaTester({ peran: 'ksatria', upgrade: {}, lawan: [], kawan: [], lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2, level: 10 });
     const fajar = LEVEL[10].titikPenjuru.find(t => t[2] === 'fajar');
     assert.ok(Math.abs(L.alat.y - (fajar[1] + 0.5) * T) >= 3 * T, 'alat jauh dari baris Fajar');
+    // batu persembunyian Lendi melengkung naik ke alat: loncatan terakhir (batu → alat, adegan lupa) setara lompatan lain
+    const jl = titikLendiTahan(), batuAkhir = jl[jl.length - 2];
+    const lompat = jl.slice(1, -1).map((q, i) => jarak(q, jl[i]) / T), akhir = jarak(batuAkhir, { x: L.alat.x, y: L.alat.y - 6 }) / T;
+    globalThis.__lompatLendi = { lompat, akhir };
+    assert.equal(jl.length - 2, 3, 'tetap tiga sorot lompatan');
+    assert.ok(akhir <= 6.5 && akhir <= Math.max(...lompat) * 1.2, 'loncatan ke alat ' + akhir.toFixed(1) + ' petak, lompatan lain ' + lompat.map(v => v.toFixed(1)));
+    const pf = (fajar[0] + 0.5) * T, pfy = (fajar[1] + 0.5) * T;
+    assert.ok(jl.every(q => Math.hypot(q.x - pf, q.y - pfy) >= 2 * T), 'Lendi tidak bersembunyi di belakang Fajar');
     // naskah: petunjuk musuh asing berupa pengamatan, ending pamit dulu lalu epilog bergambar sesuai kalimat
     assert.ok(!CERITA.bangun[8].baris.some(b => b.siapa === 'ratu' && /tuas/.test(b.teks)), 'Ratu tidak tahu tuas Goblinator');
     assert.ok(!/berangkat duluan/.test(CERITA.bos[3].baris.map(b => b.teks).join(' ')));
@@ -3191,6 +3199,47 @@ test('Masukan 21-12: Lingkar Mentari, petir langit Badai, perisai kubah, kilau s
     mulaiCerita(CERITA.perbatasan.tamat);
     for (let i = 0; i < 20 && G.cerita; i++) { for (const t of [0.2, 1, 3]) { updateCerita(t - (G.cerita.tBaris || 0)); render(); } updateCerita(5); lanjutCerita(); }
     assert.ok(!G.cerita);
+  `);
+});
+
+test('Animasi latar (c.tGambar) hanya mulai ulang saat gambar latar berganti, bukan tiap baris', () => {
+  buatGame()(`
+    const maju = () => { updateCerita(5); updateCerita(1); lanjutCerita(); };
+    // adegan pulang: lima baris peta 'pulih' berturut-turut → Kabut surut tidak diputar ulang
+    mulaiCerita(CERITA.perbatasan.pulang);
+    updateCerita(1); maju();
+    assert.equal(G.cerita.i, 1); assert.equal(G.cerita.tBaris, 0);
+    assert.ok(G.cerita.tGambar > 2.4, 'peta pulih berlanjut, tGambar=' + G.cerita.tGambar);
+    // tamat: Gerbang 'buka' (×3) → panel 'warna' (gambar berganti) → tGambar mulai dari 0
+    mulaiCerita(CERITA.perbatasan.tamat);
+    const tm = G.cerita.baris;
+    while (G.cerita && !tm[G.cerita.i + 1].pulih) maju();
+    maju();
+    assert.equal(tm[G.cerita.i].pulih, 'warna'); assert.equal(G.cerita.tGambar, 0);
+    // dua baris 'lembah' berturut-turut: berlanjut
+    while (tm[G.cerita.i].pulih !== 'lembah') maju();
+    maju();
+    assert.equal(tm[G.cerita.i].pulih, 'lembah'); assert.ok(G.cerita.tGambar > 1);
+    while (G.cerita) maju();
+  `);
+});
+
+test('Lv11 akhir: klik di baris Lendi, dimensi mulai runtuh, Lendi heran Arka tidak normal; potret Arka rupa Hampa', () => {
+  buatGame()(`
+    const ak = CERITA.perbatasan.akhir.baris;
+    assert.equal(ak[0].siapa, 'lendi'); assert.equal(ak[0].aksi, 'klik', 'kristal terpasang terlihat di baris Lendi');
+    assert.equal(ak[1].aksi, 'runtuhMulai'); assert.match(ak[1].teks, /kaulakukan/);
+    assert.ok(ak.findIndex(b => /portal/.test(b.teks)) < ak.findIndex(b => /kembali normal/.test(b.teks)), 'ajakan kabur sebelum Lendi heran');
+    assert.equal(ak[ak.length - 1].aksi, 'hampaMenarik');
+    assert.ok(!CERITA.perbatasan.runtuh.baris.some(b => /Berhasil|Rayakan/.test(b.teks)), 'tidak merayakan saat Arka lenyap');
+    mulaiArenaTester({ peran: 'ksatria', upgrade: {}, lawan: [], kawan: [], lawanAktif: false, kawanAktif: false, medan: 'terbuka', kesulitan: 'mudah', waktuBangkit: 2, level: 10 });
+    assert.equal(arkaDikuasaiHampa(), false);
+    L.bosMurni = bonekaBos('arka', L.bosXY.x, L.bosXY.y, 'hampa');
+    assert.equal(arkaDikuasaiHampa(), true);
+    for (const w of ['marah', 'kaget', 'senang']) TOKOH.arka.gambar(w, 1);
+    AKSI_CERITA.klik(); AKSI_CERITA.runtuhMulai();
+    assert.ok(L.arenaRetak && G.goyang > 0 && !L.runtuh, 'retak & getar, lubang Hampa belum melahap arena');
+    render();
   `);
 });
 

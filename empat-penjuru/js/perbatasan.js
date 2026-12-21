@@ -841,7 +841,14 @@ const AKSI_PERBATASAN = {
     for (const o of L.penjagaFinal || []) { const dx = o.x - L.bosXY.x, dy = o.y - L.bosXY.y, d = Math.hypot(dx, dy) || 1; o.x += dx / d * 40; o.y += dy / d * 40; }
     G.kilat = 0.3; Snd.main('klikAlat');
   },
-  // "AKU TIDAK MUNGKIN KALAH!": retakan mulai melebar, tanah bergetar (tarikan sesungguhnya di sinema ARKA_TERSEDOT)
+  // Kristal terpasang, alat padam: dimensi mulai runtuh (lantai retak, getar, puing). Lubang Hampa yang melahap pulau
+  // (L.runtuh) baru mulai saat Arka tersedot, supaya tidak menelan arena selama dialog.
+  runtuhMulai() {
+    if (!L) return;
+    L.arenaRetak = true; G.goyang = Math.max(G.goyang || 0, 0.35); Snd.main('dentum');
+    for (let i = 0; i < 16; i++) partikel.push({ x: cam.x + rnd(-W, W) / cam.z * 0.6, y: cam.y - H / cam.z * 0.6, vx: rnd(-40, 40), vy: rnd(260, 420), t: 0, tMax: rnd(0.6, 1.1), uk: rnd(3, 7), warna: acak(['#6a6478', '#4a4458', '#9a90b0']), jenis: 'kotak', putar: rnd(0, 6) });
+  },
+  // "LEPASKAN AKU!": retakan mulai melebar, tanah bergetar (tarikan sesungguhnya di sinema ARKA_TERSEDOT)
   hampaMenarik() {
     if (!L) return;
     L.hampa = { a: L.hampa ? nilaiAnim(L.hampa) : 1, b: 1.4, t0: nowW(), lama: 1.5 };
@@ -1334,7 +1341,7 @@ function gambarMeteorArka(z) {
 //   'goblin' : Raja Goblin di samping Goblinator yang sedang diperbaiki (Benteng Goblin, Timur)
 //   'lembah' : Lendi duduk bersama Golem di Lembah Bunga
 function gambarLatarPulih(c) {
-  const t = c.tBaris || 0, a = areaPanggung(), jenis = c.baris[c.i]?.pulih || 'warna';
+  const t = c.tGambar || 0, a = areaPanggung(), jenis = c.baris[c.i]?.pulih || 'warna';
   ctx.fillStyle = '#fff6dc'; ctx.fillRect(0, 0, W, H);
   if (jenis === 'goblin' || jenis === 'lembah') { gambarPanelEpilog(jenis, t, a); return; }
   const panel = [['golem', '#bfe8ff', '#7ccf5a'], ['tirta', '#9fdcff', '#3a8ac0'], ['senja', '#ffb070', '#e8c070'], ['himawan', '#dff2ff', '#ffffff'], ['fajar', '#ffe8a8', '#cfeefd']];
