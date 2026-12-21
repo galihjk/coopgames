@@ -8,7 +8,8 @@
   bar bangkit. Teks kartu soal sayap tidak diubah (pilihan pemilik B).
 - **Bug Lv11 (laporan pemilik):** 9 petak kristal padat tidak tergambar (hanya level bergaya gua yang menggambarnya),
   sehingga pemain terhalang tembok tak terlihat. Sekarang kristal selalu digambar.
-- Uji: harness 142/142, tes baru Bunga/Peri & kristal per level; screenshot untaian Peri & kristal Lv11. **Belum diuji di HP.**
+- **Bug panel pemain:** cincin bar bangkit di panel pojok berhenti di ±40% (nilai 0..1 dibagi waktu bangkit lagi). Kini penuh.
+- Uji: harness 143/143, tes baru Bunga/Peri & kristal per level, cincin panel; screenshot untaian Peri & kristal Lv11. **Belum diuji di HP.**
 
 
 ## Lanjutan masukan 21-12: naskah Lv8/Lv10/Lv11, animasi latar, ending Arka · 21 Desember 2026 (WIB)

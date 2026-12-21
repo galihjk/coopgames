@@ -3261,6 +3261,19 @@ test('Bunga Kehidupan bangkit HP penuh; revive otomatis Peri sejauh auranya + un
   `);
 });
 
+test('Cincin bangkit di panel pemain penuh mengikuti p.bangkit (0..1), tidak berhenti ±40%', () => {
+  buatGame()(`
+    ${mulai}
+    const p = buatPemain(0, 'ksatria', false, lvKosong()); tim = [p];
+    p.tumbang = true; p.bangkit = 0.8;
+    const busur = [], asli = ctx.arc;
+    ctx.arc = (x, y, r, a0, a1) => { if (a0 === -Math.PI / 2) busur.push(a1); };
+    gambarTermometer(0, p, 1);
+    ctx.arc = asli;
+    assert.ok(busur.some(a1 => Math.abs(a1 - (-Math.PI / 2 + TAU * 0.8)) < 1e-6), 'busur ' + busur);
+  `);
+});
+
 test('Kristal padat (c) tergambar di setiap level yang memakainya (Lv11 dulu tak terlihat, laporan pemilik 21-12)', () => {
   buatGame()(`
     const asli = gambarKristalPetak; let n = 0;

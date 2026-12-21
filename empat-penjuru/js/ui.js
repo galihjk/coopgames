@@ -633,7 +633,7 @@ function gambarTermometer(s, p, wkt) {
   ctx.globalAlpha = 1;
   if (p.tumbang && p.bangkit > 0) {
     ctx.strokeStyle = '#3fbf5f'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(bx, by, R + 2, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(p.bangkit / WAKTU_BANGKIT, 0, 1)); ctx.stroke();
+    ctx.beginPath(); ctx.arc(bx, by, R + 2, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(p.bangkit, 0, 1)); ctx.stroke(); // p.bangkit sudah 0..1 (dulu dibagi WAKTU_BANGKIT lagi: cincin berhenti ±40%)
   }
   // label pemain + lencana upgrade di samping bola
   ctx.textAlign = sx > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle';
