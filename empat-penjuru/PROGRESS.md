@@ -1,5 +1,16 @@
 # Progres Empat Penjuru
 
+## Naga lebih panjang & menyapu, jeratan akar terlihat · 22 Desember 2026 (WIB)
+
+- **Penyihir Naga:** badan ±2× lebih panjang (±60 px). Sambaran: singgah ±0,25 dtk di tiap musuh lalu pindah ke musuh
+  terdekat lain (maks 4), jadi badan menyapu kerumunan; melawan satu musuh (bos) naga menembus ke seberang lalu berbalik.
+  Laju 110 → 150, jeda antarsambaran 1 dtk. Simulasi (tanpa skill): tambahan naga +76 damage/dtk ke kerumunan (dulu
+  +59), +24 ke satu musuh (dulu +31).
+- **Penjaga Hutan:** jeratan akar dulu satu garis hijau di bawah musuh (tertutup badan). Kini sulur cokelat berdaun &
+  berduri melilit badan musuh selama terjerat (efek `jeratAkar` di atas musuh) + tiga sulur dari pusat area.
+- Uji: harness (`--edge`), tes naga & jeratan diperbarui; screenshot naga menyapu & sulur melilit. **Belum diuji di HP.**
+
+
 ## Upgrade rahasia "Puncak Legenda" · 22 Desember 2026 (WIB)
 
 - Syarat: Ofensif, Defensif, Skill Lv3 tanpa Warisan → di upgrade ke-10 muncul kartu ke-4 (✦ Puncak Legenda) di samping

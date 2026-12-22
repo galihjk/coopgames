@@ -36,7 +36,7 @@ const ATURAN_REGULER = {
   bintang: { serpih: 6, dmgSerpih: 0.35, jarakSerpih: 130, slow: { jenis: 'slow', durasi: 1.6, laju: 0.5 }, dmgRaksasa: 2.4, jejak: 3, dmgJejak: 0.25, lebarJejak: 22 },
   hutan: { rPasif: 60, rSkill: 95, lama: 7, root: 1.6, slowBos: { jenis: 'slow', durasi: 2, laju: 0.5 }, dmg: 0.4 },
   // Naga (pemilik 22-12-2026): orbit lebih lebar, berkala menyambar musuh terdekat pelan (mengejar, ganti sasaran), sentuhan = luka berkala
-  naga: { orbit: 45, laju: 2.6, dmg: 0.6, jeda: 0.25, sentuh: 14, jedaSambar: 1.2, jarakSambar: 160, lajuSambar: 110, lamaSambar: 4, lajuPulang: 240,
+  naga: { orbit: 45, laju: 2.6, dmg: 0.45, jeda: 0.25, sentuh: 14, jedaSambar: 1, jarakSambar: 160, lajuSambar: 150, lamaSambar: 3, diam: 0.25, maksSambar: 4, tembus: 50, lajuPulang: 240,
     ledak: 80, dmgLedak: 1.8, lajuBiru: 340, kembali: 4 },
   bintangJatuh: { jeda: 3, jarak: 260, r: 26, dmg: 0.55, hujan: 8 },
   waktu: { r: 75, lama: 5, laju: 0.4, lamaSkill: 4, lajuSkill: 0.55 },

@@ -152,14 +152,16 @@ function tanamAkar(p, x, y, r) {
 }
 
 // ---------------- Penyihir ----------------
-// Penyihir Naga (M-AD) · A (pemilik 22-12-2026): naga mengorbit lebar seperti peliharaan; tiap jedaSambar dtk ia terbang PELAN
-// ke musuh terdekat dan menempelinya (mengejar). Sasaran mati/hilang → pindah ke musuh terdekat lain di sekitarnya; habis
-// (atau lamaSambar lewat / terlalu jauh dari Penyihir) → pulang ke orbit. Apa pun yang disentuh badannya terluka berkala
-// (tiap `jeda`) + terbakar. n.mode: 'orbit' | 'sambar' | 'pulang'; n.x/n.y = posisi kepala; n.jejak = ruas badan.
+// Penyihir Naga (M-AD) · A (pemilik 22-12-2026): naga berbadan panjang mengorbit lebar seperti peliharaan; tiap jedaSambar
+// dtk ia terbang pelan ke musuh terdekat, diam SEBENTAR (`diam`), lalu pindah ke musuh terdekat lain yang belum disambar
+// (maks `maksSambar` sasaran / `lamaSambar` dtk), sehingga badannya menyapu kerumunan; habis → pulang ke orbit. Sasaran
+// mati di tengah jalan → ganti. Apa pun yang disentuh kepala/badannya terluka berkala (tiap `jeda`) + terbakar.
+// n.mode: 'orbit' | 'sambar' | 'pulang'; n.x/n.y = posisi kepala; n.jejak = ruas badan (RUAS_NAGA titik).
 const titikOrbit = p => { const n = p.naga, o = AW().naga.orbit; return { x: p.x + Math.cos(n.sudut) * o, y: p.y - 4 + Math.sin(n.sudut) * o * 0.7 }; };
 const posNaga = p => ({ x: p.naga.x, y: p.naga.y });
+const RUAS_NAGA = 17; // titik badan (jarak ±3,5 px): badan ±60 px, pemilik 22-12-2026 "lebih panjang"
 function buatNaga(p) {
-  p.naga = { sudut: 0, siap: true, kembali: 0, kena: new Map(), jam: 0, mode: 'orbit', sambarT: 1.5, lamaT: 0, sasaran: null, jejak: [] };
+  p.naga = { sudut: 0, siap: true, kembali: 0, kena: new Map(), jam: 0, mode: 'orbit', sambarT: 1.5, lamaT: 0, sasaran: null, jejak: [], disambar: [], diamT: 0 };
   const q = titikOrbit(p); p.naga.x = q.x; p.naga.y = q.y; p.naga.arah = 0;
   return p.naga;
 }
@@ -181,19 +183,30 @@ function updateNaga(p, dt) {
     n.sambarT -= dt;
     if (n.sambarT <= 0) {
       const e = musuhTerdekat(p, a.jarakSambar);
-      if (e) { n.mode = 'sambar'; n.sasaran = e; n.lamaT = a.lamaSambar; } else n.sambarT = 0.4;
+      if (e) { n.mode = 'sambar'; n.sasaran = e; n.lamaT = a.lamaSambar; n.disambar = []; n.diamT = 0; } else n.sambarT = 0.4;
     }
   } else if (n.mode === 'sambar') {
     n.lamaT -= dt;
-    if (!sah(n.sasaran)) n.sasaran = musuhTerdekat(n, a.jarakSambar); // ganti sasaran terdekat di sekitar naga
-    if (!n.sasaran || n.lamaT <= 0 || jarak(n, p) > a.jarakSambar + 120) { n.mode = 'pulang'; n.sasaran = null; }
-    else terbangNaga(n, n.sasaran.x, n.sasaran.y - 2, a.lajuSambar, dt);
+    const berikut = () => n.disambar.length >= a.maksSambar ? null : musuhTerdekat(n, a.jarakSambar, n.disambar);
+    if (!sah(n.sasaran)) { n.sasaran = berikut(); n.diamT = 0; } // sasaran mati: ganti ke terdekat lain di sekitar naga
+    if (!n.sasaran || n.lamaT <= 0 || jarak(n, p) > a.jarakSambar + 120) { n.mode = 'pulang'; n.sasaran = null; n.tembus = null; }
+    else if (n.tembus) { // tak ada musuh lain: melesat menembus ke seberang sasaran, lalu berbalik menyapunya lagi
+      if (terbangNaga(n, n.tembus.x, n.tembus.y, a.lajuSambar, dt) < 6) n.tembus = null;
+    } else if (terbangNaga(n, n.sasaran.x, n.sasaran.y - 2, a.lajuSambar, dt) < 6 && (n.diamT += dt) >= a.diam) {
+      n.disambar.push(n.sasaran); n.diamT = 0; // diam sebentar saja, lalu pindah ke sasaran lain
+      const lalu = n.sasaran;
+      n.sasaran = berikut();
+      if (!n.sasaran && n.disambar.length < a.maksSambar) { // satu-satunya musuh (mis. bos)
+        n.sasaran = lalu; n.tembus = { x: lalu.x + Math.cos(n.arah) * a.tembus, y: lalu.y - 2 + Math.sin(n.arah) * a.tembus };
+      }
+      if (!n.sasaran) n.mode = 'pulang';
+    }
   } else {
     const q = titikOrbit(p);
     if (terbangNaga(n, q.x, q.y, a.lajuPulang, dt) < 4) { n.mode = 'orbit'; n.sambarT = a.jedaSambar; }
   }
   const akhir = n.jejak[0];
-  if (!akhir || Math.hypot(akhir.x - n.x, akhir.y - n.y) > 3) { n.jejak.unshift({ x: n.x, y: n.y }); if (n.jejak.length > 9) n.jejak.pop(); }
+  if (!akhir || Math.hypot(akhir.x - n.x, akhir.y - n.y) > 3) { n.jejak.unshift({ x: n.x, y: n.y }); if (n.jejak.length > RUAS_NAGA) n.jejak.pop(); }
   const badan = [n, ...n.jejak.filter((_, i) => i % 2 === 0)]; // kepala + ruas badan
   for (const e of musuhAktif()) { // sentuhan kepala/badan = luka berkala per musuh
     if ((n.kena.get(e) || 0) > n.jam || !badan.some(t => Math.hypot(e.x - t.x, e.y - t.y) <= e.r + a.sentuh) || !batasTempurBebas(p, e)) continue;
@@ -400,6 +413,8 @@ function updateWarisan(dt) {
         f.jerat.push(e);
         lukaiMusuh(e, f.dari.sr.dmg * f.dari.kuat.dmg * a.dmg, f.dari, null, null,
           { status: [e.d.bos ? a.slowBos : { jenis: 'root', durasi: a.root }], keterangan: 'Akar Hutan' });
+        // sulur melilit digambar DI ATAS musuh (area akar ada di lapisan bawah dan tertutup badan; pemilik 22-12-2026)
+        if (e.hidup) efek.push({ jenis: 'jeratAkar', ikut: e, bos: !!e.d.bos, t: 0, tMax: e.d.bos ? a.slowBos.durasi : a.root });
       }
     } else if (f.jenis === 'jejakBintang') {
       f.tik -= dt; if (f.tik > 0) continue; f.tik = 0.4;
@@ -480,6 +495,27 @@ function gambarEfekWarisan(f, k) {
       for (let i = 0; i < 6; i++) { const q = ((i / 6) + wkt * 0.3) % 1; if (q <= buka) gambarBintang(lerp(f.ax, f.bx, q), lerp(f.ay, f.by, q), 3.5, '#fff6c8'); }
       ctx.restore(); return true;
     }
+    case 'jeratAkar': { // sulur Penjaga Hutan melilit musuh yang terjerat: tumbuh dari tanah, melilit, layu di akhir
+      const e = f.ikut;
+      if (!e || !e.hidup) return true;
+      const tumbuh = Math.min(1, f.t / 0.18), al = Math.min(1, (f.tMax - f.t) / 0.3), R = e.r, dasar = e.y + R * 0.7;
+      ctx.save(); ctx.globalAlpha = al; ctx.lineCap = 'round';
+      ctx.fillStyle = 'rgba(60,40,20,0.35)'; ctx.beginPath(); ctx.ellipse(e.x, dasar, R * 1.15, R * 0.4, 0, 0, TAU); ctx.fill();
+      const n = f.bos ? 3 : 5;
+      for (let i = 0; i < n; i++) {
+        const s0 = (i / n) * TAU + 0.4, bx = e.x + Math.cos(s0) * R * 1.05, by = dasar + Math.sin(s0) * R * 0.35;
+        const naik = R * (f.bos ? 0.9 : 1.5) * tumbuh, sisi = i % 2 ? 1 : -1;
+        const tx = e.x - sisi * R * 0.55, ty = dasar - naik, cx = e.x + sisi * R * 1.25, cy = dasar - naik * 0.5;
+        for (const [w, c] of [[5.5, '#4a3018'], [3.2, '#7a5530']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(cx, cy, tx, ty); ctx.stroke(); }
+        ctx.strokeStyle = '#9be07a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(bx, by - 1); ctx.quadraticCurveTo(cx, cy - 1, tx, ty - 1); ctx.stroke(); // kilau hijau
+        if (tumbuh >= 1) { // duri & daun di ujung
+          ctx.fillStyle = '#3e2a14'; const mx = (bx + 2 * cx + tx) / 4, my = (by + 2 * cy + ty) / 4;
+          ctx.beginPath(); ctx.moveTo(mx - 2, my); ctx.lineTo(mx + sisi * 4, my - 3); ctx.lineTo(mx + 2, my + 1); ctx.fill();
+          gambarDaun(tx, ty, 5, sisi * 0.8 + Math.sin(wkt * 4 + i) * 0.15, '#6fcf4a');
+        }
+      }
+      ctx.restore(); return true;
+    }
     case 'akarHutan': {
       const al = Math.min(1, (f.tMax - f.t) / 0.6, f.t / 0.3);
       ctx.save(); ctx.globalAlpha = 0.85 * al;
@@ -491,11 +527,12 @@ function gambarEfekWarisan(f, k) {
         ctx.beginPath(); ctx.moveTo(f.x + Math.cos(s) * 6, f.y + Math.sin(s) * 4);
         ctx.quadraticCurveTo(f.x + Math.cos(s + 0.5) * r1 * 0.6, f.y + Math.sin(s + 0.5) * r1 * 0.4, f.x + Math.cos(s + 0.3) * r1, f.y + Math.sin(s + 0.3) * r1 * 0.7); ctx.stroke();
       }
-      ctx.strokeStyle = '#7fc95a'; ctx.lineWidth = 2.5; // akar menjangkau musuh yang terjerat
-      for (const e of f.jerat) if (e.hidup && Math.hypot(e.x - f.x, e.y - f.y) < f.r * 1.4) {
-        const mx = (f.x + e.x) / 2 + Math.sin(wkt * 3 + e.x) * 8, my = (f.y + e.y) / 2;
-        ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.quadraticCurveTo(mx, my, e.x, e.y + e.r * 0.6); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(e.x, e.y + e.r * 0.6, e.r * 0.9, e.r * 0.35, 0, 0, TAU); ctx.stroke();
+      // akar menjangkau musuh yang masih terjerat: tiga sulur dari pusat (lilitan di badan = efek jeratAkar)
+      for (const e of f.jerat) if (e.hidup && (e.status?.root > 0 || e.d.bos) && Math.hypot(e.x - f.x, e.y - f.y) < f.r * 1.4) {
+        for (let j = -1; j <= 1; j++) {
+          const mx = (f.x + e.x) / 2 + Math.sin(wkt * 3 + e.x + j) * 8 + j * 9, my = (f.y + e.y) / 2 + j * 5;
+          for (const [w, c] of [[3.5, '#4a3018'], [1.8, '#7fc95a']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(f.x + j * 4, f.y); ctx.quadraticCurveTo(mx, my, e.x + j * e.r * 0.5, e.y + e.r * 0.6); ctx.stroke(); }
+        }
       }
       ctx.restore(); return true;
     }
@@ -551,7 +588,7 @@ function gambarPeluruWarisan(b) {
   }
   if (b.jenis === 'naga') { // naga biru melesat: badan lurus di belakang kepala, sedikit meliuk
     const pts = [];
-    for (let i = 0; i < 9; i++) { const g = Math.sin(wkt * 16 - i * 0.9) * 2.5 * Math.min(1, i / 2); pts.push({ x: b.x - Math.cos(a) * i * 4.5 - Math.sin(a) * g, y: b.y - Math.sin(a) * i * 4.5 + Math.cos(a) * g }); }
+    for (let i = 0; i < RUAS_NAGA; i++) { const g = Math.sin(wkt * 16 - i * 0.7) * 2.5 * Math.min(1, i / 2); pts.push({ x: b.x - Math.cos(a) * i * 3.6 - Math.sin(a) * g, y: b.y - Math.sin(a) * i * 3.6 + Math.cos(a) * g }); }
     gambarNaga(pts, a, wkt, true); return true;
   }
   return false;
@@ -563,17 +600,17 @@ function gambarNaga(pts, arah, wkt, biru) {
   const n = pts.length;
   if (biru) { ctx.shadowColor = '#8fd0ff'; ctx.shadowBlur = 10; }
   for (let i = n - 1; i >= 1; i--) { // badan meruncing ke ekor: garis tepi gelap lalu isi
-    const u = pts[i], v = pts[i - 1], w = Math.max(2, 9.5 - i * 0.95);
+    const u = pts[i], v = pts[i - 1], w = Math.max(2, 9.5 - i * 7.5 / n);
     ctx.strokeStyle = '#1d3f8f'; ctx.lineWidth = w + 2.4; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke();
   }
   ctx.shadowBlur = 0;
   for (let i = n - 1; i >= 1; i--) {
-    const u = pts[i], v = pts[i - 1], w = Math.max(2, 9.5 - i * 0.95);
+    const u = pts[i], v = pts[i - 1], w = Math.max(2, 9.5 - i * 7.5 / n);
     ctx.strokeStyle = biru ? '#6fb4ff' : '#4a8cf0'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke();
     ctx.strokeStyle = '#cfe8ff'; ctx.lineWidth = Math.max(1, w * 0.28); ctx.beginPath(); ctx.moveTo(u.x, u.y); ctx.lineTo(v.x, v.y); ctx.stroke(); // perut terang
   }
-  for (let i = 2; i < n - 1; i += 2) { // sirip punggung
-    const u = pts[i], v = pts[i - 1], s = Math.atan2(v.y - u.y, v.x - u.x), h = Math.max(2, 5.5 - i * 0.5);
+  for (let i = 2; i < n - 1; i += 3) { // sirip punggung
+    const u = pts[i], v = pts[i - 1], s = Math.atan2(v.y - u.y, v.x - u.x), h = Math.max(2, 5.5 - i * 3.5 / n);
     ctx.fillStyle = '#9fd2ff'; ctx.beginPath();
     ctx.moveTo(u.x + Math.sin(s) * 3, u.y - Math.cos(s) * 3); ctx.lineTo(u.x + Math.sin(s) * (3 + h) - Math.cos(s) * 3, u.y - Math.cos(s) * (3 + h) - Math.sin(s) * 3);
     ctx.lineTo(u.x + Math.sin(s) * 3 - Math.cos(s) * 5, u.y - Math.cos(s) * 3 - Math.sin(s) * 5); ctx.fill();
@@ -601,7 +638,7 @@ function gambarNaga(pts, arah, wkt, biru) {
 function gambarPemainWarisan(p, wkt) {
   if (p.naga && p.naga.siap) { // naga mengorbit / menyambar: kepala di n.x/n.y, badan mengikuti jejak
     const n = p.naga, pts = [{ x: n.x, y: n.y }, ...n.jejak.slice(1)];
-    while (pts.length < 9) { const u = pts[pts.length - 1]; pts.push({ x: u.x - Math.cos(n.arah) * 4, y: u.y - Math.sin(n.arah) * 4 }); }
+    while (pts.length < RUAS_NAGA) { const u = pts[pts.length - 1]; pts.push({ x: u.x - Math.cos(n.arah) * 3.5, y: u.y - Math.sin(n.arah) * 3.5 }); }
     gambarNaga(pts, n.arah, wkt, false);
   } else if (p.fitur.has('naga') && p.naga) gambarSiapPasif(p.x, p.y + 18, p.naga.kembali, AW().naga.kembali, '#8fd0ff');
   if (p.kubahT > 0) { // kubah pelindung Penjaga Benteng: angin berputar di tepi

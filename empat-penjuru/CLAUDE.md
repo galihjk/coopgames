@@ -581,11 +581,14 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   daftar ketiga fitur Warisan (`pasangKuat` menerima string atau array). Bot/slot kosong menyaring lewat `opsiBot` (ui.js).
   Gaya kartu `GAYA_RAHASIA` (✦, "Puncak Legenda"). Rupa: `RUPA_WARISAN[peran].ADS` = cincin tiga warna + hiasan AD; Ksatria
   memakai rupa Mentari (`mentariR`). Kubah & Restu Mentari tidak bertumpuk (`lukaiPemain`, potongan terbesar).
-  Naga (22-12-2026): `p.naga.mode` orbit → sambar (terbang pelan ke musuh terdekat, ganti sasaran bila mati) → pulang;
+  Naga (22-12-2026): `p.naga.mode` orbit → sambar (singgah `diam` dtk di tiap musuh, lalu musuh terdekat lain yang belum
+  di `n.disambar`; sasaran tunggal → `n.tembus` = titik di seberang, supaya badan menyapu bos berulang) → pulang;
   posisi kepala `n.x/n.y`, badan = `n.jejak`; sentuhan kepala ATAU badan = luka berkala per musuh. Naga biru = peluru
   lurus ke titik (umur = jarak/laju, meledak saat umur habis), tidak memakai `kejar`. Rupa naga `gambarNaga` dipakai orbit
   dan peluru. Pencapit (Hujan Perangkap & Jebakan Rimba) berfase `f.injak` → `f.tutup` di `picuPerangkap(f, dt)`:
   jepitan menunggu `perangkap.tunda` supaya musuh lain sempat ikut menginjak, lalu mengenai semua musuh di atasnya.
+  Jeratan Penjaga Hutan: area `akarHutan` ada di lapisan bawah (tertutup badan musuh), jadi lilitan sulur di badan
+  musuh adalah efek terpisah `jeratAkar` (ikut musuh, bukan EFEK_BAWAH).
 - **Musuh:** entri di `MUSUH` + `GAMBAR_MUSUH`; serangan baru di `SERANGAN_M` (`mulai` memasang telegraf, `lepas`
   saat ancang-ancang habis, `tiap` selama serangan, mis. lompatan Raja Goblin); cara gerak baru di `GERAK`.
   Bos memanggil anak buah lewat `panggilBantuan` di `TIAP`.

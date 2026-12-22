@@ -3423,6 +3423,8 @@ test('Warisan Pemanah: Pemburu Rimba (elang & jebakan jejak), Pemanah Bintang (s
     p.x += 200; // pemanah pergi, akar menetap
     e1.status = null; jalan(2);
     assert.ok(e1.status?.root > 0 && kena('Akar Hutan', e1), 'musuh di area dijerat');
+    assert.ok(efek.some(f => f.jenis === 'jeratAkar' && f.ikut === e1) && !EFEK_BAWAH.has('jeratAkar'), 'sulur melilit tergambar di atas musuh');
+    render();
     const n = catat.length; e1.status = null; jalan(30);
     assert.equal(catat.length, n, 'dijerat sekali per area');
     SKILL.hujanPanah(p, p.sk, p.kuat.skill);
@@ -3442,22 +3444,29 @@ test('Warisan Penyihir: Penyihir Naga (orbit membakar, naga biru dari Gelembung)
     assert.ok(kena('Naga Api', e1) && e1.bakar, 'naga mengorbit melukai dan membakar');
     const n = catat.length; updateNaga(p, 0.001);
     assert.equal(catat.length, n, 'kontak naga berkala, bukan tiap frame');
-    // sambar (pemilik 22-12-2026): berkala terbang pelan ke musuh terdekat, menempel, ganti sasaran bila mati, lalu pulang
+    // sambar (pemilik 22-12-2026): terbang pelan ke musuh terdekat, diam sebentar, pindah ke musuh lain (badan menyapu),
+    // sasaran tunggal = menembus & berbalik, lalu pulang
     p.naga.mode = 'orbit'; p.naga.sambarT = 0; e1.x = p.x + 100; e1.y = p.y; e2.x = p.x + 140; e2.y = p.y + 10; e3.x = p.x - 400;
     updateNaga(p, 1 / 60);
     assert.ok(p.naga.mode === 'sambar' && p.naga.sasaran === e1, 'naga menyambar musuh terdekat');
     const xNaga = p.naga.x; updateNaga(p, 0.1);
     assert.ok(p.naga.x - xNaga <= ATURAN_REGULER.naga.lajuSambar * 0.1 + 0.01, 'terbang pelan');
-    for (let i = 0; i < 60; i++) updateNaga(p, 1 / 60);
-    const nKena = catat.filter(([k, x]) => k === 'Naga Api' && x === e1).length;
-    for (let i = 0; i < 30; i++) updateNaga(p, 1 / 60);
-    assert.ok(catat.filter(([k, x]) => k === 'Naga Api' && x === e1).length >= nKena + 1, 'menempel = luka berkala');
-    e1.hidup = false; updateNaga(p, 1 / 60);
-    assert.equal(p.naga.sasaran, e2, 'sasaran mati: pindah ke musuh terdekat lain');
+    let f = 0; while (p.naga.sasaran === e1 && f++ < 120) updateNaga(p, 1 / 60);
+    assert.equal(p.naga.sasaran, e2, 'diam sebentar lalu pindah ke musuh lain');
+    assert.ok(f * (1 / 60) < 0.9, 'tidak menempel lama');
+    assert.ok(kena('Naga Api', e1), 'sentuhan melukai');
+    for (let i = 0; i < 40; i++) updateNaga(p, 1 / 60);
+    assert.ok(p.naga.jejak.length >= 15, 'badan panjang');
     e2.hidup = false; updateNaga(p, 1 / 60);
+    assert.ok(p.naga.sasaran === e1 || p.naga.mode === 'pulang', 'sasaran mati: ganti / pulang');
+    e1.hidup = false; updateNaga(p, 1 / 60);
     assert.equal(p.naga.mode, 'pulang', 'tak ada sasaran lagi: pulang');
     for (let i = 0; i < 120; i++) updateNaga(p, 1 / 60);
     assert.equal(p.naga.mode, 'orbit', 'kembali mengorbit');
+    e1.hidup = true; p.naga.sambarT = 0; e1.x = p.x + 90; e1.y = p.y; // satu-satunya musuh: menembus lalu berbalik
+    let tembus = false; for (let i = 0; i < 150 && p.naga.mode !== 'pulang'; i++) { updateNaga(p, 1 / 60); tembus ||= !!p.naga.tembus; }
+    assert.ok(tembus, 'sasaran tunggal: naga menembus ke seberang lalu menyapu lagi');
+    assert.ok(p.naga.disambar.length >= 2, 'sasaran tunggal disapu berulang');
     e1.hidup = e2.hidup = true;
     render(); gambarPemainWarisan(p, 0);
     p.gelembung = true; p.kebal = 0; e2.x = 420; e2.y = p.y; const nTeks = teksApung.length;
