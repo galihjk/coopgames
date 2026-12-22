@@ -31,7 +31,7 @@ Action RPG fantasi yang mudah dikendalikan namun kaya kombinasi build. Seret unt
 | 8 | Level 4–9 | Bangun berurutan; Gua Kristal sebagai contoh mesin petunjuk/dialog di tengah zona, lalu perluas. Uji solo/bot/kelas duplikat, medan, boss outcome dan ritme cerita. |
 | 9 | Level 10–11 + ending | Jebakan Gerbang, pertahanan tugu, Pemudar, Arka, portal, build penuh, kemenangan gameplay dan final sinema Lendi/Penjaga. Tidak ada upgrade kesebelas. |
 | 10 | Polishing | Playtest manusia solo/co-op, Android dan HP, tuning angka, visual/audio, optimasi, bug, kompatibilitas save. |
-| 11 | **Rilis** | Gabungkan branch dev ke `main` (= rilis ke pemain) setelah pemilik menguji di HP dan menyetujui. Didahulukan sebelum mode endless. |
+| 11 | **Rilis** | **Selesai 22-12-2026** (`ad9073d` digabung ke `main`, tayang di gcoopgames.netlify.app). Kampanye Lv1–11 + ending. |
 | 12 | Mode endless | Setelah rilis. Rancangan belum dibahas, lihat §7. |
 
 Urutan 3–5 mendahului perluasan level agar level baru dirancang terhadap mekanik sesungguhnya. Jangan mencoba seluruh tahap dalam satu commit. Tahap 3 boleh dipecah menjadi status waktu, collision/counter dan revive/lifecycle, sesuai dependensi kode. Tahap 6 boleh memakai preview fixture, tetapi tidak mengubah cerita dan ritual level di luar cakupan. Setiap milestone harus mempertahankan versi yang dapat dimainkan.
