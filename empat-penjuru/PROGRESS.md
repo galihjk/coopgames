@@ -1,5 +1,18 @@
 # Progres Empat Penjuru
 
+## Tamat → menu utama; navigasi upgrade tegak; rencana rilis lalu mode endless · 22 Desember 2026 (WIB)
+
+- Setelah kredit Lv11 selesai, permainan langsung kembali ke menu utama (dulu layar ringkasan "TAMAT"). Catatan tamat
+  tetap tersimpan. Arena tester tetap menampilkan layar akhir.
+- RENCANA.md: tahap 11 = rilis (gabung ke `main` setelah uji HP & persetujuan pemilik), tahap 12 = mode endless
+  (rancangan belum dibahas).
+- **Navigasi pilihan upgrade** disesuaikan dengan daftar tegak (dulu 3 kartu kiri-tengah-kanan): keyboard atas/bawah
+  menyorot (kiri = kembali di persiapan level), HP ▲ ▼ PILIH di layar upgrade tugu dan ◀ ▲ / ▶ ▼ di layar pilih,
+  petunjuk di layar "W/S sorot · Spasi pilih".
+- Uji: harness lulus, tes alur Lv11 sampai tamat memeriksa kembali ke menu, tes navigasi keyboard/HP baru.
+  **Belum diuji di HP.**
+
+
 ## Naga lebih panjang & menyapu, jeratan akar terlihat · 22 Desember 2026 (WIB)
 
 - **Penyihir Naga:** badan ±2× lebih panjang (±60 px). Sambaran: singgah ±0,25 dtk di tiap musuh lalu pindah ke musuh

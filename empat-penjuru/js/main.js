@@ -286,6 +286,8 @@ function selesaiLevel() {
   const t = simpanan.tamat[G.kesulitan] = simpanan.tamat[G.kesulitan] || [];
   if (!t.includes(G.levelIdx)) t.push(G.levelIdx);
   tulisSimpanan();
+  // Tamat (Lv11, setelah kredit): langsung kembali ke menu utama, tanpa layar ringkasan (pemilik 22-12-2026)
+  if (L.perbatasan && L.tamat) { keMenu(); return; }
   const ada = G.levelIdx + 1 < LEVEL.length;
   const tl = document.getElementById('tLanjutLevel');
   tl.hidden = !ada;

@@ -126,7 +126,8 @@ function gantiPeran(s, arah) {
 const slotBot = () => [0, 1, 2, 3].filter(s => G.kontrol[s] === 'bot');
 // Kontroler tanpa layar sentuh (keyboard, HP):
 //   tahap peran : kiri/kanan = ganti, skill = SIAP (atau buka kartu upgrade), atas = reset (tekan 2×), bawah = batal
-//   tahap kartu : kiri/kanan = sorot kartu, skill = pilih, atas/bawah = kembali
+//   tahap kartu : atas/bawah = sorot (daftar pilihan tegak), kanan = sorot ke bawah, skill = pilih, kiri = kembali
+//                 (HP: ◀/▶ = sorot naik/turun, RESET = kembali; lihat aksiHP)
 //   sudah SIAP  : atas = atur panel bot berikutnya (kiri/kanan mengganti perannya), skill = selesai / batal SIAP
 // HP mengirim 'reset' untuk tombol RESET; tombol ATUR BOT dikirim sebagai 'atas'.
 function tombolPilih(s, aksi) {
@@ -142,9 +143,9 @@ function tombolPilih(s, aksi) {
     } else if ((aksi === 'kiri' || aksi === 'kanan') && t >= 0) gantiPeran(t, aksi === 'kiri' ? -1 : 1);
     else return;
   } else if (ps.tahap === 'kartu') {
-    if (aksi === 'kiri' || aksi === 'kanan') ps.kursor = geserKursor(opsiPraLevel(s), ps.kursor, aksi === 'kiri' ? -1 : 1);
+    if (aksi === 'atas' || aksi === 'bawah' || aksi === 'kanan') ps.kursor = geserKursor(opsiPraLevel(s), ps.kursor, aksi === 'atas' ? -1 : 1);
     else if (aksi === 'skill') pilihKartu(s, ps.kursor);
-    else if (aksi === 'atas' || aksi === 'bawah' || aksi === 'reset') ps.tahap = 'peran';
+    else if (aksi === 'kiri' || aksi === 'reset') ps.tahap = 'peran';
     else return;
   } else {
     if (aksi === 'kiri') gantiPeran(s, -1);
@@ -197,8 +198,9 @@ function tombolPanel(b, teks, isi, warnaTeks, uk) {
 // Petunjuk singkat cara memilih upgrade untuk kontroler slot s (tombolHP = label tombol pilih di HP).
 function petunjukPilihan(s, tombolHP) {
   const k = G.kontrol[s], tb = KONTROLER[k].tombol;
-  if (tb) return namaTombol(tb.kiri[0]) + '/' + namaTombol(tb.kanan[0]) + ' sorot · ' + namaTombol(tb.skill[0]) + ' pilih';
-  if (k === 'hp') return '◀ ▶ di HP · ' + tombolHP + ' pilih';
+  // pilihan tersusun atas → bawah (bukan lagi 3 kartu kiri-tengah-kanan): sorot dengan atas/bawah
+  if (tb) return namaTombol(tb.atas[0]) + '/' + namaTombol(tb.bawah[0]) + ' sorot · ' + namaTombol(tb.skill[0]) + ' pilih';
+  if (k === 'hp') return '▲ ▼ di HP · ' + tombolHP + ' pilih';
   return 'Ketuk ikon → baca → PILIH';
 }
 // Teks kecil rata kanan di baris judul panel; dilewati bila bertabrakan dengan judul.
@@ -348,7 +350,7 @@ function gambarPilih(tanpaTokoh) {
         tombolPanel(P.kembali, '◀ Peran', '#f1e3c4', '#6b5536', 15);
         const tb = K.tombol;
         ctx.fillStyle = '#7a6c55'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        tulisBaris(petunjukPilihan(s, 'SIAP') + (tb ? ' · ' + namaTombol(tb.bawah[0]) + ' kembali' : ''),
+        tulisBaris(petunjukPilihan(s, 'SIAP') + (tb ? ' · ' + namaTombol(tb.kiri[0]) + ' kembali' : ''),
           (P.kembali.x + P.kembali.w + P.x + P.w) / 2, P.by + P.kiri.h / 2 - 6, P.w - P.kembali.w - 30, 13, 2);
         return;
       }
@@ -494,7 +496,8 @@ function tombolUpgrade(s, aksi) {
   if (!u) return;
   const ada = u.opsi[s];
   if (!ada.length) return;
-  if (aksi === 'kiri' || aksi === 'kanan') u.kursor[s] = geserKursor(ada, u.kursor[s], aksi === 'kiri' ? -1 : 1);
+  // daftar tegak: atas/bawah menggeser sorotan; kiri/kanan tetap bekerja (naik/turun)
+  if (['atas', 'bawah', 'kiri', 'kanan'].includes(aksi)) u.kursor[s] = geserKursor(ada, u.kursor[s], aksi === 'atas' || aksi === 'kiri' ? -1 : 1);
   else if (aksi === 'skill') pilihUpgrade(s, u.kursor[s]);
 }
 function gambarUpgrade() {

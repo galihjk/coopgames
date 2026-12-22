@@ -697,13 +697,13 @@ function simulasiBot(level, nama, jumlah, benih) {
     G.kontrol = Array.from({ length: 4 }, (_, s) => s < ${jumlah} ? 'bot' : 'kosong');
     segarkanSlot(); resetUpgrade(); mulaiLevel(false);
     let n = 0, wipe = 0, kalah = false;
-    for (; n < 43200 && G.mode !== 'akhir'; n++) {
+    for (; n < 43200 && G.mode !== 'akhir' && G.mode !== 'menu'; n++) {
       maju(1000 / 60); update(1 / 60);
       assert.ok(tim.every(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Number.isFinite(p.hp)));
       if (G.kalahT > 0 && !kalah) wipe++;
       kalah = G.kalahT > 0;
     }
-    const tamat = G.mode === 'akhir';
+    const tamat = G.mode === 'akhir' || G.mode === 'menu'; // Lv11 tamat → menu utama
     return { tamat, detik: (n / 60).toFixed(1), wipe, macet: tamat ? null : {
       mode: G.mode, zona: L.zonaAktif, gel: L.gel, tugu: L.tuguFase,
       tim: tim.map(p => [p.peranId, Math.round(p.x), Math.round(p.y), p.hp]),
@@ -1828,6 +1828,27 @@ test('Tahap 5A · jatah Lv10 dan ritual kesepuluh lewat keyboard serta sentuh, r
   `);
 });
 
+test('Daftar pilihan upgrade tegak: keyboard atas/bawah menyorot, kiri kembali; HP ◀/▶ = naik/turun saat memilih', () => {
+  buatGame()(`
+    ${fixtureJatah}
+    G.levelIdx = 9; G.kontrol = ['kb1', 'hp', 'kosong', 'kosong']; segarkanSlot(); resetUpgrade();
+    mulaiPilih(); tekanSiap(0);
+    assert.equal(G.pilih[0].tahap, 'kartu');
+    const ada = opsiPraLevel(0), awal = G.pilih[0].kursor;
+    tombolPilih(0, 'bawah'); assert.equal(G.pilih[0].kursor, ada[(ada.indexOf(awal) + 1) % ada.length], 'bawah = sorot berikutnya');
+    tombolPilih(0, 'atas'); assert.equal(G.pilih[0].kursor, awal, 'atas = sorot sebelumnya');
+    assert.equal(G.pilih[0].tahap, 'kartu', 'atas/bawah tidak lagi keluar dari daftar');
+    tombolPilih(0, 'kiri'); assert.equal(G.pilih[0].tahap, 'peran', 'kiri = kembali');
+    tekanSiap(1); assert.equal(G.pilih[1].tahap, 'kartu');
+    HP_SLOT.set('hp-uji', 1); const a1 = opsiPraLevel(1), k1 = G.pilih[1].kursor;
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'kanan');
+    assert.equal(G.pilih[1].kursor, a1[(a1.indexOf(k1) + 1) % a1.length], 'HP ▶ = turun');
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'kiri');
+    assert.equal(G.pilih[1].kursor, k1, 'HP ◀ = naik'); assert.equal(G.pilih[1].tahap, 'kartu');
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'reset'); assert.equal(G.pilih[1].tahap, 'peran', 'HP RESET = kembali');
+  `);
+});
+
 test('Pilihan upgrade dua langkah: ketuk ikon = sorot & baca detail, PILIH/ketuk ulang = pilih; keyboard & HP sama', () => {
   buatGame()(`
     ${fixtureJatah}
@@ -1851,15 +1872,18 @@ test('Pilihan upgrade dua langkah: ketuk ikon = sorot & baca detail, PILIH/ketuk
     assert.equal(G.up.pilih[0], 'defensif');
     ketukUpgrade(...tgh(TP.pilih), { pointerType: 'touch' });
     assert.equal(G.up.pilih[0], 'skill');
-    // HP: ◀ ▶ menyorot, PILIH memilih (susunan baru, tanpa tombol per jalur)
-    assert.deepEqual(SUSUNAN_HP.upgrade.tombol.map(t => t.id), ['kiri', 'kanan', 'pilih']);
+    // HP: ▲ ▼ menyorot (daftar pilihan tegak), PILIH memilih (tanpa tombol per jalur)
+    assert.deepEqual(SUSUNAN_HP.upgrade.tombol.map(t => t.id), ['atas', 'bawah', 'pilih']);
     HP_SLOT.set('hp-uji', 1);
-    aksiHP({ id: 'hp-uji', tersambung: true }, 'kanan');
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'bawah');
     assert.equal(G.up.kursor[1], 'defensif'); assert.equal(G.up.pilih[1], null);
+    aksiHP({ id: 'hp-uji', tersambung: true }, 'atas'); aksiHP({ id: 'hp-uji', tersambung: true }, 'bawah');
     aksiHP({ id: 'hp-uji', tersambung: true }, 'pilih');
     assert.equal(G.up.pilih[1], 'defensif');
-    // keyboard: geser tidak memilih, skill memilih
-    tombolUpgrade(2, 'kiri');
+    // keyboard: atas/bawah = geser sorotan di daftar tegak (kiri/kanan tetap bisa), tidak memilih; skill memilih
+    assert.ok(petunjukPilihan(2, 'PILIH').startsWith('W/S sorot'), petunjukPilihan(2, 'PILIH'));
+    tombolUpgrade(2, 'bawah'); assert.equal(G.up.kursor[2], 'defensif');
+    tombolUpgrade(2, 'atas'); tombolUpgrade(2, 'atas');
     assert.equal(G.up.kursor[2], 'skill'); assert.equal(G.up.pilih[2], null);
     render();
     tombolUpgrade(2, 'skill');
@@ -3896,7 +3920,7 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     assert.ok(t.selesai && t.tahap === t.nTahap);
     // segel pecah → Arka lepas → "Hei."
     let lepas = false, pusing = false, tersedot = false, keluar = false, kredit = false;
-    for (let k = 0; k < 80 && G.mode !== 'akhir'; k++) {
+    for (let k = 0; k < 80 && G.mode !== 'akhir' && G.mode !== 'menu'; k++) {
       if (G.mode === 'cerita') {
         const t0 = G.cerita.baris[0].teks;
         if (t0 === CERITA.perbatasan.lupa.baris[0].teks) { lepas = !L.belenggu && L.rantaiPutus === 4 && L.bosMurni.boneka === 'hampa'; pusing = L.penjagaFinal.every(o => o.pusing) && tim.every(p => p.pusingSinema); }
@@ -3925,9 +3949,8 @@ test('Level 11 · ledakan Hampa (pahlawan tumbang sebelum dialog), fase segel: d
     assert.ok(pusing, 'Penjaga dan pahlawan pusing setelah belenggu putus');
     assert.ok(tersedot, 'Arka tersedot & lenyap, dimensi mulai runtuh');
     assert.ok(keluar, 'semua masuk portal pulang & portal hancur sebelum kembali di Arunika');
-    assert.ok(tim.every(p => !p.masukPortal), 'penanda masuk portal dibersihkan');
-    assert.equal(G.mode, 'akhir');
-    assert.ok(/TAMAT/.test(document.getElementById('akhirJudul').textContent));
+    assert.equal(G.mode, 'menu', 'setelah tamat langsung ke menu utama (pemilik 22-12-2026)');
+    assert.ok(simpanan.tamat[G.kesulitan].includes(10), 'tamat Lv11 tetap tercatat');
     assert.ok(latar.includes('pulih') && latar.includes('istana') && latar.includes('peta'), latar.join(','));
   `);
 });

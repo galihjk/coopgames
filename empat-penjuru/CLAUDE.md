@@ -214,8 +214,10 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
   sebaris → sekolom → diagonal (jadi satu pemain sentuh = seluruh layar).
 - **Mouse vs jari** dibedakan `pointerType`. Ada pemain Mouse → semua kejadian mouse miliknya di mana pun. Tanpa
   pemain Mouse → mouse = satu jari (untuk uji di PC).
-- Keyboard: K1 WASD+Spasi, K2 panah+Enter, K3 IJKL+O (skema di `KONTROLER`). Di layar pilih/upgrade: kiri/kanan
-  ganti, skill = SIAP/pilih, atas = atur panel bot (setelah SIAP).
+- Keyboard: K1 WASD+Spasi, K2 panah+Enter, K3 IJKL+O (skema di `KONTROLER`). Di layar pilih: kiri/kanan
+  ganti peran, skill = SIAP/pilih, atas = atur panel bot (setelah SIAP). Daftar pilihan upgrade tersusun atas → bawah, jadi
+  saat memilih upgrade: atas/bawah = sorot (kanan juga turun), kiri = kembali (persiapan level); di layar upgrade tugu
+  keempat arah menyorot. HP: layar upgrade ▲ ▼ PILIH; layar pilih ◀ ▲ / ▶ ▼ (saat memilih upgrade = naik/turun, `aksiHP`).
 - HP: susunan `main` = satu zona `arah` selebar layar. Gerak = arah bidik zona itu (selalu kecepatan penuh), ketuk 2×
   = dua `onAksi` singkat (durasi diukur di HP) dalam `KETUK_JEDA + 150` ms. HP menampilkan nomor & warna slot game
   (`p.nomor`/`p.warna` ditimpa). HP terputus = tokoh diam (tetap menyerang otomatis), ikon 📱 di HUD redup.
@@ -471,7 +473,7 @@ level 1 + satu setelah level yang pernah tamat di kesulitan apa pun.
     bukan "tamat". Membuka Lv11 dan inset "Dimensi Perbatasan" di peta = milestone Lv11.
 - **Pilihan upgrade dua langkah** (permintaan pemilik 18-12-2026): ketuk ikon = sorot dan baca detail (nama, keterangan penuh,
   tokoh dengan wujud sesudahnya), PILIH atau ketuk ikon yang sama lagi = pilih. Dulu tiga kartu sejajar di satu kuadran: keterangan
-  terpotong dan sekali ketuk langsung terpilih. Keyboard tetap kiri/kanan + skill; HP sebagai stik kini ◀ ▶ PILIH (dulu tiga tombol
+  terpotong dan sekali ketuk langsung terpilih. Keyboard atas/bawah + skill (22-12-2026, mengikuti daftar tegak); HP ▲ ▼ PILIH (dulu tiga tombol
   jalur, tanpa Warisan). Petunjuk kontroler di luar panel detail supaya keterangan muat di layar HP kecil.
 - **Siluet Sang Pemudar di prolog** (ide pemilik 18-12-2026): baris pertama = dalang di belakang empat Penjaga, baris "Kini, Kabut
   Kelabu kembali" = sepasang matanya di kabut. Bentuknya sengaja sama dengan bos Lv10 supaya dikenali. Sosok di cermin Lv4 tetap

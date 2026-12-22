@@ -383,7 +383,8 @@ const CERITA = {
       { siapa: 'pemudar', wajah: 'kaget', teks: 'Hentikan, Arka! Aku sudah mengajarimu rahasia Hampa! Kita punya perjanjian!' },
       { siapa: 'arka', wajah: 'biasa', aksi: 'pemudarLenyap', teks: 'Kini aku tahu bagaimana kau mengambil kekuatan dari Hampa. Dan kekuatanmu pun sudah menjadi milikku.' },
       { siapa: 'ratu', wajah: 'sedih', teks: 'Jadi kaulah yang merusak segel. Kau juga mengubah aliran tugu.' },
-      { siapa: 'arka', wajah: 'biasa', teks: 'Tandaku tercemar Hampa, tak bisa lagi memurnikan tugu. Kabut itulah yang membuat Kirana memanggil kalian.' },
+      // usulan Claude 22-12-2026, dipilih pemilik: Arka bicara langsung ke Kirana (dulu menyebutnya orang ketiga)
+      { siapa: 'arka', wajah: 'biasa', teks: 'Tandaku tercemar Hampa, tak bisa lagi memurnikan tugu. Kubiarkan Kabut menyebar, Kirana. Aku tahu kau akan memanggil pahlawan baru.' },
       { siapa: 'arka', wajah: 'senang', teks: 'Tugu memang pulih, tapi jalur Gerbang tetap kubelokkan ke segel. Kalian bahkan mengalahkan Sang Pemudar untukku.' },
       { siapa: 'ratu', wajah: 'marah', teks: 'Kau pernah menyelamatkan negeri ini, Arka! Sekarang kau sendiri yang hampir menghancurkannya!' },
       { siapa: 'arka', wajah: 'biasa', teks: 'Dengan kekuatan Sang Pemudar, tubuhku sanggup menahan aliran Hampa dari alatku. Aku tak akan menua lagi.' },

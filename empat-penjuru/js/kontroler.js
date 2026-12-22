@@ -180,14 +180,16 @@ function aksiHP(p, id, arah, info) {
     const kini = performance.now();
     if (kini - HP_KETUK[s] < KETUK_JEDA + 150) { MINTA_SKILL[s] = true; HP_KETUK[s] = 0; } else HP_KETUK[s] = kini;
   } else if (G.mode === 'pilih') {
-    const aksi = { kiri: 'kiri', kanan: 'kanan', siap: 'skill', bot: 'atas', reset: 'reset' }[id];
+    // tahap kartu: daftar pilihan tegak → ◀ = sorot naik, ▶ = sorot turun (RESET = kembali)
+    const kartu = G.pilih?.[s]?.tahap === 'kartu';
+    const aksi = { kiri: kartu ? 'atas' : 'kiri', kanan: kartu ? 'bawah' : 'kanan', siap: 'skill', bot: 'atas', reset: 'reset' }[id];
     if (aksi) tombolPilih(s, aksi);
   } else if (G.mode === 'cerita') {
     if (id === 'lanjut') lanjutCerita(); else if (id === 'lewati') lewatiCerita();
   } else if (G.mode === 'sinema' && G.sinema && G.sinema.ketuk) { // KREDIT
     if (id === 'lanjut') G.sinema.ketuk(null, null); else if (id === 'lewati') G.sinema.lewati();
   } else if (G.mode === 'upgrade') {
-    const aksi = { kiri: 'kiri', kanan: 'kanan', pilih: 'skill' }[id];
+    const aksi = { atas: 'atas', bawah: 'bawah', kiri: 'atas', kanan: 'bawah', pilih: 'skill' }[id];
     if (aksi) tombolUpgrade(s, aksi);
   }
 }
@@ -202,8 +204,8 @@ const SUSUNAN_HP = {
   main: { nama: 'empat-main', orientasi: 'mendatar', tombol: [],
     zona: [{ id: 'gerak', jenis: 'arah', area: [0, 0, 1, 1], label: 'SERET = JALAN', warna: '#ffd23a', petunjuk: 'diam = serang · ketuk 2× = skill' }] },
   pilih: { nama: 'empat-pilih', orientasi: 'mendatar', zona: [], tombol: [
-    { id: 'kiri', label: '◀', warna: '#9aa3c7', area: [0, 0, 0.3, 1] },
-    { id: 'kanan', label: '▶', warna: '#9aa3c7', area: [0.3, 0, 0.6, 1] },
+    { id: 'kiri', label: '◀ ▲', warna: '#9aa3c7', area: [0, 0, 0.3, 1] }, // ganti peran; saat memilih upgrade = sorot naik
+    { id: 'kanan', label: '▶ ▼', warna: '#9aa3c7', area: [0.3, 0, 0.6, 1] },
     { id: 'siap', label: 'SIAP', warna: '#7ee07a', area: [0.6, 0, 1, 0.6] },
     { id: 'reset', label: 'RESET', warna: '#ff8a6a', area: [0.6, 0.6, 0.8, 1] },
     { id: 'bot', label: 'ATUR BOT', warna: '#b48cff', area: [0.8, 0.6, 1, 1] },
@@ -214,8 +216,9 @@ const SUSUNAN_HP = {
   ] },
   upgrade: { nama: 'empat-upgrade', orientasi: 'mendatar', zona: [], tombol: [
     // dua langkah seperti di layar: sorot (baca keterangannya di layar) lalu PILIH; juga mencakup Warisan
-    { id: 'kiri', label: '◀', warna: '#9aa3c7', area: [0, 0, 0.3, 1] },
-    { id: 'kanan', label: '▶', warna: '#9aa3c7', area: [0.3, 0, 0.6, 1] },
+    // pilihan di layar tersusun atas → bawah: tombol ▲ ▼ bertumpuk
+    { id: 'atas', label: '▲', warna: '#9aa3c7', area: [0, 0, 0.6, 0.5] },
+    { id: 'bawah', label: '▼', warna: '#9aa3c7', area: [0, 0.5, 0.6, 1] },
     { id: 'pilih', label: 'PILIH ✓', warna: '#7ee07a', area: [0.6, 0, 1, 1] },
   ] },
 };
