@@ -1,5 +1,11 @@
 # Progres Empat Penjuru
 
+## RILIS · 22 Desember 2026 (WIB)
+
+- Branch `empat-penjuru/stabilisasi-fondasi` digabung (fast-forward) ke `main` pada `ad9073d` setelah pemilik mengecek di HP.
+  Tayang di https://gcoopgames.netlify.app (dicek: galeri "10 level", dialog Arka terbaru). Berikutnya: mode endless (belum dirancang).
+
+
 ## Tamat → menu utama; navigasi upgrade tegak; rencana rilis lalu mode endless · 22 Desember 2026 (WIB)
 
 - Setelah kredit Lv11 selesai, permainan langsung kembali ke menu utama (dulu layar ringkasan "TAMAT"). Catatan tamat
