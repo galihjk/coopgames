@@ -1,0 +1,102 @@
+{
+ "sumber": "zona-bakau-langit.png",
+ "catatan": "kotak [x,y,lebar,tinggi] tiap sprite, hasil deteksi kanal alfa per sel 4x4; titik pijak = tengah bawah kotak",
+ "sprite": {
+  "akar": [
+   16,
+   79,
+   224,
+   127
+  ],
+  "dahan": [
+   270,
+   44,
+   227,
+   173
+  ],
+  "bakau-1": [
+   539,
+   24,
+   199,
+   217
+  ],
+  "bakau-2": [
+   798,
+   24,
+   199,
+   216
+  ],
+  "elang-1": [
+   21,
+   297,
+   214,
+   185
+  ],
+  "elang-2": [
+   268,
+   332,
+   232,
+   138
+  ],
+  "elang-3": [
+   537,
+   345,
+   206,
+   114
+  ],
+  "elang-4": [
+   786,
+   312,
+   220,
+   164
+  ],
+  "awan-badai": [
+   22,
+   575,
+   212,
+   131
+  ],
+  "awan-buyar": [
+   278,
+   550,
+   211,
+   180
+  ],
+  "kilat": [
+   583,
+   543,
+   122,
+   196
+  ],
+  "layang-layang": [
+   796,
+   537,
+   197,
+   214
+  ],
+  "kakaktua-1": [
+   21,
+   812,
+   214,
+   173
+  ],
+  "kakaktua-2": [
+   268,
+   827,
+   232,
+   153
+  ],
+  "kakaktua-3": [
+   535,
+   826,
+   210,
+   151
+  ],
+  "kakaktua-4": [
+   786,
+   827,
+   220,
+   153
+  ]
+ }
+}

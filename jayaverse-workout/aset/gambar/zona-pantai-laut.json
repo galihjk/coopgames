@@ -1,0 +1,102 @@
+{
+ "sumber": "zona-pantai-laut.png",
+ "catatan": "kotak [x,y,lebar,tinggi] tiap sprite, hasil deteksi kanal alfa per sel 4x4; titik pijak = tengah bawah kotak",
+ "sprite": {
+  "kelapa-1": [
+   38,
+   89,
+   184,
+   187
+  ],
+  "kelapa-2": [
+   296,
+   85,
+   178,
+   194
+  ],
+  "kelapa-3": [
+   546,
+   86,
+   189,
+   190
+  ],
+  "kelapa-4": [
+   811,
+   82,
+   179,
+   197
+  ],
+  "kepiting-1": [
+   23,
+   417,
+   216,
+   232
+  ],
+  "kepiting-2": [
+   289,
+   407,
+   193,
+   247
+  ],
+  "kepiting-3": [
+   542,
+   408,
+   189,
+   253
+  ],
+  "kepiting-4": [
+   796,
+   398,
+   205,
+   253
+  ],
+  "kerang": [
+   28,
+   834,
+   215,
+   200
+  ],
+  "bintang-laut": [
+   277,
+   831,
+   216,
+   205
+  ],
+  "ombak": [
+   528,
+   818,
+   220,
+   227
+  ],
+  "not-pasir": [
+   796,
+   820,
+   199,
+   230
+  ],
+  "gelembung-botol": [
+   23,
+   1212,
+   209,
+   199
+  ],
+  "gelembung-plastik": [
+   273,
+   1207,
+   231,
+   210
+  ],
+  "ubur-ubur": [
+   545,
+   1171,
+   205,
+   263
+  ],
+  "gelembung-pecah": [
+   791,
+   1182,
+   216,
+   247
+  ]
+ }
+}

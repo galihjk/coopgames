@@ -1,0 +1,102 @@
+{
+ "sumber": "ikon-hud.png",
+ "catatan": "kotak [x,y,lebar,tinggi] tiap sprite, hasil deteksi kanal alfa per sel 4x4; titik pijak = tengah bawah kotak",
+ "sprite": {
+  "bintang": [
+   41,
+   44,
+   174,
+   169
+  ],
+  "bintang-kosong": [
+   297,
+   44,
+   174,
+   168
+  ],
+  "jejak": [
+   575,
+   40,
+   130,
+   176
+  ],
+  "jantung": [
+   806,
+   61,
+   181,
+   135
+  ],
+  "matahari": [
+   38,
+   294,
+   180,
+   181
+  ],
+  "matahari-terbenam": [
+   287,
+   322,
+   194,
+   125
+  ],
+  "air-minum": [
+   575,
+   300,
+   130,
+   168
+  ],
+  "jeda": [
+   817,
+   305,
+   158,
+   158
+  ],
+  "panah-kiri": [
+   49,
+   575,
+   157,
+   131
+  ],
+  "panah-kanan": [
+   306,
+   575,
+   157,
+   131
+  ],
+  "lompat": [
+   547,
+   559,
+   186,
+   164
+  ],
+  "jongkok": [
+   809,
+   571,
+   174,
+   152
+  ],
+  "sentuh": [
+   42,
+   812,
+   173,
+   168
+  ],
+  "lempar": [
+   288,
+   823,
+   185,
+   153
+  ],
+  "daya-khayal": [
+   546,
+   811,
+   188,
+   178
+  ],
+  "gerbang-pelangi": [
+   801,
+   831,
+   190,
+   130
+  ]
+ }
+}

@@ -1,0 +1,112 @@
+# Jayaverse Work Out — catatan untuk sesi game
+
+**Status: prototipe Sesi 0 (Ruang Gerbang → Lobi Pelangi) + Sesi 1 (Pantai Pasir Bernyanyi)** (24-12-2026), belum
+diuji pemilik dengan kamera. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
+Prompt untuk alat AI luar (Codex untuk naskah, Dreamina, gambar, Suno, ElevenLabs) ada di `prompt/`. Aturan proyek ada
+di `../CLAUDE.md`.
+
+## Peta kode
+Skrip biasa (bukan modul), semuanya di bawah satu objek global `JW`, dimuat berurutan oleh `index.html`:
+- `js/aset.js`: memuat atlas gambar + `data/naskah.json` dengan `fetch`, video latar (dua `<video>` per klip),
+  `aset.sprite()` untuk menggambar sprite atlas.
+- `js/suara.js`: suara tokoh (`bicara(id)` → Promise selesai; `sela(id)` hanya kalau tidak ada yang bicara), musik
+  dengan silang-pudar dan ducking, efek bunyi sintetis WebAudio. **MP3 yang belum ada tidak menghentikan alur**: baris
+  tampil sebagai subtitle selama perkiraan waktu baca.
+- `js/gerak.js`: kamera + MediaPipe Pose Landmarker (CDN jsdelivr, model lite dari Google Storage, maks. 2 orang) →
+  fitur per pemain (langkah/irama, lompat, jongkok, geser, raih kiri/kanan, dua tangan, silang). Koordinat
+  dicerminkan; ambang relatif "tors" (bahu→pinggul) dan ada di `AMBANG`. Garis dasar lutut/pinggul/tengah beradaptasi
+  pelan, jadi kalibrasi hanya mengatur ulang garis dasar + memastikan badan utuh. Mode simulasi keyboard mengisi
+  fitur yang sama.
+- `js/dunia.js`: semua gambar di satu canvas. Proyeksi benda dari titik hilang (`vp` per zona, dalam koordinat video),
+  Kak Anti (kiri bawah), Bubu, penghuni, Gelang Jaya, panel kamera (kanan atas; besar saat kalibrasi), layar uji.
+- `js/sesi.js`: mesin waktu (`tunggu`, `sampai`, `selama`; berhenti saat jeda, dibatalkan saat ke menu) + alur
+  `sesi0()`/`sesi1()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar).
+  Sesi berikutnya ditambah sebagai `sesi2()` dst. dengan pola yang sama.
+- `js/main.js`: menu, jeda (Spasi / tombol / silang tangan 2 dtk), keyboard, subtitle, putaran utama.
+
+Keputusan teknis:
+- **Video dijangkar ke kiri atas** (cover), jadi yang terpotong selalu kanan/bawah: label "AI" tidak pernah hilang.
+- Kecepatan video = irama langkah tim (rata-rata pemain). Benda mendekat dengan laju 0,55 + 0,45 × kecepatan,
+  supaya tetap datang walau pemain berhenti. Rintangan **dinilai per pemain** menurut lajurnya (`geser` −1/0/1);
+  kerang diraih tim (siapa saja yang mengangkat tangan di sisi itu).
+- Kelapa = dua kelapa di dua lajur, satu lajur aman; ikon panah tetap tampil sampai kelapa tiba.
+- Suara: `aset/suara/<id>.mp3`. Pemilik mengunduh ke Downloads; Claude menyalinnya dengan
+  `loudnorm=I=-16:TP=-1.5:LRA=11`, mono 44,1 kHz 96 kbps.
+- `?mulai=S1` langsung ke Pantai. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
+  kalibrasi = lewati.
+
+## Cara menjalankan & menguji
+- Harus lewat http(s) (fetch JSON + kamera). `file://` gagal. Server statis harus mendukung **Range** supaya video
+  bisa diulang; `python -m http.server` tidak mendukungnya. Situs Netlify mendukung.
+- Uji headless (skrip di scratchpad, bukan repo): server Node kecil dengan Range, salinan `index.html` berisi
+  `<base href="/jayaverse-workout/">` + skrip penggerak (klik simulasi, tahan tombol jalan, ikuti ikon panah, raih
+  kerang), lalu Edge headless dikendalikan lewat **CDP** (WebSocket bawaan Node 24) dengan waktu sungguhan.
+  `--virtual-time-budget` **tidak bisa dipakai** karena waktu virtual macet saat audio diputar.
+- Jalur kamera bisa dicek dengan `--use-fake-device-for-media-stream --use-fake-ui-for-media-stream`: membuktikan
+  MediaPipe termuat dan berjalan, **bukan** bahwa deteksinya akurat.
+
+## Aturan yang wajib dijaga (keputusan pemilik, 24-12-2026)
+- **Co-op 1–2 pemain di depan satu kamera**, ditambah mode solo.
+- **Perangkat utama laptop/PC + webcam, layar mendatar.** Ini pengecualian dari kebiasaan "uji di HP tegak".
+- **Target semua umur**, dengan tingkat Santai/Bugar.
+- **Dunia novel tanpa tokoh utama novel**: Kak Anti, Bubu, dan penghuni Pulau Seribu Naga boleh dipakai.
+  Akira, Kenzo, Nayla, Rafi, Si Ngebug, Si Penyapu, dan Om Baskara tidak muncul.
+- **Tanpa kekerasan**: pukul/lempar diarahkan ke benda, bukan makhluk.
+- **Tanpa gambar mata** di semua gambar, termasuk gambar yang digambar kode (siluet pemain, Bubu, efek).
+  Rinciannya ada di `prompt/03-gambar.md`.
+- **Bintang habis tidak menghentikan permainan**, karena pemain harus terus bergerak.
+- Video kamera diproses lokal dan tidak dikirim ke mana pun.
+
+## Aset video
+- Mentah dari Dreamina (1248×704, 5–8 dtk, bitrate 7–34 Mbps) ada di folder Downloads pemilik dan **tidak masuk
+  repo**. Hasil kompres disimpan di `aset/video/zonaN-nama-[a|b|c].mp4`.
+- Resep kompres (ffmpeg, path lengkapnya ada di memori): `-an -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p
+  -movflags +faststart`. Hasilnya ±0,4–1,4 MB per klip, dan secara kasat mata sama dengan aslinya.
+- Semua klip punya **watermark "Dreamina AI" di pojok kanan bawah**, kira-kira x ≥ 76% dan y ≥ 90% dari bingkai
+  video. **Keputusan pemilik (24-12-2026): watermark ditutup Gelang Jaya (HUD) di pojok kanan bawah.** Video
+  ditampilkan memenuhi layar (`object-fit: cover`) yang rasionya bisa berbeda, jadi posisi dan ukuran HUD harus
+  dihitung dari bingkai video yang tampil, bukan dari ukuran layar.
+- Di pojok kiri atas ada label kecil "AI" (penanda konten AI). **Jangan ditutup** (keputusan pemilik). Jangan
+  letakkan elemen HUD di pojok kiri atas video.
+
+## Aset musik
+- Pemilik sudah mendengarkan dan menyetujui setiap MP3 dari Suno sebelum mengunduhnya. Mentahnya ada di Downloads.
+- Resep: `atrim` sampai awal hening di ujung lagu (cari dengan `silencedetect=n=-45dB:d=0.4`), lalu
+  `loudnorm=I=-16:TP=-1.5:LRA=11`, fade-out 0,3 dtk, 44,1 kHz, MP3 128 kbps → `aset/musik/musik-*.mp3`.
+- Sambungan loop **tidak bisa dinilai Claude** (tidak bisa mendengar). Game memutar lagu utuh lalu memudarkan
+  ujung ke awal (crossfade ±2 dtk). Kalau sambungannya terdengar janggal, pemilik yang melapor.
+
+## Aset gambar
+- `aset/gambar/kak-anti-pose.png` (1024×1536, transparan asli) + `kak-anti-pose.json`: kotak `[x,y,w,h]` untuk
+  16 pose bernama. Kotaknya didapat dari **deteksi sosok** (komponen terhubung kanal alfa), bukan dari potongan
+  sel 4×4, karena 6 pose melewati batas selnya. Kilau dan garis gerak kecil digabung ke pose terdekat. Titik
+  pijak = tengah bawah kotak. Skrip pendeteksinya sekali pakai dan tidak disimpan di repo. Untuk lembar baru,
+  tulis ulang dengan cara yang sama.
+- `aset/gambar/kak-anti-potret.png` (232×226): avatar bulat berlatar putih (tidak transparan), untuk ikon
+  pembicara di subtitle.
+- Lembar sprite lain: `bubu`, `zona-pantai-laut`, `zona-bakau-langit`, `zona-savana-gunung` (`.png` + `.json`, kunci
+  `sprite` → `[x,y,w,h]`, nama sprite ada di JSON). Kotaknya dihitung dengan cara lain: setiap komponen kanal alfa
+  dikelompokkan ke sel 4×4 tempat **titik pusatnya** berada. Cara ini dipakai karena efek yang terpecah (gelembung
+  pecah, awan buyar, konfeti) terdiri dari banyak potongan. Ambang alfa 40, kecuali `bubu` (140) dan `zona-pantai-laut`
+  (100), karena pendar lebarnya menyambung antarsel pada ambang rendah. Akibatnya kotak sprite itu hanya mencakup
+  inti sosok tanpa kabut pendar, dan pendar sebaiknya digambar kode.
+- `zona-savana-gunung` asalnya JPEG berlatar magenta. Kuncinya: `colorkey=0xFF00FF:0.32:0.12` lalu buang tumpahan
+  magenta hanya di piksel semi-transparan (`geq`: kurangi R dan B sebesar `(1−α)·max(0,min(R,B)−G)`). Filter despill
+  bawaan ffmpeg tidak mendukung magenta. **Telur bingkai 2–4 masih berpinggiran merah muda**, jadi pakai `telur-1`
+  dan gambar cahayanya dengan kode.
+- Lembar D (`zona-bakau-langit`) aslinya 2048², sudah dikecilkan ke 1024². Lembar E juga.
+- `ratu-naga.png` (1152×864, satu gambar, bukan atlas): dari JPEG magenta, dikunci dengan resep lembar E. Matanya
+  tertutup tirai manik. Sisa merah muda tipis di pinggir kilau telur/sarang masih bisa diterima.
+- `ikon-hud.png/.json` (2048² dikecilkan ke 1024², ambang 40, tanpa komponen yang melintasi batas sel): 16 ikon HUD,
+  dengan kunci `sprite` → `[x,y,w,h]`.
+- **`kakaktua-1` jangan dipakai** karena terlihat dari depan, melanggar aturan "tanpa mata". Animasi kakaktua cukup
+  memakai `kakaktua-2..4`. **Kelapa tetap dipakai**: lubangnya bentuk alami kelapa, bukan mata (keputusan
+  pemilik 24-12-2026).
+
+## Kredit (wajib ada di layar kredit/tentang)
+Video: Dreamina AI · Musik: Suno AI · Suara: ElevenLabs · Gambar: ChatGPT / Gemini · Naskah: dibantu Codex.
+Dunia dan tokoh: novel *Terjebak di Jayaverse* karya pemilik.
+
+## Yang tidak bisa diuji Claude
+Kamera dan deteksi pose tidak bisa diuji headless. Logika diuji lewat **mode simulasi keyboard** atau data
+pose rekaman. Rasa gerakan dan ambang deteksi **harus diuji pemilik di laptop sungguhan**.

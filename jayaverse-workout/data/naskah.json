@@ -1,0 +1,1056 @@
+{
+  "judul": "Legenda Pulau Seribu Naga",
+  "versi": 1,
+  "tokoh": {
+    "A": "Kak Anti",
+    "B": "Bubu",
+    "K": "Kakaktua",
+    "P": "Pohon Bakau",
+    "R": "Ratu Naga"
+  },
+  "baris": [
+    {
+      "id": "G-LOMPAT-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lompat kecil!",
+      "rasa": "sigap, ceria"
+    },
+    {
+      "id": "G-LOMPAT-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Ayo, lompat!",
+      "rasa": "tegas, ringan"
+    },
+    {
+      "id": "G-JONGKOK-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Jongkok!",
+      "rasa": "sigap"
+    },
+    {
+      "id": "G-JONGKOK-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Turun, jongkok!",
+      "rasa": "cepat, jelas"
+    },
+    {
+      "id": "G-KIRI-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Geser ke kiri!",
+      "rasa": "tegas, jelas"
+    },
+    {
+      "id": "G-KIRI-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Ayo, geser kiri!",
+      "rasa": "sigap, ceria"
+    },
+    {
+      "id": "G-KANAN-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Geser ke kanan!",
+      "rasa": "tegas, jelas"
+    },
+    {
+      "id": "G-KANAN-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Ayo, geser kanan!",
+      "rasa": "sigap, ceria"
+    },
+    {
+      "id": "G-TANGAN-ATAS-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Raih ke atas!",
+      "rasa": "bersemangat"
+    },
+    {
+      "id": "G-TANGAN-ATAS-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Angkat tangan tinggi!",
+      "rasa": "jelas, ceria"
+    },
+    {
+      "id": "G-PECAHKAN-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Pecahkan pakai tangan!",
+      "rasa": "cepat, ceria"
+    },
+    {
+      "id": "G-PECAHKAN-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Tepis pakai tangan!",
+      "rasa": "sigap, jelas"
+    },
+    {
+      "id": "G-LEMPAR-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lempar buahnya!",
+      "rasa": "ceria, sigap"
+    },
+    {
+      "id": "G-LEMPAR-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lempar ke keranjang!",
+      "rasa": "tegas, ceria"
+    },
+    {
+      "id": "G-KEPAK-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kepakkan tangan!",
+      "rasa": "ringan, bersemangat"
+    },
+    {
+      "id": "G-KEPAK-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kepak lagi, yuk!",
+      "rasa": "ceria, berirama"
+    },
+    {
+      "id": "G-KAYUH-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kayuh tangan!",
+      "rasa": "tegas, berirama"
+    },
+    {
+      "id": "G-KAYUH-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kayuh, yuk!",
+      "rasa": "ceria, mengajak"
+    },
+    {
+      "id": "G-DAYUNG-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Dayung, yuk!",
+      "rasa": "berirama, hangat"
+    },
+    {
+      "id": "G-DAYUNG-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Terus dayung!",
+      "rasa": "mantap, bersemangat"
+    },
+    {
+      "id": "G-PANJAT-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Ayo, panjat!",
+      "rasa": "sigap, bersemangat"
+    },
+    {
+      "id": "G-PANJAT-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Tangan bergantian, panjat!",
+      "rasa": "jelas, berirama"
+    },
+    {
+      "id": "G-LARI-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lari cepat di tempat!",
+      "rasa": "tegas, berenergi"
+    },
+    {
+      "id": "G-LARI-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lari di tempat, cepat!",
+      "rasa": "sigap, berenergi"
+    },
+    {
+      "id": "G-PELAN-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Jalan pelan, yuk!",
+      "rasa": "lembut, tempo turun"
+    },
+    {
+      "id": "G-PELAN-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Pelankan langkah. Atur napas.",
+      "rasa": "tenang, jelas"
+    },
+    {
+      "id": "G-TERUS-JALAN-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Tetap jalan di tempat!",
+      "rasa": "mantap, ramah"
+    },
+    {
+      "id": "G-TERUS-JALAN-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lanjut jalan di tempat!",
+      "rasa": "ceria, mengajak"
+    },
+    {
+      "id": "G-PUJI-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Pas banget waktunya!",
+      "rasa": "kagum, spontan"
+    },
+    {
+      "id": "G-PUJI-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Satu rintangan lewat!",
+      "rasa": "lega, ceria"
+    },
+    {
+      "id": "G-PUJI-3",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Wah, semangatnya menyala!",
+      "rasa": "takjub, ceria"
+    },
+    {
+      "id": "G-PUJI-4",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Langkahnya stabil, keren!",
+      "rasa": "bangga, hangat"
+    },
+    {
+      "id": "G-PUJI-5",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Gerakan tadi mulus sekali!",
+      "rasa": "kagum, hangat"
+    },
+    {
+      "id": "G-PUJI-6",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Nah, itu baru sigap!",
+      "rasa": "gembira, spontan"
+    },
+    {
+      "id": "G-PUJI-7",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Jalannya terbuka. Mantap!",
+      "rasa": "lega, bersemangat"
+    },
+    {
+      "id": "G-PUJI-8",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Tambah dekat ke tujuan!",
+      "rasa": "ceria, menyemangati"
+    },
+    {
+      "id": "G-PUJI-DUO-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Pas bareng, sampai Kak Anti ikut kaget!",
+      "rasa": "takjub, jenaka"
+    },
+    {
+      "id": "G-PUJI-DUO-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Dua Penjelajah, satu irama!",
+      "rasa": "bangga, berirama"
+    },
+    {
+      "id": "G-PUJI-DUO-3",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kalian berdua berhasil! Tos dari jauh!",
+      "rasa": "ceria, akrab"
+    },
+    {
+      "id": "G-KENA-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Ups, nyenggol sedikit! Lanjut, yuk.",
+      "rasa": "ringan, menenangkan"
+    },
+    {
+      "id": "G-KENA-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Wah, rintangannya minta kenalan! Ayo lewat.",
+      "rasa": "jenaka, menyemangati"
+    },
+    {
+      "id": "G-KENA-3",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Eits! Ambil napas, terus jalan.",
+      "rasa": "ceria, lembut"
+    },
+    {
+      "id": "G-KENA-4",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kak Anti ikut kaget! Kita lanjut pelan dulu.",
+      "rasa": "akrab, hangat"
+    },
+    {
+      "id": "G-LAMBAT-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Pelan juga boleh. Coba satu langkah lagi.",
+      "rasa": "lembut, menyemangati"
+    },
+    {
+      "id": "G-LAMBAT-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Atur napas dulu, Penjelajah. Kak Anti tunggu.",
+      "rasa": "sabar, menenangkan"
+    },
+    {
+      "id": "G-LAMBAT-3",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kalau sudah siap, jalan lagi di tempat, ya.",
+      "rasa": "tenang, mengajak"
+    },
+    {
+      "id": "G-LAMBAT-4",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Cari irama yang nyaman. Mulai pelan saja.",
+      "rasa": "lembut, mantap"
+    },
+    {
+      "id": "G-BINTANG-HABIS-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Bintangnya habis. Jalan pelan, yuk, biar terisi lagi.",
+      "rasa": "tenang, mengajak"
+    },
+    {
+      "id": "G-BINTANG-PULIH-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Lihat, bintangnya menyala lagi!",
+      "rasa": "senang, lega"
+    },
+    {
+      "id": "G-HITUNG-3",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Tiga!",
+      "rasa": "mantap, hitungan rata"
+    },
+    {
+      "id": "G-HITUNG-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Dua!",
+      "rasa": "mantap, hitungan rata"
+    },
+    {
+      "id": "G-HITUNG-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Satu!",
+      "rasa": "mantap, hitungan rata"
+    },
+    {
+      "id": "G-HITUNG-AYO",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Ayo!",
+      "rasa": "tegas, bersemangat"
+    },
+    {
+      "id": "G-MINUM-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Gelang Jaya mengingatkan. Waktunya minum air, sambil duduk ya.",
+      "rasa": "lembut, perhatian"
+    },
+    {
+      "id": "G-JEDA-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Permainan dijeda. Ambil waktu untuk istirahat, ya.",
+      "rasa": "tenang, hangat"
+    },
+    {
+      "id": "G-LANJUT-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Kita lanjut. Mulai jalan pelan di tempat.",
+      "rasa": "ramah, mantap"
+    },
+    {
+      "id": "G-TAK-TERLIHAT-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Mundur sedikit sampai badan kelihatan utuh di layar.",
+      "rasa": "tenang, jelas"
+    },
+    {
+      "id": "G-TAK-TERLIHAT-2",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Masuk lagi ke bingkai kamera, yuk.",
+      "rasa": "lembut, mengajak"
+    },
+    {
+      "id": "G-TELUR-REDUP-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Telur Fajar meredup. Yuk, melangkah lagi supaya tetap hangat.",
+      "rasa": "lembut, menyemangati"
+    },
+    {
+      "id": "A-00-SAMBUT-1",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Selamat datang di Ruang Gerbang Jayanti Fun-Lab, Penjelajah! Aku Kak Anti.",
+      "rasa": "ceria, menyambut"
+    },
+    {
+      "id": "A-00-SAMBUT-2",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Ini Jayaverse, wahana bermain sambil bugar. Kata Eyang Jayanti, bermain itu belajar!",
+      "rasa": "hangat, bersemangat"
+    },
+    {
+      "id": "A-00-AMAN-1",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Sisakan ruang kosong di sekeliling kalian. Singkirkan barang yang bisa bikin tersandung, ya.",
+      "rasa": "tenang, perhatian"
+    },
+    {
+      "id": "A-00-KALIBRASI-1",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Berdiri menghadap kamera. Mundur pelan sampai seluruh badan terlihat di layar.",
+      "rasa": "jelas, sabar"
+    },
+    {
+      "id": "A-00-KALIBRASI-2",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Pastikan kepala sampai kaki kelihatan, ya. Eh, catatan Kak Anti ternyata di kantong jas!",
+      "rasa": "lembut, geli"
+    },
+    {
+      "id": "A-00-KALIBRASI-OK",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Sudah kelihatan semua. Mantap, Penjelajah!",
+      "rasa": "lega, ceria"
+    },
+    {
+      "id": "A-00-KALIBRASI-DUO",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Halo, dua Penjelajah! Berdiri berdampingan dengan sedikit jarak, ya.",
+      "rasa": "ceria, jelas"
+    },
+    {
+      "id": "A-00-PANAS-INTRO",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Kita wajib pemanasan dulu. Di Jayaverse, badan kita benar-benar bergerak!",
+      "rasa": "hangat, mengajak"
+    },
+    {
+      "id": "A-00-PANAS-1",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Komodo Menguap! Regangkan kedua tangan ke atas.",
+      "rasa": "jenaka, perlahan"
+    },
+    {
+      "id": "A-00-PANAS-2",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Kincir Bahu! Putar bahu pelan ke belakang.",
+      "rasa": "ringan, jelas"
+    },
+    {
+      "id": "A-00-PANAS-3",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Burung Cari Sarang! Tengok kiri dan kanan pelan.",
+      "rasa": "jenaka, tenang"
+    },
+    {
+      "id": "A-00-PANAS-4",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Kepiting Pemalu! Satu langkah ke kiri, lalu ke kanan.",
+      "rasa": "ceria, berirama"
+    },
+    {
+      "id": "A-00-PANAS-5",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Gajah Jinjit! Angkat tumit, lalu turunkan perlahan.",
+      "rasa": "jenaka, tenang"
+    },
+    {
+      "id": "A-00-PANAS-6",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Kodok Kesiangan! Lompat kecil, lalu jalan di tempat.",
+      "rasa": "ceria, berirama"
+    },
+    {
+      "id": "A-00-PANAS-SELESAI",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Pemanasan beres! Visor Jaya siap, Gelang Jaya juga siap.",
+      "rasa": "bangga, ceria"
+    },
+    {
+      "id": "A-00-GERBANG-1",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Itu Gerbang Jaya, yang beriak warna pelangi. Bismillah, yuk, kita melangkah masuk!",
+      "rasa": "hangat, takjub"
+    },
+    {
+      "id": "A-00-GERBANG-2",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Rasanya seperti menembus tirai air hangat! Nah, ini Lobi Pelangi, pulau melayang dengan rak buku raksasa.",
+      "rasa": "takjub, akrab"
+    },
+    {
+      "id": "B-00-KENALAN",
+      "bagian": "S0",
+      "tokoh": "B",
+      "teks": "Para Penjelajah yang terhormat, perkenankan saya memperkenalkan diri. Saya Bubu, pemandu digital resmi Anda.",
+      "rasa": "resmi, mantap"
+    },
+    {
+      "id": "A-00-BUKU",
+      "bagian": "S0",
+      "tokoh": "A",
+      "teks": "Tiap buku menyimpan satu dunia. Lihat yang paling terang, Legenda Pulau Seribu Naga. Yuk, kita buka!",
+      "rasa": "penasaran, ceria"
+    },
+    {
+      "id": "B-00-PERIBAHASA",
+      "bagian": "S0",
+      "tokoh": "B",
+      "teks": "Langkah kalian menghangatkan Telur Fajar. Sedikit demi sedikit, lama-lama menjadi... bakwan! Ehem, saya menguji. Sedikit demi sedikit, lama-lama menjadi bukit: yang kecil, terkumpul, jadi besar.",
+      "rasa": "resmi, jeda setelah bakwan"
+    },
+    {
+      "id": "A-01-BUKA-1",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Selamat datang di Pantai Pasir Bernyanyi! Matahari Jingga baru terbit.",
+      "rasa": "takjub, ceria"
+    },
+    {
+      "id": "A-01-BUKA-2",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Yuk, jalan di tempat. Dengar, pasirnya bernyanyi tiap diinjak!",
+      "rasa": "ceria, mengajak"
+    },
+    {
+      "id": "K-01-KABAR",
+      "bagian": "S1",
+      "tokoh": "K",
+      "teks": "Gempa kecil! Telur Fajar tergelincir dari sarang! Sarang!",
+      "rasa": "panik, cepat"
+    },
+    {
+      "id": "A-01-TUJUAN",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Kita harus kembalikan Telur Fajar ke sarang sebelum Matahari Jingga terbenam. Kalau terlambat, Gunung Api Merah bisa bikin pulau ini tenggelam.",
+      "rasa": "serius, mantap"
+    },
+    {
+      "id": "A-01-AJAR-GESER",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Kelapa menggelinding! Geser ke kiri atau kanan untuk menghindar.",
+      "rasa": "sigap, jelas"
+    },
+    {
+      "id": "A-01-KEPITING",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Kepiting kelapa sebesar kulkas! Telur Fajar dikiranya kelapa!",
+      "rasa": "heran, jenaka"
+    },
+    {
+      "id": "B-01-FAKTA",
+      "bagian": "S1",
+      "tokoh": "B",
+      "teks": "Capit kepiting kelapa termasuk yang terkuat di dunia hewan. Kepiting ini bahkan bisa memanjat pohon.",
+      "rasa": "resmi, kagum"
+    },
+    {
+      "id": "A-01-KEJAR",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Ayo kejar! Langkah cepat di tempat, jangan sampai ketinggalan!",
+      "rasa": "sigap, bersemangat"
+    },
+    {
+      "id": "A-01-PUNCAK",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Kepitingnya kaget! Telurnya lepas, jatuh ke laut, lalu hanyut!",
+      "rasa": "kaget, cepat"
+    },
+    {
+      "id": "A-01-TUTUP",
+      "bagian": "S1",
+      "tokoh": "A",
+      "teks": "Yuk, kita menyelam mengejar Telur Fajar!",
+      "rasa": "mantap, mengajak"
+    },
+    {
+      "id": "A-02-BUKA-1",
+      "bagian": "S2",
+      "tokoh": "A",
+      "teks": "Wah, Kota Karang Cahaya! Di bawah laut pun terang.",
+      "rasa": "takjub, ceria"
+    },
+    {
+      "id": "A-02-BUKA-2",
+      "bagian": "S2",
+      "tokoh": "A",
+      "teks": "Kayuh tangan seperti berenang, sambil tetap jalan di tempat.",
+      "rasa": "mantap, berirama"
+    },
+    {
+      "id": "B-02-PERIBAHASA",
+      "bagian": "S2",
+      "tokoh": "B",
+      "teks": "Sambil menyelam minum... susu! Ehem, saya sekadar menguji. Sambil menyelam minum air, artinya sekali jalan kita bisa mengejar telur dan membersihkan karang.",
+      "rasa": "resmi, jeda setelah susu"
+    },
+    {
+      "id": "A-02-AJAR-GELEMBUNG",
+      "bagian": "S2",
+      "tokoh": "A",
+      "teks": "Gelembung berisi sampah plastik menutupi karang. Pecahkan pakai tangan!",
+      "rasa": "sigap, jelas"
+    },
+    {
+      "id": "B-02-FAKTA",
+      "bagian": "S2",
+      "tokoh": "B",
+      "teks": "Karang yang kita lihat ini tersusun dari hewan-hewan kecil. Karang bisa memutih kalau air laut terlalu panas.",
+      "rasa": "resmi, jelas"
+    },
+    {
+      "id": "A-02-UBUR",
+      "bagian": "S2",
+      "tokoh": "A",
+      "teks": "Ada ubur-ubur! Geser, beri jalan!",
+      "rasa": "sigap, ringan"
+    },
+    {
+      "id": "A-02-IKAN",
+      "bagian": "S2",
+      "tokoh": "A",
+      "teks": "Lihat, pedagang ikan badut menunjuk ke hutan bakau. Rupanya arus membawa telur ke sana!",
+      "rasa": "penasaran, lalu yakin"
+    },
+    {
+      "id": "A-02-TUTUP",
+      "bagian": "S2",
+      "tokoh": "A",
+      "teks": "Karangnya lebih bersih. Terima kasih, Penjelajah! Yuk, naik ke permukaan dan menuju hutan bakau.",
+      "rasa": "hangat, mengajak"
+    },
+    {
+      "id": "A-03-BUKA",
+      "bagian": "S3",
+      "tokoh": "A",
+      "teks": "Ini Hutan Bakau Berjalan. Lihat, akarnya bergerak seperti kaki!",
+      "rasa": "takjub, geli"
+    },
+    {
+      "id": "P-03-GOSIP-1",
+      "bagian": "S3",
+      "tokoh": "P",
+      "teks": "[whispers] Eh, sudah dengar belum? Ada benda emas nyangkut di akar si Tua, lho!",
+      "rasa": "bisik heboh"
+    },
+    {
+      "id": "P-03-GOSIP-2",
+      "bagian": "S3",
+      "tokoh": "P",
+      "teks": "[whispers] Belok dekat akar yang melengkung itu. Aduh, berkilau sekali!",
+      "rasa": "bisik akrab, bersemangat"
+    },
+    {
+      "id": "A-03-AJAR-LOMPAT",
+      "bagian": "S3",
+      "tokoh": "A",
+      "teks": "Akar mencuat! Lompat kecil, yuk!",
+      "rasa": "sigap, jelas"
+    },
+    {
+      "id": "A-03-AJAR-JONGKOK",
+      "bagian": "S3",
+      "tokoh": "A",
+      "teks": "Dahan rendah! Ayo jongkok!",
+      "rasa": "tegas, cepat"
+    },
+    {
+      "id": "B-03-FAKTA",
+      "bagian": "S3",
+      "tokoh": "B",
+      "teks": "Akar bakau meredam ombak. Di sela akar itu, ikan kecil punya tempat berlindung.",
+      "rasa": "resmi, kagum"
+    },
+    {
+      "id": "A-03-PUNCAK",
+      "bagian": "S3",
+      "tokoh": "A",
+      "teks": "Itu telurnya! Elang laut mengira itu perhiasan. Dibawa terbang!",
+      "rasa": "kaget, lalu paham"
+    },
+    {
+      "id": "P-03-TUTUP",
+      "bagian": "S3",
+      "tokoh": "P",
+      "teks": "Tuh kan, sudah kubilang! Berkilau sekali!",
+      "rasa": "ceplas-ceplos, jenaka"
+    },
+    {
+      "id": "A-03-TUTUP",
+      "bagian": "S3",
+      "tokoh": "A",
+      "teks": "Ada layang-layang raksasa! Yuk, naik dan susul elangnya!",
+      "rasa": "mantap, bersemangat"
+    },
+    {
+      "id": "A-04-BUKA",
+      "bagian": "S4",
+      "tokoh": "A",
+      "teks": "Layang-layang raksasa terbang! Anginnya kencang. Kepakkan tangan, Penjelajah!",
+      "rasa": "takjub, bersemangat"
+    },
+    {
+      "id": "A-04-AJAR-AWAN",
+      "bagian": "S4",
+      "tokoh": "A",
+      "teks": "Awan badai datang! Tepis pakai tangan sampai buyar!",
+      "rasa": "sigap, tegas"
+    },
+    {
+      "id": "B-04-FAKTA",
+      "bagian": "S4",
+      "tokoh": "B",
+      "teks": "Awan seperti itu terbentuk saat udara lembap naik dan mendingin. Uap airnya berubah menjadi titik-titik air kecil.",
+      "rasa": "resmi, jelas"
+    },
+    {
+      "id": "A-04-KILAT",
+      "bagian": "S4",
+      "tokoh": "A",
+      "teks": "Kilat di depan! Geser ke samping!",
+      "rasa": "tegas, cepat"
+    },
+    {
+      "id": "K-04-SEMANGAT",
+      "bagian": "S4",
+      "tokoh": "K",
+      "teks": "Ayo, Penjelajah! Terus kepak! Kepak!",
+      "rasa": "cepat, gembira"
+    },
+    {
+      "id": "A-04-PUNCAK",
+      "bagian": "S4",
+      "tokoh": "A",
+      "teks": "Badai bikin elangnya kaget. Lihat, telurnya jatuh ke savana!",
+      "rasa": "kaget, penuh perhatian"
+    },
+    {
+      "id": "A-04-TUTUP",
+      "bagian": "S4",
+      "tokoh": "A",
+      "teks": "Yuk, meluncur turun ke savana!",
+      "rasa": "lega, bersemangat"
+    },
+    {
+      "id": "A-05-BUKA",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Wah, padang rumput keemasan! Lihat kawanan komodo bersayap itu!",
+      "rasa": "takjub, ceria"
+    },
+    {
+      "id": "B-05-FAKTA",
+      "bagian": "S5",
+      "tokoh": "B",
+      "teks": "Lihat lidah komodo yang bercabang itu. Lidahnya menangkap jejak bau dari udara.",
+      "rasa": "resmi, penasaran"
+    },
+    {
+      "id": "A-05-KOMODO",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Komodonya mencium jejak telur! Mereka lari menunjukkan jalan!",
+      "rasa": "gembira, sigap"
+    },
+    {
+      "id": "A-05-AJAR-LARI",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Ikuti komodo! Lari cepat di tempat sebentar, semampunya, ya.",
+      "rasa": "berenergi, ramah"
+    },
+    {
+      "id": "A-05-ISTIRAHAT",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Jalan pelan dulu, yuk. Atur napas.",
+      "rasa": "lembut, tempo turun"
+    },
+    {
+      "id": "A-05-AJAR-LEMPAR",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Bayi komodonya lapar. Yuk, lempar buah ke keranjang!",
+      "rasa": "ceria, jelas"
+    },
+    {
+      "id": "B-05-FAKTA-2",
+      "bagian": "S5",
+      "tokoh": "B",
+      "teks": "Bayi komodo pandai memanjat pohon. Di atas sana, mereka bisa berlindung dari komodo dewasa.",
+      "rasa": "resmi, hangat"
+    },
+    {
+      "id": "B-05-PERIBAHASA",
+      "bagian": "S5",
+      "tokoh": "B",
+      "teks": "Tak kenal maka tak... sambal! Ehem, saya sedang menguji. Tak kenal maka tak sayang, artinya kenali dulu supaya akrab. Ternyata komodo itu penolong!",
+      "rasa": "resmi, jeda setelah sambal"
+    },
+    {
+      "id": "A-05-PUNCAK",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Telur Fajar di kaki gunung! Cahayanya masih hangat. Lihat, Matahari Jingga mulai turun.",
+      "rasa": "lega, lalu sigap"
+    },
+    {
+      "id": "A-05-TUTUP",
+      "bagian": "S5",
+      "tokoh": "A",
+      "teks": "Yuk, naik ke Gunung Api Merah sebelum senja!",
+      "rasa": "mantap, mendesak lembut"
+    },
+    {
+      "id": "A-06-BUKA",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Lerengnya merah, uap panas mengepul. Waktunya sedikit. Ayo!",
+      "rasa": "tegang, tetap ceria"
+    },
+    {
+      "id": "A-06-AJAR-PANJAT",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Raih ke atas bergantian sambil angkat lutut. Kita panjat!",
+      "rasa": "jelas, berirama"
+    },
+    {
+      "id": "A-06-DANAU",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Danau kawah toska! Naik rakit batu apung, lalu dayung!",
+      "rasa": "takjub, sigap"
+    },
+    {
+      "id": "B-06-FAKTA",
+      "bagian": "S6",
+      "tokoh": "B",
+      "teks": "Batu apung bisa mengambang karena rongga udaranya. Seusai letusan Krakatau tahun seribu delapan ratus delapan puluh tiga, hamparannya mengapung di laut seperti pulau.",
+      "rasa": "resmi, kagum"
+    },
+    {
+      "id": "A-06-JURANG-1",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Ada jurang! Jalannya putus. Kita cuma bisa pakai Daya Khayal.",
+      "rasa": "kaget, lalu mantap"
+    },
+    {
+      "id": "A-06-JURANG-DUO",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Berdua, angkat kedua tangan serentak. Bayangkan jembatan cahaya jingga!",
+      "rasa": "tegas, kompak"
+    },
+    {
+      "id": "A-06-JURANG-SOLO",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Angkat kedua tangan. Kak Anti ikut membayangkan jembatan cahaya jingga!",
+      "rasa": "hangat, meyakinkan"
+    },
+    {
+      "id": "A-06-JURANG-TAHAN",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Tahan... bayangkan bersama... jangan lepas! Makin kompak, makin kokoh!",
+      "rasa": "pelan, makin yakin"
+    },
+    {
+      "id": "B-06-BERSATU",
+      "bagian": "S6",
+      "tokoh": "B",
+      "teks": "Bersatu kita teguh, bercerai kita runtuh!",
+      "rasa": "mantap, bangga"
+    },
+    {
+      "id": "A-06-KAGET",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Eh, Bubu benar! Lihat, jembatan jingganya jadi!",
+      "rasa": "kaget kecil, gembira"
+    },
+    {
+      "id": "A-06-SARANG",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Angkat kedua tangan tinggi-tinggi. Taruh telur di sarangnya!",
+      "rasa": "jelas, bersemangat"
+    },
+    {
+      "id": "R-06-RATU-1",
+      "bagian": "S6",
+      "tokoh": "R",
+      "teks": "Terima kasih, Penjelajah. Setiap langkah kecil kalian menghangatkan Telur Fajar sampai ia pulang ke sarangnya.",
+      "rasa": "agung, hangat"
+    },
+    {
+      "id": "R-06-RATU-2",
+      "bagian": "S6",
+      "tokoh": "R",
+      "teks": "Kalian tidak menuduh, kalian mencari tahu dulu. Kepiting dan elang hanya salah sangka. Terima kasih sudah baik kepada penghuni pulauku.",
+      "rasa": "dalam, penuh syukur"
+    },
+    {
+      "id": "A-06-TUTUP",
+      "bagian": "S6",
+      "tokoh": "A",
+      "teks": "Gunungnya sudah tenang. Matahari sebentar lagi terbenam.",
+      "rasa": "lega, lembut"
+    },
+    {
+      "id": "A-07-DINGIN-INTRO",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Duduk atau berdiri santai di tepi kawah, yuk. Kita lihat Matahari Jingga terbenam.",
+      "rasa": "pelan, hangat"
+    },
+    {
+      "id": "A-07-DINGIN-1",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Tarik napas dalam. Hembuskan pelan.",
+      "rasa": "lembut, beri jeda"
+    },
+    {
+      "id": "A-07-DINGIN-2",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Luruskan satu kaki pelan, lalu ganti kaki.",
+      "rasa": "tenang, jelas"
+    },
+    {
+      "id": "A-07-DINGIN-3",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Regangkan kedua tangan ke depan, lalu lemaskan.",
+      "rasa": "pelan, lembut"
+    },
+    {
+      "id": "A-07-DINGIN-4",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Putar bahu pelan. Rasakan bahunya mulai rileks.",
+      "rasa": "tenang, menuntun"
+    },
+    {
+      "id": "A-07-MINUM",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Waktunya minum air sungguhan. Minum sambil duduk ya, baca bismillah.",
+      "rasa": "lembut, perhatian"
+    },
+    {
+      "id": "A-07-REKAP",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Lihat Gelang Jaya kalian. Itu jumlah langkah yang mengantar Telur Fajar pulang, dan itu Bintang Semangat kalian!",
+      "rasa": "bangga, hangat"
+    },
+    {
+      "id": "B-07-PERIBAHASA",
+      "bagian": "S7",
+      "tokoh": "B",
+      "teks": "Sedikit demi sedikit, lama-lama menjadi bukit. Langkah kecil hari ini terkumpul sampai Telur Fajar tiba di puncak!",
+      "rasa": "mantap, bangga"
+    },
+    {
+      "id": "A-07-TERHARU",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Bubu, peribahasanya benar. Kak Anti jadi terharu dengarnya.",
+      "rasa": "haru, tersenyum"
+    },
+    {
+      "id": "A-07-GERBANG",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Alhamdulillah, Gerbang Pulang sudah muncul. Yuk, kita pulang, Penjelajah!",
+      "rasa": "lega, hangat"
+    },
+    {
+      "id": "A-07-PAMIT-1",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Sampai jumpa, Penjelajah! Kak Anti tunggu kalian main lagi di Jayanti Fun-Lab.",
+      "rasa": "akrab, ceria"
+    },
+    {
+      "id": "A-07-PAMIT-2",
+      "bagian": "S7",
+      "tokoh": "A",
+      "teks": "Tetap gerak dan jaga badan, ya. Besok, mulai lagi dengan satu langkah kecil.",
+      "rasa": "lembut, menyemangati"
+    }
+  ]
+}
