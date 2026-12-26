@@ -131,8 +131,10 @@ dikirim ke mana pun**, dan ini dinyatakan di layar awal.
   jayaverse-workout/
     index.html
     js/            (deteksi gerak, alur sesi, gambar, audio)
-    data/naskah.json
-    aset/video/  aset/gambar/  aset/suara/  aset/musik/
+    data/naskah.json           (baris bersama: Ruang Gerbang, Lobi, seruan umum)
+    aset/video/  aset/gambar/  aset/suara/  aset/musik/   (aset bersama)
+    judul/daftar.js            (judul yang bisa dipilih)
+    judul/<id>/                (satu judul: alur.js, naskah.json, gambar/ musik/ suara/ video/; diunduh hanya bila dipilih)
     prompt/        (spesifikasi naskah untuk Codex, prompt Dreamina, gambar, Suno, ElevenLabs)
   ```
 - Gelang Jaya (HUD) diletakkan di **pojok kanan bawah** untuk menutup watermark Dreamina (keputusan pemilik

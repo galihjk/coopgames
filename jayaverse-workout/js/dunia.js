@@ -48,7 +48,7 @@
   // faktor: pengali kecepatan video terhadap irama langkah (gerak kamera tiap klip Dreamina berbeda)
   D.aturLatar = function (jenis, klip, vp, faktor = 1) {
     D.faktorVideo = faktor;
-    const lama = D.latar.klip && A().video[D.latar.klip];
+    const lama = D.latar.klip && A().videoKlip(D.latar.klip);
     if (lama) lama.forEach(v => v.pause());
     D.latar = { jenis, klip: klip || null, aktif: 0, belumSiap: 0, mulaiAt: D.waktu };
     D.lajuVideo = null;

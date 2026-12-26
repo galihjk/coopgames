@@ -1,12 +1,14 @@
 // aset.js — memuat gambar + atlas, naskah, dan video latar.
-// Semua data JSON dimuat dengan fetch, jadi game harus dibuka lewat http(s), bukan file://.
+// Dua tingkat: aset BERSAMA (aset/, data/naskah.json: Kak Anti, Bubu, ikon, Ruang Gerbang, Lobi, seruan umum) dimuat
+// saat mulai; aset JUDUL (judul/<id>/) baru dimuat setelah judul dipilih, supaya pemain hanya mengunduh cerita yang
+// dimainkan. Semua data JSON dimuat dengan fetch, jadi game harus dibuka lewat http(s), bukan file://.
 (function () {
   const JW = window.JW = window.JW || {};
 
-  const LEMBAR = {
-    anti: 'kak-anti-pose', bubu: 'bubu', pantai: 'zona-pantai-laut', bakau: 'zona-bakau-langit',
-    savana: 'zona-savana-gunung', ikon: 'ikon-hud',
-  };
+  const LEMBAR = { anti: 'kak-anti-pose', bubu: 'bubu', ikon: 'ikon-hud' };   // lembar bersama
+  // musik & video bersama; nama lain dicari di folder judul aktif
+  const MUSIK_BERSAMA = new Set(['musik-tema', 'musik-menang', 'musik-zona0-lobi']);
+  const VIDEO_BERSAMA = new Set(['zona0-lobi-a']);
 
   const aset = JW.aset = {
     gambar: {},      // nama lembar -> Image
@@ -14,8 +16,10 @@
     potret: null,    // avatar bulat Kak Anti
     naskah: {},      // id -> { tokoh, teks, rasa }
     namaTokoh: {},
-    video: {},       // nama klip -> HTMLVideoElement (dibuat sekali)
+    video: {},       // alamat klip -> [HTMLVideoElement, HTMLVideoElement] (dibuat sekali)
+    judulAktif: null,
   };
+  let naskahBersama = {}, tokohBersama = {};
 
   function muatGambar(src) {
     return new Promise((res, rej) => {
@@ -32,25 +36,68 @@
     return r.json();
   }
 
+  const muatLembar = (dir, lembar) => Object.entries(lembar).map(async ([kunci, nama]) => {
+    const [img, js] = await Promise.all([muatGambar(`${dir}${nama}.png`), muatJSON(`${dir}${nama}.json`)]);
+    aset.gambar[kunci] = img;
+    aset.kotak[kunci] = js.pose || js.sprite;
+  });
+  // baris naskah diberi .dir = folder tempat MP3-nya (aset/ atau judul/<id>/)
+  const tandai = (n, dir) => { const m = {}; for (const b of n.baris) m[b.id] = { ...b, dir }; return m; };
+
   aset.muat = async function () {
-    const kerja = Object.entries(LEMBAR).map(async ([kunci, nama]) => {
-      const [img, js] = await Promise.all([muatGambar(`aset/gambar/${nama}.png`), muatJSON(`aset/gambar/${nama}.json`)]);
-      aset.gambar[kunci] = img;
-      aset.kotak[kunci] = js.pose || js.sprite;
-    });
+    const kerja = muatLembar('aset/gambar/', LEMBAR);
     kerja.push(muatGambar('aset/gambar/kak-anti-potret.png').then(i => { aset.potret = i; }));
-    kerja.push(muatGambar('aset/gambar/ratu-naga.png').then(i => { aset.ratu = i; }));
     kerja.push(muatJSON('data/naskah.json').then(n => {
-      aset.namaTokoh = n.tokoh;
-      for (const b of n.baris) aset.naskah[b.id] = b;
+      tokohBersama = n.tokoh; naskahBersama = tandai(n, 'aset/');
+      aset.namaTokoh = { ...tokohBersama }; aset.naskah = { ...naskahBersama };
     }));
     await Promise.all(kerja);
   };
 
+  function muatSkrip(src) {
+    return new Promise((res, rej) => {
+      const el = document.createElement('script');
+      el.src = src; el.onload = res; el.onerror = () => rej(new Error('Gagal memuat ' + src));
+      document.head.appendChild(el);
+    });
+  }
+
+  // Muat satu judul: alur.js (mendaftarkan diri ke JW.judul), atlas & gambar, naskah, lalu mulai unduh klip awalnya.
+  aset.muatJudul = async function (id) {
+    if (aset.judulAktif === id) return JW.judul.aktif;
+    const dir = `judul/${id}/`;
+    if (!JW.judul.terdaftar[id]) await muatSkrip(dir + 'alur.js');
+    const def = JW.judul.terdaftar[id];
+    if (!def) throw new Error('Judul tidak terdaftar: ' + id);
+    def.dir = dir;
+    // buang sisa judul sebelumnya (nama lembar/ID naskah boleh sama antar-judul)
+    const lama = aset.judulAktif && JW.judul.terdaftar[aset.judulAktif];
+    if (lama) {
+      Object.keys(lama.lembar || {}).forEach(k => { delete aset.gambar[k]; delete aset.kotak[k]; });
+      Object.keys(lama.gambarLepas || {}).forEach(k => { delete aset[k]; });
+    }
+    const kerja = muatLembar(dir + 'gambar/', def.lembar || {});
+    for (const [k, f] of Object.entries(def.gambarLepas || {})) kerja.push(muatGambar(dir + 'gambar/' + f).then(i => { aset[k] = i; }));
+    kerja.push(muatJSON(dir + 'naskah.json').then(n => {
+      aset.namaTokoh = { ...tokohBersama, ...n.tokoh };
+      aset.naskah = { ...naskahBersama, ...tandai(n, dir) };
+    }));
+    await Promise.all(kerja);
+    if (!def.alur) def.alur = def.buat(JW.judul.alat);
+    aset.judulAktif = id; JW.judul.aktif = def;
+    (def.klipAwal || []).forEach(k => aset.videoKlip(k).forEach(v => v.load()));
+    return def;
+  };
+
+  const dirJudul = () => (JW.judul && JW.judul.aktif ? JW.judul.aktif.dir : 'aset/');
+  aset.urlMusik = nama => (MUSIK_BERSAMA.has(nama) ? 'aset/' : dirJudul()) + `musik/${nama}.mp3`;
+  aset.urlVideo = nama => (VIDEO_BERSAMA.has(nama) ? 'aset/' : dirJudul()) + `video/${nama}.mp4`;
+  aset.urlSuara = id => ((aset.naskah[id] && aset.naskah[id].dir) || 'aset/') + `suara/${id}.mp3`;
+
   // Video latar per zona. Dua elemen per klip supaya sambungan loop bisa disilang-pudar.
   // Elemen ditempel ke halaman (kotak 2 px nyaris transparan), bukan dibiarkan lepas: browser bisa menunda memuat
   // atau menghentikan video bisu yang tidak ada di halaman/tidak terlihat, dan hasilnya latar hitam.
-  aset.KLIP = ['zona0-lobi-a', 'zona1-pantai-a', 'zona2-karang-a', 'zona3-bakau-a'];
+  aset.KLIP = ['zona0-lobi-a'];   // klip bersama; klip awal judul ada di data judulnya (klipAwal)
   function gudang() {
     let g = document.getElementById('gudangVideo');
     if (!g) {
@@ -61,20 +108,21 @@
     return g;
   }
   aset.videoKlip = function (nama) {
-    if (!aset.video[nama]) {
+    const url = aset.urlVideo(nama);
+    if (!aset.video[url]) {
       const buat = () => {
         const v = document.createElement('video');
         v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';
         v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
         v.style.cssText = 'width:2px;height:2px';
-        v.src = `aset/video/${nama}.mp4`;
+        v.src = url;
         v.dataset.coba = '0';
         gudang().appendChild(v);
         return v;
       };
-      aset.video[nama] = [buat(), buat()];
+      aset.video[url] = [buat(), buat()];
     }
-    return aset.video[nama];
+    return aset.video[url];
   };
   // Muat ulang klip yang gagal/macet (dipanggil dunia.js). Cache-buster supaya tidak memakai respons rusak.
   aset.cobaUlangVideo = function (v) {
@@ -82,7 +130,7 @@
     const dasar = v.src.split('?')[0];
     v.src = dasar + '?coba=' + n; v.load();
   };
-  // Mulai mengunduh semua klip sejak awal (tanpa menunggu), supaya sudah siap saat zonanya tiba.
+  // Mulai mengunduh klip bersama sejak awal (tanpa menunggu), supaya sudah siap saat zonanya tiba.
   aset.siapkanVideo = function () { aset.KLIP.forEach(k => aset.videoKlip(k).forEach(v => v.load())); };
 
   // Gambar satu sprite dari atlas. (x, y) = titik jangkar; jangkar 'bawah' = tengah bawah, 'tengah' = pusat.

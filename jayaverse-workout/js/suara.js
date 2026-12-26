@@ -42,7 +42,7 @@
       const cur = { id, tokoh: b.tokoh, teks, selesai: res, sisa: null, mulai: false, batasMuat: 2.5, beres: false };
       cur.cadangan = Math.max(1.6, kata * 0.42 + 0.6);
       s.sedang = cur;
-      const a = new Audio(`aset/suara/${id}.mp3`);
+      const a = new Audio(JW.aset.urlSuara(id));
       cur.audio = a;
       const gagal = () => {
         if (cur.beres || cur.mulai || cur.sisa != null) return;
@@ -76,7 +76,7 @@
     const el = musik.el[musik.aktif];
     musik.nama = nama; musik.ulang = ulang;
     if (!nama) return;
-    el.src = `aset/musik/${nama}.mp3`;
+    el.src = JW.aset.urlMusik(nama);
     el.currentTime = 0; el.volume = 0;
     musik.vol[musik.aktif] = 0; musik.target[musik.aktif] = 1;
     el.play().catch(() => {});

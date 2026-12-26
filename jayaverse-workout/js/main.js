@@ -1,11 +1,11 @@
 // main.js — menu, mulai/selesai permainan, jeda, keyboard, subtitle, dan putaran utama.
-// Parameter URL ?mulai=S1 langsung ke Pantai (untuk pengembangan).
+// Parameter URL ?mulai=S1 langsung ke zona 1, ?judul=<id> memilih judul (untuk pengembangan).
 (function () {
   const JW = window.JW = window.JW || {};
   const $ = s => document.querySelector(s);
 
   const M = JW.main = {
-    jumlah: 1, tingkat: 'santai', main: false, dijeda: false, asetSiap: false, status: null,
+    jumlah: 1, tingkat: 'santai', judul: null, main: false, dijeda: false, asetSiap: false, status: null,
   };
 
   function statusBaru() {
@@ -25,6 +25,16 @@
   document.querySelectorAll('[data-tingkat]').forEach(b => b.onclick = () => {
     M.tingkat = b.dataset.tingkat;
     document.querySelectorAll('[data-tingkat]').forEach(x => x.classList.toggle('pilih', x === b));
+  });
+  // pilihan judul (buku) dibuat dari judul/daftar.js
+  const daftarJudul = JW.DAFTAR_JUDUL || [];
+  const judulURL = new URLSearchParams(location.search).get('judul');
+  M.judul = (daftarJudul.find(j => j.id === judulURL) || daftarJudul[0] || {}).id || null;
+  daftarJudul.forEach(j => {
+    const b = document.createElement('button'); b.textContent = j.nama; b.dataset.judul = j.id;
+    b.classList.toggle('pilih', j.id === M.judul);
+    b.onclick = () => { M.judul = j.id; document.querySelectorAll('[data-judul]').forEach(x => x.classList.toggle('pilih', x === b)); };
+    $('#pilihJudul').appendChild(b);
   });
   document.querySelectorAll('[data-kembali]').forEach(b => b.onclick = keMenu);
   $('#tombolKredit').onclick = () => tampil('layarKredit');
@@ -50,6 +60,11 @@
     tampil('layarMuat'); $('#muatGagal').style.display = 'none';
     try {
       if (!M.asetSiap) { pesanMuat('Memuat gambar dan naskah…'); await JW.aset.muat(); JW.aset.siapkanVideo(); M.asetSiap = true; }
+      if (JW.aset.judulAktif !== M.judul) {
+        const nama = (daftarJudul.find(j => j.id === M.judul) || {}).nama || M.judul;
+        pesanMuat('Memuat petualangan ' + nama + '…');
+        await JW.aset.muatJudul(M.judul);
+      }
       if (mode === 'kamera') await JW.gerak.mulaiKamera(M.jumlah, pesanMuat);
       else {
         JW.gerak.mulaiSimulasi(M.jumlah);
@@ -94,8 +109,9 @@
     const pemain = JW.gerak.pemain.filter(p => p.pernah);
     const langkah = pemain.map(p => `Pemain ${p.i + 1}: ${p.langkah} langkah`).join(' · ');
     const total = pemain.reduce((a, p) => a + p.langkah, 0);
+    const j = JW.judul.aktif;
     $('#ringkasan').innerHTML = `${langkah}${pemain.length > 1 ? `<br>Total tim: ${total} langkah` : ''}` +
-      `<br>Kerang: ${M.status.kerang} · Gelembung sampah dipecahkan: ${M.status.gelembung} · Awan badai ditepis: ${M.status.awan} · Buah untuk bayi komodo: ${M.status.buah} · Rintangan terlewati: ${M.status.lolos}`;
+      (j && j.ringkasan ? '<br>' + j.ringkasan(M.status) : '');
     $('#judulSelesai').textContent = berikutnya ? 'Akhir prototipe' : 'Petualangan selesai!';
     $('#lanjutan').textContent = berikutnya ? `Petualangan berlanjut ke ${berikutnya} di versi berikutnya.` : '';
     $('#tombolJeda').classList.remove('tampil');
@@ -159,12 +175,8 @@
     sub.querySelector('.teks').textContent = s.teks;
     subCtx.clearRect(0, 0, 112, 112);
     if (s.tokoh === 'A' && JW.aset.potret) subCtx.drawImage(JW.aset.potret, 0, 0, 112, 112);
-    else if (s.tokoh === 'R' && JW.aset.ratu) { subCtx.fillStyle = '#ffe1b8'; subCtx.fillRect(0, 0, 112, 112); subCtx.drawImage(JW.aset.ratu, 190, 320, 300, 300, 0, 0, 112, 112); }
-    else {
-      const gambar = { B: ['bubu', 'senang'], K: ['bakau', 'kakaktua-2'], P: ['bakau', 'bakau-1'] }[s.tokoh];
-      subCtx.fillStyle = s.tokoh === 'B' ? '#bfefff' : '#ffe9c4'; subCtx.fillRect(0, 0, 112, 112);
-      if (gambar) JW.aset.sprite(subCtx, gambar[0], gambar[1], 56, 56, 84, { jangkar: 'tengah' });
-    }
+    else if (s.tokoh === 'B') { subCtx.fillStyle = '#bfefff'; subCtx.fillRect(0, 0, 112, 112); JW.aset.sprite(subCtx, 'bubu', 'senang', 56, 56, 84, { jangkar: 'tengah' }); }
+    else if (JW.judul.aktif && JW.judul.aktif.potret) JW.judul.aktif.potret(subCtx, s.tokoh, JW.aset);
   }
 
   // ---------- Putaran utama ----------
