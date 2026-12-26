@@ -36,7 +36,7 @@ function showMenu() {
 }
 // step null = pilih jumlah pemain; true/false = daftar kontroler mode solo/berdua
 function menuStep(solo) {
-  MENU.dataset.step = 'pilih'; lobbyHTML = '';
+  MENU.dataset.step = 'pilih'; lobbyHTML = ''; gpSetupStop();
   const h = [];
   if (solo === null) {
     if (ctrlOk(SAVE.ctrl, !!SAVE.solo)) h.push(`<button class="quick" data-go="${SAVE.ctrl}">▶ Main lagi<small>${SAVE.solo ? '1 pemain + bot' : '2 pemain'} · ${CTRL[SAVE.ctrl].name}</small></button>`);
@@ -58,7 +58,10 @@ MENU.addEventListener('click', e => {
   Snd.init();
   if (b.classList.contains('back')) return menuStep(null);
   if (b.dataset.solo != null) return menuStep(b.dataset.solo === '1');
-  if (b.dataset.lobby) { MENU.hidden = true; G.mode = 'title'; Snd.swap(); return; }
+  if (b.dataset.lobby) { gpSetupStop(); MENU.hidden = true; G.mode = 'title'; Snd.swap(); return; }
+  if (b.dataset.gpset != null) { gpSetupStart(+b.dataset.gpset); return renderGp(true); }
+  if (b.dataset.gpskip) { gpSetupSkip(); return renderGp(true); }
+  if (b.dataset.gpcancel) { gpSetupStop(); return renderGp(true); }
   if (b.dataset.go) {
     const solo = b.dataset.mode != null ? b.dataset.mode === '1' : !!SAVE.solo;
     pickCtrl(b.dataset.go, solo);
@@ -68,6 +71,7 @@ function pickCtrl(id, solo) {
   G.solo = solo; SAVE.solo = solo; SAVE.ctrl = id; saveGame();
   resize(); // tata letak tombol sentuh bergantung pada kontroler
   if (id === 'pad') { menuLobby(); return; } // HP harus tersambung dulu
+  if (id === 'gp' || id === 'gp2') { menuGp(); return; } // stik: deteksi & atur susunan dulu
   MENU.hidden = true; G.mode = 'title'; Snd.swap();
   if (CTRL[id].touch) tryFullscreen(); // sentuh: layar penuh + kunci tegak (butuh ketukan pengguna, ini salah satunya)
 }
@@ -92,4 +96,42 @@ function renderLobby() {
   if (html !== lobbyHTML) MENU.querySelector('.step').innerHTML = lobbyHTML = html; // tulis ulang hanya bila berubah (klik tidak hilang)
 }
 setInterval(() => { if (!MENU.hidden && MENU.dataset.step === 'lobby') renderLobby(); }, 500);
+// ---------- stik: deteksi, layar ATUR STIK, uji arah analog ----------
+let gpHTML = '';
+function menuGp() { MENU.dataset.step = 'gp'; gpHTML = ''; renderGp(true); }
+const gpShort = id => id.replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'stik';
+function renderGp(force) {
+  const n = G.solo ? 1 : 2, pads = gpList();
+  let html;
+  if (GPS.on) {
+    const [, teks] = GPS_STEPS[GPS.step];
+    html = `<div class="inner"><h2>Atur stik P${GPS.pad + 1} · langkah ${GPS.step + 1} dari ${GPS_STEPS.length}</h2>
+      <p class="kode" style="font-size:26px;letter-spacing:0;line-height:1.3">${teks}</p>
+      <p class="note">${GPS.wait ? 'Lepaskan dulu semua tombol & analog…' : 'Menunggu gerakan…'} Kalau stik punya tombol/lampu ANALOG, pastikan menyala.</p>
+      <div class="cards"><button data-gpskip="1">Lewati langkah ini</button><button data-gpcancel="1">Batal</button></div></div>`;
+  } else {
+    const rows = [0, 1].slice(0, n).map(i => {
+      const g = pads[i];
+      if (!g) return `<div class="slot">Stik P${i + 1}: <b class="no">tekan tombol apa saja di stik</b></div>`;
+      const saved = SAVE.gpMap && SAVE.gpMap[g.id], std = g.mapping === 'standard';
+      const st = saved ? 'susunan tersimpan ✓' : std ? 'susunan standar' : 'susunan tidak standar — sebaiknya diatur';
+      return `<div class="slot">Stik P${i + 1}: <b class="${saved || std ? 'ok' : 'no'}">${gpShort(g.id)}</b> · ${st}</div>
+        <div class="slot">Uji arah: <b id="gpuji${i}">…</b></div>
+        <button data-gpset="${i}" style="margin-top:6px">${saved ? 'Atur ulang stik P' + (i + 1) : 'Atur stik P' + (i + 1)}</button>`;
+    }).join('');
+    const ready = [0, 1].slice(0, n).every(i => pads[i]);
+    html = `<div class="inner"><button class="back">‹ Ganti kontroler</button><h2>${n > 1 ? '2 pemain' : '1 pemain + bot'}: siapkan stik</h2>${rows}
+      <p class="note">Stik pertama yang ditekan = P1${n > 1 ? ', kedua = P2' : ''}. Kalau analog kanan tidak sesuai arah atau tombol tertukar,
+      pilih "Atur stik" lalu ikuti langkahnya (cukup sekali per jenis stik). Kalau stik punya tombol/lampu ANALOG, nyalakan.</p>
+      <button class="quick" data-lobby="1"${ready ? '' : ' disabled'}>${ready ? '▶ Lanjut' : 'Menunggu stik…'}</button></div>`;
+  }
+  if (force || html !== gpHTML) MENU.querySelector('.step').innerHTML = gpHTML = html;
+  // uji arah langsung (memakai susunan yang berlaku): panah analog kiri & kanan
+  const arrow = (x, y) => Math.hypot(x, y) < .4 ? '·' : '→↘↓↙←↖↑↗'[Math.round(((Math.atan2(y, x) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)) % 8];
+  if (!GPS.on) [0, 1].slice(0, n).forEach(i => {
+    const g = pads[i], el = MENU.querySelector('#gpuji' + i); if (!g || !el) return;
+    const m = gpMapOf(g); el.textContent = 'kiri ' + arrow(gpAx(g, m.lx), gpAx(g, m.ly)) + '   kanan ' + arrow(gpAx(g, m.rx), gpAx(g, m.ry));
+  });
+}
+setInterval(() => { if (!MENU.hidden && MENU.dataset.step === 'gp') { const ch = gpSetupPoll(); renderGp(ch); } }, 40);
 showMenu();

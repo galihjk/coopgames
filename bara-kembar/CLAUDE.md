@@ -107,8 +107,11 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
 - **Stik (`gp`/`gp2`):** rancangan pemilik: analog kiri gerak, analog kanan arah hadap/bidik (`IN[i].aim`), R2 ofensif,
   L2 defensif, L1 ganti, R1 minum (denyut seperti HP sebagai stik). Menahan L2/R2 tanpa analog kanan = arah terkunci
   ke bidikan terakhir (aturan ini juga berlaku di `padMap`). Menu dasar: A = OK/MULAI/LANJUT, D-pad ◂ ▸ = level,
-  Start = jeda; sisanya tetap mouse/keyboard. Indeks tombol = susunan "standard"; stik murah bisa tertukar. Uji: stik
-  tiruan lewat `navigator.getGamepads` palsu di Node; rasa sungguhan hanya bisa diuji pemilik.
+  Start = jeda; sisanya tetap mouse/keyboard. Susunan default = "standard" (`GP_STD`); stik generik memberi nomor sumbu/
+  tombol lain (uji pemilik: analog kanan naik-turun terbaca kiri-kanan), jadi memilih Stik membuka layar **Atur stik**
+  di menu HTML (`menuGp`/`renderGp`, perekam `gpSetup*`): tiap kontrol direkam dari gerakan nyata (sumbu `{i,s}`, tombol
+  `{t:'b'}`, atau pemicu analog `{t:'a',base}`) dan disimpan per jenis stik di `SAVE.gpMap[g.id]`. Ada uji arah langsung.
+  Uji: stik tiruan (standard & generik) lewat `navigator.getGamepads` palsu di Node; rasa sungguhan hanya bisa diuji pemilik.
 - **Musik bos dibuat dengan kode** (pilihan pemilik, bukan file audio): tiap bos punya tema (`THEMES`, notasi string per
   1/16 ketukan), intensitas naik di fase 2 (`p2`) dan fase 3 naga (`musicLevel`). Jadwal memakai jam audio
   (`musicTick` di `step`), bukan dt game, agar tempo stabil saat hit-stop. Tombol "Musik" di layar judul (`SAVE.music`).
