@@ -96,6 +96,7 @@
     const total = pemain.reduce((a, p) => a + p.langkah, 0);
     $('#ringkasan').innerHTML = `${langkah}${pemain.length > 1 ? `<br>Total tim: ${total} langkah` : ''}` +
       `<br>Kerang: ${M.status.kerang} · Gelembung sampah dipecahkan: ${M.status.gelembung} · Awan badai ditepis: ${M.status.awan} · Buah untuk bayi komodo: ${M.status.buah} · Rintangan terlewati: ${M.status.lolos}`;
+    $('#judulSelesai').textContent = berikutnya ? 'Akhir prototipe' : 'Petualangan selesai!';
     $('#lanjutan').textContent = berikutnya ? `Petualangan berlanjut ke ${berikutnya} di versi berikutnya.` : '';
     $('#tombolJeda').classList.remove('tampil');
     tampil('layarSelesai');
@@ -140,6 +141,7 @@
   JW.gerak.onKayuh = p => { if (boleh(p)) JW.sesi.saatKayuh(p); };
   JW.gerak.onKepak = p => { if (boleh(p)) JW.sesi.saatKepak(p); };
   JW.gerak.onLempar = p => { if (boleh(p)) JW.sesi.saatLempar(p); };
+  JW.gerak.onPanjat = p => { if (boleh(p)) JW.sesi.saatPanjat(p); };
   JW.gerak.onGabung = p => { if (M.main) JW.sesi.saatGabung(p); };
   JW.gerak.onKeluar = p => { if (M.main) JW.sesi.saatKeluar(p); };
 
@@ -157,6 +159,7 @@
     sub.querySelector('.teks').textContent = s.teks;
     subCtx.clearRect(0, 0, 112, 112);
     if (s.tokoh === 'A' && JW.aset.potret) subCtx.drawImage(JW.aset.potret, 0, 0, 112, 112);
+    else if (s.tokoh === 'R' && JW.aset.ratu) { subCtx.fillStyle = '#ffe1b8'; subCtx.fillRect(0, 0, 112, 112); subCtx.drawImage(JW.aset.ratu, 190, 320, 300, 300, 0, 0, 112, 112); }
     else {
       const gambar = { B: ['bubu', 'senang'], K: ['bakau', 'kakaktua-2'], P: ['bakau', 'bakau-1'] }[s.tokoh];
       subCtx.fillStyle = s.tokoh === 'B' ? '#bfefff' : '#ffe9c4'; subCtx.fillRect(0, 0, 112, 112);

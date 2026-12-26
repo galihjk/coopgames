@@ -37,6 +37,7 @@
     D.objek = []; D.partikel = []; D.kakaktua = null; D.kepiting = null; D.telurTerbang = null; D.cipratan = null;
     D.telurDepan = null; D.elang = null; D.pohon = null; D.layang = null; D.tampilTangan = false; D.kejarIkon = null;
     D.elangDepan = null; D.telurJatuh = null; D.badai = 0; D.badaiTarget = 0; D.kawanan = null; D.buahTerbang = [];
+    D.uapAktif = false; D.jembatan = null; D.sarang = null; D.ratu = null; D.lajuVideo = null; D.gerbangPulang = null; D.napas = null;
     D.isyarat = null; D.gerbang = 0; D.gerbangTarget = 0; D.lantai = 0; D.transisi = null; D.lajur = null; D.kilat = 0; D.goyang = 0; D.merah = 0; D.kejar = null;
     D.hud.matahari = null; D.hud.telur = null;
     D.anti.tampil = false; D.bubu.tampil = false; D.anti.a = 0; D.bubu.a = 0;
@@ -50,11 +51,21 @@
     const lama = D.latar.klip && A().video[D.latar.klip];
     if (lama) lama.forEach(v => v.pause());
     D.latar = { jenis, klip: klip || null, aktif: 0, belumSiap: 0, mulaiAt: D.waktu };
+    D.lajuVideo = null;
     if (vp) D.vp = vp;
     if (klip) {
       const [a, b] = A().videoKlip(klip);
       a.currentTime = 0; b.currentTime = 0; b.pause();
     }
+  };
+
+  // Bekukan video di dekat akhir klip (mis. danau kawah: sarang sudah dekat). Video jalan lagi dengan D.lajuVideo = null.
+  D.bekukanVideo = function () {
+    if (D.latar.jenis !== 'video') return;
+    D.lajuVideo = 0;
+    const pasang = A().videoKlip(D.latar.klip), cur = pasang[D.latar.aktif];
+    pasang.forEach(v => v.pause());
+    cur.currentTime = Math.max(0, (cur.duration || 8) - 0.15);
   };
 
   // Ukuran video di layar dan kotak Gelang Jaya (menutup watermark di x ≥ 76%, y ≥ 90% bingkai video).
@@ -463,6 +474,70 @@
       if (u >= 1 && !b.selesai) { b.selesai = true; if (b.saatTiba) b.saatTiba(); }
     }
     D.buahTerbang = D.buahTerbang.filter(b => !b.selesai);
+    // jembatan cahaya jingga (Daya Khayal): tumbuh dari kaki pemain menuju tiang sarang sepanjang D.jembatan.p
+    const jb = D.jembatan;
+    if (jb && jb.p > 0) {
+      jb.t = (jb.t || 0) + dt;
+      const x0 = D.W * 0.5, y0 = D.H * 1.02, x1 = 0.505 * L.vid.w, y1 = 0.47 * L.vid.h;
+      const p = Math.min(1, jb.p), xe = x0 + (x1 - x0) * p, ye = y0 + (y1 - y0) * p;
+      const w0 = D.W * 0.16, we = w0 + (D.W * 0.025 - w0) * p;
+      ctx.save();
+      const g = ctx.createLinearGradient(0, y0, 0, ye);
+      g.addColorStop(0, 'rgba(255,120,20,.6)'); g.addColorStop(1, 'rgba(255,175,60,.85)');
+      ctx.fillStyle = g; ctx.globalAlpha = 0.8 + 0.15 * Math.sin(jb.t * 5);
+      ctx.beginPath(); ctx.moveTo(x0 - w0, y0); ctx.lineTo(xe - we, ye); ctx.lineTo(xe + we, ye); ctx.lineTo(x0 + w0, y0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,235,170,.95)'; ctx.lineWidth = 3; ctx.stroke();
+      // papan-papan cahaya melintang
+      ctx.strokeStyle = 'rgba(255,240,200,.5)'; ctx.lineWidth = 2;
+      for (let k = 1; k < 10; k++) { const u = k / 10; if (u > p) break; const f = 1 - Math.pow(1 - u, 1.6), yy = y0 + (y1 - y0) * f, ww = w0 + (D.W * 0.025 - w0) * f, xx = x0 + (x1 - x0) * f; ctx.beginPath(); ctx.moveTo(xx - ww, yy); ctx.lineTo(xx + ww, yy); ctx.stroke(); }
+      ctx.globalAlpha = 1; ctx.restore();
+      cahaya(ctx, xe, ye, D.H * 0.08, 'rgba(255,200,90,.9)', 0.8);
+      if (Math.random() < dt * 25) { const u = Math.random() * p; D.partikelBaru({ jenis: 'kilau', x: x0 + (x1 - x0) * u + (Math.random() - 0.5) * w0 * (1 - u), y: y0 + (y1 - y0) * u, umur: 0.7, warna: '#ffd27a', ringan: true, vy: -D.H * 0.05 }); }
+    }
+    // Telur Fajar terbang ke sarang di atas tiang batu, lalu bersinar di sana
+    const sr = D.sarang;
+    if (sr) {
+      sr.t += dt;
+      const xs = 0.505 * L.vid.w, ys = 0.285 * L.vid.h, u = Math.min(1, sr.t / sr.dur);
+      const x = sr.x0 + (xs - sr.x0) * u, y = sr.y0 + (ys - sr.y0) * u - Math.sin(u * Math.PI) * D.H * 0.2;
+      const a = sr.a == null ? 1 : sr.a;
+      if (a > 0.01) gambarTelur(ctx, x, y, D.H * (0.12 - 0.07 * u), a);
+      if (u >= 1 && !sr.tiba) { sr.tiba = true; D.kilauDi(xs, ys - D.H * 0.03, 24); if (sr.saatTiba) sr.saatTiba(); }
+    }
+    // Ratu Naga turun perlahan dan berdiri di depan sarang
+    const rt = D.ratu;
+    if (rt && A().ratu) {
+      rt.t += dt;
+      const a = Math.min(1, rt.t / 2), h = D.H * 0.62, w = h * A().ratu.width / A().ratu.height;
+      const x = D.W * 0.56 - w / 2, y = D.H * 0.9 - h - (1 - a) * D.H * 0.25 + Math.sin(rt.t * 1.2) * D.H * 0.01;
+      cahaya(ctx, x + w * 0.45, y + h * 0.55, h * 0.7, 'rgba(255,190,110,.7)', 0.5 * a);
+      ctx.globalAlpha = a; ctx.drawImage(A().ratu, x, y, w, h); ctx.globalAlpha = 1;
+    }
+    // Gerbang Pulang: cincin pelangi beriak di bawah pelangi senja
+    const gp = D.gerbangPulang;
+    if (gp) {
+      gp.t += dt;
+      const a = Math.min(1, gp.t / 2), cx = 0.5 * L.vid.w, cy = 0.42 * L.vid.h, R = D.H * (0.1 + 0.12 * a);
+      cahaya(ctx, cx, cy, R * 2.4, 'rgba(255,240,200,.9)', 0.7 * a);
+      ctx.save(); ctx.globalAlpha = a; ctx.lineWidth = R * 0.08;
+      WARNA_PELANGI.forEach((wn, i) => {
+        ctx.strokeStyle = wn; ctx.beginPath();
+        ctx.ellipse(cx, cy, R * (1 - i * 0.09) * (1 + 0.03 * Math.sin(gp.t * 3 + i)), R * 1.25 * (1 - i * 0.09), 0, 0, Math.PI * 2); ctx.stroke();
+      });
+      ctx.restore();
+      if (Math.random() < dt * 12) D.kilauDi(cx + (Math.random() - 0.5) * R * 2, cy + (Math.random() - 0.5) * R * 2.4, 1, '#fff6d0');
+    }
+    // panduan napas: lingkaran membesar (tarik) dan mengecil (hembus), 8 dtk per napas
+    const np = D.napas;
+    if (np) {
+      np.t += dt;
+      const f = (np.t % 8) / 8, tarik = f < 0.5, s = tarik ? f * 2 : 2 - f * 2;
+      const r = D.H * (0.06 + 0.1 * (0.5 - 0.5 * Math.cos(s * Math.PI)));
+      cahaya(ctx, D.W / 2, D.H * 0.38, r * 1.8, 'rgba(160,220,255,.8)', 0.6);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(D.W / 2, D.H * 0.38, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(D.H * 0.035)}px "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tarik ? 'Tarik napas…' : 'Hembuskan…', D.W / 2, D.H * 0.38); ctx.textBaseline = 'alphabetic';
+    }
     // telur jatuh ke savana di bawah
     const tj = D.telurJatuh;
     if (tj) {
@@ -727,6 +802,11 @@
     D.lantai = (D.lantai || 0) + dt * JW.gerak.tim.kecepatan * 1.2;
     updateObjek(dt);
     updatePartikel(dt);
+    // uap panas mengepul dari sisi lereng
+    if (D.uapAktif && Math.random() < dt * 1.6) {
+      const kiri = Math.random() < 0.5;
+      D.partikelBaru({ jenis: 'sprite', lembar: 'savana', nama: 'uap', x: D.W * (kiri ? 0.05 + Math.random() * 0.2 : 0.75 + Math.random() * 0.2), y: D.H * (0.55 + Math.random() * 0.2), vy: -D.H * 0.06, vx: (Math.random() - 0.5) * D.W * 0.01, umur: 2.6, ukuran: 0.1 + Math.random() * 0.08 });
+    }
     D.kilat = Math.max(0, D.kilat - dt * 1.2);
     D.goyang = Math.max(0, D.goyang - dt * 2.5);
     D.merah = Math.max(0, D.merah - dt * 1.5);

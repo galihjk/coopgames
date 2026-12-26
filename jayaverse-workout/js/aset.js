@@ -39,6 +39,7 @@
       aset.kotak[kunci] = js.pose || js.sprite;
     });
     kerja.push(muatGambar('aset/gambar/kak-anti-potret.png').then(i => { aset.potret = i; }));
+    kerja.push(muatGambar('aset/gambar/ratu-naga.png').then(i => { aset.ratu = i; }));
     kerja.push(muatJSON('data/naskah.json').then(n => {
       aset.namaTokoh = n.tokoh;
       for (const b of n.baris) aset.naskah[b.id] = b;
