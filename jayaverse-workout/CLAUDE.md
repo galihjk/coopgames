@@ -51,8 +51,9 @@ Keputusan teknis:
   P2 kanan). Karena perspektif membuat benda tetap dekat titik hilang sampai detik terakhir, gelembung diberi `hover`
   (berhenti di d = 0,15) dan lajur ±2 supaya cukup jauh ke samping untuk dijangkau. Berdua: gelembung tengah digeser
   ke ±1 karena tepat di batas wilayah P1/P2.
-- **Kayuh**: kedua pergelangan merapat (< 0,8 tors) lalu mengembang (> 1,6 tors) = satu kayuhan. Kejar arus di
-  Kota Karang diisi oleh kayuhan.
+- **Kayuh**: kedua pergelangan merapat (< 0,8 tors) lalu mengembang (> 1,6 tors) = satu kayuhan. Di zona laut
+  (`gerak.kayuhMaju`, dinyalakan sesi) kecepatan maju tiap pemain = yang lebih cepat dari langkah dan kayuhan, jadi
+  mengayuh saja sudah maju (masukan pemilik). Kejar arus di Kota Karang diisi oleh kayuhan.
 - Pose Kak Anti digambar dengan skala seragam (tinggi kotak ÷ 346), supaya pose mendatar (kayuh) tidak membesar.
 - `aturLatar(..., faktor)`: pengali kecepatan video per klip (Lobi 1,7 karena gerak kameranya pelan; zona lain 1,15–1,2).
 - Suara: `aset/suara/<id>.mp3`. Pemilik mengunduh ke Downloads; Claude menyalinnya dengan

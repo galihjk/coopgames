@@ -20,6 +20,7 @@
     ayunNaik: 0.05, ayunTurun: 0.015,       // langkah cadangan: badan naik-turun (rok panjang menutupi lutut)
     tanganAtas: 0.15,                       // pergelangan di atas bahu
     kayuhRapat: 0.8, kayuhLebar: 1.6,       // kayuh (gaya dada): jarak kedua pergelangan rapat → lebar
+    iramaKayuhNormal: 0.8,                  // kayuhan/detik yang dianggap "maju biasa" di zona laut
     iramaNormal: 1.8,                       // langkah/detik yang dianggap "jalan biasa" (kecepatan 1)
   };
   JW.AMBANG = AMBANG;
@@ -286,6 +287,8 @@
     const target = p.riwayat.length / 2;
     p.irama += (target - p.irama) * Math.min(1, dt * 3);
     p.kecepatan = Math.min(1.7, p.irama / AMBANG.iramaNormal);
+    // zona laut: kayuhan tangan juga membuat maju (ambil yang lebih cepat dari langkah dan kayuhan)
+    if (g.kayuhMaju) p.kecepatan = Math.max(p.kecepatan, Math.min(1.7, p.iramaKayuh / AMBANG.iramaKayuhNormal));
   }
 
   // ---------- Simulasi keyboard ----------

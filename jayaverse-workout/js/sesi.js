@@ -28,7 +28,7 @@
     S.token++;
     for (const x of [...S.timer, ...S.syarat, ...S.kait]) x.rej(BATAL);
     S.timer = []; S.syarat = []; S.kait = [];
-    S.pantau = false; S.modus = null; S.zona = 0; S.kejarKayuh = false;
+    S.pantau = false; S.modus = null; S.zona = 0; S.kejarKayuh = false; G().kayuhMaju = false;
     SU().diam();
   };
 
@@ -230,7 +230,7 @@
     S.zona = n; S.tZona = S.waktu; S.lamaZona = lama;
   }
   async function tutupZona() {
-    S.pantau = false; S.modus = null;
+    S.pantau = false; S.modus = null; G().kayuhMaju = false;
     SU().sfx.wus(); D().kilat = 1.3;
     await S.tunggu(0.5);
   }
@@ -420,7 +420,7 @@
   async function sesi2() {
     const d = D();
     mulaiZona(2, 'zona2-karang-a', { x: 0.5, y: 0.58 }, 1.2, 'musik-zona2-karang', 120);
-    S.modus = 'laut'; S.pantau = true;
+    S.modus = 'laut'; S.pantau = true; G().kayuhMaju = true;
     const T = santai() ? 3.4 : 2.6, jarak = santai() ? 4.2 : 3.0;
 
     anti('lambai'); await kata('A-02-BUKA-1');
