@@ -28,6 +28,9 @@ Skrip biasa (bukan modul), semuanya di bawah satu objek global `JW`, dimuat beru
 
 Keputusan teknis:
 - **Video dijangkar ke kiri atas** (cover), jadi yang terpotong selalu kanan/bawah: label "AI" tidak pernah hilang.
+- Elemen video ditempel ke halaman (kotak 2 px nyaris transparan) dan semua klip mulai diunduh begitu aset dimuat.
+  Klip yang error/macet dimuat ulang otomatis; selama belum siap tampil latar cadangan ungu, bukan hitam (laporan
+  layar hitam di laptop pemilik 26-12-2026, penyebab pastinya belum diketahui). Status video ada di layar `T`.
 - Kecepatan video = irama langkah tim (rata-rata pemain). Benda mendekat dengan laju 0,55 + 0,45 × kecepatan,
   supaya tetap datang walau pemain berhenti. Rintangan **dinilai per pemain** menurut lajurnya (`geser` −1/0/1);
   kerang diraih tim (siapa saja yang mengangkat tangan di sisi itu).
