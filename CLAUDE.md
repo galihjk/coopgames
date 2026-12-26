@@ -19,7 +19,7 @@ Kumpulan game **co-op** di browser (semua pemain satu tim). Jumlah pemain dan ca
 | `nebula-duo/` | Nebula Duo: shooter vertikal | 1–2 (solo + bot) | Satu HP, berdampingan |
 | `empat-penjuru/` | Empat Penjuru: petualangan fantasi, 4 peran, 10 level | 1–4 (+ bot) | Satu layar mendatar, 4 pojok; sentuh/mouse/keyboard/HP sebagai stik |
 | `jayaverse-laga/` | Jayaverse Laga: Judul Tanpa Nama (**perencanaan, belum ada kode**; lihat `RENCANA.md`) | 1–4 | Layar + HP, layar terbelah |
-| `jayaverse-workout/` | Jayaverse Work Out: olahraga dengan deteksi kamera, ±10 menit (**versi uji, petualangan lengkap**; lihat `RENCANA.md`, prompt aset di `prompt/`) | 1–2 | Laptop/PC + webcam, berdiri berdampingan |
+| (repo `galihjk/jayaverse`) | Jayaverse Work Out: olahraga dengan deteksi kamera. **Dipindah ke repo dan situs sendiri** (https://jayaverse.netlify.app) 26-12-2026; di sini hanya kartu tautan di galeri | 1–2 | Laptop/PC + webcam, berdiri berdampingan |
 
 Bukan game, tapi fondasi format **"Layar + HP pengendali"**: layar komputer/TV + tiap pemain memakai HP-nya
 sebagai kontroler.
@@ -80,4 +80,6 @@ sengaja dipelihara bersama kodenya (sekarang hanya `empat-penjuru/uji/stabilisas
 - Chip di kartu ditulis manual: pemain (hijau), cara main (oranye), lalu info lain (`Berhadapan`/
   `Berdampingan`, `Solo + bot`, `⌨️ Keyboard`). Chip harus sesuai dengan kemampuan game yang
   sebenarnya.
+- Kartu boleh menaut ke situs lain milik pemilik (Jayaverse Work Out → https://jayaverse.netlify.app/workout/);
+  beri chip `↗ Situs Jayaverse` supaya pemain tahu akan pindah situs.
 - Cara main baru: tambahkan ke `LABEL_CARA` di skrip galeri dan ke bagian "Arti tag".
