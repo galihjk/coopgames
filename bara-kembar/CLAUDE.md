@@ -7,7 +7,7 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
 ## Peta file (`js/`, script biasa tanpa modul; urutan muat di `index.html` penting)
 - `util.js`: matematika kecil, canvas, `resize`, transformasi layar (`baseT`, `toL`, `inFrame`, `screenToFrame`).
 - `world.js`: `LEVELS` (peta ASCII + gaya), `BOSS_NAMES`, simpanan `SAVE` (localStorage `barakembar`), `RULE` (Santai/Normal), `isUnlocked`.
-- `audio.js`: `Snd` (semua bunyi dibuat oscillator/noise).
+- `audio.js`: `Snd` (semua bunyi dibuat oscillator/noise); musik bos = sequencer langkah `THEMES[kunci bos]` (`music`, `musicLevel`, `musicTick`).
 - `input.js`: `IN[0..1]`, keyboard, pointer, `assignTouch`, input buffer, tes sentuh (`TT`), deteksi gestur (`live`, `gestureCancelled`).
 - `state.js`: `G` (mode, banner, efek global), `frames()`, `newStats()`, `players`, `L`, `cam`.
 - `level.js`: `loadLevel`, `populate`, tabrakan petak, `prerenderLevel` (gaya peta `forest`/`volcano`), `SPAWN_CHARS`, `GROUP_SIZE`.
@@ -21,6 +21,7 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
 - `ui.js`: kontrol & HUD, `drawCallouts` (label+panah tombol), `menuButtons(i)`/`uiTap`, layar ringkasan, epilog, tes sentuh, `drawGestureWarn`, layar Cara main (`drawIntro`).
 - `main.js`: `update`, `updateCam`, `startGame`, `step` (loop `requestAnimationFrame`).
 - `pad.js`: kontroler Layar + HP lewat `../pad/` (pustaka dimuat saat dipilih): `padStart`, `pollPad` (HP → `IN[i]`), `padStatus`/`padReady`, `padVib`.
+- `gamepad.js`: kontroler stik (Gamepad API): `pollGamepad` (stik → `IN[i]`), navigasi menu dasar `gpMenu`, `gpVib`, `gpStatus`.
 - `menu.js` (dimuat terakhir): menu awal HTML `#menu` di `index.html`; daftar kontroler `CTRL`, `showMenu`, `pickCtrl`, `isTouchCtrl`, lobi QR (`menuLobby`).
 
 ## Alur
@@ -103,6 +104,16 @@ dan masalah gestur 3 jari ada di `../CLAUDE.md`.
   (`PAD_LOST`; uji pemilik: sinyal WiFi sering hilang sekejap). Status tiap HP tampil di layar jeda. Warna di HP = warna karakter (`p.warna`).
   Uji ujung-ke-ujung: resep `../pad/CLAUDE.md` (iframe game + iframe `/pad/?id=hp1#KODE`); variabel game (let/const)
   hanya terbaca lewat `Runtime.evaluate` dengan `contextId` iframe game, dan perlu `Emulation.setDeviceMetricsOverride`.
+- **Stik (`gp`/`gp2`):** rancangan pemilik: analog kiri gerak, analog kanan arah hadap/bidik (`IN[i].aim`), R2 ofensif,
+  L2 defensif, L1 ganti, R1 minum (denyut seperti HP sebagai stik). Menahan L2/R2 tanpa analog kanan = arah terkunci
+  ke bidikan terakhir (aturan ini juga berlaku di `padMap`). Menu dasar: A = OK/MULAI/LANJUT, D-pad ◂ ▸ = level,
+  Start = jeda; sisanya tetap mouse/keyboard. Indeks tombol = susunan "standard"; stik murah bisa tertukar. Uji: stik
+  tiruan lewat `navigator.getGamepads` palsu di Node; rasa sungguhan hanya bisa diuji pemilik.
+- **Musik bos dibuat dengan kode** (pilihan pemilik, bukan file audio): tiap bos punya tema (`THEMES`, notasi string per
+  1/16 ketukan), intensitas naik di fase 2 (`p2`) dan fase 3 naga (`musicLevel`). Jadwal memakai jam audio
+  (`musicTick` di `step`), bukan dt game, agar tempo stabil saat hit-stop. Tombol "Musik" di layar judul (`SAVE.music`).
+  Uji: AudioContext tiruan di Node (jumlah & rentang nada, nilai tak sah) + Edge headless (tanpa galat); enak/epik
+  atau belum hanya bisa dinilai pemilik.
 - **Petunjuk tombol hanya di layar Cara main (`intro`) & layar jeda**, tidak lagi muncul di awal level atau tiap
   ganti senjata: dulu label bertumpuk menutupi arena saat pemain ganti senjata di tengah pertarungan. Tiap pemain
   menekan OK sendiri (`G.introOk`); mode 2 pemain baru mulai setelah keduanya OK.

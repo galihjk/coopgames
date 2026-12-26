@@ -16,7 +16,9 @@ function update(dt) {
   updateProj(dt);
   updateParticles(dt);
   updateFlow(dt);
-  if (L.bossState === 'active') { G.beatT -= dt; if (G.beatT <= 0) { G.beatT = .5; Snd.beat(G.beatN++); } }
+  if (L.bossState === 'active') { // intensitas musik: 1 normal, 2 bos fase dua, 3 naga fase tiga
+    const bs = aliveBosses(); Snd.musicLevel(bs.some(b => b.phase >= 3) ? 3 : bs.some(b => b.p2 || b.phase >= 2) ? 2 : 1);
+  }
   if (G.mode === 'over') { G.overT += dt; if (G.overT > 3.6) respawnAll(); }
 }
 // Mode solo: pusat kamera = P1 (bot yang berlari/berguling tidak lagi menggeser layar); bot hanya memengaruhi zoom
@@ -81,6 +83,7 @@ function frame(now) {
 function step(now) {
   let dt = Math.min(.05, (now - last) / 1000); last = now; G.t += dt;
   pollInput();
+  Snd.musicTick(); // jadwal musik ikut jam audio, bukan dt game (tetap stabil saat hit-stop/gerak lambat)
   if (G.mode === 'play' || G.mode === 'over') {
     let ran = false;
     if (G.hitStop > 0) G.hitStop -= dt;

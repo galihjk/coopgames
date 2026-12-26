@@ -14,9 +14,11 @@ const CTRL = {
   touch2: { solo: false, ico: '📱', name: 'Satu HP berdua', desc: 'HP diletakkan mendatar di meja, kalian duduk berhadapan', note: 'Matikan dulu gestur "usap 3 jari" (tangkapan layar) di HP', ready: true, touch: true },
   kb2: { solo: false, ico: '⌨️', name: 'Satu keyboard berdua', desc: 'P1: WASD + F/G/H · P2: panah + , . /', ready: true },
   mkb2: { solo: false, ico: '🖱️ ⌨️', name: 'Mouse + keyboard', desc: 'P1 memakai mouse, P2 memakai keyboard', ready: true },
+  gp: { solo: true, ico: '🎮', name: 'Stik (gamepad)', desc: 'Stik USB/Bluetooth di PC: analog kiri gerak, analog kanan arah, L2/R2 bertahan/menyerang', ready: true },
+  gp2: { solo: false, ico: '🎮🎮', name: 'Dua stik', desc: 'Stik pertama = P1, stik kedua = P2', ready: true },
   pad: { solo: null, ico: '🖥️📱', name: 'Layar + HP sebagai stik', desc: 'Game tampil di laptop/TV, tiap pemain memakai HP-nya sebagai stik (WiFi yang sama)', ready: true },
 };
-const CTRL_ORDER = { solo: ['touchP', 'touchL', 'kb', 'mouse', 'mousekb', 'pad'], duo: ['touch2', 'kb2', 'mkb2', 'pad'] };
+const CTRL_ORDER = { solo: ['touchP', 'touchL', 'kb', 'mouse', 'mousekb', 'gp', 'pad'], duo: ['touch2', 'kb2', 'mkb2', 'gp2', 'pad'] };
 const ctrlOk = (id, solo) => { const c = CTRL[id]; return c && c.ready && (c.solo === null || c.solo === solo); };
 const isTouchCtrl = () => !!(CTRL[SAVE.ctrl] && CTRL[SAVE.ctrl].touch);
 // layar komputer: kontroler bukan sentuh. Simpanan lama tanpa SAVE.ctrl dianggap sentuh (perilaku lama).
