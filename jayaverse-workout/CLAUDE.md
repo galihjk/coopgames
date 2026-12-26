@@ -1,7 +1,7 @@
 # Jayaverse Work Out — catatan untuk sesi game
 
-**Status: prototipe Sesi 0 (Ruang Gerbang → Lobi Pelangi) + Sesi 1 (Pantai Pasir Bernyanyi)** (24-12-2026), belum
-diuji pemilik dengan kamera. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
+**Status: prototipe Sesi 0–3 (Ruang Gerbang, Lobi Pelangi, Pantai, Kota Karang, Hutan Bakau)** (26-12-2026). Sesi 0–1
+sudah dicoba pemilik dengan kamera; Sesi 2–3 baru diuji simulasi. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
 Prompt untuk alat AI luar (Codex untuk naskah, Dreamina, gambar, Suno, ElevenLabs) ada di `prompt/`. Aturan proyek ada
 di `../CLAUDE.md`.
 
@@ -13,15 +13,17 @@ Skrip biasa (bukan modul), semuanya di bawah satu objek global `JW`, dimuat beru
   dengan silang-pudar dan ducking, efek bunyi sintetis WebAudio. **MP3 yang belum ada tidak menghentikan alur**: baris
   tampil sebagai subtitle selama perkiraan waktu baca.
 - `js/gerak.js`: kamera + MediaPipe Pose Landmarker (CDN jsdelivr, model lite dari Google Storage, maks. 2 orang) →
-  fitur per pemain (langkah/irama, lompat, jongkok, geser, raih kiri/kanan, dua tangan, silang). Koordinat
+  fitur per pemain (langkah/irama, lompat, jongkok, geser, raih kiri/kanan, dua tangan, silang, kayuh, kursor
+  tangan). Koordinat
   dicerminkan; ambang relatif "tors" (bahu→pinggul) dan ada di `AMBANG`. Garis dasar lutut/pinggul/tengah beradaptasi
   pelan, jadi kalibrasi hanya mengatur ulang garis dasar + memastikan badan utuh. Mode simulasi keyboard mengisi
   fitur yang sama.
 - `js/dunia.js`: semua gambar di satu canvas. Proyeksi benda dari titik hilang (`vp` per zona, dalam koordinat video),
   Kak Anti (kiri bawah), Bubu, penghuni, Gelang Jaya, panel kamera (kanan atas; besar saat kalibrasi), layar uji.
 - `js/sesi.js`: mesin waktu (`tunggu`, `sampai`, `selama`; berhenti saat jeda, dibatalkan saat ke menu) + alur
-  `sesi0()`/`sesi1()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar).
-  Sesi berikutnya ditambah sebagai `sesi2()` dst. dengan pola yang sama.
+  `sesi0()`…`sesi3()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar, Matahari
+  Jingga per zona). Sesi baru: tulis `sesiN()` memakai `mulaiZona()`/`tutupZona()`, lalu daftarkan di `URUTAN` dan
+  perbarui `BERIKUTNYA` (teks layar akhir).
 - `js/main.js`: menu, jeda (Spasi / tombol / silang tangan 2 dtk), keyboard, subtitle, putaran utama.
 
 Keputusan teknis:
@@ -29,10 +31,30 @@ Keputusan teknis:
 - Kecepatan video = irama langkah tim (rata-rata pemain). Benda mendekat dengan laju 0,55 + 0,45 × kecepatan,
   supaya tetap datang walau pemain berhenti. Rintangan **dinilai per pemain** menurut lajurnya (`geser` −1/0/1);
   kerang diraih tim (siapa saja yang mengangkat tangan di sisi itu).
-- Kelapa = dua kelapa di dua lajur, satu lajur aman; ikon panah tetap tampil sampai kelapa tiba.
+- Kelapa = dua kelapa di dua lajur, satu lajur aman; ikon panah tetap tampil sampai kelapa tiba. Pemain perlu tahu
+  posisinya sendiri (masukan pemilik 26-12-2026), jadi ada **papan tiga lajur** di bawah ikon (merah = kelapa, hijau =
+  aman, bulatan tiap pemain di lajurnya, ✓ kalau benar) + lintasan putus-putus dan bayangan merah di titik tabrakan.
+  Setelah kelapa lewat, lajur tengah disorot (kembali ke tengah).
+- **Langkah dari dua sumber**: lutut/mata kaki/ujung kaki terangkat, atau **ayunan badan** (bahu+pinggul naik tiap
+  langkah) untuk pemain bergamis/rok panjang yang lututnya tidak terdeteksi (masukan pemilik). Ayunan baru dihitung
+  kalau ada ayunan kedua dalam 1,2 dtk; dua sumber yang berdekatan < 0,22 dtk dihitung satu langkah.
+- Gerbang Jaya: target naik per langkah (Santai 8, Bugar 12 langkah per pemain), tampilan mengejar target dengan mulus.
+  Selama Kak Anti mengucapkan `A-00-GERBANG-1`, gerbang dibatasi setengah jalan supaya pemain tidak menunggu di
+  depan gerbang yang sudah penuh layar. Pengingat jalan di tempat tiap 4 dtk diam.
+- Bahan rintangan yang bisa dipakai ulang di `sesi.js`: `rintanganLajur(aman, T, J)` (dua benda, satu lajur aman;
+  `KELAPA`, `UBUR`), `rintanganPenuh('lompat'|'jongkok', T)` (selebar jalan: akar/dahan; lolos kalau sempat lompat/
+  jongkok saat d < 0,25), `kerang()` (raih kiri/kanan), `gelembung()` (melayang di depan menunggu disentuh kursor).
+- **Kursor tangan**: pergelangan relatif bahu dipetakan ke wilayah layar pemain (solo seluruh layar; berdua P1 kiri,
+  P2 kanan). Karena perspektif membuat benda tetap dekat titik hilang sampai detik terakhir, gelembung diberi `hover`
+  (berhenti di d = 0,15) dan lajur ±2 supaya cukup jauh ke samping untuk dijangkau. Berdua: gelembung tengah digeser
+  ke ±1 karena tepat di batas wilayah P1/P2.
+- **Kayuh**: kedua pergelangan merapat (< 0,8 tors) lalu mengembang (> 1,6 tors) = satu kayuhan. Kejar arus di
+  Kota Karang diisi oleh kayuhan.
+- Pose Kak Anti digambar dengan skala seragam (tinggi kotak ÷ 346), supaya pose mendatar (kayuh) tidak membesar.
+- `aturLatar(..., faktor)`: pengali kecepatan video per klip (Lobi 1,7 karena gerak kameranya pelan; zona lain 1,15–1,2).
 - Suara: `aset/suara/<id>.mp3`. Pemilik mengunduh ke Downloads; Claude menyalinnya dengan
   `loudnorm=I=-16:TP=-1.5:LRA=11`, mono 44,1 kHz 96 kbps.
-- `?mulai=S1` langsung ke Pantai. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
+- `?mulai=S1` / `S2` / `S3` langsung ke zona itu. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
   kalibrasi = lewati.
 
 ## Cara menjalankan & menguji

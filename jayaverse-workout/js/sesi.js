@@ -5,7 +5,7 @@
   const D = () => JW.dunia, G = () => JW.gerak, SU = () => JW.suara;
 
   const BATAL = { batal: true };
-  const S = JW.sesi = { waktu: 0, token: 0, timer: [], syarat: [], kait: [], pantau: false, modus: null, lewatiKalibrasi: false };
+  const S = JW.sesi = { batasGerbang: 1, waktu: 0, token: 0, timer: [], syarat: [], kait: [], pantau: false, modus: null, lewatiKalibrasi: false };
 
   // ---------- Mesin waktu ----------
   S.tunggu = d => new Promise((res, rej) => S.timer.push({ t: S.waktu + d, res, rej, tok: S.token }));
@@ -28,7 +28,7 @@
     S.token++;
     for (const x of [...S.timer, ...S.syarat, ...S.kait]) x.rej(BATAL);
     S.timer = []; S.syarat = []; S.kait = [];
-    S.pantau = false; S.modus = null;
+    S.pantau = false; S.modus = null; S.zona = 0; S.kejarKayuh = false;
     SU().diam();
   };
 
@@ -54,6 +54,8 @@
   }
   const acak = a => a[(Math.random() * a.length) | 0];
   const santai = () => JW.main.tingkat === 'santai';
+  // langkah per pemain untuk mencapai Gerbang Jaya
+  const LANGKAH_GERBANG = () => (santai() ? 8 : 12);
   function anti(pose, daftar, periode = 1.2) { const a = D().anti; a.tampil = true; a.pose = pose; a.daftar = daftar || null; a.periode = periode; }
 
   // ---------- Celetukan dengan jarak waktu ----------
@@ -87,6 +89,8 @@
       // pemain hilang dari kamera
       tHilang[i] = (G().mode === 'kamera' && !p.terlihat) ? tHilang[i] + dt : 0;
     });
+    // Matahari Jingga: zona n bergerak dari (n-1)/6 ke n/6 sepanjang perkiraan lama zona itu
+    if (S.zona) D().hud.matahari = Math.min(S.zona / 6, (S.zona - 1) / 6 + (S.waktu - S.tZona) / S.lamaZona / 6);
     // Telur Fajar: hangat karena langkah, mendingin pelan kalau semua berhenti
     st.hangat = Math.max(0, st.hangat - dt * 0.025);
     if (D().hud.telur != null) D().hud.telur += (st.hangat - D().hud.telur) * Math.min(1, dt * 3);
@@ -101,7 +105,7 @@
   S.saatLangkah = function (p) {
     const st = JW.main.status;
     st.hangat = Math.min(1, st.hangat + 0.035 / G().jumlah);
-    if (S.modus === 'gerbang') D().gerbang = Math.min(1, D().gerbang + 1 / (14 * G().jumlah));
+    if (S.modus === 'gerbang') D().gerbangTarget = Math.min(S.batasGerbang, D().gerbangTarget + 1 / (LANGKAH_GERBANG() * G().jumlah));
     if (S.modus === 'pasir') { SU().sfx.pasir(); D().notPasir(p.i); }
   };
 
@@ -116,16 +120,24 @@
 
   // ---------- Rintangan & item ----------
   // Dua kelapa menggelinding di dua lajur, menyisakan satu lajur aman (kiri atau kanan).
-  function kelapa(aman, T) {
+  const KELAPA = { lembar: 'pantai', sprite: o => 'kelapa-' + (1 + (Math.floor(o.umur * 7) % 4)), ukuran: 0.22, loncat: true, tinggi: 0, ikon: { lembar: 'pantai', nama: 'kelapa-1' } };
+  const UBUR = { lembar: 'pantai', sprite: 'ubur-ubur', ukuran: 0.24, loncat: true, tinggi: 0.3, ikon: { lembar: 'pantai', nama: 'ubur-ubur' } };
+  const kelapa = (aman, T) => rintanganLajur(aman, T, KELAPA);
+  const uburUbur = (aman, T) => rintanganLajur(aman, T, UBUR);
+
+  function rintanganLajur(aman, T, J) {
     const lajur = [-1, 0, 1].filter(l => l !== aman);
     // ikon panah tetap tampil sampai kelapa tiba (kecepatan tiba ikut irama langkah, jadi waktunya tidak tetap)
     const isyarat = D().tampilIsyarat(aman < 0 ? 'panah-kiri' : 'panah-kanan', T * 3);
     SU().sela(aman < 0 ? acak(['G-KIRI-1', 'G-KIRI-2']) : acak(['G-KANAN-1', 'G-KANAN-2']));
     anti(aman < 0 ? 'geser-kiri' : 'geser-kanan');
+    const papan = D().tampilLajur('kelapa', aman, null, J.ikon);
     lajur.forEach((l, k) => D().tambahObjek({
-      lembar: 'pantai', sprite: o => 'kelapa-' + (1 + (Math.floor(o.umur * 7) % 4)), lajur: l, durasi: T, ukuran: 0.22, loncat: true,
+      lembar: J.lembar, sprite: J.sprite, lajur: l, durasi: T, ukuran: J.ukuran, loncat: J.loncat, tinggi: J.tinggi, jejak: true,
       saatTiba: k ? null : () => {
         if (D().isyarat === isyarat) isyarat.dur = Math.min(isyarat.dur, isyarat.t + 0.3);
+        // kelapa lewat: sorot lajur tengah supaya pemain kembali ke tengah
+        if (D().lajur === papan) D().tampilLajur('tengah', 0, 1.6);
         let lolos = 0;
         G().aktif().forEach((p, i) => { if (lajur.includes(p.geser)) kena(i); else lolos++; });
         if (lolos) {
@@ -152,6 +164,75 @@
         if (Math.random() < 0.3) celetuk('puji', PUJI, 6);
       },
     });
+  }
+
+  // Gelembung berisi sampah: mendekat lalu melayang di depan (lajur -2 / 0 / 2 = kiri, tengah, kanan) menunggu
+  // disentuh kursor tangan. Yang tidak dipecahkan hanyut lewat tanpa hukuman.
+  function gelembung(lajur, T) {
+    // berdua: lajur tengah persis di batas wilayah tangan P1/P2, jadi digeser sedikit ke salah satu sisi
+    if (lajur === 0 && G().jumlah === 2) lajur = acak([-1, 1]);
+    D().tambahObjek({
+      lembar: 'pantai', sprite: acak(['gelembung-botol', 'gelembung-plastik']), lajur, tinggi: 0.7, ukuran: 0.3, durasi: T,
+      cahaya: 'rgba(170,230,255,.8)', dNilai: -0.05, hover: { d: 0.15, lama: santai() ? 3.5 : 2.5 }, hoverT: 0,
+      saatDekat: o => {
+        if (o.d > 0.3 || o.px == null) return;
+        const r = Math.max(D().H * 0.1, o.pu * 0.7), cy = o.py - o.pu / 2;
+        const kena = G().aktif().some(p => p.tangan.some(c => c.ada && Math.hypot(c.x * D().W - o.px, c.y * D().H - cy) < r));
+        if (!kena) return;
+        o.dinilai = true; o.d = -1;
+        JW.main.status.gelembung++; SU().sfx.pecah();
+        D().partikelBaru({ jenis: 'sprite', lembar: 'pantai', nama: 'gelembung-pecah', x: o.px, y: cy, umur: 0.5, ukuran: o.pu / D().H * 1.2 });
+        D().kilauDi(o.px, cy, 10, '#bff3ff'); D().teksApung('+1', o.px, cy - o.pu * 0.5);
+        if (Math.random() < 0.3) celetuk('puji', PUJI, 6);
+      },
+    });
+  }
+
+  // Rintangan selebar jalan: akar (lompat) atau dahan rendah (jongkok). Dinilai per pemain: lolos kalau sempat
+  // melompat/jongkok saat rintangan sudah dekat.
+  function rintanganPenuh(jenis, T) {
+    const lompat = jenis === 'lompat';
+    const isyarat = D().tampilIsyarat(lompat ? 'lompat' : 'jongkok', T * 3);
+    SU().sela(lompat ? acak(['G-LOMPAT-1', 'G-LOMPAT-2']) : acak(['G-JONGKOK-1', 'G-JONGKOK-2']));
+    anti(lompat ? 'lompat' : 'jongkok');
+    const lolos = [false, false];
+    [-1, 0, 1].forEach((l, k) => D().tambahObjek({
+      lembar: 'bakau', sprite: lompat ? 'akar' : 'dahan', lajur: l, durasi: T, tinggi: lompat ? 0 : 0.72, ukuran: lompat ? 0.2 : 0.24,
+      dNilai: -0.03,
+      saatDekat: k ? null : o => { if (o.d < 0.25) G().aktif().forEach((p, i) => { if (lompat ? p.lompat : p.jongkok) lolos[i] = true; }); },
+      saatTiba: k ? null : () => {
+        if (D().isyarat === isyarat) isyarat.dur = Math.min(isyarat.dur, isyarat.t + 0.3);
+        let n = 0;
+        G().aktif().forEach((p, i) => { if (lolos[i] || (lompat ? p.lompat : p.jongkok)) n++; else kena(i); });
+        if (n) {
+          SU().sfx.lolos(); JW.main.status.lolos++;
+          if (n === 2 && G().jumlah === 2 && Math.random() < 0.5) celetuk('duo', ['G-PUJI-DUO-1', 'G-PUJI-DUO-2', 'G-PUJI-DUO-3'], 10);
+          else if (Math.random() < 0.4) celetuk('puji', PUJI, 6);
+        }
+      },
+    }));
+  }
+
+  // dipanggil gerak.js tiap kali seorang pemain mengayuh
+  S.saatKayuh = function () {
+    if (S.modus !== 'laut') return;
+    SU().sfx.kayuh(); D().gelembungNaik(5);
+    if (S.kejarKayuh && D().kejar != null) D().kejar = Math.min(1, D().kejar + 0.075 / Math.sqrt(G().jumlah));
+  };
+
+  // mulai zona: latar video, musik, Matahari Jingga
+  function mulaiZona(n, klip, vp, faktor, musik, lama) {
+    const d = D();
+    d.dalamPermainan = true;
+    d.aturLatar('video', klip, vp, faktor);
+    if (d.hud.telur == null) d.hud.telur = JW.main.status.hangat;
+    SU().musik(musik);
+    S.zona = n; S.tZona = S.waktu; S.lamaZona = lama;
+  }
+  async function tutupZona() {
+    S.pantau = false; S.modus = null;
+    SU().sfx.wus(); D().kilat = 1.3;
+    await S.tunggu(0.5);
   }
 
   // jalan beberapa detik tanpa rintangan
@@ -223,14 +304,28 @@
 
     // melangkah masuk Gerbang Jaya
     anti('jalan'); S.modus = 'gerbang'; S.pantau = true;
-    await kata('A-00-GERBANG-1');
-    await S.sampai(() => d.gerbang >= 1);
+    const ikonJejak = d.tampilIsyarat('jejak', 1e9);
+    // selama Kak Anti bicara gerbang hanya boleh mendekat setengah jalan, supaya tidak menunggu di depan gerbang
+    S.batasGerbang = 0.5;
+    await kata('A-00-GERBANG-1', 0);
+    S.batasGerbang = 1;
+    // pengingat kalau belum ada yang melangkah
+    let tDiam = 0, nIngat = 0;
+    const langkahAwal = () => G().aktif().reduce((a, p) => a + p.langkah, 0);
+    let terakhir = langkahAwal();
+    await S.selama(1e9, (dt) => {
+      const kini = langkahAwal();
+      if (kini !== terakhir) { terakhir = kini; tDiam = 0; } else tDiam += dt;
+      if (tDiam > 4) { tDiam = 0; SU().sela(['G-TERUS-JALAN-1', 'G-TERUS-JALAN-2'][nIngat++ % 2]); }
+      return d.gerbang >= 0.97;
+    });
+    if (d.isyarat === ikonJejak) d.isyarat = null;
     S.modus = null;
-    SU().sfx.wus(); d.kilat = 1.3;
-    await S.tunggu(0.4);
+    SU().sfx.wus(); d.mulaiTransisi(1.1);
+    await S.tunggu(1.05);
 
     // Lobi Pelangi
-    d.aturLatar('video', 'zona0-lobi-a', { x: 0.5, y: 0.47 });
+    d.aturLatar('video', 'zona0-lobi-a', { x: 0.5, y: 0.47 }, 1.7);
     anti('jalan');
     await kata('A-00-GERBANG-2');
     d.bubu.tampil = true; d.bubu.pose = 'membungkuk';
@@ -251,12 +346,10 @@
   async function sesi1() {
     const d = D();
     d.dalamPermainan = true;
-    d.aturLatar('video', 'zona1-pantai-a', { x: 0.72, y: 0.5 });
+    d.aturLatar('video', 'zona1-pantai-a', { x: 0.72, y: 0.5 }, 1.15);
     if (d.hud.telur == null) d.hud.telur = JW.main.status.hangat;
     SU().musik('musik-zona1-pantai');
-    const t0 = S.waktu;
-    const matahari = S.selama(1e9, () => { d.hud.matahari = Math.min(1 / 6, (S.waktu - t0) / 110 / 6); });
-    matahari.catch(() => {});
+    S.zona = 1; S.tZona = S.waktu; S.lamaZona = 110;
     S.modus = 'pasir'; S.pantau = true;
     const T = santai() ? 3.4 : 2.6, jarak = santai() ? 4.2 : 3.0;
 
@@ -320,15 +413,134 @@
     await jalanSelama(4);
     d.kepiting = null;
     anti('lambai'); await kata('A-01-TUTUP');
-    S.pantau = false; S.modus = null;
-    await S.tunggu(0.6);
+    await tutupZona();
   }
+
+  // ---------- Sesi 2: Kota Karang Cahaya ----------
+  async function sesi2() {
+    const d = D();
+    mulaiZona(2, 'zona2-karang-a', { x: 0.5, y: 0.58 }, 1.2, 'musik-zona2-karang', 120);
+    S.modus = 'laut'; S.pantau = true;
+    const T = santai() ? 3.4 : 2.6, jarak = santai() ? 4.2 : 3.0;
+
+    anti('lambai'); await kata('A-02-BUKA-1');
+    anti('kayuh'); await kata('A-02-BUKA-2');
+    // latihan kayuh sambil jalan
+    let kayuhAwal = G().aktif().reduce((a, p) => a + p.kayuhN, 0), tDiam = 0, nIngat = 0;
+    await S.selama(santai() ? 8 : 6, (dt) => {
+      const k = G().aktif().reduce((a, p) => a + p.kayuhN, 0);
+      if (k !== kayuhAwal) { kayuhAwal = k; tDiam = 0; } else tDiam += dt;
+      if (tDiam > 3.5) { tDiam = 0; SU().sela(['G-KAYUH-1', 'G-KAYUH-2'][nIngat++ % 2]); }
+    });
+    d.bubu.tampil = true; d.bubu.pose = 'senang';
+    await kata('B-02-PERIBAHASA');
+    d.bubu.tampil = false;
+
+    // pecahkan gelembung sampah
+    anti('regang'); d.tampilTangan = true;
+    await kata('A-02-AJAR-GELEMBUNG');
+    const pola = santai() ? [-2, 2, 0, 2, -2, 0] : [-2, 2, 0, 2, -2, 0, -2, 2];
+    for (const l of pola) { gelembung(l, T * 1.1); await S.tunggu(jarak * 0.8); }
+    await S.tunggu(T * 1.2);
+    d.tampilTangan = false;
+    anti('jalan');
+    d.bubu.tampil = true; d.bubu.pose = 'jelaskan';
+    await kata('B-02-FAKTA');
+    d.bubu.tampil = false;
+
+    // ubur-ubur
+    anti('geser-kiri', ['geser-kiri', 'geser-kanan'], 0.9);
+    await kata('A-02-UBUR');
+    for (const a of (santai() ? [1, -1, 1] : [1, -1, -1, 1, -1])) { uburUbur(a, T); await S.tunggu(jarak); }
+    anti('jalan'); await S.tunggu(T * 0.6);
+
+    // campuran
+    d.tampilTangan = true;
+    const campur = santai() ? [['g', -2], ['u', -1], ['g', 2], ['u', 1]] : [['g', -2], ['u', -1], ['g', 2], ['u', 1], ['g', 0], ['u', -1]];
+    for (const [j, x] of campur) { if (j === 'g') { gelembung(x, T * 1.1); anti('regang'); } else uburUbur(x, T); await S.tunggu(jarak); }
+    await S.tunggu(T);
+    d.tampilTangan = false;
+
+    // kejar Telur Fajar yang hanyut: kayuh sekuat tenaga
+    d.telurDepan = { d: 1.2, dTarget: 0.75, lajur: 0, tinggi: 0.5, ayun: true };
+    anti('kayuh'); SU().bicara('G-KAYUH-2');
+    await S.tunggu(1.5);
+    d.kejar = 0; d.kejarIkon = { telur: true }; S.kejarKayuh = true;
+    let tIngat = 0;
+    await S.selama(santai() ? 13 : 15, (dt) => {
+      if (G().tim.kecepatan > 0.4) d.kejar = Math.min(1, d.kejar + dt * 0.012);
+      d.telurDepan.dTarget = 0.75 - 0.35 * d.kejar;
+      tIngat += dt;
+      if (tIngat > 4) { tIngat = 0; SU().sela(acak(['G-KAYUH-1', 'G-KAYUH-2'])); }
+      return d.kejar >= 1;
+    });
+    S.kejarKayuh = false; d.kejar = null; d.kejarIkon = null;
+    // arus membawa telur ke hutan bakau
+    d.telurDepan.dTarget = 1.5; d.telurDepan.lajur = -0.6;
+    anti('bicara'); await kata('A-02-IKAN');
+    d.telurDepan = null;
+    anti('lambai'); await kata('A-02-TUTUP');
+    await tutupZona();
+  }
+
+  // ---------- Sesi 3: Hutan Bakau Berjalan ----------
+  async function sesi3() {
+    const d = D();
+    mulaiZona(3, 'zona3-bakau-a', { x: 0.47, y: 0.54 }, 1.2, 'musik-zona3-bakau', 110);
+    S.pantau = true;
+    const T = santai() ? 3.4 : 2.6, jarak = santai() ? 4.2 : 3.0;
+
+    anti('lambai'); await kata('A-03-BUKA');
+    anti('jalan'); await jalanSelama(2);
+    d.pohon = { sisi: 1, tampil: true, nama: 'bakau-1' };
+    await kata('P-03-GOSIP-1');
+    d.pohon.tampil = false;
+
+    anti('lompat-kodok'); await kata('A-03-AJAR-LOMPAT');
+    for (let i = 0; i < (santai() ? 3 : 4); i++) { rintanganPenuh('lompat', T); await S.tunggu(jarak); }
+    anti('jalan'); await S.tunggu(T * 0.5);
+
+    anti('jongkok'); await kata('A-03-AJAR-JONGKOK');
+    for (let i = 0; i < (santai() ? 3 : 4); i++) { rintanganPenuh('jongkok', T); await S.tunggu(jarak); }
+    anti('jalan'); await S.tunggu(T * 0.5);
+
+    d.pohon = { sisi: -1, tampil: true, nama: 'bakau-2' };
+    await kata('P-03-GOSIP-2');
+    d.pohon.tampil = false;
+    const campur = santai() ? ['lompat', 'jongkok', 'lompat', 'jongkok'] : ['lompat', 'jongkok', 'jongkok', 'lompat', 'lompat', 'jongkok'];
+    for (const j of campur) { rintanganPenuh(j, T); await S.tunggu(jarak); }
+    anti('jalan'); await S.tunggu(T);
+
+    d.bubu.tampil = true; d.bubu.pose = 'jelaskan';
+    await kata('B-03-FAKTA');
+    d.bubu.tampil = false;
+
+    // telur tersangkut di akar, lalu disambar elang laut
+    d.telurDepan = { d: 1.2, dTarget: 0.4, lajur: 0, tinggi: 0.05 };
+    await jalanSelama(2.5);
+    const td = d.telurDepan;
+    d.elang = { t: 0, dur: 2.6, x0: d.W * 1.1, y0: -d.H * 0.1, xm: td.px || d.W / 2, ym: td.py || d.H * 0.6, x1: d.W * 0.25, y1: -d.H * 0.25,
+      saatAmbil: () => SU().sfx.kaget() };
+    SU().sfx.wus();
+    anti('tertawa'); await kata('A-03-PUNCAK');
+    d.pohon = { sisi: 1, tampil: true, nama: 'bakau-1' };
+    await kata('P-03-TUTUP');
+    d.pohon.tampil = false;
+    d.layang = { t: 0 };
+    anti('lambai'); await kata('A-03-TUTUP');
+    await S.tunggu(1);
+    d.layang = null;
+    await tutupZona();
+  }
+
+  const URUTAN = [['S0', sesi0], ['S1', sesi1], ['S2', sesi2], ['S3', sesi3]];
+  const BERIKUTNYA = 'Langit Kepulauan';
 
   S.mulaiPermainan = function (mulaiDari) {
     S.jalankan(async () => {
-      if (mulaiDari !== 'S1') await sesi0();
-      await sesi1();
-      JW.main.selesai();
+      const awal = Math.max(0, URUTAN.findIndex(([k]) => k === mulaiDari));
+      for (const [, fn] of URUTAN.slice(awal)) await fn();
+      JW.main.selesai(BERIKUTNYA);
     });
   };
 })();

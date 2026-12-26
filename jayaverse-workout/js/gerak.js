@@ -17,7 +17,9 @@
     lompatNaik: 0.18, lompatTurun: 0.08,    // pinggul naik
     jongkokTurun: 0.30, jongkokNaik: 0.18,  // pinggul turun
     geserMasuk: 0.45, geserKeluar: 0.25,    // pinggul bergeser ke samping
+    ayunNaik: 0.05, ayunTurun: 0.015,       // langkah cadangan: badan naik-turun (rok panjang menutupi lutut)
     tanganAtas: 0.15,                       // pergelangan di atas bahu
+    kayuhRapat: 0.8, kayuhLebar: 1.6,       // kayuh (gaya dada): jarak kedua pergelangan rapat → lebar
     iramaNormal: 1.8,                       // langkah/detik yang dianggap "jalan biasa" (kecepatan 1)
   };
   JW.AMBANG = AMBANG;
@@ -29,9 +31,12 @@
       tors: 0.2, tenang: 0, tSiap: 0,
       base: null,               // { pinggulY, tengahX, lutut:[kiri,kanan] }
       angkat: [0, 0], atas: [false, false], sisiTerakhir: -1, tLangkahTerakhir: 0,
+      ayunDasar: null, ayun: 0, ayunAtas: false, tAyunTerakhir: -9,
       riwayat: [], langkah: 0, irama: 0, kecepatan: 0,
       lompat: false, jongkok: false, geser: 0, lompatN: 0, jongkokN: 0,
       raihKiri: false, raihKanan: false, duaTangan: false, silang: false, tSilang: 0,
+      tangan: [{ x: 0.3, y: 0.7, ada: false }, { x: 0.7, y: 0.7, ada: false }],  // kursor tangan (0..1 layar)
+      kayuhRapat: false, kayuhN: 0, riwayatKayuh: [], iramaKayuh: 0,
       nilai: {},                // angka mentah untuk layar uji (tombol T)
       simAkum: 0,
     };
@@ -164,8 +169,9 @@
     if (!p.base) p.base = { pinggulY: pinggul.y, tengahX: pinggul.x, lutut: dk.slice() };
     const B = p.base;
 
-    // --- langkah: lutut terangkat relatif pinggul, atau mata kaki lebih tinggi dari mata kaki satunya ---
+    // --- langkah: lutut terangkat relatif pinggul, atau mata kaki / ujung kaki lebih tinggi dari kaki satunya ---
     const kakiTerlihat = lm[27].v > 0.5 && lm[28].v > 0.5;
+    const jariTerlihat = lm[31].v > 0.5 && lm[32].v > 0.5;
     for (let s = 0; s < 2; s++) {
       // garis dasar lutut = posisi lutut terendah, naik cepat dan turun pelan
       B.lutut[s] += (dk[s] - B.lutut[s]) * (dk[s] > B.lutut[s] ? 0.2 : 0.003);
@@ -174,10 +180,14 @@
         const kaki = s === 0 ? lm[27] : lm[28], lain = s === 0 ? lm[28] : lm[27];
         angkat = Math.max(angkat, (lain.y - kaki.y) / T * 0.8);
       }
+      if (jariTerlihat) {
+        const jari = s === 0 ? lm[31] : lm[32], lain = s === 0 ? lm[32] : lm[31];
+        angkat = Math.max(angkat, (lain.y - jari.y) / T * 0.8);
+      }
       p.angkat[s] = angkat;
       if (!p.atas[s] && angkat > AMBANG.lututNaik) {
         p.atas[s] = true;
-        if (p.sisiTerakhir !== s || g.waktu - p.tLangkahTerakhir > 0.7) catatLangkah(p, s);
+        if (p.sisiTerakhir !== s || g.waktu - p.tLangkahTerakhir > 0.7) cobaLangkah(p, s);
       } else if (p.atas[s] && angkat < AMBANG.lututTurun) p.atas[s] = false;
     }
 
@@ -188,6 +198,19 @@
     if (!p.jongkok && naik < -AMBANG.jongkokTurun) { p.jongkok = true; p.jongkokN++; }
     else if (p.jongkok && naik > -AMBANG.jongkokNaik) p.jongkok = false;
     if (Math.abs(naik) < 0.1) B.pinggulY += (pinggul.y - B.pinggulY) * 0.01;
+
+    // --- langkah cadangan dari ayunan badan: saat jalan di tempat, bahu+pinggul naik sedikit tiap langkah.
+    // Dipakai kalau lutut tertutup (rok/gamis panjang). Ayunan pertama tidak dihitung; harus ada ayunan lain
+    // dalam 1,2 dtk, supaya goyangan sesekali saat berdiri tidak dianggap langkah.
+    const badanY = (bahu.y + pinggul.y) / 2;
+    if (p.ayunDasar == null) p.ayunDasar = badanY;
+    p.ayunDasar += (badanY - p.ayunDasar) * Math.min(1, dt * 2.5);
+    p.ayun = (p.ayunDasar - badanY) / T;
+    if (!p.ayunAtas && p.ayun > AMBANG.ayunNaik && !p.lompat && !p.jongkok && Math.abs(naik) < 0.15) {
+      p.ayunAtas = true;
+      if (g.waktu - p.tAyunTerakhir < 1.2) cobaLangkah(p, 1 - Math.max(0, p.sisiTerakhir));
+      p.tAyunTerakhir = g.waktu;
+    } else if (p.ayunAtas && p.ayun < AMBANG.ayunTurun) p.ayunAtas = false;
 
     // --- geser kiri/kanan ---
     const dx = (pinggul.x - B.tengahX) / T;
@@ -207,10 +230,29 @@
     p.silang = diDada(pgK) && diDada(pgKa) && pgK.x > pinggul.x + 0.05 * T && pgKa.x < pinggul.x - 0.05 * T;
     p.tSilang = p.silang ? p.tSilang + dt : 0;
 
+    // --- tangan sebagai kursor: posisi pergelangan relatif bahu, dipetakan ke "wilayah" layar pemain itu
+    // (solo: seluruh layar; berdua: P1 setengah kiri, P2 setengah kanan). Rentang lengan ±1,4 tors ≈ 90% wilayah.
+    const lebarW = 1 / g.jumlah, pusatW = (p.i + 0.5) * lebarW;
+    [pgK, pgKa].forEach((t, k) => {
+      const c = p.tangan[k];
+      c.ada = t.v > 0.4;
+      if (!c.ada) return;
+      const x = pusatW + (t.x - bahu.x) / T * 0.32 * lebarW, y = 0.5 + (t.y - bahu.y) / T * 0.28;
+      c.x += (Math.max(0, Math.min(1, x)) - c.x) * 0.5; c.y += (Math.max(0, Math.min(1, y)) - c.y) * 0.5;
+    });
+
+    // --- kayuh: kedua tangan merapat di depan dada lalu mengembang ke samping = satu kayuhan ---
+    if (pgK.v > 0.4 && pgKa.v > 0.4) {
+      const lebar = Math.abs(pgK.x - pgKa.x) / T;
+      if (lebar < AMBANG.kayuhRapat) p.kayuhRapat = true;
+      else if (p.kayuhRapat && lebar > AMBANG.kayuhLebar) { p.kayuhRapat = false; catatKayuh(p); }
+      p.nilai.kayuh = lebar;
+    }
+
     // --- kesiapan kalibrasi: badan utuh dan diam ±1 detik ---
     p.tSiap = p.utuh && p.tenang < 0.6 ? p.tSiap + dt : 0;
 
-    p.nilai = { angkatK: p.angkat[0], angkatKa: p.angkat[1], naik, dx, tors: T, tenang: p.tenang };
+    p.nilai = { angkatK: p.angkat[0], angkatKa: p.angkat[1], ayun: p.ayun, naik, dx, tors: T, tenang: p.tenang, kayuh: p.nilai.kayuh };
   }
 
   g.kalibrasi = function (p) {
@@ -220,13 +262,26 @@
     p.terkalibrasi = true;
   };
 
+  // satu langkah bisa terbaca dua sumber sekaligus (lutut + ayunan): yang berdekatan < 0,22 dtk dihitung sekali
+  function cobaLangkah(p, s) {
+    if (g.waktu - p.tLangkahTerakhir < 0.22) return;
+    catatLangkah(p, s);
+  }
+
   function catatLangkah(p, s) {
     p.sisiTerakhir = s; p.tLangkahTerakhir = g.waktu;
     p.langkah++; p.riwayat.push(g.waktu);
     if (g.onLangkah) g.onLangkah(p);
   }
 
+  function catatKayuh(p) {
+    p.kayuhN++; p.riwayatKayuh.push(g.waktu);
+    if (g.onKayuh) g.onKayuh(p);
+  }
+
   function hitungIrama(p, dt) {
+    while (p.riwayatKayuh.length && g.waktu - p.riwayatKayuh[0] > 3) p.riwayatKayuh.shift();
+    p.iramaKayuh += (p.riwayatKayuh.length / 3 - p.iramaKayuh) * Math.min(1, dt * 3);
     while (p.riwayat.length && g.waktu - p.riwayat[0] > 2) p.riwayat.shift();
     const target = p.riwayat.length / 2;
     p.irama += (target - p.irama) * Math.min(1, dt * 3);
@@ -235,8 +290,8 @@
 
   // ---------- Simulasi keyboard ----------
   const KUNCI = [
-    { jalan: 'KeyF', lari: 'KeyG', kiri: 'KeyA', kanan: 'KeyD', lompat: 'KeyW', jongkok: 'KeyS', raihKiri: 'KeyQ', raihKanan: 'KeyE', dua: 'KeyR' },
-    { jalan: 'KeyK', lari: 'KeyL', kiri: 'ArrowLeft', kanan: 'ArrowRight', lompat: 'ArrowUp', jongkok: 'ArrowDown', raihKiri: 'KeyU', raihKanan: 'KeyO', dua: 'KeyI' },
+    { jalan: 'KeyF', lari: 'KeyG', kiri: 'KeyA', kanan: 'KeyD', lompat: 'KeyW', jongkok: 'KeyS', raihKiri: 'KeyQ', raihKanan: 'KeyE', dua: 'KeyR', kayuh: 'KeyC' },
+    { jalan: 'KeyK', lari: 'KeyL', kiri: 'ArrowLeft', kanan: 'ArrowRight', lompat: 'ArrowUp', jongkok: 'ArrowDown', raihKiri: 'KeyU', raihKanan: 'KeyO', dua: 'KeyI', kayuh: 'KeyN' },
   ];
   function simulasi(p, dt) {
     const k = KUNCI[p.i], t = g.tombol;
@@ -253,6 +308,15 @@
     p.geser = t.has(k.kiri) ? -1 : t.has(k.kanan) ? 1 : 0;
     p.raihKiri = t.has(k.raihKiri); p.raihKanan = t.has(k.raihKanan);
     p.duaTangan = t.has(k.dua);
+    // kayuh: tahan tombol → 1,2 kayuhan/detik
+    if (t.has(k.kayuh)) { p.simKayuh = (p.simKayuh || 0) + dt * 1.2; if (p.simKayuh >= 1) { p.simKayuh -= 1; catatKayuh(p); } }
+    else p.simKayuh = 0.9;
+    // kursor tangan: raih kiri/kanan = tangan di kiri/kanan atas wilayah pemain, dua tangan = tengah atas
+    const lebarW = 1 / g.jumlah, pusatW = (p.i + 0.5) * lebarW;
+    const posisi = p.duaTangan ? [[pusatW - 0.04, 0.45], [pusatW + 0.04, 0.45]]
+      : [[p.raihKiri ? pusatW - 0.24 * lebarW : pusatW - 0.12 * lebarW, p.raihKiri ? 0.5 : 0.75],
+         [p.raihKanan ? pusatW + 0.24 * lebarW : pusatW + 0.12 * lebarW, p.raihKanan ? 0.5 : 0.75]];
+    p.tangan.forEach((c, i) => { c.ada = true; c.x += (posisi[i][0] - c.x) * 0.4; c.y += (posisi[i][1] - c.y) * 0.4; });
     p.terlihat = p.utuh = true;
   }
   g.KUNCI_SIM = new Set(KUNCI.flatMap(k => Object.values(k)));
