@@ -54,6 +54,20 @@
   }
   const acak = a => a[(Math.random() * a.length) | 0];
   const santai = () => JW.main.tingkat === 'santai';
+  const nP = () => Math.max(1, G().aktif().length);   // jumlah pemain yang sedang ikut
+
+  // pemain gabung/keluar di tengah permainan (dipanggil gerak.js lewat main.js)
+  S.saatGabung = function (p) {
+    const s = JW.main.status.pemain[p.i];
+    if (s.bintang === 0) { s.bintang = 3; s.pulih = 0; }
+    SU().sfx.kilau(); SU().sfx.ayo();
+    D().teksApung('Pemain ' + (p.i + 1) + ' bergabung!', D().W / 2, D().H * 0.3, '#ffd35a');
+    SU().sela('G-GABUNG-1');
+  };
+  S.saatKeluar = function (p) {
+    D().teksApung('Pemain ' + (p.i + 1) + ' istirahat', D().W / 2, D().H * 0.3, '#ffffff');
+    SU().sela('G-KELUAR-1');
+  };
   // langkah per pemain untuk mencapai Gerbang Jaya
   const LANGKAH_GERBANG = () => (santai() ? 8 : 12);
   function anti(pose, daftar, periode = 1.2) { const a = D().anti; a.tampil = true; a.pose = pose; a.daftar = daftar || null; a.periode = periode; }
@@ -75,8 +89,9 @@
   const tHilang = [0, 0];
   function aturan(dt) {
     const st = JW.main.status;
-    G().aktif().forEach((p, i) => {
-      const s = st.pemain[i];
+    tHilang[0] = tHilang[1] = 0;
+    G().aktif().forEach(p => {
+      const i = p.i, s = st.pemain[i];
       // bintang habis: terisi lagi setelah jalan ±5 detik (permainan tidak pernah berhenti)
       if (s.bintang === 0) {
         if (p.kecepatan > 0.3) s.pulih += dt;
@@ -87,7 +102,7 @@
         }
       }
       // pemain hilang dari kamera
-      tHilang[i] = (G().mode === 'kamera' && !p.terlihat) ? tHilang[i] + dt : 0;
+      tHilang[i] = (G().mode === 'kamera' && !p.terlihat) ? p.tHilang : 0;
     });
     // Matahari Jingga: zona n bergerak dari (n-1)/6 ke n/6 sepanjang perkiraan lama zona itu
     if (S.zona) D().hud.matahari = Math.min(S.zona / 6, (S.zona - 1) / 6 + (S.waktu - S.tZona) / S.lamaZona / 6);
@@ -104,8 +119,8 @@
   // dipanggil gerak.js setiap kali seorang pemain melangkah
   S.saatLangkah = function (p) {
     const st = JW.main.status;
-    st.hangat = Math.min(1, st.hangat + 0.035 / G().jumlah);
-    if (S.modus === 'gerbang') D().gerbangTarget = Math.min(S.batasGerbang, D().gerbangTarget + 1 / (LANGKAH_GERBANG() * G().jumlah));
+    st.hangat = Math.min(1, st.hangat + 0.035 / nP());
+    if (S.modus === 'gerbang') D().gerbangTarget = Math.min(S.batasGerbang, D().gerbangTarget + 1 / (LANGKAH_GERBANG() * nP()));
     if (S.modus === 'pasir') { SU().sfx.pasir(); D().notPasir(p.i); }
   };
 
@@ -139,10 +154,10 @@
         // kelapa lewat: sorot lajur tengah supaya pemain kembali ke tengah
         if (D().lajur === papan) D().tampilLajur('tengah', 0, 1.6);
         let lolos = 0;
-        G().aktif().forEach((p, i) => { if (lajur.includes(p.geser)) kena(i); else lolos++; });
+        G().aktif().forEach(p => { if (lajur.includes(p.geser)) kena(p.i); else lolos++; });
         if (lolos) {
           SU().sfx.lolos(); JW.main.status.lolos++;
-          if (lolos === 2 && G().jumlah === 2 && Math.random() < 0.5) celetuk('duo', ['G-PUJI-DUO-1', 'G-PUJI-DUO-2', 'G-PUJI-DUO-3'], 10);
+          if (lolos === 2 && nP() === 2 && Math.random() < 0.5) celetuk('duo', ['G-PUJI-DUO-1', 'G-PUJI-DUO-2', 'G-PUJI-DUO-3'], 10);
           else if (Math.random() < 0.4) celetuk('puji', PUJI, 6);
         }
       },
@@ -158,7 +173,7 @@
 
   // Awan badai: seperti gelembung, melayang di depan menunggu ditepis kursor tangan sampai buyar.
   function awanBadai(lajur, T) {
-    if (lajur === 0 && G().jumlah === 2) lajur = acak([-1, 1]);
+    if (lajur === 0 && nP() === 2) lajur = acak([-1, 1]);
     D().tambahObjek({
       lembar: 'bakau', sprite: 'awan-badai', lajur, tinggi: 0.72, ukuran: 0.34, durasi: T,
       cahaya: 'rgba(150,140,220,.6)', dNilai: -0.05, hover: { d: 0.15, lama: santai() ? 3.5 : 2.5 }, hoverT: 0,
@@ -228,7 +243,7 @@
   // disentuh kursor tangan. Yang tidak dipecahkan hanyut lewat tanpa hukuman.
   function gelembung(lajur, T) {
     // berdua: lajur tengah persis di batas wilayah tangan P1/P2, jadi digeser sedikit ke salah satu sisi
-    if (lajur === 0 && G().jumlah === 2) lajur = acak([-1, 1]);
+    if (lajur === 0 && nP() === 2) lajur = acak([-1, 1]);
     D().tambahObjek({
       lembar: 'pantai', sprite: acak(['gelembung-botol', 'gelembung-plastik']), lajur, tinggi: 0.7, ukuran: 0.3, durasi: T,
       cahaya: 'rgba(170,230,255,.8)', dNilai: -0.05, hover: { d: 0.15, lama: santai() ? 3.5 : 2.5 }, hoverT: 0,
@@ -258,14 +273,14 @@
       lembar: ganti ? ganti.lembar : 'bakau', sprite: ganti ? ganti.sprite : (lompat ? 'akar' : 'dahan'), lajur: l, durasi: T,
       tinggi: lompat ? 0 : 0.72, ukuran: ganti ? ganti.ukuran : (lompat ? 0.2 : 0.24),
       dNilai: -0.03,
-      saatDekat: k ? null : o => { if (o.d < 0.25) G().aktif().forEach((p, i) => { if (lompat ? p.lompat : p.jongkok) lolos[i] = true; }); },
+      saatDekat: k ? null : o => { if (o.d < 0.25) G().aktif().forEach(p => { if (lompat ? p.lompat : p.jongkok) lolos[p.i] = true; }); },
       saatTiba: k ? null : () => {
         if (D().isyarat === isyarat) isyarat.dur = Math.min(isyarat.dur, isyarat.t + 0.3);
         let n = 0;
-        G().aktif().forEach((p, i) => { if (lolos[i] || (lompat ? p.lompat : p.jongkok)) n++; else kena(i); });
+        G().aktif().forEach(p => { if (lolos[p.i] || (lompat ? p.lompat : p.jongkok)) n++; else kena(p.i); });
         if (n) {
           SU().sfx.lolos(); JW.main.status.lolos++;
-          if (n === 2 && G().jumlah === 2 && Math.random() < 0.5) celetuk('duo', ['G-PUJI-DUO-1', 'G-PUJI-DUO-2', 'G-PUJI-DUO-3'], 10);
+          if (n === 2 && nP() === 2 && Math.random() < 0.5) celetuk('duo', ['G-PUJI-DUO-1', 'G-PUJI-DUO-2', 'G-PUJI-DUO-3'], 10);
           else if (Math.random() < 0.4) celetuk('puji', PUJI, 6);
         }
       },
@@ -276,14 +291,14 @@
   S.saatKayuh = function () {
     if (S.modus !== 'laut') return;
     SU().sfx.kayuh(); D().gelembungNaik(5);
-    if (S.kejarKayuh && D().kejar != null) D().kejar = Math.min(1, D().kejar + 0.075 / Math.sqrt(G().jumlah));
+    if (S.kejarKayuh && D().kejar != null) D().kejar = Math.min(1, D().kejar + 0.075 / Math.sqrt(nP()));
   };
 
   // dipanggil gerak.js tiap kali seorang pemain mengepakkan tangan
   S.saatKepak = function () {
     if (S.modus !== 'langit') return;
     SU().sfx.kepak();
-    if (S.kejarKepak && D().kejar != null) D().kejar = Math.min(1, D().kejar + 0.07 / Math.sqrt(G().jumlah));
+    if (S.kejarKepak && D().kejar != null) D().kejar = Math.min(1, D().kejar + 0.07 / Math.sqrt(nP()));
   };
 
   // dipanggil gerak.js tiap kali seorang pemain melempar: buah terbang ke keranjang bayi komodo yang sedang menunggu
@@ -291,9 +306,9 @@
     const kr = S.keranjang;
     if (!kr || kr.dinilai || kr.terisi || kr.px == null || kr.d > 0.35) return;
     kr.terisi = true;
-    const d = D(), lebarW = d.W / G().jumlah;
+    const d = D(), wl = G().wilayah(p);
     SU().sfx.wus();
-    d.buahTerbang.push({ t: 0, dur: 0.7, nama: acak(['buah-naga', 'mangga']), x0: lebarW * (p.i + 0.5), y0: d.H * 0.92,
+    d.buahTerbang.push({ t: 0, dur: 0.7, nama: acak(['buah-naga', 'mangga']), x0: d.W * wl.pusat, y0: d.H * 0.92,
       x1: kr.px, y1: kr.py - kr.pu * 0.6,
       saatTiba: () => {
         JW.main.status.buah++; SU().sfx.kumpul();
@@ -365,7 +380,7 @@
     await kata('A-00-AMAN-1');
 
     d.kameraBesar = true;
-    if (G().jumlah === 2) await kata('A-00-KALIBRASI-DUO');
+    if (nP() === 2) await kata('A-00-KALIBRASI-DUO');
     await kata('A-00-KALIBRASI-1');
     await kalibrasi();
     d.kameraBesar = false;

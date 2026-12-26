@@ -493,7 +493,8 @@
   // kursor tangan (bulatan bercahaya berwarna pemain, tanpa wajah)
   function gambarTangan(ctx) {
     if (!D.tampilTangan) return;
-    JW.gerak.aktif().forEach((p, i) => {
+    JW.gerak.aktif().forEach(p => {
+      const i = p.i;
       for (const c of p.tangan) {
         if (!c.ada) continue;
         const x = c.x * D.W, y = c.y * D.H, r = D.H * 0.035;
@@ -557,10 +558,10 @@
       if (s.mode === 'kelapa' && !sorot) A().sprite(ctx, ik.lembar, ik.nama, x + bw / 2, y + bh * 0.4, bh * 0.5, { jangkar: 'tengah' });
     }
     const pemain = JW.gerak.aktif();
-    pemain.forEach((p, i) => {
-      const l = p.geser;
+    pemain.forEach((p, k) => {
+      const i = p.i, l = p.geser;
       const benar = s.mode === 'kelapa' ? l === s.aman : l === 0;
-      const x = x0 + (l + 1) * (bw + gap) + bw * (pemain.length > 1 ? (i ? 0.7 : 0.3) : 0.5), yy = y + bh * 0.8;
+      const x = x0 + (l + 1) * (bw + gap) + bw * (pemain.length > 1 ? (k ? 0.7 : 0.3) : 0.5), yy = y + bh * 0.8;
       const r = bh * 0.17;
       if (benar) { ctx.beginPath(); ctx.arc(x, yy, r * 1.55, 0, Math.PI * 2); ctx.fillStyle = 'rgba(125,255,160,.55)'; ctx.fill(); }
       ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI * 2); ctx.fillStyle = WARNA_P[i]; ctx.fill();
@@ -602,11 +603,12 @@
     ctx.lineTo(h.x, h.y + 4 * u); ctx.arcTo(h.x, h.y, h.x + 4 * u, h.y, 4 * u); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#ffb347'; ctx.lineWidth = Math.max(2, 0.5 * u); ctx.stroke();
 
-    const pemain = JW.gerak.aktif();
+    const pemain = JW.gerak.pemain.filter(p => p.pernah);
     const kiri = h.x + 2.2 * u, lebarBaris = h.w * 0.64;
     const tinggiBaris = Math.min(6.5 * u, (h.h - 3 * u) / Math.max(2, pemain.length));
-    pemain.forEach((p, i) => {
-      const y = h.y + 2.2 * u + tinggiBaris * (i + 0.5);
+    pemain.forEach((p, k) => {
+      const i = p.i, y = h.y + 2.2 * u + tinggiBaris * (k + 0.5);
+      ctx.globalAlpha = p.ikut ? 1 : 0.35;
       ctx.fillStyle = WARNA_P[i]; ctx.beginPath(); ctx.arc(kiri + 1.2 * u, y, 1.2 * u, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#1d1245'; ctx.font = `bold ${1.5 * u}px "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(String(i + 1), kiri + 1.2 * u, y + 0.1 * u);
@@ -646,14 +648,15 @@
       ctx.drawImage(g.video, 0, 0, w, hh); ctx.restore();
     }
     const pemain = g.aktif();
-    pemain.forEach((p, i) => {
+    pemain.forEach((p, k) => {
+      const i = p.i;
       ctx.strokeStyle = WARNA_P[i]; ctx.fillStyle = WARNA_P[i]; ctx.lineWidth = Math.max(2, w * 0.012); ctx.lineCap = 'round';
       if (g.mode === 'kamera') {
         if (!p.lm || !p.terlihat) return;
         const P = t => [x + (t.x / asp) * w, y + t.y * hh];
         for (const [a, b] of TULANG) { if (p.lm[a].v < 0.3 || p.lm[b].v < 0.3) continue; const [x1, y1] = P(p.lm[a]), [x2, y2] = P(p.lm[b]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
         if (p.lm[0].v > 0.3) { const [hx, hy] = P(p.lm[0]); ctx.beginPath(); ctx.arc(hx, hy, p.tors * hh * 0.28, 0, Math.PI * 2); ctx.stroke(); }
-      } else figurSim(ctx, p, x + w * (i + 1) / (pemain.length + 1), y + hh * 0.5, hh * 0.32);
+      } else figurSim(ctx, p, x + w * (k + 1) / (pemain.length + 1), y + hh * 0.5, hh * 0.32);
     });
     ctx.restore();
     // keterangan
@@ -668,8 +671,8 @@
 
   function gambarStatusKalibrasi(ctx, x, y, w, hh) {
     const pemain = JW.gerak.aktif();
-    pemain.forEach((p, i) => {
-      const cx = x + w * (i + 1) / (pemain.length + 1), cy = y + hh + D.H * 0.085;
+    pemain.forEach((p, k) => {
+      const i = p.i, cx = x + w * (k + 1) / (pemain.length + 1), cy = y + hh + D.H * 0.085;
       const r = D.H * 0.035;
       ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
       const isi = p.terkalibrasi ? 1 : Math.min(1, p.tSiap / 1.0);

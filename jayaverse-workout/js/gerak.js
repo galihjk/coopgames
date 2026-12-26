@@ -30,6 +30,7 @@
   function buatPemain(i) {
     return {
       i, terlihat: false, utuh: false, terkalibrasi: false, tHilang: 0,
+      ikut: false, pernah: false, tGabung: 0, tPergi: 0,   // ikut = sedang bermain (bisa gabung/keluar di tengah)
       lm: null,                 // landmark halus (cermin): [{x,y,v}]
       tors: 0.2, tenang: 0, tSiap: 0,
       base: null,               // { pinggulY, tengahX, lutut:[kiri,kanan] }
@@ -53,7 +54,51 @@
     tim: { kecepatan: 0 }, tombol: new Set(),
   };
 
-  g.aktif = () => g.pemain.slice(0, g.jumlah);
+  // pemain yang sedang ikut bermain. g.jumlah = pilihan awal di menu; jumlah yang ikut bisa berubah di tengah.
+  g.aktif = () => g.pemain.filter(p => p.ikut);
+  // wilayah layar untuk kursor tangan: sendirian = seluruh layar, berdua = dibagi dua menurut posisi berdiri
+  // (biasanya P1 kiri, tapi pemain yang gabung belakangan bisa berdiri di sisi mana saja)
+  const posX = p => (g.mode === 'kamera' && p.lm ? (p.lm[23].x + p.lm[24].x) / 2 : p.i);
+  g.wilayah = function (p) {
+    const ak = g.aktif().slice().sort((a, b) => posX(a) - posX(b)), n = Math.max(1, ak.length), k = Math.max(0, ak.indexOf(p));
+    return { lebar: 1 / n, pusat: (k + 0.5) / n };
+  };
+  function ikutAwal(jumlah) { g.pemain.forEach((p, k) => { p.ikut = p.pernah = k < jumlah; }); }
+  g.gabung = function (p) {
+    if (p.ikut) return;
+    p.ikut = p.pernah = true; p.tGabung = 0; p.tPergi = 0;
+    p.riwayat = []; p.irama = 0; p.kecepatan = 0;
+    if (g.mode === 'simulasi') p.terlihat = p.utuh = p.terkalibrasi = true;
+    else if (!p.terkalibrasi) g.kalibrasi(p);
+    if (g.onGabung) g.onGabung(p);
+  };
+  g.keluar = function (p) {
+    if (!p.ikut || g.aktif().length < 2) return;   // pemain terakhir tidak pernah dikeluarkan
+    p.ikut = false; p.tPergi = 0; p.tGabung = 0;
+    if (g.onKeluar) g.onKeluar(p);
+  };
+  // Kamera: orang kedua yang berdiri utuh ±2 dtk ikut bermain; pemain yang hilang > 6 dtk (dan temannya masih
+  // terlihat) keluar. Simulasi: tombol J = P2 gabung/keluar.
+  function aturIkut(dt) {
+    if (g.mode === 'simulasi') {
+      const j = g.tombol.has('KeyJ');
+      if (j && !g.simJ) { const p2 = g.pemain[1]; if (p2.ikut) g.keluar(p2); else g.gabung(p2); }
+      g.simJ = j;
+      return;
+    }
+    if (g.mode !== 'kamera') return;
+    for (const p of g.pemain) {
+      const lain = g.pemain[1 - p.i];
+      if (!p.ikut) {
+        const cukupBesar = !lain.ikut || !lain.terlihat || p.tors > lain.tors * 0.5;   // bukan orang jauh di belakang
+        p.tGabung = p.terlihat && p.utuh && cukupBesar ? p.tGabung + dt : 0;
+        if (p.tGabung > 2) g.gabung(p);
+      } else {
+        p.tPergi = !p.terlihat && lain.ikut && lain.terlihat ? p.tPergi + dt : 0;
+        if (p.tPergi > 6) g.keluar(p);
+      }
+    }
+  }
 
   g.reset = function () {
     g.pemain = [buatPemain(0), buatPemain(1)];
@@ -62,7 +107,7 @@
 
   // ---------- Kamera + MediaPipe ----------
   g.mulaiKamera = async function (jumlah, pesan) {
-    g.jumlah = jumlah; g.mode = 'kamera'; g.reset();
+    g.jumlah = jumlah; g.mode = 'kamera'; g.reset(); ikutAwal(jumlah);
     pesan('Meminta izin kamera…');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
       throw new Error('Browser ini tidak mendukung kamera, atau halaman tidak dibuka lewat https/localhost.');
@@ -88,7 +133,7 @@
   };
 
   g.mulaiSimulasi = function (jumlah) {
-    g.jumlah = jumlah; g.mode = 'simulasi'; g.reset();
+    g.jumlah = jumlah; g.mode = 'simulasi'; g.reset(); ikutAwal(jumlah);
     for (const p of g.aktif()) {
       p.terlihat = p.utuh = p.terkalibrasi = true;
     }
@@ -112,9 +157,10 @@
     } else if (g.mode === 'simulasi') {
       for (const p of g.aktif()) simulasi(p, dt);
     }
+    aturIkut(dt);
     for (const p of g.aktif()) hitungIrama(p, dt);
     const ak = g.aktif();
-    g.tim.kecepatan = ak.reduce((a, p) => a + p.kecepatan, 0) / ak.length;
+    g.tim.kecepatan = ak.length ? ak.reduce((a, p) => a + p.kecepatan, 0) / ak.length : 0;
   };
 
   function cermin(lm) {
@@ -125,22 +171,29 @@
   // Bagikan pose yang terdeteksi ke slot pemain. Dua pemain: yang di kiri layar = P1.
   function bagikan(daftar, dt) {
     const pose = daftar.map(cermin).map(lm => ({ lm, x: tengah(lm[23], lm[24]).x, tors: tengah(lm[23], lm[24]).y - tengah(lm[11], lm[12]).y }));
-    const ak = g.aktif();
-    const dapat = new Array(ak.length).fill(null);
-    if (ak.length === 1) {
-      if (pose.length) dapat[0] = pose.reduce((a, b) => (b.tors > a.tors ? b : a));
-    } else if (pose.length >= 2) {
-      const urut = pose.slice(0, 2).sort((a, b) => a.x - b.x);
-      dapat[0] = urut[0]; dapat[1] = urut[1];
+    // Dua slot selalu diisi (yang belum ikut bisa jadi pemain yang baru gabung). Identitas dijaga dari posisi
+    // terakhir yang masih segar (< 3 dtk), supaya P1 tidak tertukar saat orang kedua masuk dari sisi mana pun.
+    const dapat = [null, null];
+    const posX = g.pemain.map(p => (p.lm && p.tHilang < 3 ? tengah(p.lm[23], p.lm[24]).x : null));
+    const dekat = (q, x) => Math.abs(q.x - x);
+    if (pose.length >= 2) {
+      const [a, b] = pose.slice(0, 2).sort((u, v) => u.x - v.x);
+      if (posX[0] != null && posX[1] != null) {
+        const lurus = dekat(a, posX[0]) + dekat(b, posX[1]), silang = dekat(b, posX[0]) + dekat(a, posX[1]);
+        if (lurus <= silang) { dapat[0] = a; dapat[1] = b; } else { dapat[0] = b; dapat[1] = a; }
+      } else if (posX[0] != null || posX[1] != null) {
+        const k = posX[0] != null ? 0 : 1, x = posX[k];
+        dapat[k] = dekat(a, x) <= dekat(b, x) ? a : b; dapat[1 - k] = dapat[k] === a ? b : a;
+      } else { dapat[0] = a; dapat[1] = b; }
     } else if (pose.length === 1) {
       const q = pose[0];
-      const jarak = ak.map(p => (p.lm ? Math.abs(tengah(p.lm[23], p.lm[24]).x - q.x) : Infinity));
+      const jarak = posX.map(x => (x == null ? Infinity : dekat(q, x)));
       let k;
-      if (jarak[0] === Infinity && jarak[1] === Infinity) k = q.x < g.aspek / 2 ? 0 : 1;
+      if (jarak[0] === Infinity && jarak[1] === Infinity) k = g.pemain[0].ikut || !g.pemain[1].ikut ? 0 : 1;
       else k = jarak[0] <= jarak[1] ? 0 : 1;
       dapat[k] = q;
     }
-    ak.forEach((p, k) => {
+    g.pemain.forEach((p, k) => {
       if (dapat[k]) olah(p, dapat[k].lm, dt);
       else { p.tHilang += dt; if (p.tHilang > 0.4) { p.terlihat = false; p.utuh = false; } }
     });
@@ -237,7 +290,7 @@
 
     // --- tangan sebagai kursor: posisi pergelangan relatif bahu, dipetakan ke "wilayah" layar pemain itu
     // (solo: seluruh layar; berdua: P1 setengah kiri, P2 setengah kanan). Rentang lengan ±1,4 tors ≈ 90% wilayah.
-    const lebarW = 1 / g.jumlah, pusatW = (p.i + 0.5) * lebarW;
+    const wl = g.wilayah(p), lebarW = wl.lebar, pusatW = wl.pusat;
     [pgK, pgKa].forEach((t, k) => {
       const c = p.tangan[k];
       c.ada = t.v > 0.4;
@@ -348,12 +401,12 @@
     if (t.has(k.kayuh)) { p.simKayuh = (p.simKayuh || 0) + dt * 1.2; if (p.simKayuh >= 1) { p.simKayuh -= 1; catatKayuh(p); catatKepak(p); } }
     else p.simKayuh = 0.9;
     // kursor tangan: raih kiri/kanan = tangan di kiri/kanan atas wilayah pemain, dua tangan = tengah atas
-    const lebarW = 1 / g.jumlah, pusatW = (p.i + 0.5) * lebarW;
+    const wl = g.wilayah(p), lebarW = wl.lebar, pusatW = wl.pusat;
     const posisi = p.duaTangan ? [[pusatW - 0.04, 0.45], [pusatW + 0.04, 0.45]]
       : [[p.raihKiri ? pusatW - 0.24 * lebarW : pusatW - 0.12 * lebarW, p.raihKiri ? 0.5 : 0.75],
          [p.raihKanan ? pusatW + 0.24 * lebarW : pusatW + 0.12 * lebarW, p.raihKanan ? 0.5 : 0.75]];
     p.tangan.forEach((c, i) => { c.ada = true; c.x += (posisi[i][0] - c.x) * 0.4; c.y += (posisi[i][1] - c.y) * 0.4; });
     p.terlihat = p.utuh = true;
   }
-  g.KUNCI_SIM = new Set(KUNCI.flatMap(k => Object.values(k)));
+  g.KUNCI_SIM = new Set([...KUNCI.flatMap(k => Object.values(k)), 'KeyJ']);
 })();

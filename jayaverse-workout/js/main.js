@@ -78,7 +78,7 @@
 
   function mulaiPermainan() {
     M.status = statusBaru();
-    JW.gerak.aktif().forEach(p => { p.langkah = 0; });
+    JW.gerak.pemain.forEach(p => { p.langkah = 0; });
     JW.dunia.reset();
     JW.dunia.dalamPermainan = true;
     M.main = true; M.dijeda = false;
@@ -91,8 +91,8 @@
   M.selesai = function (berikutnya) {
     M.main = false;
     JW.suara.musik('musik-menang', false);
-    const pemain = JW.gerak.aktif();
-    const langkah = pemain.map((p, i) => `Pemain ${i + 1}: ${p.langkah} langkah`).join(' · ');
+    const pemain = JW.gerak.pemain.filter(p => p.pernah);
+    const langkah = pemain.map(p => `Pemain ${p.i + 1}: ${p.langkah} langkah`).join(' · ');
     const total = pemain.reduce((a, p) => a + p.langkah, 0);
     $('#ringkasan').innerHTML = `${langkah}${pemain.length > 1 ? `<br>Total tim: ${total} langkah` : ''}` +
       `<br>Kerang: ${M.status.kerang} · Gelembung sampah dipecahkan: ${M.status.gelembung} · Awan badai ditepis: ${M.status.awan} · Buah untuk bayi komodo: ${M.status.buah} · Rintangan terlewati: ${M.status.lolos}`;
@@ -134,10 +134,14 @@
   window.addEventListener('keyup', e => JW.gerak.tombol.delete(e.code));
   window.addEventListener('blur', () => JW.gerak.tombol.clear());
 
-  JW.gerak.onLangkah = p => { if (M.main && !M.dijeda) JW.sesi.saatLangkah(p); };
-  JW.gerak.onKayuh = p => { if (M.main && !M.dijeda) JW.sesi.saatKayuh(p); };
-  JW.gerak.onKepak = p => { if (M.main && !M.dijeda) JW.sesi.saatKepak(p); };
-  JW.gerak.onLempar = p => { if (M.main && !M.dijeda) JW.sesi.saatLempar(p); };
+  // gerakan orang yang belum ikut bermain diabaikan
+  const boleh = p => M.main && !M.dijeda && p.ikut;
+  JW.gerak.onLangkah = p => { if (boleh(p)) JW.sesi.saatLangkah(p); };
+  JW.gerak.onKayuh = p => { if (boleh(p)) JW.sesi.saatKayuh(p); };
+  JW.gerak.onKepak = p => { if (boleh(p)) JW.sesi.saatKepak(p); };
+  JW.gerak.onLempar = p => { if (boleh(p)) JW.sesi.saatLempar(p); };
+  JW.gerak.onGabung = p => { if (M.main) JW.sesi.saatGabung(p); };
+  JW.gerak.onKeluar = p => { if (M.main) JW.sesi.saatKeluar(p); };
 
   // ---------- Subtitle ----------
   const sub = $('#subtitle'), subKanvas = sub.querySelector('canvas'), subCtx = subKanvas.getContext('2d');

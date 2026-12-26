@@ -31,6 +31,13 @@ Keputusan teknis:
 - Elemen video ditempel ke halaman (kotak 2 px nyaris transparan) dan semua klip mulai diunduh begitu aset dimuat.
   Klip yang error/macet dimuat ulang otomatis; selama belum siap tampil latar cadangan ungu, bukan hitam (laporan
   layar hitam di laptop pemilik 26-12-2026, penyebab pastinya belum diketahui). Status video ada di layar `T`.
+- **Pemain bisa gabung/keluar di tengah permainan** (permintaan pemilik). `p.ikut` = sedang bermain; `g.aktif()`
+  hanya berisi yang ikut, `g.jumlah` hanya pilihan awal di menu. Kamera selalu mendeteksi 2 orang dan mengisi dua slot;
+  identitas dijaga dari posisi terakhir yang masih segar (< 3 dtk), jadi P1 tidak tertukar. Orang di slot kosong yang
+  berdiri utuh ±2 dtk (dan tidak jauh lebih kecil dari temannya) **gabung**; pemain yang hilang > 6 dtk saat temannya
+  masih terlihat **keluar**; pemain terakhir tidak pernah dikeluarkan. Kode yang menilai per pemain harus memakai
+  `p.i` (bukan indeks di `aktif()`), jumlah pemain pakai `nP()` di sesi, wilayah kursor pakai `g.wilayah(p)` (dibagi
+  menurut posisi berdiri). Simulasi: tombol J. Uji logika kamera: pose buatan di Node lewat `landmarker` palsu.
 - Kecepatan video = irama langkah tim (rata-rata pemain). Benda mendekat dengan laju 0,55 + 0,45 × kecepatan,
   supaya tetap datang walau pemain berhenti. Rintangan **dinilai per pemain** menurut lajurnya (`geser` −1/0/1);
   kerang diraih tim (siapa saja yang mengangkat tangan di sisi itu).

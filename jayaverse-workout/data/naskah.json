@@ -416,6 +416,20 @@
       "rasa": "lembut, mengajak"
     },
     {
+      "id": "G-GABUNG-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Asyik, ada teman baru! Ayo jalan bareng!",
+      "rasa": "riang, menyambut"
+    },
+    {
+      "id": "G-KELUAR-1",
+      "bagian": "G",
+      "tokoh": "A",
+      "teks": "Temanmu istirahat dulu, ya. Kita lanjut!",
+      "rasa": "ramah, santai"
+    },
+    {
       "id": "G-TELUR-REDUP-1",
       "bagian": "G",
       "tokoh": "A",
