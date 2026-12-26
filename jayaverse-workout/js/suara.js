@@ -139,6 +139,8 @@
     hitung() { nada(740, 0.15, { tipe: 'triangle', vol: 0.12 }); },
     ayo() { nada(988, 0.35, { tipe: 'triangle', vol: 0.14, keGema: true }); },
     kaget() { nada(500, 0.25, { tipe: 'triangle', vol: 0.1, geserKe: 1400 }); },
+    kepak() { nada(260, 0.3, { tipe: 'triangle', vol: 0.05, geserKe: 120 }); nada(520, 0.25, { vol: 0.02, tunda: 0.05, geserKe: 260, keGema: true }); },
+    guruh() { nada(70, 1.4, { tipe: 'sawtooth', vol: 0.06, geserKe: 40 }); nada(110, 1.0, { tipe: 'sawtooth', vol: 0.04, tunda: 0.15, geserKe: 50, keGema: true }); },
     cebur() { nada(300, 0.6, { tipe: 'sawtooth', vol: 0.03, geserKe: 60 }); nada(900, 0.4, { vol: 0.04, geserKe: 200, tunda: 0.05 }); },
   };
 })();

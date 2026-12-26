@@ -36,6 +36,7 @@
   D.reset = function () {
     D.objek = []; D.partikel = []; D.kakaktua = null; D.kepiting = null; D.telurTerbang = null; D.cipratan = null;
     D.telurDepan = null; D.elang = null; D.pohon = null; D.layang = null; D.tampilTangan = false; D.kejarIkon = null;
+    D.elangDepan = null; D.telurJatuh = null; D.badai = 0; D.badaiTarget = 0;
     D.isyarat = null; D.gerbang = 0; D.gerbangTarget = 0; D.lantai = 0; D.transisi = null; D.lajur = null; D.kilat = 0; D.goyang = 0; D.merah = 0; D.kejar = null;
     D.hud.matahari = null; D.hud.telur = null;
     D.anti.tampil = false; D.bubu.tampil = false; D.anti.a = 0; D.bubu.a = 0;
@@ -349,8 +350,10 @@
       let lonjak = 0;
       if (kp.kaget != null) { kp.kaget += dt; lonjak = Math.max(0, Math.sin(Math.min(1, kp.kaget / 0.5) * Math.PI)) * ukuran * 0.5; }
       const bingkai = 'kepiting-' + (1 + (Math.floor(kp.t * (kp.kaget != null ? 14 : 7)) % 4));
-      A().sprite(ctx, 'pantai', bingkai, p.x, p.y - lonjak, ukuran);
-      if (kp.bawaTelur) gambarTelur(ctx, p.x, p.y - lonjak - ukuran * 0.85, ukuran * 0.4, 1);
+      // telur sudah tergambar di punggung sprite kepiting; setelah telur jatuh, bagian telurnya dipotong
+      const potong = kp.bawaTelur ? 0 : (bingkai === 'kepiting-1' ? 0.42 : 0.32);
+      if (kp.bawaTelur) cahaya(ctx, p.x, p.y - lonjak - ukuran * 0.8, ukuran * 0.35, 'rgba(255,210,120,.8)', 0.6);
+      A().sprite(ctx, 'pantai', bingkai, p.x, p.y - lonjak, ukuran, { potongAtas: potong });
     }
     // telur terlempar ke laut
     const tt = D.telurTerbang;
@@ -373,6 +376,8 @@
   D.gelembungNaik = function (n = 6) {
     for (let i = 0; i < n; i++) D.partikelBaru({ jenis: 'gelembung', x: D.W * (0.3 + Math.random() * 0.4), y: D.H * (0.85 + Math.random() * 0.1), vy: -D.H * (0.2 + Math.random() * 0.2), umur: 1.6, r: 4 + Math.random() * 9, putar: Math.random() * 6 });
   };
+  // bagian bawah tiap bingkai elang yang berisi telur di cakarnya (pecahan tinggi kotak sprite)
+  const TELUR_ELANG = { 'elang-1': 0.24, 'elang-2': 0.31, 'elang-3': 0.38, 'elang-4': 0.26 };
   function gambarZona(ctx, L, dt) {
     // elang mengambil telur dihitung lebih dulu, supaya telur tidak tergambar dua kali di bingkai pengambilan
     if (D.elang && !D.elang.ambil && (D.elang.t + dt) / D.elang.dur >= 0.5) { D.elang.ambil = true; D.telurDepan = null; if (D.elang.saatAmbil) D.elang.saatAmbil(); }
@@ -410,9 +415,31 @@
       if (u >= 0.5 && !el.ambil) { el.ambil = true; D.telurDepan = null; if (el.saatAmbil) el.saatAmbil(); }
       const bingkai = 'elang-' + (1 + (Math.floor(el.t * 9) % 4));
       const uk = D.H * (0.16 + 0.12 * Math.sin(u * Math.PI));
-      if (el.ambil) gambarTelur(ctx, x, y + uk * 0.55, uk * 0.4, 1);
-      A().sprite(ctx, 'bakau', bingkai, x, y, uk, { jangkar: 'tengah' });
+      // sprite elang sudah menggenggam telur: sebelum menyambar, bagian telurnya dipotong
+      A().sprite(ctx, 'bakau', bingkai, x, y, uk, { jangkar: 'tengah', potongBawah: el.ambil ? 0 : TELUR_ELANG[bingkai] });
       if (u >= 1) D.elang = null;
+    }
+    // elang laut di depan membawa Telur Fajar (zona langit), dilihat dari belakang
+    const ed = D.elangDepan;
+    if (ed) {
+      ed.t = (ed.t || 0) + dt;
+      if (ed.dTarget != null) ed.d += (ed.dTarget - ed.d) * Math.min(1, dt * (ed.lepas ? 0.6 : 1.2));
+      if (ed.lepas) ed.tinggi += dt * 0.25;
+      const p = D.proyeksi(ed.d, ed.lajur || 0, ed.tinggi || 0.7, L);
+      const uk = Math.max(D.H * 0.07, D.H * 0.75 * p.f), y = p.y + Math.sin(ed.t * 3) * uk * 0.12;
+      ed.a = ed.lepas ? Math.max(0, (ed.a == null ? 1 : ed.a) - dt * 0.45) : 1;
+      const bingkai = 'elang-' + (1 + (Math.floor(ed.t * 8) % 4));
+      if (!ed.lepas) { ed.tx = p.x; ed.ty = y + uk * 0.5; ed.uk = uk; }   // posisi telur di cakar (bawah sprite)
+      A().sprite(ctx, 'bakau', bingkai, p.x, y, uk, { jangkar: 'tengah', alpha: ed.a, potongBawah: ed.lepas ? TELUR_ELANG[bingkai] : 0 });
+      if (ed.lepas && ed.a <= 0) D.elangDepan = null;
+    }
+    // telur jatuh ke savana di bawah
+    const tj = D.telurJatuh;
+    if (tj) {
+      tj.t += dt; tj.vy += D.H * 0.9 * dt; tj.y += tj.vy * dt; tj.uk *= 1 - dt * 0.35;
+      if (Math.random() < 0.6) D.partikelBaru({ jenis: 'kilau', x: tj.x, y: tj.y - tj.uk * 0.5, umur: 0.6, warna: '#ffd27a' });
+      gambarTelur(ctx, tj.x, tj.y, tj.uk, Math.max(0, 1 - tj.t / 2.4));
+      if (tj.t > 2.4 || tj.y > D.H * 1.3) D.telurJatuh = null;
     }
     // layang-layang raksasa turun menjemput
     const ly = D.layang;
@@ -422,6 +449,15 @@
       ctx.save(); ctx.translate(D.W * 0.6, y); ctx.rotate(Math.sin(ly.t * 1.3) * 0.08);
       A().sprite(ctx, 'bakau', 'layang-layang', 0, 0, D.H * 0.35, { jangkar: 'tengah' }); ctx.restore();
     }
+  }
+
+  // langit badai: menggelap pelan menuju D.badaiTarget (0..1)
+  function gambarBadai(ctx, dt) {
+    D.badai = (D.badai || 0) + ((D.badaiTarget || 0) - (D.badai || 0)) * Math.min(1, dt * 0.8);
+    if (D.badai < 0.01) return;
+    const g = ctx.createLinearGradient(0, 0, 0, D.H);
+    g.addColorStop(0, `rgba(25,22,60,${Math.min(0.85, 1.1 * D.badai)})`); g.addColorStop(1, `rgba(35,35,75,${0.65 * D.badai})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, D.W, D.H);
   }
 
   // kursor tangan (bulatan bercahaya berwarna pemain, tanpa wajah)
@@ -668,6 +704,7 @@
     ctx.save();
     if (D.goyang > 0) ctx.translate((Math.random() - 0.5) * D.goyang * 16, (Math.random() - 0.5) * D.goyang * 10);
     gambarLatar(ctx, L);
+    gambarBadai(ctx, dt);
     gambarObjek(ctx, L);
     gambarPenghuni(ctx, L, dt);
     gambarZona(ctx, L, dt);

@@ -1,7 +1,7 @@
 # Jayaverse Work Out — catatan untuk sesi game
 
-**Status: prototipe Sesi 0–3 (Ruang Gerbang, Lobi Pelangi, Pantai, Kota Karang, Hutan Bakau)** (26-12-2026). Sesi 0–1
-sudah dicoba pemilik dengan kamera; Sesi 2–3 baru diuji simulasi. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
+**Status: prototipe Sesi 0–4 (Ruang Gerbang, Lobi Pelangi, Pantai, Kota Karang, Hutan Bakau, Langit Kepulauan)**
+(26-12-2026). Sesi 0–2 sudah dicoba pemilik (kamera/simulasi); Sesi 3–4 baru diuji simulasi. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
 Prompt untuk alat AI luar (Codex untuk naskah, Dreamina, gambar, Suno, ElevenLabs) ada di `prompt/`. Aturan proyek ada
 di `../CLAUDE.md`.
 
@@ -13,15 +13,15 @@ Skrip biasa (bukan modul), semuanya di bawah satu objek global `JW`, dimuat beru
   dengan silang-pudar dan ducking, efek bunyi sintetis WebAudio. **MP3 yang belum ada tidak menghentikan alur**: baris
   tampil sebagai subtitle selama perkiraan waktu baca.
 - `js/gerak.js`: kamera + MediaPipe Pose Landmarker (CDN jsdelivr, model lite dari Google Storage, maks. 2 orang) →
-  fitur per pemain (langkah/irama, lompat, jongkok, geser, raih kiri/kanan, dua tangan, silang, kayuh, kursor
-  tangan). Koordinat
+  fitur per pemain (langkah/irama, lompat, jongkok, geser, raih kiri/kanan, dua tangan, silang, kayuh, kepak,
+  kursor tangan). Koordinat
   dicerminkan; ambang relatif "tors" (bahu→pinggul) dan ada di `AMBANG`. Garis dasar lutut/pinggul/tengah beradaptasi
   pelan, jadi kalibrasi hanya mengatur ulang garis dasar + memastikan badan utuh. Mode simulasi keyboard mengisi
   fitur yang sama.
 - `js/dunia.js`: semua gambar di satu canvas. Proyeksi benda dari titik hilang (`vp` per zona, dalam koordinat video),
   Kak Anti (kiri bawah), Bubu, penghuni, Gelang Jaya, panel kamera (kanan atas; besar saat kalibrasi), layar uji.
 - `js/sesi.js`: mesin waktu (`tunggu`, `sampai`, `selama`; berhenti saat jeda, dibatalkan saat ke menu) + alur
-  `sesi0()`…`sesi3()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar, Matahari
+  `sesi0()`…`sesi4()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar, Matahari
   Jingga per zona). Sesi baru: tulis `sesiN()` memakai `mulaiZona()`/`tutupZona()`, lalu daftarkan di `URUTAN` dan
   perbarui `BERIKUTNYA` (teks layar akhir).
 - `js/main.js`: menu, jeda (Spasi / tombol / silang tangan 2 dtk), keyboard, subtitle, putaran utama.
@@ -51,14 +51,15 @@ Keputusan teknis:
   P2 kanan). Karena perspektif membuat benda tetap dekat titik hilang sampai detik terakhir, gelembung diberi `hover`
   (berhenti di d = 0,15) dan lajur ±2 supaya cukup jauh ke samping untuk dijangkau. Berdua: gelembung tengah digeser
   ke ±1 karena tepat di batas wilayah P1/P2.
-- **Kayuh**: kedua pergelangan merapat (< 0,8 tors) lalu mengembang (> 1,6 tors) = satu kayuhan. Di zona laut
-  (`gerak.kayuhMaju`, dinyalakan sesi) kecepatan maju tiap pemain = yang lebih cepat dari langkah dan kayuhan, jadi
-  mengayuh saja sudah maju (masukan pemilik). Kejar arus di Kota Karang diisi oleh kayuhan.
+- **Kayuh**: kedua pergelangan merapat (< 0,8 tors) lalu mengembang (> 1,6 tors) = satu kayuhan. Di zona laut/langit
+  (`gerak.majuTangan` = 'kayuh'/'kepak', dinyalakan sesi) kecepatan maju tiap pemain = yang lebih cepat dari langkah dan
+  gerak tangan, jadi mengayuh/mengepak saja sudah maju (masukan pemilik). **Kepak**: rata-rata kedua pergelangan naik
+  melewati bahu lalu turun di bawah bahu. Simulasi: tombol C/N mengisi kayuh dan kepak sekaligus. Kejar arus di Kota Karang diisi oleh kayuhan.
 - Pose Kak Anti digambar dengan skala seragam (tinggi kotak ÷ 346), supaya pose mendatar (kayuh) tidak membesar.
 - `aturLatar(..., faktor)`: pengali kecepatan video per klip (Lobi 1,7 karena gerak kameranya pelan; zona lain 1,15–1,2).
 - Suara: `aset/suara/<id>.mp3`. Pemilik mengunduh ke Downloads; Claude menyalinnya dengan
   `loudnorm=I=-16:TP=-1.5:LRA=11`, mono 44,1 kHz 96 kbps.
-- `?mulai=S1` / `S2` / `S3` langsung ke zona itu. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
+- `?mulai=S1` … `S4` langsung ke zona itu. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
   kalibrasi = lewati.
 
 ## Cara menjalankan & menguji
@@ -125,6 +126,9 @@ Keputusan teknis:
   tertutup tirai manik. Sisa merah muda tipis di pinggir kilau telur/sarang masih bisa diterima.
 - `ikon-hud.png/.json` (2048² dikecilkan ke 1024², ambang 40, tanpa komponen yang melintasi batas sel): 16 ikon HUD,
   dengan kunci `sprite` → `[x,y,w,h]`.
+- **Sprite kepiting (`kepiting-1..4`) dan elang (`elang-1..4`) sudah menggambar Telur Fajar** di punggung/cakarnya.
+  Jangan gambar telur tambahan di atasnya. Saat makhluk itu tidak membawa telur, bagian telurnya dibuang dengan
+  opsi `potongAtas`/`potongBawah` di `aset.sprite()` (pecahan per bingkai ada di `dunia.js`, `TELUR_ELANG`).
 - **`kakaktua-1` jangan dipakai** karena terlihat dari depan, melanggar aturan "tanpa mata". Animasi kakaktua cukup
   memakai `kakaktua-2..4`. **Kelapa tetap dipakai**: lubangnya bentuk alami kelapa, bukan mata (keputusan
   pemilik 24-12-2026).

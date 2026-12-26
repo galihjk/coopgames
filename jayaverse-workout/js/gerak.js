@@ -21,6 +21,8 @@
     tanganAtas: 0.15,                       // pergelangan di atas bahu
     kayuhRapat: 0.8, kayuhLebar: 1.6,       // kayuh (gaya dada): jarak kedua pergelangan rapat → lebar
     iramaKayuhNormal: 0.8,                  // kayuhan/detik yang dianggap "maju biasa" di zona laut
+    kepakAtas: 0.15, kepakBawah: 0.35,      // kepak: rata-rata pergelangan di atas bahu → di bawah bahu
+    iramaKepakNormal: 0.8,                  // kepakan/detik yang dianggap "maju biasa" di zona langit
     iramaNormal: 1.8,                       // langkah/detik yang dianggap "jalan biasa" (kecepatan 1)
   };
   JW.AMBANG = AMBANG;
@@ -38,6 +40,7 @@
       raihKiri: false, raihKanan: false, duaTangan: false, silang: false, tSilang: 0,
       tangan: [{ x: 0.3, y: 0.7, ada: false }, { x: 0.7, y: 0.7, ada: false }],  // kursor tangan (0..1 layar)
       kayuhRapat: false, kayuhN: 0, riwayatKayuh: [], iramaKayuh: 0,
+      kepakAtas: false, kepakN: 0, riwayatKepak: [], iramaKepak: 0,
       nilai: {},                // angka mentah untuk layar uji (tombol T)
       simAkum: 0,
     };
@@ -248,12 +251,17 @@
       if (lebar < AMBANG.kayuhRapat) p.kayuhRapat = true;
       else if (p.kayuhRapat && lebar > AMBANG.kayuhLebar) { p.kayuhRapat = false; catatKayuh(p); }
       p.nilai.kayuh = lebar;
+      // --- kepak: kedua tangan naik melewati bahu lalu turun di bawah bahu = satu kepakan ---
+      const dy = ((pgK.y + pgKa.y) / 2 - bahu.y) / T;
+      if (dy < -AMBANG.kepakAtas) p.kepakAtas = true;
+      else if (p.kepakAtas && dy > AMBANG.kepakBawah) { p.kepakAtas = false; catatKepak(p); }
+      p.nilai.kepak = dy;
     }
 
     // --- kesiapan kalibrasi: badan utuh dan diam ±1 detik ---
     p.tSiap = p.utuh && p.tenang < 0.6 ? p.tSiap + dt : 0;
 
-    p.nilai = { angkatK: p.angkat[0], angkatKa: p.angkat[1], ayun: p.ayun, naik, dx, tors: T, tenang: p.tenang, kayuh: p.nilai.kayuh };
+    p.nilai = { angkatK: p.angkat[0], angkatKa: p.angkat[1], ayun: p.ayun, naik, dx, tors: T, tenang: p.tenang, kayuh: p.nilai.kayuh, kepak: p.nilai.kepak };
   }
 
   g.kalibrasi = function (p) {
@@ -279,16 +287,23 @@
     p.kayuhN++; p.riwayatKayuh.push(g.waktu);
     if (g.onKayuh) g.onKayuh(p);
   }
+  function catatKepak(p) {
+    p.kepakN++; p.riwayatKepak.push(g.waktu);
+    if (g.onKepak) g.onKepak(p);
+  }
 
   function hitungIrama(p, dt) {
     while (p.riwayatKayuh.length && g.waktu - p.riwayatKayuh[0] > 3) p.riwayatKayuh.shift();
     p.iramaKayuh += (p.riwayatKayuh.length / 3 - p.iramaKayuh) * Math.min(1, dt * 3);
+    while (p.riwayatKepak.length && g.waktu - p.riwayatKepak[0] > 3) p.riwayatKepak.shift();
+    p.iramaKepak += (p.riwayatKepak.length / 3 - p.iramaKepak) * Math.min(1, dt * 3);
     while (p.riwayat.length && g.waktu - p.riwayat[0] > 2) p.riwayat.shift();
     const target = p.riwayat.length / 2;
     p.irama += (target - p.irama) * Math.min(1, dt * 3);
     p.kecepatan = Math.min(1.7, p.irama / AMBANG.iramaNormal);
-    // zona laut: kayuhan tangan juga membuat maju (ambil yang lebih cepat dari langkah dan kayuhan)
-    if (g.kayuhMaju) p.kecepatan = Math.max(p.kecepatan, Math.min(1.7, p.iramaKayuh / AMBANG.iramaKayuhNormal));
+    // zona laut/langit: gerak tangan (kayuh/kepak) juga membuat maju (ambil yang lebih cepat dari langkah dan tangan)
+    if (g.majuTangan === 'kayuh') p.kecepatan = Math.max(p.kecepatan, Math.min(1.7, p.iramaKayuh / AMBANG.iramaKayuhNormal));
+    if (g.majuTangan === 'kepak') p.kecepatan = Math.max(p.kecepatan, Math.min(1.7, p.iramaKepak / AMBANG.iramaKepakNormal));
   }
 
   // ---------- Simulasi keyboard ----------
@@ -311,8 +326,8 @@
     p.geser = t.has(k.kiri) ? -1 : t.has(k.kanan) ? 1 : 0;
     p.raihKiri = t.has(k.raihKiri); p.raihKanan = t.has(k.raihKanan);
     p.duaTangan = t.has(k.dua);
-    // kayuh: tahan tombol → 1,2 kayuhan/detik
-    if (t.has(k.kayuh)) { p.simKayuh = (p.simKayuh || 0) + dt * 1.2; if (p.simKayuh >= 1) { p.simKayuh -= 1; catatKayuh(p); } }
+    // kayuh/kepak: tahan tombol → 1,2 kayuhan (dan kepakan)/detik
+    if (t.has(k.kayuh)) { p.simKayuh = (p.simKayuh || 0) + dt * 1.2; if (p.simKayuh >= 1) { p.simKayuh -= 1; catatKayuh(p); catatKepak(p); } }
     else p.simKayuh = 0.9;
     // kursor tangan: raih kiri/kanan = tangan di kiri/kanan atas wilayah pemain, dua tangan = tengah atas
     const lebarW = 1 / g.jumlah, pusatW = (p.i + 0.5) * lebarW;

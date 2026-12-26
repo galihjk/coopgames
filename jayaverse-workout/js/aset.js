@@ -89,9 +89,13 @@
     const k = aset.kotak[lembar] && aset.kotak[lembar][nama];
     const img = aset.gambar[lembar];
     if (!k || !img) return null;
-    const [sx, sy, sw, sh] = k;
-    const h = tinggi, w = sw * h / sh;
-    const dy = opsi.jangkar === 'tengah' ? y - h / 2 : y - h;
+    let [sx, sy, sw, sh] = k;
+    const h0 = tinggi, w = sw * h0 / sh;
+    let dy = opsi.jangkar === 'tengah' ? y - h0 / 2 : y - h0, h = h0;
+    // potongAtas: buang bagian atas sprite (pecahan 0..1), mis. telur di punggung kepiting setelah telurnya jatuh
+    if (opsi.potongAtas) { const f = opsi.potongAtas; sy += sh * f; sh *= 1 - f; dy += h0 * f; h = h0 * (1 - f); }
+    // potongBawah: buang bagian bawah sprite, mis. telur di cakar elang saat elang belum/tidak membawa telur
+    if (opsi.potongBawah) { const f = opsi.potongBawah; sh *= 1 - f; h *= 1 - f; }
     ctx.save();
     if (opsi.alpha != null) ctx.globalAlpha *= opsi.alpha;
     if (opsi.cermin) {
