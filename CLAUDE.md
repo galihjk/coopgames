@@ -19,7 +19,7 @@ Kumpulan game **co-op** di browser (semua pemain satu tim). Jumlah pemain dan ca
 | `nebula-duo/` | Nebula Duo: shooter vertikal | 1–2 (solo + bot) | Satu HP, berdampingan |
 | `empat-penjuru/` | Empat Penjuru: petualangan fantasi, 4 peran, 10 level | 1–4 (+ bot) | Satu layar mendatar, 4 pojok; sentuh/mouse/keyboard/HP sebagai stik |
 | `jayaverse-laga/` | Jayaverse Laga: Judul Tanpa Nama (**perencanaan, belum ada kode**; lihat `RENCANA.md`) | 1–4 | Layar + HP, layar terbelah |
-| `jayaverse-workout/` | Jayaverse Work Out: olahraga dengan deteksi kamera, ±10 menit (**prototipe Lobi sampai Langit Kepulauan**; lihat `RENCANA.md`, prompt aset di `prompt/`) | 1–2 | Laptop/PC + webcam, berdiri berdampingan |
+| `jayaverse-workout/` | Jayaverse Work Out: olahraga dengan deteksi kamera, ±10 menit (**prototipe Lobi sampai Savana Komodo**; lihat `RENCANA.md`, prompt aset di `prompt/`) | 1–2 | Laptop/PC + webcam, berdiri berdampingan |
 
 Bukan game, tapi fondasi format **"Layar + HP pengendali"**: layar komputer/TV + tiap pemain memakai HP-nya
 sebagai kontroler.

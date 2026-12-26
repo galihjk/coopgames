@@ -41,6 +41,7 @@
       tangan: [{ x: 0.3, y: 0.7, ada: false }, { x: 0.7, y: 0.7, ada: false }],  // kursor tangan (0..1 layar)
       kayuhRapat: false, kayuhN: 0, riwayatKayuh: [], iramaKayuh: 0,
       kepakAtas: false, kepakN: 0, riwayatKepak: [], iramaKepak: 0,
+      lemparSiap: [-9, -9], lemparN: 0, tLempar: -9,
       nilai: {},                // angka mentah untuk layar uji (tombol T)
       simAkum: 0,
     };
@@ -258,6 +259,13 @@
       p.nilai.kepak = dy;
     }
 
+    // --- lempar: pergelangan di atas kepala, lalu dalam 0,8 dtk turun cepat ke bawah bahu = satu lemparan ---
+    [pgK, pgKa].forEach((t, k) => {
+      if (t.v < 0.4) return;
+      if (t.y < batasAtas) p.lemparSiap[k] = g.waktu;
+      else if (t.y > bahu.y + 0.1 * T && g.waktu - p.lemparSiap[k] < 0.8) { p.lemparSiap[k] = -9; catatLempar(p); }
+    });
+
     // --- kesiapan kalibrasi: badan utuh dan diam ±1 detik ---
     p.tSiap = p.utuh && p.tenang < 0.6 ? p.tSiap + dt : 0;
 
@@ -287,6 +295,12 @@
     p.kayuhN++; p.riwayatKayuh.push(g.waktu);
     if (g.onKayuh) g.onKayuh(p);
   }
+  // dua tangan sekaligus atau dua sumber berdekatan dihitung satu lemparan
+  function catatLempar(p) {
+    if (g.waktu - p.tLempar < 0.4) return;
+    p.tLempar = g.waktu; p.lemparN++;
+    if (g.onLempar) g.onLempar(p);
+  }
   function catatKepak(p) {
     p.kepakN++; p.riwayatKepak.push(g.waktu);
     if (g.onKepak) g.onKepak(p);
@@ -308,8 +322,8 @@
 
   // ---------- Simulasi keyboard ----------
   const KUNCI = [
-    { jalan: 'KeyF', lari: 'KeyG', kiri: 'KeyA', kanan: 'KeyD', lompat: 'KeyW', jongkok: 'KeyS', raihKiri: 'KeyQ', raihKanan: 'KeyE', dua: 'KeyR', kayuh: 'KeyC' },
-    { jalan: 'KeyK', lari: 'KeyL', kiri: 'ArrowLeft', kanan: 'ArrowRight', lompat: 'ArrowUp', jongkok: 'ArrowDown', raihKiri: 'KeyU', raihKanan: 'KeyO', dua: 'KeyI', kayuh: 'KeyN' },
+    { jalan: 'KeyF', lari: 'KeyG', kiri: 'KeyA', kanan: 'KeyD', lompat: 'KeyW', jongkok: 'KeyS', raihKiri: 'KeyQ', raihKanan: 'KeyE', dua: 'KeyR', kayuh: 'KeyC', lempar: 'KeyV' },
+    { jalan: 'KeyK', lari: 'KeyL', kiri: 'ArrowLeft', kanan: 'ArrowRight', lompat: 'ArrowUp', jongkok: 'ArrowDown', raihKiri: 'KeyU', raihKanan: 'KeyO', dua: 'KeyI', kayuh: 'KeyN', lempar: 'KeyM' },
   ];
   function simulasi(p, dt) {
     const k = KUNCI[p.i], t = g.tombol;
@@ -326,6 +340,10 @@
     p.geser = t.has(k.kiri) ? -1 : t.has(k.kanan) ? 1 : 0;
     p.raihKiri = t.has(k.raihKiri); p.raihKanan = t.has(k.raihKanan);
     p.duaTangan = t.has(k.dua);
+    // lempar: satu lemparan tiap kali tombol mulai ditekan
+    const lempar = t.has(k.lempar);
+    if (lempar && !p.simLempar) catatLempar(p);
+    p.simLempar = lempar;
     // kayuh/kepak: tahan tombol → 1,2 kayuhan (dan kepakan)/detik
     if (t.has(k.kayuh)) { p.simKayuh = (p.simKayuh || 0) + dt * 1.2; if (p.simKayuh >= 1) { p.simKayuh -= 1; catatKayuh(p); catatKepak(p); } }
     else p.simKayuh = 0.9;

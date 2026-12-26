@@ -36,7 +36,7 @@
   D.reset = function () {
     D.objek = []; D.partikel = []; D.kakaktua = null; D.kepiting = null; D.telurTerbang = null; D.cipratan = null;
     D.telurDepan = null; D.elang = null; D.pohon = null; D.layang = null; D.tampilTangan = false; D.kejarIkon = null;
-    D.elangDepan = null; D.telurJatuh = null; D.badai = 0; D.badaiTarget = 0;
+    D.elangDepan = null; D.telurJatuh = null; D.badai = 0; D.badaiTarget = 0; D.kawanan = null; D.buahTerbang = [];
     D.isyarat = null; D.gerbang = 0; D.gerbangTarget = 0; D.lantai = 0; D.transisi = null; D.lajur = null; D.kilat = 0; D.goyang = 0; D.merah = 0; D.kejar = null;
     D.hud.matahari = null; D.hud.telur = null;
     D.anti.tampil = false; D.bubu.tampil = false; D.anti.a = 0; D.bubu.a = 0;
@@ -206,7 +206,7 @@
     return { x: vx + (tx - vx) * f, y: vy + (ty - vy) * f, f };
   };
 
-  D.tambahObjek = function (o) { D.objek.push(Object.assign({ d: 1, umur: 0, dinilai: false, hilang: 0 }, o)); return o; };
+  D.tambahObjek = function (o) { const b = Object.assign({ d: 1, umur: 0, dinilai: false, hilang: 0 }, o); D.objek.push(b); return b; };
 
   function updateObjek(dt) {
     const laju = 0.55 + 0.45 * Math.min(1, JW.gerak.tim.kecepatan);
@@ -433,6 +433,36 @@
       A().sprite(ctx, 'bakau', bingkai, p.x, y, uk, { jangkar: 'tengah', alpha: ed.a, potongBawah: ed.lepas ? TELUR_ELANG[bingkai] : 0 });
       if (ed.lepas && ed.a <= 0) D.elangDepan = null;
     }
+    // kawanan komodo bersayap berlari di depan (dilihat dari belakang); jaraknya mengikuti kecepatan tim
+    const kw = D.kawanan;
+    if (kw) {
+      kw.t = (kw.t || 0) + dt;
+      kw.a = (kw.a || 0) + ((kw.tampil ? 1 : 0) - (kw.a || 0)) * Math.min(1, dt * 2);
+      if (kw.dTarget != null) kw.d += (kw.dTarget - kw.d) * Math.min(1, dt * 0.8);
+      if (!kw.tampil && kw.a < 0.02) D.kawanan = null;
+      else {
+        const laju = kw.diam ? 0 : 4 + 6 * Math.min(1.7, JW.gerak.tim.kecepatan);
+        kw.fase = (kw.fase || 0) + dt * laju;
+        // yang jauh digambar lebih dulu
+        const anggota = [[0.22, -1.5, 0], [0.0, 1.35, 1.3], [0.1, 0.6, 2.1]].sort((a, b) => b[0] - a[0]);
+        for (const [dd, lj, f0] of anggota) {
+          const p = D.proyeksi(kw.d + dd, lj, 0, L);
+          const uk = D.H * 1.3 * p.f;
+          const lonjak = kw.diam ? 0 : Math.abs(Math.sin(kw.fase * 0.5 + f0)) * uk * 0.06;
+          const bingkai = 'komodo-' + (1 + (Math.floor(kw.fase + f0 * 3) % 4));
+          A().sprite(ctx, 'savana', bingkai, p.x, p.y - lonjak, uk, { alpha: kw.a });
+        }
+      }
+    }
+    // buah terbang dari tangan pemain ke keranjang bayi komodo
+    for (const b of D.buahTerbang) {
+      b.t += dt;
+      const u = Math.min(1, b.t / b.dur), x = b.x0 + (b.x1 - b.x0) * u, y = b.y0 + (b.y1 - b.y0) * u - Math.sin(u * Math.PI) * D.H * 0.25;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(u * 8);
+      A().sprite(ctx, 'savana', b.nama, 0, 0, D.H * (0.09 - 0.03 * u), { jangkar: 'tengah' }); ctx.restore();
+      if (u >= 1 && !b.selesai) { b.selesai = true; if (b.saatTiba) b.saatTiba(); }
+    }
+    D.buahTerbang = D.buahTerbang.filter(b => !b.selesai);
     // telur jatuh ke savana di bawah
     const tj = D.telurJatuh;
     if (tj) {

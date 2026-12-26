@@ -9,7 +9,7 @@
   };
 
   function statusBaru() {
-    return { pemain: [0, 1].map(() => ({ bintang: 5, maks: 5, pulih: 0 })), kerang: 0, gelembung: 0, awan: 0, lolos: 0, kena: 0, hangat: 0.6 };
+    return { pemain: [0, 1].map(() => ({ bintang: 5, maks: 5, pulih: 0 })), kerang: 0, gelembung: 0, awan: 0, buah: 0, lolos: 0, kena: 0, hangat: 0.6 };
   }
   M.status = statusBaru();
 
@@ -95,7 +95,7 @@
     const langkah = pemain.map((p, i) => `Pemain ${i + 1}: ${p.langkah} langkah`).join(' · ');
     const total = pemain.reduce((a, p) => a + p.langkah, 0);
     $('#ringkasan').innerHTML = `${langkah}${pemain.length > 1 ? `<br>Total tim: ${total} langkah` : ''}` +
-      `<br>Kerang: ${M.status.kerang} · Gelembung sampah dipecahkan: ${M.status.gelembung} · Awan badai ditepis: ${M.status.awan} · Rintangan terlewati: ${M.status.lolos}`;
+      `<br>Kerang: ${M.status.kerang} · Gelembung sampah dipecahkan: ${M.status.gelembung} · Awan badai ditepis: ${M.status.awan} · Buah untuk bayi komodo: ${M.status.buah} · Rintangan terlewati: ${M.status.lolos}`;
     $('#lanjutan').textContent = berikutnya ? `Petualangan berlanjut ke ${berikutnya} di versi berikutnya.` : '';
     $('#tombolJeda').classList.remove('tampil');
     tampil('layarSelesai');
@@ -137,6 +137,7 @@
   JW.gerak.onLangkah = p => { if (M.main && !M.dijeda) JW.sesi.saatLangkah(p); };
   JW.gerak.onKayuh = p => { if (M.main && !M.dijeda) JW.sesi.saatKayuh(p); };
   JW.gerak.onKepak = p => { if (M.main && !M.dijeda) JW.sesi.saatKepak(p); };
+  JW.gerak.onLempar = p => { if (M.main && !M.dijeda) JW.sesi.saatLempar(p); };
 
   // ---------- Subtitle ----------
   const sub = $('#subtitle'), subKanvas = sub.querySelector('canvas'), subCtx = subKanvas.getContext('2d');

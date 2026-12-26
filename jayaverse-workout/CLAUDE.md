@@ -1,7 +1,7 @@
 # Jayaverse Work Out — catatan untuk sesi game
 
-**Status: prototipe Sesi 0–4 (Ruang Gerbang, Lobi Pelangi, Pantai, Kota Karang, Hutan Bakau, Langit Kepulauan)**
-(26-12-2026). Sesi 0–2 sudah dicoba pemilik (kamera/simulasi); Sesi 3–4 baru diuji simulasi. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
+**Status: prototipe Sesi 0–5 (Ruang Gerbang sampai Savana Komodo)** (26-12-2026). Sesi 0–2 sudah dicoba pemilik
+(kamera/simulasi); Sesi 3–5 baru diuji simulasi. Baca `RENCANA.md` dulu: isinya keputusan pemilik, cerita, peta sesi, gerakan, dan tahapan.
 Prompt untuk alat AI luar (Codex untuk naskah, Dreamina, gambar, Suno, ElevenLabs) ada di `prompt/`. Aturan proyek ada
 di `../CLAUDE.md`.
 
@@ -14,14 +14,14 @@ Skrip biasa (bukan modul), semuanya di bawah satu objek global `JW`, dimuat beru
   tampil sebagai subtitle selama perkiraan waktu baca.
 - `js/gerak.js`: kamera + MediaPipe Pose Landmarker (CDN jsdelivr, model lite dari Google Storage, maks. 2 orang) →
   fitur per pemain (langkah/irama, lompat, jongkok, geser, raih kiri/kanan, dua tangan, silang, kayuh, kepak,
-  kursor tangan). Koordinat
+  lempar, kursor tangan). Koordinat
   dicerminkan; ambang relatif "tors" (bahu→pinggul) dan ada di `AMBANG`. Garis dasar lutut/pinggul/tengah beradaptasi
   pelan, jadi kalibrasi hanya mengatur ulang garis dasar + memastikan badan utuh. Mode simulasi keyboard mengisi
   fitur yang sama.
 - `js/dunia.js`: semua gambar di satu canvas. Proyeksi benda dari titik hilang (`vp` per zona, dalam koordinat video),
   Kak Anti (kiri bawah), Bubu, penghuni, Gelang Jaya, panel kamera (kanan atas; besar saat kalibrasi), layar uji.
 - `js/sesi.js`: mesin waktu (`tunggu`, `sampai`, `selama`; berhenti saat jeda, dibatalkan saat ke menu) + alur
-  `sesi0()`…`sesi4()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar, Matahari
+  `sesi0()`…`sesi5()` sebagai fungsi async + aturan (bintang, pulih, celetukan berjarak waktu, Telur Fajar, Matahari
   Jingga per zona). Sesi baru: tulis `sesiN()` memakai `mulaiZona()`/`tutupZona()`, lalu daftarkan di `URUTAN` dan
   perbarui `BERIKUTNYA` (teks layar akhir).
 - `js/main.js`: menu, jeda (Spasi / tombol / silang tangan 2 dtk), keyboard, subtitle, putaran utama.
@@ -46,7 +46,12 @@ Keputusan teknis:
   depan gerbang yang sudah penuh layar. Pengingat jalan di tempat tiap 4 dtk diam.
 - Bahan rintangan yang bisa dipakai ulang di `sesi.js`: `rintanganLajur(aman, T, J)` (dua benda, satu lajur aman;
   `KELAPA`, `UBUR`), `rintanganPenuh('lompat'|'jongkok', T)` (selebar jalan: akar/dahan; lolos kalau sempat lompat/
-  jongkok saat d < 0,25), `kerang()` (raih kiri/kanan), `gelembung()` (melayang di depan menunggu disentuh kursor).
+  jongkok saat d < 0,25), `kerang()` (raih kiri/kanan), `gelembung()`/`awanBadai()` (melayang di depan menunggu disentuh kursor),
+  `kilat()`, `keranjang()` (bayi komodo menunggu lemparan siapa saja), `intervalLari()` (bar terisi kalau tim lari
+  kencang, tanpa hukuman). `rintanganPenuh` menerima sprite pengganti (semak). **Lempar**: pergelangan di atas kepala
+  lalu dalam 0,8 dtk turun ke bawah bahu.
+- `D.tambahObjek()` mengembalikan objek yang benar-benar digambar (salinan berisi nilai bawaan), jadi simpan hasilnya
+  kalau sesi perlu membaca posisinya (`px`, `py`, `pu`).
 - **Kursor tangan**: pergelangan relatif bahu dipetakan ke wilayah layar pemain (solo seluruh layar; berdua P1 kiri,
   P2 kanan). Karena perspektif membuat benda tetap dekat titik hilang sampai detik terakhir, gelembung diberi `hover`
   (berhenti di d = 0,15) dan lajur ±2 supaya cukup jauh ke samping untuk dijangkau. Berdua: gelembung tengah digeser
@@ -59,7 +64,7 @@ Keputusan teknis:
 - `aturLatar(..., faktor)`: pengali kecepatan video per klip (Lobi 1,7 karena gerak kameranya pelan; zona lain 1,15–1,2).
 - Suara: `aset/suara/<id>.mp3`. Pemilik mengunduh ke Downloads; Claude menyalinnya dengan
   `loudnorm=I=-16:TP=-1.5:LRA=11`, mono 44,1 kHz 96 kbps.
-- `?mulai=S1` … `S4` langsung ke zona itu. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
+- `?mulai=S1` … `S5` langsung ke zona itu. Tombol `T` = angka deteksi mentah (untuk menyetel `AMBANG`). `Enter` saat
   kalibrasi = lewati.
 
 ## Cara menjalankan & menguji
