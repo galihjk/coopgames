@@ -16,6 +16,7 @@
     lututNaik: 0.12, lututTurun: 0.06,      // langkah: lutut/kaki terangkat
     lompatNaik: 0.18, lompatTurun: 0.08,    // pinggul naik
     jongkokTurun: 0.30, jongkokNaik: 0.18,  // pinggul turun
+    rundukBahu: 0.18, rundukKepala: 0.28,   // membungkuk: bahu / hidung turun dari posisi berdiri (cukup salah satu)
     geserMasuk: 0.45, geserKeluar: 0.25,    // pinggul bergeser ke samping
     ayunNaik: 0.05, ayunTurun: 0.015,       // langkah cadangan: badan naik-turun (rok panjang menutupi lutut)
     tanganAtas: 0.15,                       // pergelangan di atas bahu
@@ -215,7 +216,9 @@
     if (!p.terlihat) return;
     p.utuh = lm[0].v > 0.5 && lm[27].v > 0.5 && lm[28].v > 0.5 && lm[27].y < 0.99 && lm[28].y < 0.99 && lm[0].y > 0.01;
     const torsBaru = Math.max(0.04, pinggul.y - bahu.y);
-    p.tors += (torsBaru - p.tors) * 0.08;
+    // tors dibekukan selama merunduk/membungkuk (badan memendek di gambar), supaya ukurannya tetap ukuran berdiri
+    if (!p.jongkok && torsBaru > p.tors * 0.85) p.tors += (torsBaru - p.tors) * 0.08;
+    else if (!p.jongkok && torsBaru <= p.tors * 0.85) p.tors += (torsBaru - p.tors) * 0.004;
     const T = p.tors;
 
     // ketenangan (untuk kalibrasi): kecepatan pinggul relatif tors
@@ -255,9 +258,20 @@
     const naik = (B.pinggulY - pinggul.y) / T;
     if (!p.lompat && naik > AMBANG.lompatNaik) { p.lompat = true; p.lompatN++; }
     else if (p.lompat && naik < AMBANG.lompatTurun) p.lompat = false;
-    if (!p.jongkok && naik < -AMBANG.jongkokTurun) { p.jongkok = true; p.jongkokN++; }
-    else if (p.jongkok && naik > -AMBANG.jongkokNaik) p.jongkok = false;
-    if (Math.abs(naik) < 0.1) B.pinggulY += (pinggul.y - B.pinggulY) * 0.01;
+    // merunduk = jongkok (pinggul turun) ATAU membungkuk (bahu/kepala turun). p.runduk ≥ 1 berarti sudah cukup.
+    const hidung = lm[0];
+    if (B.bahuY == null) B.bahuY = bahu.y;
+    if (B.hidungY == null && hidung.v > 0.5) B.hidungY = hidung.y;
+    const turunBahu = (bahu.y - B.bahuY) / T;
+    const turunKepala = hidung.v > 0.5 && B.hidungY != null ? (hidung.y - B.hidungY) / T : 0;
+    p.runduk = Math.max(0, -naik / AMBANG.jongkokTurun, turunBahu / AMBANG.rundukBahu, turunKepala / AMBANG.rundukKepala);
+    if (!p.jongkok && p.runduk >= 1) { p.jongkok = true; p.jongkokN++; }
+    else if (p.jongkok && p.runduk < AMBANG.jongkokNaik / AMBANG.jongkokTurun) p.jongkok = false;
+    if (Math.abs(naik) < 0.1 && !p.jongkok && p.runduk < 0.4) {
+      B.pinggulY += (pinggul.y - B.pinggulY) * 0.01;
+      B.bahuY += (bahu.y - B.bahuY) * 0.01;
+      if (hidung.v > 0.5) B.hidungY += (hidung.y - B.hidungY) * 0.01;
+    }
 
     // --- langkah cadangan dari ayunan badan: saat jalan di tempat, bahu+pinggul naik sedikit tiap langkah.
     // Dipakai kalau lutut tertutup (rok/gamis panjang). Ayunan pertama tidak dihitung; harus ada ayunan lain
@@ -331,7 +345,7 @@
     // --- kesiapan kalibrasi: badan utuh dan diam ±1 detik ---
     p.tSiap = p.utuh && p.tenang < 0.6 ? p.tSiap + dt : 0;
 
-    p.nilai = { angkatK: p.angkat[0], angkatKa: p.angkat[1], ayun: p.ayun, naik, dx, tors: T, tenang: p.tenang, kayuh: p.nilai.kayuh, kepak: p.nilai.kepak };
+    p.nilai = { angkatK: p.angkat[0], angkatKa: p.angkat[1], ayun: p.ayun, naik, runduk: p.runduk, dx, tors: T, tenang: p.tenang, kayuh: p.nilai.kayuh, kepak: p.nilai.kepak };
   }
 
   g.kalibrasi = function (p) {
@@ -405,7 +419,7 @@
     const lompat = t.has(k.lompat), jongkok = t.has(k.jongkok);
     if (lompat && !p.lompat) p.lompatN++;
     if (jongkok && !p.jongkok) p.jongkokN++;
-    p.lompat = lompat; p.jongkok = jongkok;
+    p.lompat = lompat; p.jongkok = jongkok; p.runduk = jongkok ? 1.2 : 0;
     p.geser = t.has(k.kiri) ? -1 : t.has(k.kanan) ? 1 : 0;
     p.raihKiri = t.has(k.raihKiri); p.raihKanan = t.has(k.raihKanan);
     p.duaTangan = t.has(k.dua);

@@ -280,11 +280,12 @@
     SU().sela(lompat ? acak(['G-LOMPAT-1', 'G-LOMPAT-2']) : acak(['G-JONGKOK-1', 'G-JONGKOK-2']));
     anti(lompat ? 'lompat' : 'jongkok');
     const lolos = [false, false];
+    isyarat.lolos = lolos;   // tanda ✓ per pemain di bawah ikon
     [-1, 0, 1].forEach((l, k) => D().tambahObjek({
       lembar: ganti ? ganti.lembar : 'bakau', sprite: ganti ? ganti.sprite : (lompat ? 'akar' : 'dahan'), lajur: l, durasi: T,
       tinggi: lompat ? 0 : 0.72, ukuran: ganti ? ganti.ukuran : (lompat ? 0.2 : 0.24),
       dNilai: -0.03,
-      saatDekat: k ? null : o => { if (o.d < 0.25) G().aktif().forEach(p => { if (lompat ? p.lompat : p.jongkok) lolos[p.i] = true; }); },
+      saatDekat: k ? null : o => { if (o.d < 0.25) G().aktif().forEach(p => { if (!lolos[p.i] && (lompat ? p.lompat : p.jongkok)) { lolos[p.i] = true; SU().sfx.aman(); } }); },
       saatTiba: k ? null : () => {
         if (D().isyarat === isyarat) isyarat.dur = Math.min(isyarat.dur, isyarat.t + 0.3);
         let n = 0;

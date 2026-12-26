@@ -48,6 +48,10 @@ Keputusan teknis:
 - **Langkah dari dua sumber**: lutut/mata kaki/ujung kaki terangkat, atau **ayunan badan** (bahu+pinggul naik tiap
   langkah) untuk pemain bergamis/rok panjang yang lututnya tidak terdeteksi (masukan pemilik). Ayunan baru dihitung
   kalau ada ayunan kedua dalam 1,2 dtk; dua sumber yang berdekatan < 0,22 dtk dihitung satu langkah.
+- **`jongkok` = merunduk apa saja**: pinggul turun (jongkok) **atau** bahu/hidung turun dari posisi berdiri (membungkuk
+  sambil jalan kecil; masukan pemilik 26-12-2026: membungkuk tidak terbaca karena dulu hanya pinggul yang dilihat).
+  `p.runduk` ≥ 1 = cukup; `tors` dibekukan selama merunduk karena badan memendek di gambar. Di bawah ikon lompat/merunduk
+  tampil bulatan tiap pemain (✓ hijau = terbaca, bilah kuning = seberapa rendah), supaya pemain tahu gerakannya sudah benar.
 - Gerbang Jaya: target naik per langkah (Santai 8, Bugar 12 langkah per pemain), tampilan mengejar target dengan mulus.
   Selama Kak Anti mengucapkan `A-00-GERBANG-1`, gerbang dibatasi setengah jalan supaya pemain tidak menunggu di
   depan gerbang yang sudah penuh layar. Pengingat jalan di tempat tiap 4 dtk diam.

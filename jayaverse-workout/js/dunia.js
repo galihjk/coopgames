@@ -604,7 +604,30 @@
     ctx.beginPath(); ctx.arc(x, y, D.H * 0.11 * denyut, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = a;
     A().sprite(ctx, 'ikon', s.ikon, x, y, D.H * 0.14 * denyut, { jangkar: 'tengah' });
+    if (s.lolos) gambarTandaGerak(ctx, s, x, y + D.H * 0.155);
     ctx.globalAlpha = 1;
+  }
+
+  // Bulatan tiap pemain di bawah ikon lompat/merunduk: hijau ✓ = gerakannya sudah terbaca (atau sudah dihitung
+  // lolos). Untuk merunduk ada bilah kecil yang terisi sesuai seberapa rendah badan; penuh = cukup.
+  function gambarTandaGerak(ctx, s, x, y) {
+    const pemain = JW.gerak.aktif(), r = D.H * 0.03;
+    pemain.forEach((p, k) => {
+      const cx = x + (pemain.length > 1 ? (k ? 1 : -1) * r * 2.4 : 0);
+      const aktif = s.ikon === 'lompat' ? p.lompat : p.jongkok;
+      const benar = aktif || s.lolos[p.i];
+      if (benar) { ctx.beginPath(); ctx.arc(cx, y, r * 1.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(125,255,160,.6)'; ctx.fill(); }
+      ctx.beginPath(); ctx.arc(cx, y, r, 0, Math.PI * 2); ctx.fillStyle = WARNA_P[p.i]; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#1d1245'; ctx.font = `bold ${r * 1.3}px "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(benar ? '✓' : String(p.i + 1), cx, y + r * 0.05); ctx.textBaseline = 'alphabetic';
+      if (s.ikon === 'jongkok' && !benar) {
+        const bw = r * 0.45, bh = r * 2.2, bx = cx + r * 1.35, by = y - bh / 2;
+        ctx.fillStyle = 'rgba(20,12,48,.7)'; bulat(ctx, bx, by, bw, bh, bw / 2); ctx.fill();
+        const isi = Math.min(1, p.runduk || 0) * bh;
+        ctx.fillStyle = '#ffd34d'; bulat(ctx, bx, by + bh - isi, bw, isi, bw / 2); ctx.fill();
+      }
+    });
   }
 
   // Papan tiga lajur di bawah ikon isyarat: lajur berbahaya merah (ada kelapa), lajur aman hijau, dan bulatan
@@ -782,7 +805,7 @@
     const baris = [];
     for (const p of JW.gerak.aktif()) {
       const n = p.nilai || {}, f = v => (v == null ? '-' : v.toFixed(2));
-      baris.push(`P${p.i + 1} angkat ${f(n.angkatK)}/${f(n.angkatKa)} ayun ${f(n.ayun)} naik ${f(n.naik)} dx ${f(n.dx)} tors ${f(n.tors)} tenang ${f(n.tenang)}`);
+      baris.push(`P${p.i + 1} angkat ${f(n.angkatK)}/${f(n.angkatKa)} ayun ${f(n.ayun)} naik ${f(n.naik)} runduk ${f(n.runduk)} dx ${f(n.dx)} tors ${f(n.tors)} tenang ${f(n.tenang)}`);
       baris.push(`   langkah ${p.langkah} irama ${p.irama.toFixed(2)} lompat ${+p.lompat} jongkok ${+p.jongkok} geser ${p.geser} raih ${+p.raihKiri}/${+p.raihKanan} dua ${+p.duaTangan} silang ${+p.silang}`);
     }
     baris.push(`kecepatan tim ${JW.gerak.tim.kecepatan.toFixed(2)}  ambang: ${JSON.stringify(JW.AMBANG)}`);
