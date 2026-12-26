@@ -48,7 +48,7 @@
     D.faktorVideo = faktor;
     const lama = D.latar.klip && A().video[D.latar.klip];
     if (lama) lama.forEach(v => v.pause());
-    D.latar = { jenis, klip: klip || null, aktif: 0 };
+    D.latar = { jenis, klip: klip || null, aktif: 0, belumSiap: 0, mulaiAt: D.waktu };
     if (vp) D.vp = vp;
     if (klip) {
       const [a, b] = A().videoKlip(klip);
@@ -71,13 +71,22 @@
     if (D.latar.jenis !== 'video') return;
     const [v0, v1] = A().videoKlip(D.latar.klip);
     const pasang = [v0, v1], cur = pasang[D.latar.aktif], lain = pasang[1 - D.latar.aktif];
+    // Penjaga: klip yang error atau belum punya gambar terlalu lama dimuat ulang (maks. 5 kali).
+    if (cur.readyState < 2) {
+      D.latar.belumSiap += dt;
+      const batas = cur.error ? 2 : 6;
+      if (D.latar.belumSiap > batas && +cur.dataset.coba < 5) {
+        console.warn('[video] muat ulang', D.latar.klip, 'readyState', cur.readyState, 'network', cur.networkState, 'error', cur.error && cur.error.code);
+        A().cobaUlangVideo(cur); D.latar.belumSiap = 0;
+      }
+    } else D.latar.belumSiap = 0;
     const laju = (D.lajuVideo != null ? D.lajuVideo : JW.gerak.tim.kecepatan) * (D.faktorVideo || 1);
     const jalan = !D.jedaVideo && laju > 0.08;
     for (const v of pasang) {
       if (jalan) v.playbackRate = Math.max(0.15, Math.min(2.6, laju));
     }
     if (!jalan) { pasang.forEach(v => { if (!v.paused) v.pause(); }); return; }
-    if (cur.paused && !cur.ended) cur.play().catch(() => {});
+    if (cur.paused && !cur.ended) cur.play().catch(e => { if (!cur.dataset.lapor) { cur.dataset.lapor = 1; console.warn('[video] play ditolak', e && e.name); } });
     const F = 0.8, dur = cur.duration || 8;
     if (cur.currentTime > dur - F || cur.ended) {
       if (lain.paused) { if (lain.currentTime > 0.5) lain.currentTime = 0; lain.play().catch(() => {}); }
@@ -90,8 +99,17 @@
   function gambarLatar(ctx, L) {
     if (D.latar.jenis === 'video') {
       const pasang = A().videoKlip(D.latar.klip), cur = pasang[D.latar.aktif], lain = pasang[1 - D.latar.aktif];
-      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, D.W, D.H);
       if (cur.readyState >= 2) ctx.drawImage(cur, 0, 0, L.vid.w, L.vid.h);
+      else {
+        // latar cadangan selama video belum siap (daripada hitam pekat)
+        const g = ctx.createLinearGradient(0, 0, 0, D.H);
+        g.addColorStop(0, '#5b4a9e'); g.addColorStop(0.55, '#c89ad8'); g.addColorStop(0.56, '#a77bc0'); g.addColorStop(1, '#3a2a6a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, D.W, D.H);
+        if (D.waktu - D.latar.mulaiAt > 1.5) {
+          ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `${Math.round(D.H * 0.022)}px system-ui, sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText('Memuat pemandangan…', D.W / 2, D.H * 0.3);
+        }
+      }
       const F = 0.8, dur = cur.duration || 8;
       if (lain.readyState >= 2 && !lain.paused && cur.currentTime > dur - F) {
         ctx.globalAlpha = Math.min(1, (cur.currentTime - (dur - F)) / F);
@@ -624,6 +642,8 @@
       baris.push(`   langkah ${p.langkah} irama ${p.irama.toFixed(2)} lompat ${+p.lompat} jongkok ${+p.jongkok} geser ${p.geser} raih ${+p.raihKiri}/${+p.raihKanan} dua ${+p.duaTangan} silang ${+p.silang}`);
     }
     baris.push(`kecepatan tim ${JW.gerak.tim.kecepatan.toFixed(2)}  ambang: ${JSON.stringify(JW.AMBANG)}`);
+    if (D.latar.klip) baris.push('video ' + D.latar.klip + ': ' + A().videoKlip(D.latar.klip).map(v =>
+      `siap ${v.readyState} jaringan ${v.networkState} jeda ${+v.paused} galat ${v.error ? v.error.code : '-'} coba ${v.dataset.coba}`).join(' | '));
     const x = D.W * 0.02, y0 = D.H * 0.12;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(x - 6, y0 - D.H * 0.025, D.W * 0.7, baris.length * D.H * 0.026 + 10);
     ctx.fillStyle = '#7fffb0'; baris.forEach((b, i) => ctx.fillText(b, x, y0 + i * D.H * 0.026));

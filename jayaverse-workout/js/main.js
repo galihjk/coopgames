@@ -49,7 +49,7 @@
     JW.suara.siapkan();
     tampil('layarMuat'); $('#muatGagal').style.display = 'none';
     try {
-      if (!M.asetSiap) { pesanMuat('Memuat gambar dan naskah…'); await JW.aset.muat(); M.asetSiap = true; }
+      if (!M.asetSiap) { pesanMuat('Memuat gambar dan naskah…'); await JW.aset.muat(); JW.aset.siapkanVideo(); M.asetSiap = true; }
       if (mode === 'kamera') await JW.gerak.mulaiKamera(M.jumlah, pesanMuat);
       else {
         JW.gerak.mulaiSimulasi(M.jumlah);

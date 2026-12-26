@@ -47,18 +47,42 @@
   };
 
   // Video latar per zona. Dua elemen per klip supaya sambungan loop bisa disilang-pudar.
+  // Elemen ditempel ke halaman (kotak 2 px nyaris transparan), bukan dibiarkan lepas: browser bisa menunda memuat
+  // atau menghentikan video bisu yang tidak ada di halaman/tidak terlihat, dan hasilnya latar hitam.
+  aset.KLIP = ['zona0-lobi-a', 'zona1-pantai-a', 'zona2-karang-a', 'zona3-bakau-a'];
+  function gudang() {
+    let g = document.getElementById('gudangVideo');
+    if (!g) {
+      g = document.createElement('div'); g.id = 'gudangVideo';
+      g.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1';
+      document.body.appendChild(g);
+    }
+    return g;
+  }
   aset.videoKlip = function (nama) {
     if (!aset.video[nama]) {
       const buat = () => {
         const v = document.createElement('video');
+        v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto';
+        v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+        v.style.cssText = 'width:2px;height:2px';
         v.src = `aset/video/${nama}.mp4`;
-        v.muted = true; v.playsInline = true; v.preload = 'auto';
+        v.dataset.coba = '0';
+        gudang().appendChild(v);
         return v;
       };
       aset.video[nama] = [buat(), buat()];
     }
     return aset.video[nama];
   };
+  // Muat ulang klip yang gagal/macet (dipanggil dunia.js). Cache-buster supaya tidak memakai respons rusak.
+  aset.cobaUlangVideo = function (v) {
+    const n = +v.dataset.coba + 1; v.dataset.coba = String(n);
+    const dasar = v.src.split('?')[0];
+    v.src = dasar + '?coba=' + n; v.load();
+  };
+  // Mulai mengunduh semua klip sejak awal (tanpa menunggu), supaya sudah siap saat zonanya tiba.
+  aset.siapkanVideo = function () { aset.KLIP.forEach(k => aset.videoKlip(k).forEach(v => v.load())); };
 
   // Gambar satu sprite dari atlas. (x, y) = titik jangkar; jangkar 'bawah' = tengah bawah, 'tengah' = pusat.
   aset.sprite = function (ctx, lembar, nama, x, y, tinggi, opsi = {}) {
