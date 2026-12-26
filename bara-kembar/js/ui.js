@@ -231,9 +231,9 @@ function menuButtons(i) {
       ...swatchRow(i, y0 + 198 * u),
       // reset progres: ketuk sekali untuk bersiap, ketuk lagi dalam 3 detik untuk menghapus
       // baris tombol kecil: Catatan · Tes sentuh · Reset progres (reset hanya bila ada progres)
-      { id: 'records', tiny: true, x: LW / 2 - 183 * u, y: LH - 56 * u, w: 118 * u, h: 24 * u, label: 'Catatan' },
-      ...(sharedScreen() ? [] : [{ id: 'ttest', tiny: true, x: LW / 2 - 59 * u, y: LH - 56 * u, w: 118 * u, h: 24 * u, label: 'Tes sentuh' }]),
-      ...(SAVE.cleared.length ? [{ id: 'reset', tiny: true, x: LW / 2 + 65 * u, y: LH - 56 * u, w: 118 * u, h: 24 * u, label: resetArmed() ? 'Ketuk lagi' : 'Reset progres', warn: resetArmed() }] : []),
+      ...tinyRow(LW, LH - 56 * u, [{ id: 'records', label: 'Catatan' }, { id: 'music', label: SAVE.music === false ? 'Musik: mati' : 'Musik: nyala' },
+        ...(sharedScreen() ? [] : [{ id: 'ttest', label: 'Tes sentuh' }]),
+        ...(SAVE.cleared.length ? [{ id: 'reset', label: resetArmed() ? 'Ketuk lagi' : 'Reset progres', warn: resetArmed() }] : [])]),
     ];
   }
   if (G.mode === 'intro') { // tiap pemain punya OK sendiri; mode 2 pemain lanjut setelah keduanya OK
@@ -269,6 +269,11 @@ function menuButtons(i) {
   }
   if (G.mode === 'win' && G.winT > WIN_BTN_T) return [{ id: 'title', x: LW / 2 - 70 * u, y: winTop(LH) + 262 * u, w: 140 * u, h: 44 * u, label: 'KE JUDUL' }];
   return [];
+}
+// baris tombol kecil di dasar layar judul, dibagi rata sesuai jumlahnya
+function tinyRow(LW, y, items) {
+  const u = U, gap = 6 * u, w = Math.min(118 * u, (Math.min(LW, 400 * u) - 24 * u - gap * (items.length - 1)) / items.length), x0 = LW / 2 - (w * items.length + gap * (items.length - 1)) / 2;
+  return items.map((it, k) => ({ tiny: true, x: x0 + k * (w + gap), y, w, h: 24 * u, ...it }));
 }
 function drawSwatch(b) {
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.w / 2, mine = SAVE.colors[b.pi] === b.k, other = SAVE.colors[1 - b.pi] === b.k;
@@ -327,6 +332,7 @@ function uiTap(q) {
         if (b.id === 'mode') showMenu();
         else if (b.id === 'reset') resetProgress();
         else if (b.id === 'ttest') { resetTouchTest(); G.mode = 'touchtest'; }
+        else if (b.id === 'music') { SAVE.music = SAVE.music === false; saveGame(); }
         else if (b.id === 'records') { G.recView = SAVE.diff; G.mode = 'records'; }
         else if (b.id === 'recv') G.recView = b.d;
         else if (b.id === 'recback') G.mode = 'title';
@@ -361,7 +367,7 @@ function drawTitle() {
   for (const i of frames()) inFrame(i, (LW, LH) => {
     txt('BARA KEMBAR', LW / 2, TITLE_Y(LH), 34 * U, '#e8d9b0', 'center', SERIF, '400');
     txt(G.solo ? 'satu jiwa, satu bara pendamping' : 'dua jiwa, satu nyala', LW / 2, TITLE_Y(LH) + 28 * U, 13 * U, '#b8a888', 'center', SERIF, 'italic 400');
-    txt(sharedScreen() ? (i === 0 ? 'Enter = mulai  •  ◂ ▸ = pilih level  •  Esc = jeda' : 'Kamu P2  •  P1 yang memilih level') : G.solo ? (touchLand() ? 'Pegang HP mendatar • Bot menjadi rekanmu' : 'Pegang HP tegak • Bot menjadi rekanmu') : i === 0 ? (Math.floor(G.t / 4) % 2 ? '⚠ Main berdua? Matikan dulu gestur "usap 3 jari" di HP' : 'Letakkan HP mendatar • kamu P1, rekanmu (P2) di seberang') : 'Kamu P2 • P1 di seberang yang memilih mode & level', LW / 2, LH - 16 * U, 10.5 * U, 'rgba(220,210,190,.6)', 'center', 'sans-serif', '500');
+    txt(gpCtrl() ? (gpOf(i) ? (i === 0 ? 'A = mulai  •  D-pad ◂ ▸ = pilih level  •  Start = jeda' : 'Kamu P2  •  stik terdeteksi') : '🎮 Tekan tombol apa saja di stik P' + (i + 1)) : sharedScreen() ? (i === 0 ? 'Enter = mulai  •  ◂ ▸ = pilih level  •  Esc = jeda' : 'Kamu P2  •  P1 yang memilih level') : G.solo ? (touchLand() ? 'Pegang HP mendatar • Bot menjadi rekanmu' : 'Pegang HP tegak • Bot menjadi rekanmu') : i === 0 ? (Math.floor(G.t / 4) % 2 ? '⚠ Main berdua? Matikan dulu gestur "usap 3 jari" di HP' : 'Letakkan HP mendatar • kamu P1, rekanmu (P2) di seberang') : 'Kamu P2 • P1 di seberang yang memilih mode & level', LW / 2, LH - 16 * U, 10.5 * U, 'rgba(220,210,190,.6)', 'center', 'sans-serif', '500');
     const y0 = titleY0(LH);
     if (i === 0) {
       txt('Warnamu', LW / 2, y0 + 176 * U, 10 * U, 'rgba(232,217,176,.7)', 'center', 'sans-serif', '600');
@@ -388,6 +394,8 @@ function drawPause() {
       if (col) { txt(a, LW / 2, LH * .3 + 92 * U + gy, 11 * U, '#e8dcc0', 'center', 'sans-serif', '600'); txt(b, LW / 2, LH * .3 + 110 * U + gy, 10 * U, 'rgba(232,217,176,.7)', 'center', 'sans-serif', '500'); }
       else { txt(a, 124 * U, LH / 2 + 16 * U, 10 * U, '#e8dcc0', 'left', 'sans-serif', '600'); txt(b, 124 * U, LH / 2 + 31 * U, 9 * U, 'rgba(232,217,176,.7)', 'left', 'sans-serif', '500'); }
     }
+    if (gpCtrl() && i === 0 && [0, 1].slice(0, G.solo ? 1 : 2).some(k => !gpOf(k))) // stik belum terdeteksi / dicabut
+      txt([0, 1].slice(0, G.solo ? 1 : 2).map(k => 'Stik P' + (k + 1) + ': ' + gpStatus(k)).join('   ·   '), LW / 2, LH * .3 - 42 * U, 11 * U, '#ff9a80', 'center', 'sans-serif', '700');
     if (SAVE.ctrl === 'pad' && i === 0 && typeof padStatus === 'function') { // Layar + HP: status sambungan tiap HP
       const st = [0, 1].slice(0, G.solo ? 1 : 2).map(k => 'HP P' + (k + 1) + ': ' + padStatus(k)).join('   ·   ');
       txt(st, LW / 2, LH * .3 - 42 * U, 11 * U, padReady() ? '#7ee07a' : '#ff9a80', 'center', 'sans-serif', '700');
@@ -581,6 +589,10 @@ function noteLines(p, x, y, align, joy, remind = true) {
 // ---------- daftar tombol keyboard/mouse (layar komputer), pengganti label berpanah ke tombol sentuh ----------
 function keyRows(p) {
   const [a1, a2] = CALLOUTS[p.weapon];
+  if (gpCtrl()) return [ // stik: rancangan pemilik
+    ['Analog kiri', 'Bergerak', ''], ['Analog kanan', 'Arah hadap / bidik', 'dilepas sambil menahan L2/R2 = arah terkunci'],
+    ['R2', a1[0], a1[1]], ['L2', a2[0], a2[1]], ['L1', 'Ganti senjata', ''], ['R1', 'Minum ramuan', ''],
+  ];
   if (SAVE.ctrl === 'pad') return [ // HP dipegang mendatar
     ['HP kiri', 'Bergerak', ''], ['Kanan, di tepi', a1[0], a1[1] + ' · geser = bidik'], ['Kanan, sebelah dalam', a2[0], 'geser = arah'],
     ['Atas kanan, dalam', 'Ganti senjata', ''], ['Atas kanan, tepi', 'Minum ramuan', ''],
@@ -600,7 +612,7 @@ function keyRows(p) {
   return [[k[0], 'Bergerak & menghadap', ''], [k[1], a1[0], a1[1]], [k[2], a2[0], a2[1]], [k[3], 'Ketuk: ganti senjata', 'tahan: minum ramuan']];
 }
 function drawKeyHelp(p, cx, y) {
-  const rows = keyRows(p).concat([['Esc / P', 'Jeda', '']]);
+  const rows = keyRows(p).concat([[gpCtrl() ? 'Start' : 'Esc / P', 'Jeda', '']]);
   const wOf = (t, sz, w) => { ctx.font = `${w} ${sz * U}px sans-serif`; return ctx.measureText(t).width; };
   // blok dipusatkan menurut lebar teks terpanjang (kolom tombol rata kanan, keterangan rata kiri)
   const kw = Math.max(...rows.map(r => wOf(r[0], 11, 700)));

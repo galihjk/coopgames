@@ -78,7 +78,7 @@ function updateFlow(dt) {
         L.gateState = 'sealed'; L.bossState = 'active';
         L.bosses.forEach((b, k) => { b.state = 'chase'; b.cd = 1.4 + k * .9; b.face = angTo(b, players.find(p => p.alive)); });
         if (L.def.stagger && L.bosses[1]) { L.bosses[1].cd = 9; L.joinPending = true; } // bos kedua menahan diri dulu
-        banner(bossTitle(), '', 3.5, '#e8d9b0'); Snd.roar(); Snd.music(true); shake(8);
+        banner(bossTitle(), '', 3.5, '#e8d9b0'); Snd.roar(); Snd.music(true, L.def.boss); shake(8);
       }
     }
   }

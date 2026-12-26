@@ -108,6 +108,7 @@ function padMap(i, inp) {
   if (!hold) PAD_LOCK[i] = null;
   else if (PAD_LOCK[i] == null) PAD_LOCK[i] = players[i].face;
   n.aim = s.tahan && (s.x || s.y) ? Math.atan2(s.y, s.x) : t.tahan && (t.x || t.y) ? Math.atan2(t.y, t.x) : hold ? PAD_LOCK[i] : null;
+  if (hold && n.aim != null) PAD_LOCK[i] = n.aim; // jempol digeser balik ke tengah: tetap ke bidikan terakhir
   const last = PAD_LAST[i];
   if (n.aim != null) { last.aim = n.aim; last.t = G.t; }
   else if (G.t - last.t < PAD_AIM_KEEP) n.aim = last.aim; // uji pemilik: panah dulu melesat ke arah gerak saat dilepas
