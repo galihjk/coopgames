@@ -80,6 +80,6 @@ sengaja dipelihara bersama kodenya (sekarang hanya `empat-penjuru/uji/stabilisas
 - Chip di kartu ditulis manual: pemain (hijau), cara main (oranye), lalu info lain (`Berhadapan`/
   `Berdampingan`, `Solo + bot`, `⌨️ Keyboard`). Chip harus sesuai dengan kemampuan game yang
   sebenarnya.
-- Kartu boleh menaut ke situs lain milik pemilik (Jayaverse Work Out → https://jayaverse.netlify.app/workout/);
+- Kartu boleh menaut ke situs lain milik pemilik (Jayaverse Work Out → https://jayaverse.netlify.app/workout/#pulau-naga, langsung ke bukunya);
   beri chip `↗ Situs Jayaverse` supaya pemain tahu akan pindah situs.
 - Cara main baru: tambahkan ke `LABEL_CARA` di skrip galeri dan ke bagian "Arti tag".
